@@ -1,0 +1,9 @@
+# FastAPI and server
+fastapi[standard]==0.115.9
+
+# LangChain and its dependencies
+langchain[openai]==0.3.24
+
+# Vector Stores
+chromadb==1.0.6
+pysqlite3==0.5.4

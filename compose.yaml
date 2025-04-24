@@ -1,0 +1,58 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: .docker/frontend/Dockerfile.${APP_ENV:-dev}
+    ports:
+      - "5173:5173" # dev
+      - "80:80" # prod
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_APP_TITLE=${VITE_APP_TITLE}
+    depends_on:
+      - backend
+    restart: unless-stopped
+    tty: true
+    networks:
+      - ask-my-thesis-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: .docker/backend/Dockerfile.${APP_ENV:-dev}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - FLASK_ENV=${APP_ENV:-dev}
+      - CHROMA_HOST=chroma
+    depends_on:
+      - chroma
+    restart: unless-stopped
+    tty: true
+    networks:
+      - ask-my-thesis-network
+
+  chroma:
+    image: chromadb/chroma
+    volumes:
+      - chroma-data:/chroma/chroma
+    ports:
+      - "8001:8000"
+    networks:
+      - ask-my-thesis-network
+    restart: unless-stopped
+
+volumes:
+  chroma-data:
+    driver: local
+
+networks:
+  ask-my-thesis-network:
+    driver: bridge

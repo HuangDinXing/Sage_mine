@@ -1,0 +1,13 @@
+FROM node:23-alpine
+
+WORKDIR /app
+
+COPY ./frontend/package*.json ./
+
+# Install dependencies with development packages
+RUN npm install
+
+# Set development environment
+ENV NODE_ENV=development
+
+EXPOSE 5173
