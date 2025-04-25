@@ -3,7 +3,26 @@ fastapi[standard]==0.115.9
 
 # LangChain and its dependencies
 langchain[openai]==0.3.24
+langgraph==0.3.34
+langchain-chroma==0.2.3
+langchain-community==0.3.22
+langchain-huggingface==0.1.2
+langchain-unstructured==0.1.5
+huggingface_hub[hf_xet]==0.30.2
+
+# Embeddings
+pypdf==5.4.0
+sentence-transformers==4.1.0
+unstructured==0.17.2
+unstructured-inference==0.8.10
+unstructured.pytesseract==0.3.15
+transformers==4.51.3
+torch==2.7.0
+pillow==11.2.1
+pdfminer.six==20250416
+pi-heif==0.22.0
+pdf2image==1.17.0
+pytesseract==0.3.13
 
 # Vector Stores
-chromadb==1.0.6
-pysqlite3==0.5.4
+chromadb==0.6.3

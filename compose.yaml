@@ -30,7 +30,6 @@ services:
       - PYTHONUNBUFFERED=1
       - PYTHONDONTWRITEBYTECODE=1
       - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - FLASK_ENV=${APP_ENV:-dev}
       - CHROMA_HOST=chroma
     depends_on:
       - chroma
@@ -40,7 +39,7 @@ services:
       - ask-my-thesis-network
 
   chroma:
-    image: chromadb/chroma
+    image: chromadb/chroma:0.6.3
     volumes:
       - chroma-data:/chroma/chroma
     ports:
