@@ -10,6 +10,11 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173, // 默認端口
+    watch: {
+      usePolling: true,
+      // Optional: You might need to adjust the interval based on your system
+      // interval: 100,
+    },
   },
   resolve: {
     alias: {

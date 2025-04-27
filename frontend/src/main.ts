@@ -1,11 +1,28 @@
-import './assets/main.css'
+import './assets/main.css';
 
-import { createApp } from 'vue'
-import App from './App.vue'
-import router from './router'
+import { createApp } from 'vue';
+import App from './App.vue';
+import router from './router';
 
-const app = createApp(App)
+// Vuetify
+import 'vuetify/styles';
+import '@mdi/font/css/materialdesignicons.css'; // Import MDI font
+import { createVuetify } from 'vuetify';
+import * as components from 'vuetify/components';
+import * as directives from 'vuetify/directives';
 
-app.use(router)
+const vuetify = createVuetify({
+  components,
+  directives,
+  icons: {
+    // Ensure MDI icons are configured
+    defaultSet: 'mdi',
+  },
+});
 
-app.mount('#app')
+const app = createApp(App);
+
+app.use(router);
+app.use(vuetify);
+
+app.mount('#app');
