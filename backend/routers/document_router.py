@@ -1,6 +1,14 @@
 from typing import List
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Request,
+    UploadFile,
+)
 
 from exceptions import DocumentNotFoundError, DocumentUploadError
 from models.base import DocumentMetadata
@@ -10,20 +18,32 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 # 依賴注入
-def get_document_service():
-    return DocumentService()
+def get_document_service(request: Request):
+    # Access the instance stored in app state during lifespan startup
+    service = getattr(request.app.state, "document_service", None)
+
+    if service is None:
+        raise RuntimeError("RAGService not initialized during application startup")
+
+    return service
 
 
-@router.post("/", response_model=DocumentMetadata)
+@router.post("/")
 async def upload_document(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     service: DocumentService = Depends(get_document_service),
 ):
     """上傳文件到系統"""
     try:
         content = await file.read()
-        doc = await service.upload_document(content, file.filename)
-        return doc
+
+        background_tasks.add_task(service.upload_document, content, file.filename)
+
+        return {
+            "message": "Document upload started in the background.",
+            "filename": file.filename,
+        }
     except DocumentUploadError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -48,5 +68,14 @@ async def delete_document(
         return {"message": f"Document {document_id} deleted"}
     except DocumentNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.delete("/")
+async def delete_document(service: DocumentService = Depends(get_document_service)):
+    try:
+        await service.clear_documents()
+        return {"message": f"Documents deleted"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
