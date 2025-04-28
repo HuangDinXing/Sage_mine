@@ -2,11 +2,11 @@
   import { computed } from 'vue';
   import { marked } from 'marked';
   import DOMPurify from 'dompurify';
-  import type { ChatMessage } from '@/models/chat';
+  import type { Message } from '@/models/rag';
   import { Icon } from '@iconify/vue';
 
   const props = defineProps<{
-    message: ChatMessage;
+    message: Message;
   }>();
   const parseMarkdown = (content: string) => {
     marked.setOptions({
@@ -17,28 +17,16 @@
     return DOMPurify.sanitize(html);
   };
 
-  const formattedTimestamp = computed(() => {
-    if (!props.message.timestamp) return '';
-    return props.message.timestamp.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-  });
-
-  const isUser = computed(() => props.message.role === 'user');
+  const isUser = computed(() => props.message.type === 'human');
   const avatarIcon = computed(() => (isUser.value ? 'mage:user' : 'mage:robot'));
   const avatarColor = computed(() => (isUser.value ? 'indigo-lighten-4' : 'grey-lighten-2'));
   const messageAlignment = computed(() => (isUser.value ? 'align-end' : 'align-start'));
   const cardVariant = computed(() => (isUser.value ? 'elevated' : 'text'));
-  const cardColor = computed(() => (isUser.value ? 'blue-lighten-5' : 'transparent')); // Note: This might be overridden by CSS
+  const cardColor = computed(() => (isUser.value ? 'blue-lighten-5' : 'transparent'));
 </script>
 
 <template>
   <div :class="['message-wrapper', messageAlignment, 'mb-4']">
-    <div v-if="message.timestamp" class="timestamp text-caption text-grey-darken-1 mb-1">
-      {{ formattedTimestamp }}
-    </div>
     <div :class="['d-flex', isUser ? 'justify-end' : 'justify-start']">
       <v-avatar
         :color="avatarColor"
@@ -69,12 +57,6 @@
   .message-wrapper {
     display: flex;
     flex-direction: column;
-  }
-
-  .timestamp {
-    align-self: inherit;
-    margin-left: 0;
-    margin-right: 0;
   }
 
   .message-wrapper.align-start .timestamp {

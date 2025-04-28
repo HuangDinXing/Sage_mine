@@ -1,15 +1,17 @@
 import type { Query, RagQueryResponse } from '@/models/rag';
 import apiClient from './api';
-import axios from 'axios'; // Keep for isAxiosError
+import axios from 'axios';
 
 const RAG_QUERY_URL = '/rag/query';
 
-export async function query(query: Query): Promise<string> {
-  console.log(`Calling RAG API for user ${query.user_id}`);
+export async function query(query: Query): Promise<RagQueryResponse> {
+  console.log(`Calling RAG API for conversation ${query.conversation_id ?? 'new'}`);
 
   const formData = new FormData();
   formData.append('text', query.text);
-  formData.append('user_id', query.user_id);
+  if (query.conversation_id) {
+    formData.append('conversation_id', query.conversation_id);
+  }
   if (query.file) {
     formData.append('file', query.file);
   }
@@ -17,26 +19,28 @@ export async function query(query: Query): Promise<string> {
   try {
     const response = await apiClient.post<RagQueryResponse>(RAG_QUERY_URL, formData, {
       headers: {
-        // Override Content-Type for FormData
         'Content-Type': 'multipart/form-data',
       },
     });
 
-    if (response.data?.answer) {
-      return response.data.answer;
+    // Check if the necessary data is present
+    if (response.data?.answer && response.data?.conversation?.id) {
+      return response.data; // Return the full response object
     } else {
       console.error('Invalid RAG API response format:', response.data);
-      return 'Received an invalid response format from the server.';
+      // Throw an error for invalid format
+      throw new Error('Received an invalid response format from the server.');
     }
   } catch (error) {
     console.error('Error calling RAG API:', error);
     let errorMessage = 'Failed to get response from the server.';
     if (axios.isAxiosError(error)) {
-      // Try to get message from response data, fallback to axios error message
       errorMessage = (error.response?.data as any)?.message || error.message || errorMessage;
     } else if (error instanceof Error) {
+      // Use the message from the caught error if it's an Error instance
       errorMessage = error.message;
     }
-    return `Sorry, an error occurred: ${errorMessage}`;
+    // Throw a new error encapsulating the original issue
+    throw new Error(`Sorry, an error occurred: ${errorMessage}`);
   }
 }

@@ -1,11 +1,12 @@
 <script setup lang="ts">
   import { ref, watch, nextTick } from 'vue';
-  import type { ChatMessage } from '@/models/chat';
+  // Import Message from rag model instead of ChatMessage from chat model
+  import type { Message } from '@/models/rag';
   import ChatMessageItem from './ChatMessageItem.vue';
   import { Icon } from '@iconify/vue';
 
   const props = defineProps<{
-    messages: ChatMessage[];
+    messages: Message[];
     loading: boolean;
   }>();
 
@@ -41,7 +42,8 @@
           </div>
         </div>
 
-        <ChatMessageItem v-for="message in messages" :key="message.id" :message="message" />
+        <!-- Update v-for to use index as key -->
+        <ChatMessageItem v-for="(message, index) in messages" :key="index" :message="message" />
 
         <div v-if="loading" class="d-flex justify-start align-start mb-4">
           <v-avatar color="grey-lighten-2" size="36" class="mr-3 mt-1 flex-shrink-0">

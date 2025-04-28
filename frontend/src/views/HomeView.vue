@@ -1,32 +1,28 @@
 <script setup lang="ts">
   import { ref } from 'vue';
-  import type { ChatMessage } from '@/models/chat';
-  import type { Query } from '@/models/rag';
+  import type { Query, Message } from '@/models/rag';
   import { query as fetchAiResponse } from '@/services/ragApi';
   import ChatWindow from '@/components/ChatWindow.vue';
   import ChatInput from '@/components/ChatInput.vue';
 
-  const currentMessages = ref<ChatMessage[]>([]);
+  const currentMessages = ref<Message[]>([]);
   const isLoading = ref(false);
+  const currentConversationId = ref<string | undefined>(undefined);
 
   async function handleSendMessage(payload: { text: string; file?: File }) {
     const { text, file } = payload;
     if ((!text && !file) || isLoading.value) return;
 
     if (text) {
-      const userMessage: ChatMessage = {
-        id: Date.now(),
-        role: 'user',
+      const userMessage: Message = {
+        type: 'human',
         content: text + (file ? ` (檔案: ${file.name})` : ''),
-        timestamp: new Date(),
       };
       currentMessages.value.push(userMessage);
     } else if (file) {
-      const userMessage: ChatMessage = {
-        id: Date.now(),
-        role: 'user',
+      const userMessage: Message = {
+        type: 'human',
         content: `已上傳檔案: ${file.name}`,
-        timestamp: new Date(),
       };
       currentMessages.value.push(userMessage);
     }
@@ -35,25 +31,32 @@
     try {
       const queryData: Query = {
         text: text,
-        user_id: 'default-user', //TODO
+        conversation_id: currentConversationId.value,
         file: file,
       };
 
-      const aiContent = await fetchAiResponse(queryData);
+      const response = await fetchAiResponse(queryData);
+
+      const aiContent = response.answer;
+
+      if (!currentConversationId.value && response.conversation?.id) {
+        currentConversationId.value = response.conversation.id;
+        console.log(`Started new conversation with ID: ${currentConversationId.value}`);
+      }
 
       currentMessages.value.push({
-        id: Date.now() + 1,
-        role: 'assistant',
+        type: 'ai',
         content: aiContent,
-        timestamp: new Date(),
       });
     } catch (error) {
       console.error('Error in handleSendMessage:', error);
+      let errorMessage = '抱歉，處理您的請求時發生錯誤。';
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
       currentMessages.value.push({
-        id: Date.now() + 1,
-        role: 'assistant',
-        content: '抱歉，處理您的請求時發生錯誤。',
-        timestamp: new Date(),
+        type: 'ai',
+        content: errorMessage,
       });
     } finally {
       isLoading.value = false;
