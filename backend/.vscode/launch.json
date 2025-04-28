@@ -14,7 +14,8 @@
                 "main.py",
                 "--host=0.0.0.0"
             ],
-            "jinja": true
+            "jinja": true,
+            "justMyCode": false
         }
     ]
 }
