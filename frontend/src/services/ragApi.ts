@@ -1,9 +1,22 @@
-import type { Query, RagQueryResponse } from '@/models/rag';
+import type {
+  Query,
+  RagQueryResponse,
+  Conversation,
+  ConversationDetail,
+  UpdateConversationPayload,
+} from '@/models/rag';
 import apiClient from './api';
 import axios from 'axios';
 
 const RAG_QUERY_URL = '/rag/query';
+const CONVERSATIONS_URL = '/conversations';
+const CONVERSATION_DETAIL_URL = (id: string) => `/conversations/${id}`;
 
+/**
+ * Queries the RAG API with the given query parameters.
+ * @param query - The query parameters.
+ * @returns The response from the RAG API.
+ */
 export async function query(query: Query): Promise<RagQueryResponse> {
   console.log(`Calling RAG API for conversation ${query.conversation_id ?? 'new'}`);
 
@@ -42,5 +55,68 @@ export async function query(query: Query): Promise<RagQueryResponse> {
     }
     // Throw a new error encapsulating the original issue
     throw new Error(`Sorry, an error occurred: ${errorMessage}`);
+  }
+}
+
+// --- Conversation API Functions ---
+
+/**
+ * Fetches all conversations.
+ */
+export async function getAllConversations(): Promise<Conversation[]> {
+  try {
+    const response = await apiClient.get<Conversation[]>(CONVERSATIONS_URL);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching conversations:', error);
+    // Throw a more specific error or return empty array
+    throw new Error('Failed to fetch conversations.');
+  }
+}
+
+/**
+ * Fetches the details (including messages) for a specific conversation.
+ */
+export async function getConversationDetail(id: string): Promise<ConversationDetail> {
+  try {
+    const response = await apiClient.get<ConversationDetail>(CONVERSATION_DETAIL_URL(id));
+    // Basic validation
+    if (response.data?.id && Array.isArray(response.data.messages)) {
+      return response.data;
+    } else {
+      console.error('Invalid conversation detail response format:', response.data);
+      throw new Error('Received invalid conversation detail format.');
+    }
+  } catch (error) {
+    console.error(`Error fetching conversation detail for ID ${id}:`, error);
+    throw new Error(`Failed to fetch details for conversation ${id}.`);
+  }
+}
+
+/**
+ * Updates a conversation (e.g., rename).
+ */
+export async function updateConversation(
+  id: string,
+  payload: UpdateConversationPayload
+): Promise<Conversation> {
+  try {
+    const response = await apiClient.put<Conversation>(CONVERSATION_DETAIL_URL(id), payload);
+    return response.data;
+  } catch (error) {
+    console.error(`Error updating conversation ID ${id}:`, error);
+    throw new Error(`Failed to update conversation ${id}.`);
+  }
+}
+
+/**
+ * Deletes a conversation.
+ */
+export async function deleteConversation(id: string): Promise<void> {
+  try {
+    await apiClient.delete(CONVERSATION_DETAIL_URL(id));
+  } catch (error) {
+    console.error(`Error deleting conversation ID ${id}:`, error);
+    throw new Error(`Failed to delete conversation ${id}.`);
   }
 }

@@ -8,13 +8,12 @@ const apiClient: AxiosInstance = axios.create({
     'Content-Type': 'application/json',
     Accept: 'application/json',
   },
-  // timeout: 10000, // Optional timeout
 });
 
 // Request Interceptor
 apiClient.interceptors.request.use(
   config => {
-    console.log('Starting Request:', config.method?.toUpperCase(), config.url); // Removed data logging for brevity
+    console.log('Starting Request:', config.method?.toUpperCase(), config.url);
     return config;
   },
   error => {
@@ -33,7 +32,6 @@ apiClient.interceptors.response.use(
     console.error('Response Error Interceptor:', error.response?.status, error.message);
     if (error.response) {
       console.error('Response Data:', error.response.data);
-      // TODO: Add global error handling like 401 redirect if needed
     } else if (error.request) {
       console.error('No response received:', error.request);
     } else {

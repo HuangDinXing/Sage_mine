@@ -24,3 +24,7 @@ export interface Conversation {
 export interface ConversationDetail extends Conversation {
   messages: Message[];
 }
+
+export interface UpdateConversationPayload {
+  name: string;
+}
