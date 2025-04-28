@@ -81,7 +81,7 @@
   }
 
   .assistant-card {
-    background-color: #f0f0f0;
+    background-color: #f9f9f9;
     border-radius: 12px !important;
   }
 

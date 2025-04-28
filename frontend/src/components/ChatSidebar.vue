@@ -1,36 +1,50 @@
 <script setup lang="ts">
-  import { onMounted, reactive, ref } from 'vue';
+  import { onMounted, onUnmounted, reactive, computed } from 'vue';
+  import { useRouter, useRoute } from 'vue-router';
   import type { Conversation, UpdateConversationPayload } from '@/models/rag';
   import { getAllConversations, updateConversation, deleteConversation } from '@/services/ragApi';
   import { Icon } from '@iconify/vue';
   import RenameConversationDialog from './RenameConversationDialog.vue';
   import DeleteConversationDialog from './DeleteConversationDialog.vue';
+  import eventBus from '@/eventBus';
 
-  // Component state for conversations list
   const listState = reactive({
     conversations: [] as Conversation[],
     loading: false,
     error: null as string | null,
   });
 
-  // State for dialogs and actions
   const dialogState = reactive({
     renameVisible: false,
     deleteVisible: false,
     selected: null as Conversation | null,
-    loading: false, // Loading state specific to dialog actions
+    loading: false,
   });
 
-  const currentConversationId = ref<string | null>(null);
+  const router = useRouter();
+  const route = useRoute();
 
-  // Update emit event names for clarity
-  const emit = defineEmits(['new-chat', 'select-conversation', 'conversations-updated']);
+  const currentConversationIdFromRoute = computed(() => {
+    const idParam = route.params.id;
+    return typeof idParam === 'string' ? idParam : null;
+  });
 
-  // Fetch conversations when component mounts
+  // --- Event Bus Listener ---
+  const handleConversationCreated = (newConversationId: string) => {
+    console.log(`Sidebar received conversation-created event for ID: ${newConversationId}`);
+    fetchConversations();
+  };
+
   onMounted(async () => {
     await fetchConversations();
+    eventBus.on('conversation-created', handleConversationCreated);
   });
 
+  onUnmounted(() => {
+    eventBus.off('conversation-created', handleConversationCreated);
+  });
+
+  // --- Data Fetching ---
   async function fetchConversations() {
     listState.loading = true;
     listState.error = null;
@@ -39,20 +53,22 @@
     } catch (err) {
       listState.error = err instanceof Error ? err.message : 'An unknown error occurred.';
       listState.conversations = [];
-      // Consider showing a user-friendly error notification here
     } finally {
       listState.loading = false;
     }
   }
 
+  // --- Navigation ---
   function createNewChat() {
-    currentConversationId.value = null;
-    emit('new-chat');
+    if (route.name !== 'new-chat') {
+      router.push({ name: 'new-chat' });
+    }
   }
 
-  function selectConversation(conversationId: string) {
-    currentConversationId.value = conversationId;
-    emit('select-conversation', conversationId);
+  function navigateToConversation(conversationId: string) {
+    if (currentConversationIdFromRoute.value !== conversationId) {
+      router.push({ name: 'conversation', params: { id: conversationId } });
+    }
   }
 
   // --- Dialog Management ---
@@ -78,13 +94,7 @@
       if (index !== -1) {
         listState.conversations[index] = updated;
       }
-      // If the currently selected conversation was renamed, update the view if necessary
-      if (currentConversationId.value === updated.id) {
-        // Optionally re-select or update parent state if needed
-      }
-      emit('conversations-updated'); // Notify parent about the change
     } catch (err) {
-      // TODO: Replace alert with a proper notification (e.g., Snackbar)
       console.error('Error renaming conversation:', err);
       alert(`重新命名對話時發生錯誤: ${err instanceof Error ? err.message : err}`);
     } finally {
@@ -97,16 +107,14 @@
   async function confirmDelete(conversationId: string) {
     dialogState.loading = true;
     try {
+      const wasActive = currentConversationIdFromRoute.value === conversationId;
       await deleteConversation(conversationId);
       listState.conversations = listState.conversations.filter(c => c.id !== conversationId);
-      // If the deleted conversation was the active one, clear selection
-      if (currentConversationId.value === conversationId) {
-        currentConversationId.value = null;
-        emit('new-chat'); // Or emit a specific event like 'conversation-deleted'
+
+      if (wasActive && route.name !== 'new-chat') {
+        router.push({ name: 'new-chat' });
       }
-      emit('conversations-updated'); // Notify parent about the change
     } catch (err) {
-      // TODO: Replace alert with a proper notification (e.g., Snackbar)
       console.error('Error deleting conversation:', err);
       alert(`刪除對話時發生錯誤: ${err instanceof Error ? err.message : err}`);
     } finally {
@@ -116,9 +124,7 @@
     }
   }
 
-  // Expose fetchConversations to be called from parent if needed
-  // Also expose method to clear selection if needed externally
-  defineExpose({ fetchConversations, clearSelection: () => (currentConversationId.value = null) });
+  defineExpose({ fetchConversations });
 </script>
 
 <template>
@@ -156,14 +162,14 @@
           v-for="conversation in listState.conversations"
           :key="conversation.id"
           :value="conversation.id"
-          :active="conversation.id === currentConversationId"
-          @click="selectConversation(conversation.id)"
+          :active="conversation.id === currentConversationIdFromRoute"
+          @click="navigateToConversation(conversation.id)"
           link
           border
           rounded="lg"
           color="primary"
           active-class="border-primary border-opacity-100"
-          class="mb-1"
+          class="mb-2"
         >
           <template v-slot:prepend>
             <Icon icon="mage:message-dots" :width="18" :height="18" />

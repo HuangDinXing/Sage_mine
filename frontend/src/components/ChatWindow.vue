@@ -1,6 +1,5 @@
 <script setup lang="ts">
   import { ref, watch, nextTick } from 'vue';
-  // Import Message from rag model instead of ChatMessage from chat model
   import type { Message } from '@/models/rag';
   import ChatMessageItem from './ChatMessageItem.vue';
   import { Icon } from '@iconify/vue';
@@ -20,10 +19,8 @@
     });
   }
 
-  // Watch for changes to scroll down
   watch(() => [props.messages, props.loading], scrollToBottom, { deep: true });
 
-  // Scroll on mount if container exists
   watch(chatContainer, newVal => {
     if (newVal) {
       scrollToBottom();
@@ -42,7 +39,6 @@
           </div>
         </div>
 
-        <!-- Update v-for to use index as key -->
         <ChatMessageItem v-for="(message, index) in messages" :key="index" :message="message" />
 
         <div v-if="loading" class="d-flex justify-start align-start mb-4">
@@ -63,7 +59,6 @@
 
 <style scoped>
   .chat-area {
-    background-color: #f9f9f9;
     padding-bottom: 20px;
   }
 

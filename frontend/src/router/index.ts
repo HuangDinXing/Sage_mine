@@ -6,8 +6,14 @@ const router = createRouter({
   routes: [
     {
       path: '/',
-      name: 'home',
+      name: 'new-chat',
       component: HomeView,
+    },
+    {
+      path: '/chat/:id',
+      name: 'conversation',
+      component: HomeView,
+      props: true,
     },
   ],
 });

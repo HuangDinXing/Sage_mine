@@ -45,14 +45,12 @@
     }
   }
 
-  // Compute chip height dynamically (adjust base height and padding as needed)
   const chipHeight = computed(() => {
-    return selectedFile.value ? 40 : 0; // Estimate chip height + margin
+    return selectedFile.value ? 40 : 0;
   });
 
-  // Compute dynamic padding for textarea
   const textareaPaddingTop = computed(() => {
-    return selectedFile.value ? `${chipHeight.value + 8}px` : '16px'; // Add some extra space (8px)
+    return selectedFile.value ? `${chipHeight.value + 8}px` : '16px';
   });
 </script>
 
