@@ -13,7 +13,7 @@ from services.rag_service import RAGService
 
 from .rag_router import get_rag_service_from_state
 
-router = APIRouter(prefix="/conversation", tags=["conversation"])
+router = APIRouter(prefix="/conversations", tags=["conversation"])
 
 
 async def get_conversation_service_from_state(request: Request) -> ConversationService:
