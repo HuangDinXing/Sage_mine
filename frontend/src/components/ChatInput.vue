@@ -55,7 +55,7 @@
 </script>
 
 <template>
-  <div class="input-area pa-4 pb-6">
+  <div class="pa-4 pb-6">
     <v-row justify="center" align="end">
       <v-col cols="12" md="10" lg="8">
         <input
@@ -130,11 +130,6 @@
 </template>
 
 <style scoped>
-  .input-area {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #ffffff 100%);
-    border-top: 1px solid transparent; /* Blend edge */
-  }
-
   .chat-input :deep(.v-field) {
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1) !important;
   }

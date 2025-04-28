@@ -1,10 +1,6 @@
 <script setup lang="ts">
   import ChatWindow from '@/components/ChatWindow.vue';
-  import ChatInput from '@/components/ChatInput.vue';
   import ChatSidebar from '@/components/ChatSidebar.vue';
-  import { useChat } from '@/composables/useChat';
-
-  const { messages, isLoading, sendMessage } = useChat();
 </script>
 
 <template>
@@ -12,8 +8,7 @@
     <ChatSidebar />
 
     <v-main class="main-content">
-      <ChatWindow :messages="messages" :loading="isLoading" />
-      <ChatInput :loading="isLoading" @send-message="sendMessage" />
+      <ChatWindow class="chat-window-container" />
     </v-main>
   </v-layout>
 </template>
@@ -25,9 +20,11 @@
   }
 
   .main-content {
-    display: flex;
-    flex-direction: column;
     height: 100vh;
-    max-height: 100vh;
+  }
+
+  .chat-window-container {
+    height: 100%;
+    box-sizing: border-box;
   }
 </style>
