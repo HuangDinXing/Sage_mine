@@ -3,21 +3,37 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import document_router, rag_router
+from db_config import async_engine, create_tables
+from routers import conversation_router, document_router, rag_router
+from services.conversation_service import ConversationService
 from services.document_service import DocumentService
 from services.rag_service import RAGService
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Create the singleton instance and store it
-    print("Starting up: Creating RAGService instance...")
-    app.state.rag_service = RAGService()
+    print("Initializing database tables...")
+    await create_tables()
+    print("Database tables initialized.")
+
+    print("Starting up: Creating Service instances...")
+    app.state.rag_service = RAGService(async_engine)
     app.state.document_service = DocumentService()
+    app.state.conversation_service = ConversationService()
+
     yield
-    # Shutdown: Clean up resources if needed
+
     print("Shutting down...")
-    # You might add cleanup logic for rag_service if necessary
+    if hasattr(app.state, "rag_service") and hasattr(
+        app.state.rag_service, "close_pool"
+    ):
+        print("Closing RAGService connection pool...")
+        app.state.rag_service.close_pool()
+
+    # Dispose the shared SQLAlchemy engine
+    if async_engine:
+        await async_engine.dispose()
+        print("SQLAlchemy engine disposed.")
 
 
 app = FastAPI(
@@ -47,6 +63,7 @@ app.add_middleware(
 api_prefix = "/api"
 app.include_router(document_router.router, prefix=api_prefix)
 app.include_router(rag_router.router, prefix=api_prefix)
+app.include_router(conversation_router.router, prefix=api_prefix)
 
 if __name__ == "__main__":
     import uvicorn

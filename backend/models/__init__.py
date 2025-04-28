@@ -1,3 +1,17 @@
-from .base import DocumentMetadata, Query, QueryState, Response
+from .base import (
+    Conversation,
+    ConversationDetail,
+    DocumentMetadata,
+    Message,
+    QueryState,
+    Response,
+)
 
-__all__ = ["Query", "Response", "DocumentMetadata", "QueryState"]
+__all__ = [
+    "Response",
+    "DocumentMetadata",
+    "QueryState",
+    "Message",
+    "Conversation",
+    "ConversationDetail",
+]

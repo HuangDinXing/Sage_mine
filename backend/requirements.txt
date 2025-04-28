@@ -8,6 +8,11 @@ langchain-chroma==0.2.3
 langchain-community==0.3.22
 huggingface_hub[hf_xet]==0.30.2
 
+# Persistence
+langgraph-checkpoint-postgres==2.0.21
+psycopg==3.2.6
+psycopg-pool==3.2.6
+
 # Embeddings
 pypdf==5.4.0
 Pillow==11.2.1
