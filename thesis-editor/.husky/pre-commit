@@ -1,0 +1,34 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🔍 Running pre-commit checks..."
+
+# 運行 ESLint 檢查
+echo "📝 Checking code style with ESLint..."
+npm run lint:check
+if [ $? -ne 0 ]; then
+  echo "❌ ESLint check failed. Run 'npm run lint:fix' to fix issues."
+  exit 1
+fi
+
+# 運行 TypeScript 類型檢查
+echo "🔍 Running TypeScript type check..."
+npm run type-check
+if [ $? -ne 0 ]; then
+  echo "❌ TypeScript check failed. Please fix type errors."
+  exit 1
+fi
+
+# 運行 Prettier 格式檢查
+echo "✨ Checking code formatting with Prettier..."
+npm run format:check
+if [ $? -ne 0 ]; then
+  echo "❌ Code formatting issues found. Run 'npm run format' to fix."
+  exit 1
+fi
+
+# 運行新增的安全性檢查
+echo "🔒 Running security checks..."
+npm run lint:security
+
+echo "✅ All pre-commit checks passed!"
