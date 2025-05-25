@@ -69,13 +69,12 @@ interface OptimizationHeaderProps {
   onReset: () => void
 }
 
-function OptimizationHeader({
+const OptimizationHeader = ({
   changesCount,
   onApplyAll,
   onDiscardAll,
   onReset,
-}: OptimizationHeaderProps) {
-  return (
+}: OptimizationHeaderProps) => (
     <div className="flex items-center justify-between border-b p-4">
       <div className="flex items-center">
         <h3 className="text-lg font-medium">AI Optimizations</h3>
@@ -91,5 +90,4 @@ function OptimizationHeader({
         <Button onClick={onApplyAll}>Apply All Changes</Button>
       </div>
     </div>
-  )
-}
+  );

@@ -4,8 +4,7 @@ import { ThemeProvider as NextThemesProvider } from "next-themes"
 
 import type { ThemeProviderProps } from "next-themes"
 
-export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
-  return (
+export const ThemeProvider = ({ children, ...props }: ThemeProviderProps) => (
     <NextThemesProvider
       disableTransitionOnChange
       enableSystem
@@ -15,5 +14,4 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
     >
       {children}
     </NextThemesProvider>
-  )
-}
+  );

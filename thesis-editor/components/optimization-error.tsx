@@ -6,8 +6,7 @@ interface OptimizationErrorProps {
   onCancel: () => void
 }
 
-export function OptimizationError({ error, onRetry, onCancel }: OptimizationErrorProps) {
-  return (
+export const OptimizationError = ({ error, onRetry, onCancel }: OptimizationErrorProps) => (
     <div className="flex h-full flex-col items-center justify-center p-6">
       <div className="mb-4 text-destructive">
         <svg
@@ -38,5 +37,4 @@ export function OptimizationError({ error, onRetry, onCancel }: OptimizationErro
         <Button onClick={onCancel}>Close</Button>
       </div>
     </div>
-  )
-}
+  );

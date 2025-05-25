@@ -48,23 +48,19 @@ export function DiffPreview({ parts, onApplyChange, onDiscardChange }: DiffPrevi
 /**
  * 判斷部分是否應該隱藏
  */
-function isPartHidden(part: Part): boolean {
-  return (
+const isPartHidden = (part: Part): boolean => (
     (part.type === PartType.Added && part.state === PartState.Discarded) ||
     (part.type === PartType.Removed && part.state === PartState.Applied)
-  )
-}
+  );
 
 /**
  * 判斷部分是否有待處理的變更
  */
-function hasChange(part: Part): boolean {
-  return (
+const hasChange = (part: Part): boolean => (
     part.state === PartState.Pending &&
     part.type !== PartType.Unchanged &&
     part.type !== PartType.Processed
-  )
-}
+  );
 
 /**
  * 獲取行的樣式類名
@@ -156,8 +152,7 @@ interface DiffLineRowProps {
 /**
  * 單行內容組件
  */
-function DiffLineRow({ line, contentClassName, rowClassName }: DiffLineRowProps) {
-  return (
+const DiffLineRow = ({ line, contentClassName, rowClassName }: DiffLineRowProps) => (
     <tr className={rowClassName}>
       <td className="sticky left-0 w-10 select-none border-r bg-inherit py-0.5 pr-2 text-right text-xs text-muted-foreground">
         {line.lineNumber || ""}
@@ -166,8 +161,7 @@ function DiffLineRow({ line, contentClassName, rowClassName }: DiffLineRowProps)
         <span className={contentClassName}>{line.content}</span>
       </td>
     </tr>
-  )
-}
+  );
 
 interface ActionButtonsOverlayProps {
   partId: string
@@ -178,12 +172,11 @@ interface ActionButtonsOverlayProps {
 /**
  * 變更操作按鈕覆蓋層
  */
-function ActionButtonsOverlay({
+const ActionButtonsOverlay = ({
   partId,
   onApplyChange,
   onDiscardChange,
-}: ActionButtonsOverlayProps) {
-  return (
+}: ActionButtonsOverlayProps) => (
     <td className="absolute right-2 top-1 z-10 flex items-center gap-1 rounded-md border bg-popover p-1 align-top shadow-md">
       <ActionButton
         content="Apply change"
@@ -196,10 +189,9 @@ function ActionButtonsOverlay({
         onClick={() => onDiscardChange(partId)}
       />
     </td>
-  )
-}
+  );
 
-function ActionButton({
+const ActionButton = ({
   onClick,
   icon,
   content,
@@ -207,8 +199,7 @@ function ActionButton({
   onClick: () => void
   icon: React.ReactNode
   content: string
-}) {
-  return (
+}) => (
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -229,5 +220,4 @@ function ActionButton({
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>
-  )
-}
+  );

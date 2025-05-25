@@ -6,8 +6,7 @@ interface NoChangesProps {
   onCancel: () => void
 }
 
-export function NoChanges({ onCancel }: NoChangesProps) {
-  return (
+export const NoChanges = ({ onCancel }: NoChangesProps) => (
     <div className="flex h-full flex-col items-center justify-center p-6">
       <div className="mb-4 text-muted-foreground">
         <Sparkles className="h-8 w-8" />
@@ -19,5 +18,4 @@ export function NoChanges({ onCancel }: NoChangesProps) {
       </p>
       <Button onClick={onCancel}>Close</Button>
     </div>
-  )
-}
+  );
