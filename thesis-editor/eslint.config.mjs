@@ -324,7 +324,7 @@ export default [
         "error",
         {
           disallowPrototype: true,
-          singleReturnOnly: false,
+          singleReturnOnly: true,
           classPropertiesAllowed: false,
         },
       ],
@@ -402,6 +402,7 @@ export default [
       // ========================================
       // General JavaScript/ES6+ rules
       // ========================================
+      "no-unused-vars": "off",
       "no-console": ["warn", { allow: ["warn", "error"] }],
       "no-debugger": "error",
       "no-duplicate-imports": "error",
