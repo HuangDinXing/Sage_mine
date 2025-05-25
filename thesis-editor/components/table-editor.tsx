@@ -216,34 +216,34 @@ export function TableEditor({ onInsert }: TableEditorProps) {
                           />
                           <div className="flex justify-center gap-1">
                             <Button
+                              size="icon"
+                              variant="ghost"
                               className={cn(
                                 "h-6 w-6",
                                 tableData.alignments[index] === "left" && "bg-muted"
                               )}
-                              size="icon"
-                              variant="ghost"
                               onClick={() => updateAlignment(index, "left")}
                             >
                               <AlignLeft className="h-3 w-3" />
                             </Button>
                             <Button
+                              size="icon"
+                              variant="ghost"
                               className={cn(
                                 "h-6 w-6",
                                 tableData.alignments[index] === "center" && "bg-muted"
                               )}
-                              size="icon"
-                              variant="ghost"
                               onClick={() => updateAlignment(index, "center")}
                             >
                               <AlignCenter className="h-3 w-3" />
                             </Button>
                             <Button
+                              size="icon"
+                              variant="ghost"
                               className={cn(
                                 "h-6 w-6",
                                 tableData.alignments[index] === "right" && "bg-muted"
                               )}
-                              size="icon"
-                              variant="ghost"
                               onClick={() => updateAlignment(index, "right")}
                             >
                               <AlignRight className="h-3 w-3" />

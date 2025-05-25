@@ -2,21 +2,21 @@
 
 import {
   Bold,
-  Italic,
-  List,
-  ListOrdered,
-  Link,
   Heading1,
   Heading2,
   Heading3,
-  Quote,
-  Undo2,
-  Redo2,
   ImageIcon,
+  Italic,
+  Link,
+  List,
+  ListOrdered,
+  Quote,
+  Redo2,
+  Undo2,
 } from "lucide-react"
 
-import { ImageManagement } from "@/components/image-management"
 import type { ManagedImage } from "@/components/image-management"
+import { ImageManagement } from "@/components/image-management"
 import { LatexEditor } from "@/components/latex-editor"
 import { TableEditor } from "@/components/table-editor"
 import { Button } from "@/components/ui/button"
@@ -154,8 +154,8 @@ export function MarkdownToolbar({
 
       <div className="mx-1 h-6 border-l" />
 
-      {essentialFormatActions.map((action, index) => (
-        <TooltipProvider key={index}>
+      {essentialFormatActions.map(action => (
+        <TooltipProvider key={`${action.label}-${action.icon.type ?? "icon"}`}>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button className="h-8 w-8 p-0" size="sm" variant="ghost" onClick={action.action}>

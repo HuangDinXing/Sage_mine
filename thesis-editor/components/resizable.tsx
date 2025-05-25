@@ -1,9 +1,14 @@
 "use client"
 
-import type React from "react"
-import { useState, useEffect, useRef } from "react"
+import React, { useEffect, useRef, useState } from "react"
 
 import { cn } from "@/lib/utils"
+
+// Constants for resizable panel configuration
+const DEFAULT_LEFT_SIZE = 50
+const DEFAULT_RIGHT_SIZE = 50
+const MIN_PANEL_SIZE = 33.33
+const FULL_WIDTH_PERCENT = 100
 
 interface ResizablePanelProps {
   children: [React.ReactNode, React.ReactNode]
@@ -15,8 +20,8 @@ interface ResizablePanelProps {
 export function ResizablePanel({
   children,
   className,
-  defaultSizes = [50, 50],
-  minSizes = [33.33, 33.33],
+  defaultSizes = [DEFAULT_LEFT_SIZE, DEFAULT_RIGHT_SIZE],
+  minSizes = [MIN_PANEL_SIZE, MIN_PANEL_SIZE],
 }: ResizablePanelProps) {
   const [sizes, setSizes] = useState(defaultSizes)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -43,13 +48,13 @@ export function ResizablePanel({
 
       const containerWidth = container.getBoundingClientRect().width
       const deltaX = e.clientX - startX.current
-      const deltaPercentage = (deltaX / containerWidth) * 100
+      const deltaPercentage = (deltaX / containerWidth) * FULL_WIDTH_PERCENT
 
       const newLeftSize = Math.max(
         minSizes[0],
-        Math.min(100 - minSizes[1], startSizes.current[0] + deltaPercentage)
+        Math.min(FULL_WIDTH_PERCENT - minSizes[1], startSizes.current[0] + deltaPercentage)
       )
-      const newRightSize = 100 - newLeftSize
+      const newRightSize = FULL_WIDTH_PERCENT - newLeftSize
 
       setSizes([newLeftSize, newRightSize])
     }

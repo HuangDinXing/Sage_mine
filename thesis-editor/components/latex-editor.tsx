@@ -95,12 +95,12 @@ export function LatexEditor({ onInsert }: LatexEditorProps) {
               <Textarea
                 className="font-mono"
                 id="latex-code"
+                value={latexCode}
                 placeholder={
                   isInline
                     ? "E = mc^2"
                     : "\\frac{d}{dx}\\left( \\int_{0}^{x} f(u)\\,du\\right)=f(x)"
                 }
-                value={latexCode}
                 onChange={e => setLatexCode(e.target.value)}
               />
             </div>

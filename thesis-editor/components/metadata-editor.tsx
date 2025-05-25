@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { GripVertical, MoveDown, MoveUp, Plus, Trash2 } from "lucide-react"
 
-import AIMetadataGenerator from "@/components/ai-metadata-generator"
+import { AIMetadataGenerator } from "@/components/ai-metadata-generator"
 import { DraggableItem } from "@/components/draggable-item"
 import {
   Accordion,
