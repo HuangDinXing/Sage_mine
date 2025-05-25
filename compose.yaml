@@ -37,6 +37,24 @@ services:
     networks:
       - ask-my-thesis-network
 
+  thesis-editor:
+    build:
+      context: .
+      dockerfile: .docker/thesis-editor/Dockerfile.${APP_ENV:-dev}
+    ports:
+      - "3000:3000" # Next.js default port
+    volumes:
+      - ./thesis-editor:/app
+      - /app/node_modules
+      - /app/.next
+    env_file: .env
+    depends_on:
+      - backend
+    restart: unless-stopped
+    tty: true
+    networks:
+      - ask-my-thesis-network
+
   chroma:
     image: chromadb/chroma:0.6.3
     volumes:

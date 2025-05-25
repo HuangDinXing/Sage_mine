@@ -1,0 +1,18 @@
+FROM node:23-alpine
+
+WORKDIR /app
+
+# Copy package.json and package-lock.json (if available)
+COPY ./thesis-editor/package*.json ./
+
+# Update npm to the latest version
+RUN npm install -g npm@latest
+
+# Install dependencies
+RUN npm install --legacy-peer-deps
+
+# Set development environment
+ENV NODE_ENV=development
+
+# Expose Next.js development port
+EXPOSE 3000
