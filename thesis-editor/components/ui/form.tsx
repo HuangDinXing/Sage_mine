@@ -101,9 +101,9 @@ const FormControl = React.forwardRef<
   return (
     <Slot
       ref={ref}
+      aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`}
       aria-invalid={Boolean(error)}
       id={formItemId}
-      aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`}
       {...props}
     />
   )

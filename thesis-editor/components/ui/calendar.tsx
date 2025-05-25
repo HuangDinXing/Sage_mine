@@ -10,8 +10,7 @@ import { cn } from "@/lib/utils"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
-function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
-  return (
+const Calendar = ({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) => (
     <DayPicker
       className={cn("p-3", className)}
       showOutsideDays={showOutsideDays}
@@ -53,8 +52,7 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
       }}
       {...props}
     />
-  )
-}
+  );
 Calendar.displayName = "Calendar"
 
 export { Calendar }
