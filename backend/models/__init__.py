@@ -1,10 +1,19 @@
 from .base import (
+    Author,
+    AuthorCreate,
     Conversation,
     ConversationDetail,
     DocumentMetadata,
+    Keyword,
+    KeywordCreate,
     Message,
     QueryState,
+    Reference,
+    ReferenceCreate,
     Response,
+    Thesis,
+    ThesisCreate,
+    ThesisUpdate,
 )
 
 __all__ = [
@@ -14,4 +23,13 @@ __all__ = [
     "Message",
     "Conversation",
     "ConversationDetail",
+    "Thesis",
+    "ThesisCreate",
+    "ThesisUpdate",
+    "Author",
+    "AuthorCreate",
+    "Keyword",
+    "KeywordCreate",
+    "Reference",
+    "ReferenceCreate",
 ]

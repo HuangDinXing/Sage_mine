@@ -4,10 +4,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from db_config import async_engine, create_tables
-from routers import conversation_router, document_router, rag_router
+from routers import conversation_router, document_router, rag_router, thesis_router
 from services.conversation_service import ConversationService
 from services.document_service import DocumentService
 from services.rag_service import RAGService
+from services.thesis_service import ThesisService
 
 
 @asynccontextmanager
@@ -20,6 +21,7 @@ async def lifespan(app: FastAPI):
     app.state.rag_service = RAGService(async_engine)
     app.state.document_service = DocumentService()
     app.state.conversation_service = ConversationService()
+    app.state.thesis_service = ThesisService()
 
     yield
 
@@ -64,6 +66,7 @@ api_prefix = "/api"
 app.include_router(document_router.router, prefix=api_prefix)
 app.include_router(rag_router.router, prefix=api_prefix)
 app.include_router(conversation_router.router, prefix=api_prefix)
+app.include_router(thesis_router.router, prefix=api_prefix)
 
 if __name__ == "__main__":
     import uvicorn
