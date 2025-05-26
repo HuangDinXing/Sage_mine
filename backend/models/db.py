@@ -1,9 +1,9 @@
 import datetime
 from uuid import uuid4
 
-from sqlalchemy import Column, DateTime, String
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, relationship
 from sqlalchemy.sql import func
 
 
@@ -23,3 +23,105 @@ class Conversation(Base):
 
     def __repr__(self):
         return f"<Conversation(id={self.id}, name='{self.name}')>"
+
+
+class Thesis(Base):
+    __tablename__ = "theses"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    title = Column(String, nullable=False)
+    content = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    # Relationships
+    authors = relationship(
+        "Author", back_populates="thesis", cascade="all, delete-orphan"
+    )
+    keywords = relationship(
+        "Keyword", back_populates="thesis", cascade="all, delete-orphan"
+    )
+    references = relationship(
+        "Reference", back_populates="thesis", cascade="all, delete-orphan"
+    )
+
+    def __repr__(self):
+        return f"<Thesis(id={self.id}, title='{self.title}')>"
+
+
+class Author(Base):
+    __tablename__ = "authors"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    name = Column(String, nullable=False)
+    email = Column(String, nullable=True)
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    # Relationships
+    thesis = relationship("Thesis", back_populates="authors")
+
+    def __repr__(self):
+        return f"<Author(id={self.id}, name='{self.name}', email='{self.email}')>"
+
+
+class Keyword(Base):
+    __tablename__ = "keywords"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    name = Column(String, nullable=False)
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    # Relationships
+    thesis = relationship("Thesis", back_populates="keywords")
+
+    def __repr__(self):
+        return f"<Keyword(id={self.id}, name='{self.name}')>"
+
+
+class Reference(Base):
+    __tablename__ = "references"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)
+
+    # BibTeX 格式核心欄位 (適用於論文引用)
+    entry_type = Column(String, nullable=False)  # article, book, inproceedings, etc.
+    cite_key = Column(String, nullable=False)
+    title = Column(String, nullable=True)
+    author = Column(String, nullable=True)
+    year = Column(Integer, nullable=True)
+
+    # 期刊論文欄位
+    journal = Column(String, nullable=True)
+    volume = Column(String, nullable=True)
+    number = Column(String, nullable=True)
+    pages = Column(String, nullable=True)
+
+    # 書籍/會議論文欄位
+    publisher = Column(String, nullable=True)
+    booktitle = Column(String, nullable=True)
+
+    # 補充資訊
+    url = Column(String, nullable=True)
+    note = Column(Text, nullable=True)
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    # Relationships
+    thesis = relationship("Thesis", back_populates="references")
+
+    def __repr__(self):
+        return f"<Reference(id={self.id}, cite_key='{self.cite_key}', entry_type='{self.entry_type}')>"
