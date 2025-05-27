@@ -4,7 +4,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from db_config import async_engine, create_tables
-from routers import conversation_router, document_router, rag_router, thesis_router
+from routers import (
+    auth_router,
+    conversation_router,
+    document_router,
+    rag_router,
+    thesis_router,
+)
 from services.conversation_service import ConversationService
 from services.document_service import DocumentService
 from services.rag_service import RAGService
@@ -67,6 +73,7 @@ app.include_router(document_router.router, prefix=api_prefix)
 app.include_router(rag_router.router, prefix=api_prefix)
 app.include_router(conversation_router.router, prefix=api_prefix)
 app.include_router(thesis_router.router, prefix=api_prefix)
+app.include_router(auth_router.router, prefix=api_prefix)
 
 if __name__ == "__main__":
     import uvicorn

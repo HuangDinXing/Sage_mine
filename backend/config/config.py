@@ -29,6 +29,14 @@ class Config:
         self.DB_PASSWORD = self._get_env_var("DB_PASSWORD")
         self.DB_NAME = self._get_env_var("DB_NAME")
 
+        # JWT settings
+        self.JWT_SECRET_KEY = getenv(
+            "JWT_SECRET_KEY", "your-secret-key-change-in-production"
+        )
+        self.JWT_ALGORITHM = "HS256"
+        self.ACCESS_TOKEN_EXPIRE_MINUTES = 300
+        self.REFRESH_TOKEN_EXPIRE_DAYS = 7
+
 
 @lru_cache()
 def get_config() -> Config:
