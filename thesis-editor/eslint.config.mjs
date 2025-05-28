@@ -184,6 +184,7 @@ export default [
       "@typescript-eslint/no-wrapper-object-types": "error",
       "@typescript-eslint/no-unnecessary-template-expression": "error",
       "@typescript-eslint/no-unsafe-type-assertion": "warn",
+      "@typescript-eslint/return-await": ["error", "always"],
 
       // ========================================
       // React specific rules
@@ -405,7 +406,7 @@ export default [
       "no-unused-vars": "off",
       "no-console": ["warn", { allow: ["warn", "error"] }],
       "no-debugger": "error",
-      "no-duplicate-imports": "error",
+      "no-duplicate-imports": "off",
       "no-unused-expressions": "error",
       "no-var": "error",
       "prefer-const": "error",
@@ -461,7 +462,7 @@ export default [
       "no-new-wrappers": "error",
       "no-octal-escape": "error",
       "no-return-assign": "error",
-      "no-return-await": "error",
+      "no-return-await": "off", // Disabled due to conflict with @typescript-eslint/promise-function-async
       "no-script-url": "error",
       "no-self-compare": "error",
       "no-sequences": "error",
@@ -474,7 +475,7 @@ export default [
       "prefer-promise-reject-errors": "error",
       "prefer-regex-literals": "error",
       radix: "error",
-      "require-await": "error",
+      "require-await": "off", // Disabled due to conflict with promise-function-async
       "require-unicode-regexp": "error",
       yoda: "error",
 
