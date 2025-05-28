@@ -2,9 +2,9 @@ import datetime
 from typing import Optional
 from uuid import UUID
 
+import bcrypt
 from fastapi import HTTPException, status
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.config import get_config
@@ -14,8 +14,18 @@ from repositories.user_repository import UserRepository
 
 config = get_config()
 
-# Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Direct bcrypt usage instead of passlib
+def hash_password(password: str) -> str:
+    """Hash a password using bcrypt"""
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Verify a password against its hash"""
+    return bcrypt.checkpw(
+        plain_password.encode("utf-8"), hashed_password.encode("utf-8")
+    )
 
 
 class AuthService:
@@ -25,11 +35,11 @@ class AuthService:
 
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
         """驗證密碼"""
-        return pwd_context.verify(plain_password, hashed_password)
+        return verify_password(plain_password, hashed_password)
 
     def get_password_hash(self, password: str) -> str:
         """加密密碼"""
-        return pwd_context.hash(password)
+        return hash_password(password)
 
     def create_access_token(self, data: dict) -> str:
         """創建 access token"""
@@ -139,7 +149,6 @@ class AuthService:
         return {
             "access_token": access_token,
             "refresh_token": refresh_token,
-            "token_type": "bearer",
             "user": UserResponse.model_validate(user),
         }
 
