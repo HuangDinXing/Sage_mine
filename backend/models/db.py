@@ -24,9 +24,6 @@ class User(Base):
     )
 
     # Relationships for multi-tenant isolation
-    conversations = relationship(
-        "Conversation", back_populates="user", cascade="all, delete-orphan"
-    )
     theses = relationship("Thesis", back_populates="user", cascade="all, delete-orphan")
 
     def __repr__(self):
@@ -38,7 +35,6 @@ class Conversation(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     name = Column(String, nullable=False, default="New Conversation")
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
