@@ -1,4 +1,5 @@
 from .base import (
+    APIResponse,
     Author,
     AuthorCreate,
     Conversation,
@@ -17,6 +18,7 @@ from .base import (
 )
 
 __all__ = [
+    "APIResponse",
     "Response",
     "DocumentMetadata",
     "QueryState",

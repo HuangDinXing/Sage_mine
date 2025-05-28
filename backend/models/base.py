@@ -1,9 +1,34 @@
 import datetime
-from typing import List, Optional
+from typing import Any, Generic, List, Optional, TypeVar
 from uuid import UUID
 
 from langgraph.graph import MessagesState
 from pydantic import BaseModel, EmailStr, Field
+
+# Generic type for data payload
+DataT = TypeVar("DataT")
+
+
+# Standard API Response Model
+class APIResponse(BaseModel, Generic[DataT]):
+    """統一的API響應格式"""
+
+    message: str = Field(..., description="響應消息")
+    data: Optional[DataT] = Field(None, description="響應數據")
+
+    @classmethod
+    def success(
+        cls, message: str = "操作成功", data: Optional[DataT] = None
+    ) -> "APIResponse[DataT]":
+        """創建成功響應"""
+        return cls(message=message, data=data)
+
+    @classmethod
+    def error(
+        cls, message: str = "操作失敗", data: Optional[DataT] = None
+    ) -> "APIResponse[DataT]":
+        """創建錯誤響應"""
+        return cls(message=message, data=data)
 
 
 # Authentication Models
@@ -32,6 +57,7 @@ class Token(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    user: Optional[UserResponse] = None
 
 
 class TokenRefresh(BaseModel):

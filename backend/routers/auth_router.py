@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db_config import get_db_session
 from dependencies.auth import CurrentUser
 from models.base import (
+    APIResponse,
     PasswordReset,
     PasswordResetConfirm,
     Token,
@@ -22,56 +23,64 @@ auth_service = AuthService()
 
 
 @router.post(
-    "/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+    "/register",
+    response_model=APIResponse[UserResponse],
+    status_code=status.HTTP_201_CREATED,
 )
 async def register(
     user_create: UserCreate, db: Annotated[AsyncSession, Depends(get_db_session)]
 ):
     """註冊新用戶"""
-    return await auth_service.register_user(user_create, db)
+    user = await auth_service.register_user(user_create, db)
+    return APIResponse.success(message="用戶註冊成功", data=user)
 
 
-@router.post("/login", response_model=Token)
+@router.post("/login", response_model=APIResponse[Token])
 async def login(
     user_login: UserLogin, db: Annotated[AsyncSession, Depends(get_db_session)]
 ):
     """用戶登入"""
     result = await auth_service.login_user(user_login, db)
-    return {
-        "access_token": result["access_token"],
-        "refresh_token": result["refresh_token"],
-        "token_type": result["token_type"],
-    }
+    token_data = Token(
+        access_token=result["access_token"],
+        refresh_token=result["refresh_token"],
+        user=result["user"],
+    )
+    return APIResponse.success(message="登入成功", data=token_data)
 
 
-@router.post("/refresh", response_model=dict)
+@router.post("/refresh", response_model=APIResponse[dict])
 async def refresh_token(
     token_refresh: TokenRefresh, db: Annotated[AsyncSession, Depends(get_db_session)]
 ):
     """刷新 access token"""
-    return await auth_service.refresh_access_token(token_refresh.refresh_token, db)
+    result = await auth_service.refresh_access_token(token_refresh.refresh_token, db)
+    return APIResponse.success(message="Token 刷新成功", data=result)
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get("/me", response_model=APIResponse[UserResponse])
 async def get_current_user_info(current_user: CurrentUser):
     """獲取當前用戶信息"""
-    return UserResponse.model_validate(current_user)
+    user_data = UserResponse.model_validate(current_user)
+    return APIResponse.success(message="獲取用戶信息成功", data=user_data)
 
 
-@router.post("/password-reset")
+@router.post("/password-reset", response_model=APIResponse[dict])
 async def request_password_reset(
     password_reset: PasswordReset, db: Annotated[AsyncSession, Depends(get_db_session)]
 ):
     """請求密碼重置"""
-    return await auth_service.reset_password_request(password_reset.email, db)
+    result = await auth_service.reset_password_request(password_reset.email, db)
+    return APIResponse.success(message="密碼重置請求已處理", data=result)
 
 
-@router.post("/password-reset/confirm")
+@router.post("/password-reset/confirm", response_model=APIResponse[dict])
 async def confirm_password_reset(
     reset_data: PasswordResetConfirm,
     db: Annotated[AsyncSession, Depends(get_db_session)],
 ):
     """確認密碼重置"""
-    return await auth_service.reset_password_confirm(
+    result = await auth_service.reset_password_confirm(
         reset_data.token, reset_data.new_password, db
     )
+    return APIResponse.success(message="密碼重置成功", data=result)
