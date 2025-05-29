@@ -49,8 +49,7 @@ services:
       - /app/.next
     env_file: .env
     environment:
-      - API_URL=${VITE_API_URL}
-      - NEXT_PUBLIC_API_URL=${VITE_API_URL}
+      - API_URL=${API_URL}
       - NODE_ENV=${NODE_ENV}
     depends_on:
       - backend
