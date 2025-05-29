@@ -1,7 +1,7 @@
 "use client"
 
-import type React from "react"
-import { useState, useEffect } from "react"
+import type { FormEvent} from "react";
+import { useEffect, useState } from "react"
 
 import { motion } from "framer-motion"
 import { Loader2 } from "lucide-react"
@@ -19,76 +19,69 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/hooks/use-auth"
+import { validateEmail } from "@/lib/validation-utils"
+
 
 export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true)
+  const [formIsLoading, setFormIsLoading] = useState(false)
+  const [errors, setErrors] = useState({
+    email: "",
+    password: "",
+  })
   const router = useRouter()
-  const { toast } = useToast()
 
-  // Check if user is already logged in
+  const { login, isAuthenticated, isLoading: authIsLoading } = useAuth()
+
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const response = await fetch("/api/auth/check")
-        const data = await response.json()
+    if (!authIsLoading && isAuthenticated) {
+      router.push("/")
+    }
+  }, [isAuthenticated, authIsLoading, router])
 
-        if (data.isAuthenticated) {
-          router.push("/")
-        }
-      } catch (error) {
-        console.error("Error checking authentication:", error)
-      } finally {
-        setIsCheckingAuth(false)
-      }
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault()
+
+    // 清除之前的錯誤
+    setErrors({
+      email: "",
+      password: "",
+    })
+
+    let hasErrors = false
+    const newErrors = {
+      email: "",
+      password: "",
     }
 
-    checkAuth()
-  }, [router])
+    // 驗證 email 格式
+    if (!validateEmail(email)) {
+      newErrors.email = "Please enter a valid email address"
+      hasErrors = true
+    }
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
+    // 驗證密碼不為空
+    if (!password.trim()) {
+      newErrors.password = "Password is required"
+      hasErrors = true
+    }
 
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      })
+    if (hasErrors) {
+      setErrors(newErrors)
+      return
+    }
 
-      const data = await response.json()
+    setFormIsLoading(true)
 
-      if (response.ok) {
-        toast({
-          title: "Login successful",
-          description: "Welcome back!",
-        })
-        router.push("/")
-      } else {
-        toast({
-          title: "Login failed",
-          description: data.message || "Invalid credentials",
-          variant: "destructive",
-        })
-      }
-    } catch (error) {
-      toast({
-        title: "Login failed",
-        description: "An error occurred during login",
-        variant: "destructive",
-      })
-    } finally {
-      setIsLoading(false)
+    const success = await login(email, password)
+    if (!success) {
+      setFormIsLoading(false)
     }
   }
 
-  if (isCheckingAuth) {
+  if (authIsLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -105,8 +98,8 @@ export default function LoginPage() {
       >
         <Card className="w-[350px] shadow-lg">
           <CardHeader>
-            <CardTitle className="text-2xl">Sign In</CardTitle>
-            <CardDescription>Enter your credentials to access the editor</CardDescription>
+            <CardTitle>Login</CardTitle>
+            <CardDescription>Enter your credentials to access your account.</CardDescription>
           </CardHeader>
           <form onSubmit={handleLogin}>
             <CardContent className="space-y-4">
@@ -114,46 +107,40 @@ export default function LoginPage() {
                 <Label htmlFor="email">Email</Label>
                 <Input
                   required
+                  className={errors.email ? "border-destructive" : ""}
+                  disabled={formIsLoading}
                   id="email"
-                  placeholder="your.email@example.com"
+                  placeholder="example@example.com"
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                 />
+                {errors.email ? <p className="text-sm text-destructive">{errors.email}</p> : null}
               </div>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
-                  <Button className="h-auto p-0 text-xs" size="sm" variant="link">
-                    Forgot Password?
-                  </Button>
-                </div>
+                <Label htmlFor="password">Password</Label>
                 <Input
                   required
+                  className={errors.password ? "border-destructive" : ""}
+                  disabled={formIsLoading}
                   id="password"
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                 />
+                {errors.password ? <p className="text-sm text-destructive">{errors.password}</p> : null}
               </div>
             </CardContent>
-            <CardFooter className="flex-col space-y-2">
-              <Button className="w-full" disabled={isLoading} type="submit">
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Signing In...
-                  </>
-                ) : (
-                  "Sign In"
-                )}
+            <CardFooter className="flex flex-col">
+              <Button className="w-full" disabled={formIsLoading} type="submit">
+                {formIsLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
               </Button>
-              <div className="text-center text-sm">
-                <span className="text-muted-foreground">Don't have an account?</span>{" "}
-                <Button className="h-auto p-0" size="sm" variant="link">
-                  Create Account
-                </Button>
-              </div>
+              <p className="mt-4 text-center text-sm text-muted-foreground">
+                Don&apos;t have an account?{" "}
+                <a className="underline" href="/register">
+                  Register
+                </a>
+              </p>
             </CardFooter>
           </form>
         </Card>
