@@ -1,9 +1,15 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, status
+from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from db_config import async_engine, create_tables
+from exceptions import (
+    general_exception_handler,
+    http_exception_handler,
+    validation_exception_handler,
+)
 from routers import (
     auth_router,
     conversation_router,
@@ -50,6 +56,11 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+# 註冊異常處理器
+app.add_exception_handler(HTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(Exception, general_exception_handler)
 
 # 設定允許的來源 (origins)
 # 在開發環境中，可以使用 ["*"] 允許所有來源
