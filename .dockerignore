@@ -9,3 +9,5 @@ README.md
 *.pyc
 __pycache__
 .pytest_cache
+.pnpm-store
+pnpm-lock.yaml

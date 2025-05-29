@@ -2,14 +2,18 @@ FROM node:23-alpine
 
 WORKDIR /app
 
-# Copy package.json and package-lock.json (if available)
+# Copy package.json and pnpm-lock.yaml (if available)
 COPY ./thesis-editor/package*.json ./
+COPY ./thesis-editor/pnpm-lock.yaml ./
 
 # Update npm to the latest version
 RUN npm install -g npm@latest
 
-# Install dependencies
-RUN npm install --legacy-peer-deps
+# Install pnpm globally
+RUN npm install -g pnpm
+
+# Install dependencies using pnpm
+RUN pnpm install
 
 # Set development environment
 ENV NODE_ENV=development

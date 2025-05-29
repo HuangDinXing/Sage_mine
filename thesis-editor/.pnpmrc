@@ -1,0 +1,8 @@
+# Use legacy peer deps if needed
+legacy-peer-deps=true
+
+# Store configuration
+store-dir=.pnpm-store
+
+# Hoist pattern for better compatibility
+hoist-pattern[]=*
