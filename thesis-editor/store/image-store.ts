@@ -1,8 +1,9 @@
 "use client"
 
+import { createImage } from "@/lib/factories"
+import type { Image, ImageType } from "@/types"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { type Image, createImage, type ImageType } from "@/models/image"
 
 interface ImageState {
   images: Image[]

@@ -305,7 +305,7 @@ export function ImageManagement({
                         className="h-8 w-8"
                         size="icon"
                         variant="ghost"
-                        onClick={async () => saveImageName(image.id)}
+                        onClick={async () => await saveImageName(image.id)}
                       >
                         <Save className="h-4 w-4" />
                       </Button>

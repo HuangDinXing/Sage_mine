@@ -2,13 +2,13 @@
 
 import { useState } from "react"
 
-import { motion, AnimatePresence } from "framer-motion"
-import { Loader2, AlertCircle, FileText, Download, ExternalLink } from "lucide-react"
+import { AnimatePresence, motion } from "framer-motion"
+import { AlertCircle, Download, ExternalLink, FileText, Loader2 } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import type { Thesis } from "@/models/thesis"
+import type { Thesis } from "@/types"
 
 interface DocxPreviewProps {
   thesis: Thesis

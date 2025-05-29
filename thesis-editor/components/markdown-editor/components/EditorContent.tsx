@@ -9,7 +9,7 @@ import { MarkdownToolbar } from "@/components/markdown-toolbar"
 import { MetadataEditor } from "@/components/metadata-editor"
 import { Textarea } from "@/components/ui/textarea"
 import type { EditorMode } from "@/config/app-config"
-import type { Image } from "@/models/image"
+import type { Image } from "@/types"
 
 interface EditorContentProps {
   editorMode: EditorMode

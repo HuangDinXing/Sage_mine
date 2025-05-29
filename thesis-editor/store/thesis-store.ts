@@ -1,11 +1,9 @@
 "use client"
 
+import { createAuthor, createEmptyThesis, createKeyword, createReference } from "@/lib/factories"
+import type { Author, Thesis } from "@/types"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
-import { type Thesis, createEmptyThesis } from "@/models/thesis"
-import { type Author, createAuthor } from "@/models/author"
-import { createKeyword } from "@/models/keyword"
-import { createReference } from "@/models/reference"
 
 interface ThesisState {
   thesis: Thesis

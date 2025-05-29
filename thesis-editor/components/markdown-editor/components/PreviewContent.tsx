@@ -6,7 +6,7 @@ import { AiChat } from "@/components/ai-chat"
 import { DocxPreview } from "@/components/docx-preview"
 import { MarkdownPreview } from "@/components/markdown-preview"
 import type { PreviewTab } from "@/config/app-config"
-import type { Thesis } from "@/models/thesis"
+import type { Thesis } from "@/types"
 
 interface PreviewContentProps {
   activeTab: PreviewTab

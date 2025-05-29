@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-import type { Thesis } from "@/models/thesis"
+import type { Thesis } from "@/types"
 
 export async function POST(request: Request) {
   try {

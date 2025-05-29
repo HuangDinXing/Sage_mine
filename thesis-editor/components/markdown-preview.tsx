@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react"
 
-import { Loader2, AlertCircle } from "lucide-react"
+import { AlertCircle, Loader2 } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { markdownToHtml } from "@/lib/markdown"
-import type { Thesis } from "@/models/thesis"
+import type { Thesis } from "@/types"
 import "highlight.js/styles/github.css"
 import "katex/dist/katex.min.css"
 

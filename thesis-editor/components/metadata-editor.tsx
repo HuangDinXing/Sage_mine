@@ -17,8 +17,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import type { Thesis } from "@/models/thesis"
 import { useThesisStore } from "@/store/thesis-store"
+import type { Thesis } from "@/types"
 
 export function MetadataEditor() {
   const {
