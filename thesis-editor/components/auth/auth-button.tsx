@@ -26,7 +26,7 @@ export function AuthButton() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {user ? <DropdownMenuItem className="font-medium">{user.email}</DropdownMenuItem> : null}
+        {user ? <DropdownMenuItem className="font-medium">{user.username}</DropdownMenuItem> : null}
         <DropdownMenuItem onClick={logout}>
           <LogOut className="mr-2 h-4 w-4" />
           Logout

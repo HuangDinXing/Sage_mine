@@ -4,26 +4,28 @@ export interface PasswordValidationResult {
   errors: string[]
 }
 
+const MIN_PASSWORD_LENGTH = 8
+
 export function validatePassword(password: string): PasswordValidationResult {
   const errors: string[] = []
 
-  if (password.length < 8) {
+  if (password.length < MIN_PASSWORD_LENGTH) {
     errors.push("Password must be at least 8 characters long")
   }
 
-  if (!/[A-Z]/.test(password)) {
+  if (!/[A-Z]/u.test(password)) {
     errors.push("Password must contain at least one uppercase letter")
   }
 
-  if (!/[a-z]/.test(password)) {
+  if (!/[a-z]/u.test(password)) {
     errors.push("Password must contain at least one lowercase letter")
   }
 
-  if (!/\d/.test(password)) {
+  if (!/\d/u.test(password)) {
     errors.push("Password must contain at least one number")
   }
 
-  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+  if (!/[!@#$%^&*(),.?":{}|<>]/u.test(password)) {
     errors.push("Password must contain at least one special character")
   }
 
@@ -34,6 +36,6 @@ export function validatePassword(password: string): PasswordValidationResult {
 }
 
 export function validateEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
   return emailRegex.test(email)
 }
