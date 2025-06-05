@@ -13,6 +13,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.next()
   }
 
+  if (isAuthPage && authToken) {
+    return NextResponse.redirect(new URL("/", request.url))
+  }
+
   // If user has no token and not on auth pages, redirect to login
   if (authToken == null && !isAuthPage) {
     return NextResponse.redirect(new URL("/login", request.url))
