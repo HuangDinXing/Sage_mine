@@ -1,12 +1,10 @@
 "use client"
 
-import type { FormEvent} from "react";
-import { useEffect, useState } from "react"
+import type { FormEvent } from "react"
+import { useState } from "react"
 
 import { motion } from "framer-motion"
 import { Loader2 } from "lucide-react"
-
-import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -22,24 +20,15 @@ import { Label } from "@/components/ui/label"
 import { useAuth } from "@/hooks/use-auth"
 import { validateEmail } from "@/lib/validation-utils"
 
-
 export default function LoginPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [formIsLoading, setFormIsLoading] = useState(false)
   const [errors, setErrors] = useState({
     email: "",
     password: "",
   })
-  const router = useRouter()
 
-  const { login, isAuthenticated, isLoading: authIsLoading } = useAuth()
-
-  useEffect(() => {
-    if (!authIsLoading && isAuthenticated) {
-      router.push("/")
-    }
-  }, [isAuthenticated, authIsLoading, router])
+  const { login, isLoading } = useAuth()
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
@@ -73,20 +62,7 @@ export default function LoginPage() {
       return
     }
 
-    setFormIsLoading(true)
-
-    const success = await login(email, password)
-    if (!success) {
-      setFormIsLoading(false)
-    }
-  }
-
-  if (authIsLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    )
+    await login(email, password)
   }
 
   return (
@@ -108,7 +84,7 @@ export default function LoginPage() {
                 <Input
                   required
                   className={errors.email ? "border-destructive" : ""}
-                  disabled={formIsLoading}
+                  disabled={isLoading}
                   id="email"
                   placeholder="example@example.com"
                   type="email"
@@ -122,18 +98,20 @@ export default function LoginPage() {
                 <Input
                   required
                   className={errors.password ? "border-destructive" : ""}
-                  disabled={formIsLoading}
+                  disabled={isLoading}
                   id="password"
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                 />
-                {errors.password ? <p className="text-sm text-destructive">{errors.password}</p> : null}
+                {errors.password ? (
+                  <p className="text-sm text-destructive">{errors.password}</p>
+                ) : null}
               </div>
             </CardContent>
             <CardFooter className="flex flex-col">
-              <Button className="w-full" disabled={formIsLoading} type="submit">
-                {formIsLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
+              <Button className="w-full" disabled={isLoading} type="submit">
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
               </Button>
               <p className="mt-4 text-center text-sm text-muted-foreground">
                 Don&apos;t have an account?{" "}

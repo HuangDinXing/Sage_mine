@@ -26,7 +26,6 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState({
     username: "",
     email: "",
@@ -34,13 +33,13 @@ export default function RegisterPage() {
     confirmPassword: "",
   })
   const router = useRouter()
-  const { register, isAuthenticated, isLoading: authIsLoading } = useAuth()
+  const { register, isAuthenticated, isLoading } = useAuth()
 
   useEffect(() => {
-    if (!authIsLoading && isAuthenticated) {
+    if (!isLoading && isAuthenticated) {
       router.push("/")
     }
-  }, [isAuthenticated, authIsLoading, router])
+  }, [isAuthenticated, isLoading, router])
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -81,7 +80,7 @@ export default function RegisterPage() {
     }
 
     // 驗證密碼確認
-    if (password !== confirmPassword) {
+    if (password.length !== confirmPassword.length || password !== confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match"
       hasErrors = true
     }
@@ -91,22 +90,7 @@ export default function RegisterPage() {
       return
     }
 
-    setIsLoading(true)
-    console.log("Registering with:", {
-      username,
-      email,
-      password,
-      confirmPassword,
-    })
-    const success = await register(email, password, username)
-    console.log("Register success:", success)
-    if (success) {
-      console.log("Registration successful, redirecting to home")
-      router.push("/login")
-      console.log("Redirected to login page")
-    }
-
-    setIsLoading(false)
+    await register(email, password, username)
   }
 
   return (

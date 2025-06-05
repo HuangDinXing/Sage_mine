@@ -18,7 +18,7 @@ export function useAuth() {
   // Query for current user
   const {
     data: user,
-    isLoading: isUserLoading,
+    isLoading,
     error: userError,
   } = useQuery({
     queryKey: ["user"],
@@ -35,7 +35,6 @@ export function useAuth() {
 
   // Derived state
   const isAuthenticated = Boolean(user) && userError == null
-  const isLoading = isUserLoading
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: { email: string; password: string }) =>
@@ -76,6 +75,12 @@ export function useAuth() {
       }
     }
   }, [userError, router, pathname])
+
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      router.push("/")
+    }
+  }, [isAuthenticated, router])
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
