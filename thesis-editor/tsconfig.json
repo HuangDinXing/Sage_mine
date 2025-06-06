@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "lib": ["dom", "dom.iterable", "esnext"],
+    "lib": ["dom", "dom.iterable", "esnext", "ES2024"],
     "allowJs": true,
     "target": "ES6",
     "skipLibCheck": true,
