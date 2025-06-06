@@ -14,27 +14,30 @@ const BASE_URL = "/auth"
 export function useAuth() {
   const router = useRouter()
   const pathname = usePathname()
+  const [currentUser, setCurrentUser] = React.useState<User | null>(null)
 
   // Query for current user
-  const {
-    data: user,
-    isLoading,
-    error: userError,
-  } = useQuery({
+  const { isLoading, error: userError } = useQuery({
     queryKey: ["user"],
-    queryFn: async () =>
-      await sendApiRequest<User>(
+    queryFn: async () => {
+      const data = await sendApiRequest<User>(
         `${BASE_URL}/me`,
         {
           method: "GET",
         },
         false
-      ),
+      )
+
+      setCurrentUser(data)
+
+      return data
+    },
     enabled: !["/login", "/register"].includes(pathname),
   })
 
-  // Derived state
-  const isAuthenticated = Boolean(user) && userError == null
+  const isAuthenticated = React.useMemo(() => {
+    return Boolean(currentUser) && userError == null
+  }, [currentUser, userError])
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: { email: string; password: string }) =>
@@ -77,14 +80,20 @@ export function useAuth() {
   }, [userError, router, pathname])
 
   React.useEffect(() => {
-    if (isAuthenticated) {
+    console.log("isLoading:", isLoading)
+    console.log("isAuthenticated:", isAuthenticated)
+    console.log("currentUser:", currentUser)
+    if (!isLoading && isAuthenticated) {
       router.push("/")
     }
   }, [isAuthenticated, router])
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      await loginMutation.mutateAsync({ email, password })
+      const res = await loginMutation.mutateAsync({ email, password })
+
+      setCurrentUser(res.user)
+
       return true
     } catch {
       return false
@@ -93,11 +102,18 @@ export function useAuth() {
 
   const logout = async (): Promise<void> => {
     await logoutMutation.mutateAsync()
+
+    setCurrentUser(null)
+
+    router.push("/login")
   }
 
   const register = async (email: string, password: string, username: string): Promise<boolean> => {
     try {
       await registerMutation.mutateAsync({ email, password, username })
+
+      router.push("/login")
+
       return true
     } catch {
       return false
@@ -107,7 +123,7 @@ export function useAuth() {
   return {
     // Auth state
     isAuthenticated,
-    user: user ?? null,
+    user: currentUser,
     isLoading:
       isLoading ||
       loginMutation.isPending ||

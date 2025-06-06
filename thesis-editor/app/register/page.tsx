@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 import { motion } from "framer-motion"
 import { Loader2 } from "lucide-react"
@@ -33,13 +33,7 @@ export default function RegisterPage() {
     confirmPassword: "",
   })
   const router = useRouter()
-  const { register, isAuthenticated, isLoading } = useAuth()
-
-  useEffect(() => {
-    if (!isLoading && isAuthenticated) {
-      router.push("/")
-    }
-  }, [isAuthenticated, isLoading, router])
+  const { register, isLoading } = useAuth()
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
