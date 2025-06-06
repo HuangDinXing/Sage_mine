@@ -1,10 +1,10 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, status
+from fastapi import FastAPI
 from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
-from db_config import async_engine, create_tables
+from db_config import async_engine, run_alembic_migrations
 from exceptions import (
     general_exception_handler,
     http_exception_handler,
@@ -19,22 +19,26 @@ from routers import (
 )
 from services.conversation_service import ConversationService
 from services.document_service import DocumentService
+from services.optimize_service import OptimizeService
 from services.rag_service import RAGService
 from services.thesis_service import ThesisService
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("Initializing database tables...")
-    await create_tables()
-    print("Database tables initialized.")
+    print("Running database migrations...")
+    migration_success = run_alembic_migrations()
+    if not migration_success:
+        print("Database migration failed! Application may not work correctly.")
+    else:
+        print("Database migrations completed successfully.")
 
     print("Starting up: Creating Service instances...")
     app.state.rag_service = RAGService(async_engine)
     app.state.document_service = DocumentService()
     app.state.conversation_service = ConversationService()
     app.state.thesis_service = ThesisService()
-
+    app.state.optimize_service = OptimizeService()
     yield
 
     print("Shutting down...")

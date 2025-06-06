@@ -1,4 +1,3 @@
-import datetime
 from uuid import uuid4
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
@@ -41,9 +40,7 @@ class Conversation(Base):
     )
 
     def __repr__(self):
-        return (
-            f"<Conversation(id={self.id}, name='{self.name}', user_id={self.user_id})>"
-        )
+        return f"<Conversation(id={self.id}, name='{self.name}')>"
 
 
 class Thesis(Base):
