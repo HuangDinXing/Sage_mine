@@ -22,13 +22,14 @@ class ThesisRepository:
     async def create(
         self,
         title: str,
+        user_id: UUID,
         content: Optional[str] = None,
         authors_data: Optional[List[dict]] = None,
         keywords_data: Optional[List[dict]] = None,
         references_data: Optional[List[dict]] = None,
     ) -> DBThesis:
         """Creates a new thesis record with related entities."""
-        new_thesis = DBThesis(title=title, content=content)
+        new_thesis = DBThesis(title=title, content=content, user_id=user_id)
         self.db_session.add(new_thesis)
         await self.db_session.flush()  # Get the thesis ID
 
@@ -55,8 +56,8 @@ class ThesisRepository:
                 self.db_session.add(reference)
 
         await self.db_session.commit()
-        await self.db_session.refresh(new_thesis)
-        return new_thesis
+
+        return await self.get_by_id(new_thesis.id)
 
     async def get_all(self) -> List[DBThesis]:
         """Retrieves all theses with their related entities."""
@@ -81,6 +82,35 @@ class ThesisRepository:
                 selectinload(DBThesis.references),
             )
             .filter(DBThesis.id == thesis_id)
+        )
+        return result.scalars().first()
+
+    async def get_by_user_id(self, user_id: UUID) -> List[DBThesis]:
+        """Retrieves all theses for a specific user with their related entities."""
+        result = await self.db_session.execute(
+            select(DBThesis)
+            .options(
+                selectinload(DBThesis.authors),
+                selectinload(DBThesis.keywords),
+                selectinload(DBThesis.references),
+            )
+            .filter(DBThesis.user_id == user_id)
+            .order_by(DBThesis.created_at.desc())
+        )
+        return result.scalars().all()
+
+    async def get_by_id_and_user(
+        self, thesis_id: UUID, user_id: UUID
+    ) -> Optional[DBThesis]:
+        """Retrieves a single thesis by its ID and user ID with related entities."""
+        result = await self.db_session.execute(
+            select(DBThesis)
+            .options(
+                selectinload(DBThesis.authors),
+                selectinload(DBThesis.keywords),
+                selectinload(DBThesis.references),
+            )
+            .filter(DBThesis.id == thesis_id, DBThesis.user_id == user_id)
         )
         return result.scalars().first()
 
