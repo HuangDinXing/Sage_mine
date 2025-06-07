@@ -18,5 +18,15 @@ RUN pnpm install
 # Set development environment
 ENV NODE_ENV=development
 
+# Development optimization environment variables
+ENV TURBO_FORCE=true \
+    TURBO_LOG_LEVEL=error \
+    NODE_OPTIONS="--max-old-space-size=4096 --max-semi-space-size=128" \
+    NEXT_TELEMETRY_DISABLED=1 \
+    DISABLE_ESLINT_PLUGIN=true \
+    CHOKIDAR_USEPOLLING=true \
+    CHOKIDAR_INTERVAL=1000 \
+    NEXT_PRIVATE_SKIP_TYPE_CHECK=true
+
 # Expose Next.js development port
 EXPOSE 3000
