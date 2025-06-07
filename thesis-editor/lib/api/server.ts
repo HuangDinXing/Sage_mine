@@ -56,6 +56,8 @@ export async function forwardApiRequest<Response = unknown, Body = unknown>(
 ): Promise<NextResponse<ApiResponse>> {
   const { onSuccess } = options
 
+  options.token = options.token || (await cookieUtils.get(API_CONFIG.cookieName))
+
   try {
     const fetchOptions = buildFetchOptions(options)
     const fullUrl = new URL(joinUrl("/api", url), API_CONFIG.baseUrl)
