@@ -80,13 +80,10 @@ export function useAuth() {
   }, [userError, router, pathname])
 
   React.useEffect(() => {
-    console.log("isLoading:", isLoading)
-    console.log("isAuthenticated:", isAuthenticated)
-    console.log("currentUser:", currentUser)
-    if (!isLoading && isAuthenticated) {
+    if (!isLoading && isAuthenticated && ["/login", "/register"].includes(pathname)) {
       router.push("/")
     }
-  }, [isAuthenticated, router])
+  }, [isAuthenticated, isLoading, router, pathname])
 
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
