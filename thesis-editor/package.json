@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "HOSTNAME=0.0.0.0 next dev -H 0.0.0.0 --turbo",
-    "build": "next build",
+    "dev": "HOSTNAME=0.0.0.0 TURBO_FORCE=false next dev -H 0.0.0.0 --port 3000",
+    "dev:turbo": "HOSTNAME=0.0.0.0 TURBO_FORCE=true next dev -H 0.0.0.0 --turbo --port 3000",
+    "build": "NODE_ENV=production next build",
     "start": "HOSTNAME=0.0.0.0 next start",
     "lint": "next lint",
     "lint:fix": "next lint --fix",
