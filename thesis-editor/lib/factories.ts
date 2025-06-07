@@ -1,20 +1,59 @@
 // Factory functions for creating domain model instances
-import type { Author, Image, ImageType, Keyword, Reference, Thesis } from "@/types"
+import type {
+  Author,
+  AuthorCreate,
+  Image,
+  ImageType,
+  Keyword,
+  KeywordCreate,
+  Reference,
+  ReferenceCreate,
+  Thesis,
+  ThesisCreate,
+} from "@/types/models"
 
-export const createAuthor = (name = "", email = ""): Author => ({
-  id: crypto.randomUUID(),
+export const createAuthor = (name = "", email = ""): AuthorCreate => ({
   name,
   email,
 })
 
-export const createReference = (citation = ""): Reference => ({
+export const createFullAuthor = (name = "", email = "", thesisId = ""): Author => ({
   id: crypto.randomUUID(),
-  citation,
+  thesis_id: thesisId,
+  name,
+  email,
+  created_at: new Date(),
+  updated_at: new Date(),
 })
 
-export const createKeyword = (value = ""): Keyword => ({
+export const createKeyword = (name = ""): KeywordCreate => ({
+  name,
+})
+
+export const createFullKeyword = (name = "", thesisId = ""): Keyword => ({
   id: crypto.randomUUID(),
-  value,
+  thesis_id: thesisId,
+  name,
+  created_at: new Date(),
+  updated_at: new Date(),
+})
+
+export const createReference = (entry_type = "article", cite_key = ""): ReferenceCreate => ({
+  entry_type,
+  cite_key,
+})
+
+export const createFullReference = (
+  entry_type = "article",
+  cite_key = "",
+  thesisId = ""
+): Reference => ({
+  id: crypto.randomUUID(),
+  thesis_id: thesisId,
+  entry_type,
+  cite_key,
+  created_at: new Date(),
+  updated_at: new Date(),
 })
 
 export const createImage = (src: string, alt: string, type: ImageType): Image => ({
@@ -25,13 +64,24 @@ export const createImage = (src: string, alt: string, type: ImageType): Image =>
   timestamp: new Date(),
 })
 
-export const createEmptyThesis = (): Thesis => ({
-  id: crypto.randomUUID(),
+export const createEmptyThesis = (): ThesisCreate => ({
   title: "Untitled Document",
   content: "",
   authors: [],
   keywords: [],
   references: [],
-  lastModified: new Date(),
-  createdAt: new Date(),
 })
+
+export const createFullThesis = (title = "Untitled Document", content = ""): Thesis => {
+  const thesisId = crypto.randomUUID()
+  return {
+    id: thesisId,
+    title,
+    content,
+    created_at: new Date(),
+    updated_at: new Date(),
+    authors: [createFullAuthor("", "", thesisId)],
+    keywords: [createFullKeyword("", thesisId)],
+    references: [createFullReference("article", "", thesisId)],
+  }
+}
