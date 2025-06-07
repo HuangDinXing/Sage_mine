@@ -6,25 +6,21 @@ import { AnimatePresence, motion } from "framer-motion"
 
 import { AiChat } from "@/components/ai-chat"
 import { AiOptimizeView } from "@/components/ai-optimize-view"
-import { AuthButton } from "@/components/auth/auth-button"
 import { DocxPreview } from "@/components/docx-preview"
 import { ImageManagement } from "@/components/image-management"
-import { KeyboardShortcutsHelp } from "@/components/keyboard-shortcuts-help"
 import { LineNumbers } from "@/components/line-numbers"
 import { MarkdownPreview } from "@/components/markdown-preview"
 import { MarkdownToolbar } from "@/components/markdown-toolbar"
 import { MetadataEditor } from "@/components/metadata-editor"
 import { ResizablePanel } from "@/components/resizable"
-import { ThemeToggle } from "@/components/theme-toggle"
 import { Textarea } from "@/components/ui/textarea"
-import { APP_CONFIG } from "@/config/app-config"
 import { useEditorHistory } from "@/hooks/use-editor-history"
+import { useThesisEditor } from "@/hooks/use-thesis-editor"
 import { useToast } from "@/hooks/use-toast"
 import { useImageStore } from "@/store/image-store"
-import { useThesisStore } from "@/store/thesis-store"
 
 // Import our custom hooks and components
-import { EditorToolbar, PreviewTabs } from "./markdown-editor/components"
+import { EditorToolbar } from "./markdown-editor/components"
 import {
   useEditorState,
   useFileOperations,
@@ -32,14 +28,36 @@ import {
   useMarkdownOperations,
 } from "./markdown-editor/hooks"
 
-export function MarkdownEditor() {
-  // Use our stores
-  const { thesis, setContent, saveThesis, hasUnsavedChanges } = useThesisStore()
+export function MarkdownEditor({ thesisId }: { thesisId?: string }) {
+  // Use the new thesis editor hook
+  const thesisEditorHook = useThesisEditor({
+    thesisId,
+  })
+  const { thesis, hasUnsavedChanges, isLoading, error, handleSave, setContent } = thesisEditorHook
   const { images, addImage, updateImage } = useImageStore()
   const { toast } = useToast()
 
-  // Use editor history for undo/redo
-  const { content, updateContent, undo, redo, canUndo, canRedo } = useEditorHistory(thesis.content)
+  // Handle error display
+  useEffect(() => {
+    if (error) {
+      console.error("Failed to load thesis:", error)
+      toast({
+        title: "Error loading thesis",
+        description: "Failed to load the thesis data.",
+        variant: "destructive",
+      })
+    }
+  }, [error, toast])
+
+  // Use editor history for undo/redo - handle null thesis case
+  const { content, updateContent, undo, redo, canUndo, canRedo } = useEditorHistory(
+    thesis?.content || ""
+  )
+
+  // Sync content with thesis store
+  useEffect(() => {
+    setContent(content)
+  }, [content, setContent])
 
   // Refs
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -67,26 +85,20 @@ export function MarkdownEditor() {
     updateContent,
   })
 
+  // Handle manual save
+  const handleManualSave = useCallback(async () => {
+    await handleSave()
+  }, [handleSave])
+
   // Setup keyboard shortcuts
   useKeyboardShortcuts({
     editorMode,
     textareaRef,
     insertMarkdown,
-    handleManualSave: () => {
-      saveThesis()
-      toast({
-        title: "Document saved",
-        description: "Your document has been saved successfully.",
-      })
-    },
+    handleManualSave,
     undo,
     redo,
   })
-
-  // Sync content with thesis store
-  useEffect(() => {
-    setContent(content)
-  }, [content, setContent])
 
   // Add a function to handle applying AI optimizations
   const handleApplyAiOptimizations = useCallback(
@@ -100,15 +112,6 @@ export function MarkdownEditor() {
     },
     [updateContent, toggleAiOptimizeMode, toast]
   )
-
-  // Handle manual save
-  const handleManualSave = () => {
-    saveThesis()
-    toast({
-      title: "Document saved",
-      description: "Your document has been saved successfully.",
-    })
-  }
 
   // Use useMemo to optimize rendering
   const renderEditorContent = useMemo(() => {
@@ -152,7 +155,7 @@ export function MarkdownEditor() {
         </>
       )
     } else if (editorMode === "metadata") {
-      return <MetadataEditor />
+      return <MetadataEditor thesisEditorHook={thesisEditorHook} />
     } else {
       // Image Management Mode
       return (
@@ -198,6 +201,15 @@ export function MarkdownEditor() {
 
   // Use useMemo to optimize rendering
   const renderPreviewContent = useMemo(() => {
+    // Don't render preview if thesis is null
+    if (!thesis) {
+      return (
+        <div className="flex h-full items-center justify-center text-muted-foreground">
+          <p>No thesis loaded</p>
+        </div>
+      )
+    }
+
     switch (activeTab) {
       case "markdown":
         return (
@@ -234,25 +246,18 @@ export function MarkdownEditor() {
       />
 
       {/* Main toolbar */}
-      <div className="relative flex w-full items-center gap-2 border-b bg-background p-2">
-        <EditorToolbar
-          editorMode={editorMode}
-          hasUnsavedChanges={hasUnsavedChanges}
-          onImport={handleImport}
-          onModeChange={handleModeChange}
-          onSave={handleManualSave}
-        />
-
-        <KeyboardShortcutsHelp />
-
-        <div className="ml-auto flex items-center gap-1">
-          <AuthButton />
-
-          {APP_CONFIG.features.darkMode ? <ThemeToggle /> : null}
-
-          <PreviewTabs activeTab={activeTab} onTabChange={handleTabChange} />
-        </div>
-      </div>
+      <EditorToolbar
+        editorMode={editorMode}
+        hasUnsavedChanges={hasUnsavedChanges}
+        onImport={handleImport}
+        onModeChange={handleModeChange}
+        onSave={handleManualSave}
+        title={thesisId ? thesis?.title || "Untitled Document" : undefined}
+        showBackButton={!!thesisId}
+        backHref={thesisId ? "/" : undefined}
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+      />
 
       {/* Main content area with resizable panels */}
       <ResizablePanel className="relative flex-1 overflow-hidden">

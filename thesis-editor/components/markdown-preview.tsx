@@ -84,15 +84,15 @@ export function MarkdownPreview({ thesis, showMetadata = true }: MarkdownPreview
             </div>
           )}
 
-          {thesis.keywords.some(keyword => keyword.value) && (
+          {thesis.keywords.some(keyword => keyword.name) && (
             <div className="mb-4">
               <h2 className="mb-2 text-lg font-semibold">Keywords</h2>
               <div className="flex flex-wrap gap-2">
                 {thesis.keywords.map(
                   keyword =>
-                    keyword.value && (
+                    keyword.name && (
                       <span key={keyword.id} className="rounded-md bg-muted px-2 py-1 text-sm">
-                        {keyword.value}
+                        {keyword.name}
                       </span>
                     )
                 )}
@@ -107,15 +107,15 @@ export function MarkdownPreview({ thesis, showMetadata = true }: MarkdownPreview
         className="prose max-w-none dark:prose-invert"
       />
 
-      {showMetadata && thesis.references.some(ref => ref.citation) ? (
+      {showMetadata && thesis.references.some(ref => ref.booktitle) ? (
         <div className="mt-8 border-t pt-4">
           <h2 className="mb-2 text-lg font-semibold">References</h2>
           <ol className="list-decimal pl-5">
             {thesis.references.map(
               reference =>
-                reference.citation && (
+                reference.booktitle && (
                   <li key={reference.id} className="mb-2">
-                    {reference.citation}
+                    {reference.booktitle}
                   </li>
                 )
             )}

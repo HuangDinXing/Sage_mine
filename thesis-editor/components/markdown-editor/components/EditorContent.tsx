@@ -9,11 +9,13 @@ import { MarkdownToolbar } from "@/components/markdown-toolbar"
 import { MetadataEditor } from "@/components/metadata-editor"
 import { Textarea } from "@/components/ui/textarea"
 import type { EditorMode } from "@/config/app-config"
+import { useThesisEditor } from "@/hooks/use-thesis-editor"
 import type { Image } from "@/types"
 
 interface EditorContentProps {
   editorMode: EditorMode
   isAiOptimizeMode: boolean
+  thesisEditorHook: ReturnType<typeof useThesisEditor>
   content: string
   canUndo: boolean
   canRedo: boolean
@@ -35,6 +37,7 @@ export const EditorContent = React.memo<EditorContentProps>(
   ({
     editorMode,
     isAiOptimizeMode,
+    thesisEditorHook,
     content,
     canUndo,
     canRedo,
@@ -95,7 +98,7 @@ export const EditorContent = React.memo<EditorContentProps>(
     }
 
     if (editorMode === "metadata") {
-      return <MetadataEditor />
+      return <MetadataEditor thesisEditorHook={thesisEditorHook} />
     }
 
     // Image Management Mode

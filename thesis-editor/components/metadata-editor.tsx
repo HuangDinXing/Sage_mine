@@ -17,10 +17,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { useThesisStore } from "@/store/thesis-store"
-import type { Thesis } from "@/types"
+import { useThesisEditor } from "@/hooks/use-thesis-editor"
 
-export function MetadataEditor() {
+interface MetadataEditorProps {
+  thesisEditorHook: ReturnType<typeof useThesisEditor>
+}
+
+export function MetadataEditor({ thesisEditorHook }: MetadataEditorProps) {
   const {
     thesis,
     setTitle,
@@ -39,7 +42,20 @@ export function MetadataEditor() {
     reorderAuthors,
     reorderKeywords,
     reorderReferences,
-  } = useThesisStore()
+  } = thesisEditorHook
+
+  // Early return if no thesis
+  if (!thesis) {
+    return (
+      <div className="h-full flex-1 overflow-auto p-4">
+        <div className="mx-auto max-w-3xl space-y-6">
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">No thesis loaded</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   // For drag and drop state
   const [draggedItemType, setDraggedItemType] = useState<
@@ -81,10 +97,16 @@ export function MetadataEditor() {
     setDragOverItemIndex(null)
   }
 
-  // Handle AI metadata generation
-  const handleMetadataGenerated = (generatedMetadata: Partial<Thesis>) => {
+  // Handle AI metadata generation - convert from DocumentMetadata to Thesis format
+  const handleMetadataGenerated = (generatedMetadata: Partial<any>) => {
     if (generatedMetadata.title) {
       setTitle(generatedMetadata.title)
+    }
+
+    // Convert authors from DocumentMetadata format to Thesis format
+    if (generatedMetadata.authors) {
+      // For now, we'll just handle the title
+      // TODO: Implement proper conversion for authors, keywords, references
     }
 
     // Handle other metadata fields as needed
@@ -257,7 +279,7 @@ export function MetadataEditor() {
                       <Input
                         className="flex-1"
                         placeholder="Enter keyword"
-                        value={keyword.value}
+                        value={keyword.name}
                         onChange={e => updateKeyword(keyword.id, e.target.value)}
                       />
                       <TooltipProvider>
@@ -364,7 +386,7 @@ export function MetadataEditor() {
                       <Textarea
                         className="min-h-[80px] flex-1"
                         placeholder="Enter reference"
-                        value={reference.citation}
+                        value={reference.cite_key}
                         onChange={e => updateReference(reference.id, e.target.value)}
                       />
                       <div className="flex flex-col gap-1">
