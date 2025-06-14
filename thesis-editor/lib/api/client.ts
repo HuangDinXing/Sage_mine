@@ -1,5 +1,5 @@
 // 客戶端 API 工具 - 可在瀏覽器和服務端使用
-import { buildFetchOptions, handleApiError, handleApiResponse, joinUrl } from "./core"
+import { buildFetchOptions, handleApiError, handleApiResponse, HTTP_STATUS, joinUrl } from "./core"
 
 import type { APIError, ApiRequestOptions } from "./core"
 
@@ -11,7 +11,7 @@ export async function sendApiRequest<Response = unknown, Body = unknown>(
   const { onSuccess } = options
 
   try {
-    const fetchOptions = buildFetchOptions(options)
+    const fetchOptions: RequestInit = buildFetchOptions(options)
     const fullUrl = new URL(joinUrl("/api", url), window.location.origin)
     const response = await fetch(fullUrl.href, fetchOptions)
 
@@ -27,6 +27,12 @@ export async function sendApiRequest<Response = unknown, Body = unknown>(
 
     if (notify) {
       await notifyErrorMessage(apiError)
+    }
+
+    if (apiError.status === HTTP_STATUS.UNAUTHORIZED) {
+      const { useRouter } = await import("next/navigation")
+      const router = useRouter()
+      router.push("/login")
     }
 
     throw apiError

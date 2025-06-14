@@ -69,6 +69,11 @@ export async function forwardApiRequest<Response = unknown, Body = unknown>(
   } catch (error) {
     const apiError = handleApiError(error)
 
+    if (apiError.status === HTTP_STATUS.UNAUTHORIZED) {
+      // 如果未授權，清除 cookie 並返回 401
+      await cookieUtils.delete(API_CONFIG.cookieName)
+    }
+
     const result: ApiResponse = { data: null, message: apiError.message }
 
     return NextResponse.json(result, { status: apiError.status })
