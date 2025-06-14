@@ -58,7 +58,7 @@ export interface Reference extends ReferenceBase {
 // Thesis related interfaces
 export interface ThesisBase {
   title: string
-  content?: string
+  content: string
 }
 
 export interface ThesisCreate extends ThesisBase {
