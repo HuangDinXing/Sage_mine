@@ -1,7 +1,7 @@
 import type React from "react"
 
 import "@/app/globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
+import { ThemeProvider } from "@/components/theme/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
 import { ReactQueryProvider } from "@/lib/react-query/provider"
 import type { Metadata, Viewport } from "next"
