@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server"
+import { NextResponse } from "next/server";
 
-import type { Thesis } from "@/types"
+import type { Thesis } from "@/types";
 
 export async function POST(request: Request) {
   try {
@@ -59,8 +59,8 @@ function generateAiResponse(query: string, thesis: Thesis): string {
   ) {
     const title = thesis.title || "Untitled Document"
     const authorCount = thesis.authors.filter(a => a.name).length || 0
-    const keywordCount = thesis.keywords.filter(k => k.value).length || 0
-    const referenceCount = thesis.references.filter(r => r.citation).length || 0
+    const keywordCount = thesis.keywords.filter(k => k.name).length || 0
+    const referenceCount = thesis.references.filter(r => r.cite_key).length || 0
 
     return `Your document "${title}" has ${authorCount} author(s), ${keywordCount} keyword(s), and ${referenceCount} reference(s). You can edit this metadata in the Metadata tab. Adding comprehensive metadata helps with document organization and searchability.`
   }
