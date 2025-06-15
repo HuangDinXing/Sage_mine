@@ -1,7 +1,9 @@
 "use client"
 
-import { useDrag } from "@/hooks/use-drag"
 import React from "react"
+
+import { useDrag } from "@/hooks/use-drag"
+
 import { DraggableItem } from "./draggable-item"
 
 interface DraggableListProps<T> {
@@ -32,12 +34,12 @@ export function DraggableList<T>({
         return (
           <DraggableItem
             key={getItemId(item)}
-            index={index}
-            onDragStart={() => handleDragStart(index)}
-            onDragEnter={() => handleDragEnter(index)}
-            onDragEnd={handleDragEnd}
-            isDragging={isDragging}
             draggedOver={draggedOver}
+            index={index}
+            isDragging={isDragging}
+            onDragEnd={handleDragEnd}
+            onDragEnter={() => handleDragEnter(index)}
+            onDragStart={() => handleDragStart(index)}
           >
             {renderItem(item, index)}
           </DraggableItem>

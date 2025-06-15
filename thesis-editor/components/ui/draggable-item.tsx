@@ -15,7 +15,7 @@ interface DraggableItemProps {
   className?: string
 }
 
-export function DraggableItem({
+export const DraggableItem = ({
   index,
   onDragStart,
   onDragEnter,
@@ -24,8 +24,7 @@ export function DraggableItem({
   draggedOver,
   children,
   className,
-}: DraggableItemProps) {
-  return (
+}: DraggableItemProps) => (
     <div
       draggable
       className={cn(
@@ -46,5 +45,4 @@ export function DraggableItem({
     >
       {children}
     </div>
-  )
-}
+  );
