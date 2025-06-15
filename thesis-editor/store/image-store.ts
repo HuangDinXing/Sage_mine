@@ -5,7 +5,7 @@ import type { Image, ImageType } from "@/types"
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-interface ImageState {
+export interface ImageState {
   images: Image[]
   addImage: (src: string, alt: string, type: ImageType) => void
   updateImage: (id: string, updates: Partial<Image>) => void
