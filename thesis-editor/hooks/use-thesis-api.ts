@@ -1,8 +1,9 @@
 "use client"
 
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
 import { sendApiRequest } from "@/lib/api/client"
 import type { Thesis, ThesisCreate, ThesisUpdate } from "@/types/models"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 const BASE_URL = "/theses"
 
@@ -16,34 +17,34 @@ export function useThesisApi() {
     error: listError,
   } = useQuery({
     queryKey: ["thesis"],
-    queryFn: async () => {
-      return await sendApiRequest<Thesis[]>(BASE_URL, {
+    queryFn: async () =>
+      await sendApiRequest<Thesis[]>(BASE_URL, {
         method: "GET",
-      })
-    },
+      }),
   })
 
   // Query for single thesis
-  const getThesis = (id: string) => {
-    return useQuery({
+  const useGetThesis = (id: string) =>
+    useQuery({
       queryKey: ["thesis", id],
-      queryFn: async () => {
-        return await sendApiRequest<Thesis>(`${BASE_URL}/${id}`, {
+      queryFn: async () =>
+        await sendApiRequest<Thesis>(`${BASE_URL}/${id}`, {
           method: "GET",
-        })
-      },
+        }),
       enabled: Boolean(id),
     })
-  }
 
   // Create thesis mutation
   const createThesisMutation = useMutation({
-    mutationFn: async (thesisData: ThesisCreate) => {
-      return await sendApiRequest<Thesis>(BASE_URL, {
-        method: "POST",
-        data: thesisData,
-      })
-    },
+    mutationFn: async (thesisData: ThesisCreate) =>
+      await sendApiRequest<Thesis>(
+        BASE_URL,
+        {
+          method: "POST",
+          data: thesisData,
+        },
+        true
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
@@ -51,25 +52,30 @@ export function useThesisApi() {
 
   // Update thesis mutation
   const updateThesisMutation = useMutation({
-    mutationFn: async ({ id, ...thesisData }: ThesisUpdate & { id: string }) => {
-      return await sendApiRequest<Thesis>(`${BASE_URL}/${id}`, {
-        method: "PUT",
-        data: thesisData,
-      })
-    },
+    mutationFn: async ({ id, ...thesisData }: ThesisUpdate & { id: string }) =>
+      await sendApiRequest<Thesis>(
+        `${BASE_URL}/${id}`,
+        {
+          method: "PUT",
+          data: thesisData,
+        },
+        true
+      ),
     onSuccess: data => {
-      queryClient.invalidateQueries({ queryKey: ["thesis"] })
       queryClient.invalidateQueries({ queryKey: ["thesis", data.id] })
     },
   })
 
   // Delete thesis mutation
   const deleteThesisMutation = useMutation({
-    mutationFn: async (id: string) => {
-      return await sendApiRequest<null>(`${BASE_URL}/${id}`, {
-        method: "DELETE",
-      })
-    },
+    mutationFn: async (id: string) =>
+      await sendApiRequest<null>(
+        `${BASE_URL}/${id}`,
+        {
+          method: "DELETE",
+        },
+        true
+      ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
@@ -106,7 +112,7 @@ export function useThesisApi() {
   return {
     // Data
     thesisList,
-    getThesis,
+    useGetThesis,
 
     // Loading states
     isListLoading,
