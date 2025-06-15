@@ -6,7 +6,7 @@ import type { APIError, ApiRequestOptions } from "./core"
 export async function sendApiRequest<Response = unknown, Body = unknown>(
   url: string,
   options: ApiRequestOptions<Response, Body> = {},
-  notify: boolean = true
+  notify: boolean = false
 ): Promise<Response> {
   const { onSuccess } = options
 
