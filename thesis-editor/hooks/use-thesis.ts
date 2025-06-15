@@ -1,140 +1,114 @@
 "use client"
 
-import { sendApiRequest } from "@/lib/api/client"
-import type { Thesis, ThesisCreate, ThesisUpdate } from "@/types/models"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useCallback, useEffect, useMemo } from "react"
 
-const BASE_URL = "/theses"
+import { useThesisApi } from "@/hooks/use-thesis-api"
+import { useToast } from "@/hooks/use-toast"
+import { useThesisStore, useValidationStore } from "@/store"
 
-export function useThesis() {
-  const queryClient = useQueryClient()
+interface UseThesisOperationsOptions {
+  thesisId?: string
+}
 
-  // Query for all thesis
-  const {
-    data: thesisList,
-    isLoading: isListLoading,
-    error: listError,
-  } = useQuery({
-    queryKey: ["thesis"],
-    queryFn: async () => {
-      return await sendApiRequest<Thesis[]>(BASE_URL, {
-        method: "GET",
+export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
+  const { useGetThesis, updateThesis, isUpdateLoading } = useThesisApi()
+  const thesisStore = useThesisStore()
+  const { currentThesis, setCurrentThesis, setHasUnsavedChanges, setContent, hasUnsavedChanges } =
+    thesisStore
+  const { hasErrors } = useValidationStore()
+
+  const { toast } = useToast()
+
+  const { data, error, isLoading } = useGetThesis(thesisId ?? "")
+
+  // Load thesis data when it changes from API
+  useEffect(() => {
+    if (data != null && (currentThesis == null || currentThesis.id !== data.id)) {
+      setCurrentThesis(data)
+    }
+  }, [data, currentThesis, setCurrentThesis])
+
+  const handleSave = useCallback(async (): Promise<boolean> => {
+    if (
+      currentThesis == null ||
+      thesisId == null ||
+      isUpdateLoading ||
+      isLoading ||
+      !hasUnsavedChanges
+    ) {
+      return false
+    }
+
+    if (hasErrors) {
+      toast({
+        title: "Validation Error",
+        description: "Please fix validation errors before saving.",
+        variant: "destructive",
       })
-    },
-  })
+      return false
+    }
 
-  // Query for single thesis
-  const getThesis = (id: string) => {
-    return useQuery({
-      queryKey: ["thesis", id],
-      queryFn: async () => {
-        return await sendApiRequest<Thesis>(`${BASE_URL}/${id}`, {
-          method: "GET",
+    try {
+      const success = await updateThesis(thesisId, currentThesis)
+
+      if (success) {
+        setHasUnsavedChanges(false)
+        toast({
+          title: "Success",
+          description: "Thesis saved successfully",
         })
-      },
-      enabled: Boolean(id),
-    })
-  }
-
-  // Create thesis mutation
-  const createThesisMutation = useMutation({
-    mutationFn: async (thesisData: ThesisCreate) => {
-      return await sendApiRequest<Thesis>(BASE_URL, {
-        method: "POST",
-        data: thesisData,
+        return true
+      } else {
+        toast({
+          title: "Error",
+          description: "Failed to save thesis",
+          variant: "destructive",
+        })
+        return false
+      }
+    } catch (error) {
+      console.error("Save error:", error)
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive",
       })
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["thesis"] })
-    },
-  })
-
-  // Update thesis mutation
-  const updateThesisMutation = useMutation({
-    mutationFn: async ({ id, ...thesisData }: ThesisUpdate & { id: string }) => {
-      return await sendApiRequest<Thesis>(`${BASE_URL}/${id}`, {
-        method: "PUT",
-        data: thesisData,
-      })
-    },
-    onSuccess: data => {
-      queryClient.invalidateQueries({ queryKey: ["thesis"] })
-      queryClient.invalidateQueries({ queryKey: ["thesis", data.id] })
-    },
-  })
-
-  // Delete thesis mutation
-  const deleteThesisMutation = useMutation({
-    mutationFn: async (id: string) => {
-      return await sendApiRequest<null>(`${BASE_URL}/${id}`, {
-        method: "DELETE",
-      })
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["thesis"] })
-    },
-  })
-
-  // Helper methods
-  const createThesis = async (thesisData: ThesisCreate): Promise<boolean> => {
-    try {
-      await createThesisMutation.mutateAsync(thesisData)
-      return true
-    } catch {
       return false
     }
-  }
+  }, [
+    currentThesis,
+    thesisId,
+    isUpdateLoading,
+    isLoading,
+    hasUnsavedChanges,
+    hasErrors,
+    toast,
+    updateThesis,
+    setHasUnsavedChanges,
+  ])
 
-  const updateThesis = async (id: string, thesisData: ThesisUpdate): Promise<boolean> => {
-    try {
-      await updateThesisMutation.mutateAsync({ id, ...thesisData })
-      return true
-    } catch {
-      return false
-    }
-  }
+  const updateContent = useCallback(
+    (newContent: string) => {
+      setContent(newContent)
+    },
+    [setContent]
+  )
 
-  const deleteThesis = async (id: string): Promise<boolean> => {
-    try {
-      await deleteThesisMutation.mutateAsync(id)
-      return true
-    } catch {
-      return false
-    }
-  }
+  // Computed loading state
+  const combinedIsLoading = useMemo(
+    () => isUpdateLoading || isLoading,
+    [isUpdateLoading, isLoading]
+  )
 
   return {
-    // Data
-    thesisList,
-    getThesis,
+    ...thesisStore,
 
-    // Loading states
-    isListLoading,
-    isLoading:
-      isListLoading ||
-      createThesisMutation.isPending ||
-      updateThesisMutation.isPending ||
-      deleteThesisMutation.isPending,
+    thesis: currentThesis,
+    isLoading: combinedIsLoading,
+    error,
 
-    // Granular loading states
-    isCreateLoading: createThesisMutation.isPending,
-    isUpdateLoading: updateThesisMutation.isPending,
-    isDeleteLoading: deleteThesisMutation.isPending,
+    updateContent,
 
-    // Methods
-    createThesis,
-    updateThesis,
-    deleteThesis,
-
-    // Error states
-    listError,
-    createError: createThesisMutation.error,
-    updateError: updateThesisMutation.error,
-    deleteError: deleteThesisMutation.error,
-
-    // Raw mutations (for advanced usage)
-    createThesisMutation,
-    updateThesisMutation,
-    deleteThesisMutation,
+    handleSave,
   }
 }
