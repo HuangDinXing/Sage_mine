@@ -1,0 +1,108 @@
+"use client"
+
+import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } from "react"
+
+import { history, indentLess, indentMore, standardKeymap } from "@codemirror/commands"
+import { markdown } from "@codemirror/lang-markdown"
+import { githubDark, githubLight } from "@uiw/codemirror-theme-github"
+import ReactCodeMirror, { EditorView, keymap } from "@uiw/react-codemirror"
+import { useTheme } from "next-themes"
+
+import { useAutoSave } from "@/hooks/auto-save"
+import { useEditorCommands  } from "@/hooks/use-editor-commands"
+import type {EditorCommands} from "@/hooks/use-editor-commands";
+
+import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
+
+
+export interface CodeMirrorEditorProps {
+  content: string
+  onChange: (value: string) => void
+  onSave: (content: string) => Promise<boolean>
+  className?: string
+}
+
+export interface CodeMirrorEditorRef extends EditorCommands {}
+
+const createFontTheme = () =>
+  EditorView.theme({
+    ".cm-content, .cm-editor, .cm-line, .cm-scroller": {
+      fontSize: "13px",
+      fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace",
+      lineHeight: "2",
+    },
+  })
+
+const createKeyboardShortcuts = (
+  handleSave: () => void,
+  insertContent: (content: string, options?: any) => void
+) => [
+  { key: "Ctrl-s", mac: "Cmd-s", run: () => (handleSave(), true) },
+  {
+    key: "Ctrl-b",
+    mac: "Cmd-b",
+    run: () => (insertContent("**{}**", { wrapSelection: true, cursorOffset: 2 }), true),
+  },
+  {
+    key: "Ctrl-i",
+    mac: "Cmd-i",
+    run: () => (insertContent("_{}_", { wrapSelection: true, cursorOffset: 1 }), true),
+  },
+  { key: "Ctrl-1", mac: "Cmd-1", run: () => (insertContent("# "), true) },
+  { key: "Ctrl-2", mac: "Cmd-2", run: () => (insertContent("## "), true) },
+  { key: "Ctrl-3", mac: "Cmd-3", run: () => (insertContent("### "), true) },
+  { key: "Tab", run: indentMore },
+  { key: "Shift-Tab", run: indentLess },
+]
+
+export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditorProps>(
+  ({ content, onChange, onSave, className }, ref) => {
+    const editorRef = useRef<ReactCodeMirrorRef | null>(null)
+    const { resolvedTheme } = useTheme()
+
+    const { onChange: autoSaveOnChange, onBlur } = useAutoSave({
+      onSave,
+      defaultContent: content,
+    })
+
+    const { insertContent } = useEditorCommands(editorRef)
+
+    const handleChange = useCallback(
+      (value: string) => {
+        onChange(value)
+        autoSaveOnChange(value)
+      },
+      [onChange, autoSaveOnChange]
+    )
+
+    const handleSave = useCallback(() => onBlur(content), [onBlur, content])
+
+    const extensions = useMemo(() => {
+      const fontTheme = createFontTheme()
+      const shortcuts = createKeyboardShortcuts(handleSave, insertContent)
+
+      return [markdown(), history(), fontTheme, keymap.of([...shortcuts, ...standardKeymap])]
+    }, [handleSave, insertContent])
+
+    const theme = resolvedTheme === "dark" ? githubDark : githubLight
+
+    useImperativeHandle(ref, () => ({ insertContent }), [insertContent])
+
+    return (
+      <ReactCodeMirror
+        ref={editorRef}
+        className={className}
+        extensions={extensions}
+        height="100%"
+        placeholder="Type here..."
+        style={{ height: "100%" }}
+        theme={theme}
+        value={content}
+        onBlur={handleSave}
+        onChange={handleChange}
+      />
+    )
+  }
+)
+
+CodeMirrorEditor.displayName = "CodeMirrorEditor"
