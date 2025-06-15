@@ -35,9 +35,10 @@ export function useAuth() {
     enabled: !["/login", "/register"].includes(pathname),
   })
 
-  const isAuthenticated = React.useMemo(() => {
-    return Boolean(currentUser) && userError == null
-  }, [currentUser, userError])
+  const isAuthenticated = React.useMemo(
+    () => Boolean(currentUser) && userError == null,
+    [currentUser, userError]
+  )
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: { email: string; password: string }) =>
