@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+
 import * as Diff from "diff"
 import { v4 as uuidv4 } from "uuid"
 
@@ -47,7 +48,7 @@ export interface DiffState {
 export function useDiff(originalText: string, newText: string | null): UseDiffReturn {
   // 計算基礎 diff 數據（僅在文本變化時重新計算）
   const baseDiffState = useMemo(() => {
-    if (!newText) {
+    if (newText == null) {
       return null
     }
     return computeBaseDiffState(originalText, newText)
@@ -59,7 +60,7 @@ export function useDiff(originalText: string, newText: string | null): UseDiffRe
 
   // 動態計算最終狀態（包含行號重新計算）
   const state = useMemo(() => {
-    if (!baseDiffState) {
+    if (baseDiffState == null) {
       return createEmptyState()
     }
 
@@ -81,13 +82,13 @@ export function useDiff(originalText: string, newText: string | null): UseDiffRe
       applyChange: createChangeHandler(setAppliedChanges),
       discardChange: createChangeHandler(setDiscardedChanges),
       applyAll: () => {
-        if (baseDiffState) {
+        if (baseDiffState != null) {
           setAppliedChanges(new Set(baseDiffState.allChanges))
           setDiscardedChanges(new Set())
         }
       },
       discardAll: () => {
-        if (baseDiffState) {
+        if (baseDiffState != null) {
           setDiscardedChanges(new Set(baseDiffState.allChanges))
           setAppliedChanges(new Set())
         }
@@ -165,11 +166,12 @@ function computeBaseDiffState(originalText: string, newText: string): BaseDiffSt
 /**
  * 提取非空行，過濾掉末尾的空行
  */
-function extractNonEmptyLines(value: string): string[] {
-  return value.split("\n").filter((line, index, arr) => {
-    return !(index === arr.length - 1 && line === "" && value.endsWith("\n"))
-  })
-}
+const extractNonEmptyLines = (value: string): string[] =>
+  value
+    .split("\n")
+    .filter(
+      (line, index, arr) => !(index === arr.length - 1 && line === "" && value.endsWith("\n"))
+    )
 
 /**
  * 創建變更類型的 diff part（Added 或 Removed）
@@ -209,13 +211,11 @@ function createUnchangedPart(partLines: string[]): Part {
 /**
  * 從文本內容創建 Line 對象
  */
-function createLineFromContent(content: string): Line {
-  return {
-    id: uuidv4(),
-    lineNumber: 0, // 行號將在狀態應用時動態計算
-    content,
-  }
-}
+const createLineFromContent = (content: string): Line => ({
+  id: uuidv4(),
+  lineNumber: 0, // 行號將在狀態應用時動態計算
+  content,
+})
 
 /**
  * 基於用戶變更選擇計算最終的 diff 狀態，包含行號重新計算和狀態整合
@@ -301,16 +301,15 @@ function determinePartStateAndVisibility(
 /**
  * 更新行號
  */
-function updateLineNumbers(
+const updateLineNumbers = (
   lines: Line[],
   shouldIncludeInLineCount: boolean,
   startLineNumber: number
-): Line[] {
-  return lines.map((line, index) => ({
+): Line[] =>
+  lines.map((line, index) => ({
     ...line,
     lineNumber: shouldIncludeInLineCount ? startLineNumber + index : 0,
   }))
-}
 
 /**
  * 創建最終的 DiffState 對象
@@ -339,17 +338,15 @@ function createDiffState(
   }
 }
 
-function createEmptyState(): DiffState {
-  return {
-    parts: [],
-    pendingChanges: [],
-    appliedChanges: [],
-    discardedChanges: [],
-    hasChanges: false,
-    isComplete: true,
-    progress: 0,
-  }
-}
+const createEmptyState = (): DiffState => ({
+  parts: [],
+  pendingChanges: [],
+  appliedChanges: [],
+  discardedChanges: [],
+  hasChanges: false,
+  isComplete: true,
+  progress: 0,
+})
 
 /**
  * 根據當前狀態重建最終文本內容
@@ -366,10 +363,7 @@ function reconstructTextFromState(state: DiffState): string {
 /**
  * 判斷 part 是否應該包含在最終文本中
  */
-function shouldIncludePartInText(part: Part): boolean {
-  return (
-    part.type === PartType.Unchanged ||
-    (part.type === PartType.Added && part.state === PartState.Applied) ||
-    (part.type === PartType.Removed && part.state === PartState.Discarded)
-  )
-}
+const shouldIncludePartInText = (part: Part): boolean =>
+  part.type === PartType.Unchanged ||
+  (part.type === PartType.Added && part.state === PartState.Applied) ||
+  (part.type === PartType.Removed && part.state === PartState.Discarded)
