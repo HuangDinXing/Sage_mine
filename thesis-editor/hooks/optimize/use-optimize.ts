@@ -1,8 +1,11 @@
 "use client"
 
-import { sendApiRequest } from "@/lib/api/client"
-import { useMutation } from "@tanstack/react-query"
 import { useCallback } from "react"
+
+import { useMutation } from "@tanstack/react-query"
+
+import { sendApiRequest } from "@/lib/api/client"
+
 import { useEditorStore } from "../../store"
 import { useThesis } from "../use-thesis"
 
@@ -14,11 +17,10 @@ export const useOptimize = (thesisId: string) => {
     error,
     reset,
   } = useMutation({
-    mutationFn: async (id: string) => {
-      return await sendApiRequest<string>(`/theses/${id}/optimize`, {
+    mutationFn: async (id: string) =>
+      await sendApiRequest<string>(`/theses/${id}/optimize`, {
         method: "POST",
-      })
-    },
+      }),
   })
 
   const { updateContent } = useThesis()
@@ -39,13 +41,13 @@ export const useOptimize = (thesisId: string) => {
   const complete = useCallback(
     (content: string) => {
       updateContent(content)
-      handleModeChange("edit")
+      handleModeChange("editor")
     },
     [updateContent, handleModeChange]
   )
 
   const cancel = useCallback(() => {
-    handleModeChange("edit")
+    handleModeChange("editor")
   }, [handleModeChange])
 
   return {
