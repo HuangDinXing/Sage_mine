@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react"
+
 import { useSaveQueue } from "./use-save-queue"
 
 export interface AutoSaveOptions {
@@ -14,7 +15,7 @@ export const useAutoSave = ({ onSave, defaultContent }: AutoSaveOptions) => {
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   const clearTimer = useCallback(() => {
-    if (!timeoutRef.current) {
+    if (timeoutRef.current == null) {
       return
     }
 
@@ -27,7 +28,7 @@ export const useAutoSave = ({ onSave, defaultContent }: AutoSaveOptions) => {
       clearTimer()
       timeoutRef.current = setTimeout(() => enqueueSave(content), DEFAULT_AUTO_SAVE_DELAY)
     },
-    [DEFAULT_AUTO_SAVE_DELAY, enqueueSave, clearTimer]
+    [enqueueSave, clearTimer]
   )
 
   const onBlur = useCallback(
@@ -38,7 +39,7 @@ export const useAutoSave = ({ onSave, defaultContent }: AutoSaveOptions) => {
     [enqueueSave, clearTimer]
   )
 
-  useEffect(() => clearTimer(), [])
+  useEffect(() => clearTimer(), [clearTimer])
 
   return { onChange, onBlur }
 }
