@@ -70,9 +70,9 @@ export interface ThesisCreate extends ThesisBase {
 export interface ThesisUpdate {
   title?: string
   content?: string
-  authors?: AuthorCreate[]
-  keywords?: KeywordCreate[]
-  references?: ReferenceCreate[]
+  authors?: Author[]
+  keywords?: Keyword[]
+  references?: Reference[]
 }
 
 export interface Thesis extends ThesisBase {
