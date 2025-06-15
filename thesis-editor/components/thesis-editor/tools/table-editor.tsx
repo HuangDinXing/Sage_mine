@@ -50,8 +50,8 @@ export function TableEditor({
   })
 
   // Use controlled open state if provided, otherwise use internal state
-  const open = controlledOpen !== undefined ? controlledOpen : internalOpen
-  const setOpen = onOpenChange || setInternalOpen
+  const open = controlledOpen ?? internalOpen
+  const setOpen = onOpenChange ?? setInternalOpen
 
   const initializeTable = () => {
     const headers = Array(numCols)
@@ -64,7 +64,9 @@ export function TableEditor({
           .fill("")
           .map((_, colIndex) => `Cell ${rowIndex * numCols + colIndex + 1}`)
       )
-    const alignments = Array(numCols).fill("left") as Alignment[]
+    const alignments: Alignment[] = Array(numCols)
+      .fill(0)
+      .map(() => "left" as Alignment)
 
     setTableData({ headers, rows, alignments })
   }
@@ -143,8 +145,7 @@ export function TableEditor({
       .map(align => {
         if (align === "left") return ":---"
         if (align === "center") return ":---:"
-        if (align === "right") return "---:"
-        return "---"
+        return "---:"
       })
       .join(" | ")} |\n`
 
@@ -174,7 +175,7 @@ export function TableEditor({
     >
       {/* Use custom trigger if provided, otherwise use default */}
       <DialogTrigger asChild>
-        {trigger || (
+        {trigger ?? (
           <Button className="h-8 w-8 p-0" size="sm" title="Insert Table" variant="ghost">
             <TableIcon className="h-4 w-4" />
             <span className="sr-only">Insert Table</span>
@@ -196,7 +197,7 @@ export function TableEditor({
                 min="2"
                 type="number"
                 value={numRows}
-                onChange={e => setNumRows(Number.parseInt(e.target.value) || 2)}
+                onChange={e => setNumRows(Number.parseInt(e.target.value, 10) || 2)}
               />
             </div>
             <div className="flex-1 space-y-2">
@@ -207,7 +208,7 @@ export function TableEditor({
                 min="1"
                 type="number"
                 value={numCols}
-                onChange={e => setNumCols(Number.parseInt(e.target.value) || 1)}
+                onChange={e => setNumCols(Number.parseInt(e.target.value, 10) || 1)}
               />
             </div>
             <Button className="mt-8" onClick={initializeTable}>

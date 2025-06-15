@@ -9,11 +9,10 @@ import ReactCodeMirror, { EditorView, keymap } from "@uiw/react-codemirror"
 import { useTheme } from "next-themes"
 
 import { useAutoSave } from "@/hooks/auto-save"
-import { useEditorCommands  } from "@/hooks/use-editor-commands"
-import type {EditorCommands} from "@/hooks/use-editor-commands";
+import type { EditorCommands } from "@/hooks/use-editor-commands"
+import { useEditorCommands } from "@/hooks/use-editor-commands"
 
-import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
-
+import type { ReactCodeMirrorRef } from "@uiw/react-codemirror"
 
 export interface CodeMirrorEditorProps {
   content: string
@@ -22,7 +21,7 @@ export interface CodeMirrorEditorProps {
   className?: string
 }
 
-export interface CodeMirrorEditorRef extends EditorCommands {}
+export type CodeMirrorEditorRef = EditorCommands
 
 const createFontTheme = () =>
   EditorView.theme({
@@ -35,22 +34,56 @@ const createFontTheme = () =>
 
 const createKeyboardShortcuts = (
   handleSave: () => void,
-  insertContent: (content: string, options?: any) => void
+  insertContent: EditorCommands["insertContent"]
 ) => [
-  { key: "Ctrl-s", mac: "Cmd-s", run: () => (handleSave(), true) },
+  {
+    key: "Ctrl-s",
+    mac: "Cmd-s",
+    run: () => {
+      handleSave()
+      return true
+    },
+  },
   {
     key: "Ctrl-b",
     mac: "Cmd-b",
-    run: () => (insertContent("**{}**", { wrapSelection: true, cursorOffset: 2 }), true),
+    run: () => {
+      insertContent("**{}**", { wrapSelection: true, cursorOffset: 2 })
+      return true
+    },
   },
   {
     key: "Ctrl-i",
     mac: "Cmd-i",
-    run: () => (insertContent("_{}_", { wrapSelection: true, cursorOffset: 1 }), true),
+    run: () => {
+      insertContent("_{}_", { wrapSelection: true, cursorOffset: 1 })
+      return true
+    },
   },
-  { key: "Ctrl-1", mac: "Cmd-1", run: () => (insertContent("# "), true) },
-  { key: "Ctrl-2", mac: "Cmd-2", run: () => (insertContent("## "), true) },
-  { key: "Ctrl-3", mac: "Cmd-3", run: () => (insertContent("### "), true) },
+  {
+    key: "Ctrl-1",
+    mac: "Cmd-1",
+    run: () => {
+      insertContent("# ")
+      return true
+    },
+  },
+  {
+    key: "Ctrl-2",
+    mac: "Cmd-2",
+    run: () => {
+      insertContent("## ")
+      return true
+    },
+  },
+  {
+    key: "Ctrl-3",
+    mac: "Cmd-3",
+    run: () => {
+      insertContent("### ")
+      return true
+    },
+  },
   { key: "Tab", run: indentMore },
   { key: "Shift-Tab", run: indentLess },
 ]

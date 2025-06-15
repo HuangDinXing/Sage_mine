@@ -42,34 +42,34 @@ interface EditorToolbarProps {
 }
 
 export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => (
-    <div className="flex items-center justify-between border-b bg-background px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {TOOLBAR_ACTIONS.map(({ icon: Icon, label, content, options }) => (
-          <ToolbarButton
-            key={label}
-            icon={<Icon className="h-4 w-4" />}
-            label={label}
-            onClick={() => editorRef?.insertContent(content, options)}
-          />
-        ))}
-
-        <LatexEditor
-          trigger={<ToolbarButton icon={<Function className="h-4 w-4" />} label="Insert LaTeX" />}
-          onInsert={(latexCode, isInline) => {
-            const content = isInline ? `$${latexCode}$` : `\n$$\n${latexCode}\n$$\n`
-            editorRef?.insertContent(content)
-          }}
+  <div className="flex items-center justify-between border-b bg-background px-3 py-2">
+    <div className="flex flex-wrap items-center gap-2">
+      {TOOLBAR_ACTIONS.map(({ icon: Icon, label, content, options }) => (
+        <ToolbarButton
+          key={label}
+          icon={<Icon className="h-4 w-4" />}
+          label={label}
+          onClick={() => editorRef?.insertContent(content, options)}
         />
+      ))}
 
-        <TableEditor
-          trigger={<ToolbarButton icon={<Table className="h-4 w-4" />} label="Insert Table" />}
-          onInsert={tableMarkdown => editorRef?.insertContent(`\n${tableMarkdown}\n`)}
-        />
+      <LatexEditor
+        trigger={<ToolbarButton icon={<Function className="h-4 w-4" />} label="Insert LaTeX" />}
+        onInsert={(latexCode, isInline) => {
+          const content = isInline ? `$${latexCode}$` : `\n$$\n${latexCode}\n$$\n`
+          editorRef?.insertContent(content)
+        }}
+      />
 
-        <KeyboardShortcutsHelp />
+      <TableEditor
+        trigger={<ToolbarButton icon={<Table className="h-4 w-4" />} label="Insert Table" />}
+        onInsert={tableMarkdown => editorRef?.insertContent(`\n${tableMarkdown}\n`)}
+      />
 
-        {/* TODO: image feature */}
-        {/* {onAddImage && onImageInsert && (
+      <KeyboardShortcutsHelp />
+
+      {/* TODO: image feature */}
+      {/* {onAddImage && onImageInsert && (
           <ImageManagement
             trigger={<EditorAction icon={<Image className="h-4 w-4" />} label="Insert Image" />}
             images={images || []}
@@ -77,9 +77,9 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => (
             onInsertImage={onImageInsert}
           />
         )} */}
-      </div>
     </div>
-  )
+  </div>
+)
 
 interface ToolbarButtonProps {
   label: string
@@ -89,23 +89,23 @@ interface ToolbarButtonProps {
 }
 
 const ToolbarButton = ({ label, icon, onClick, disabled }: ToolbarButtonProps) => (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            className="h-8 w-8 p-0"
-            disabled={disabled}
-            size="sm"
-            variant="ghost"
-            onClick={onClick}
-          >
-            {icon}
-            <span className="sr-only">{label}</span>
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>
-          <p>{label}</p>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
+  <TooltipProvider>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          className="h-8 w-8 p-0"
+          disabled={disabled}
+          size="sm"
+          variant="ghost"
+          onClick={onClick}
+        >
+          {icon}
+          <span className="sr-only">{label}</span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <p>{label}</p>
+      </TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
+)

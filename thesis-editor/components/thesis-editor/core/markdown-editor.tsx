@@ -2,11 +2,8 @@
 
 import { useRef } from "react"
 
-import type {
-  CodeMirrorEditorRef} from "@/components/thesis-editor/core/code-mirror-editor";
-import {
-  CodeMirrorEditor
-} from "@/components/thesis-editor/core/code-mirror-editor"
+import type { CodeMirrorEditorRef } from "@/components/thesis-editor/core/code-mirror-editor"
+import { CodeMirrorEditor } from "@/components/thesis-editor/core/code-mirror-editor"
 import { EditorToolbar } from "@/components/thesis-editor/core/editor-toolbar"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 

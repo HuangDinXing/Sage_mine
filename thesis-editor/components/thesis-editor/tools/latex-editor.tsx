@@ -41,8 +41,8 @@ export function LatexEditor({
   const [activeTab, setActiveTab] = useState<string>("inline")
 
   // Use controlled open state if provided, otherwise use internal state
-  const open = controlledOpen !== undefined ? controlledOpen : internalOpen
-  const setOpen = onOpenChange || setInternalOpen
+  const open = controlledOpen ?? internalOpen
+  const setOpen = onOpenChange ?? setInternalOpen
 
   const generatePreview = () => {
     if (!latexCode.trim()) {
@@ -83,7 +83,7 @@ export function LatexEditor({
     <Dialog open={open} onOpenChange={setOpen}>
       {/* Use custom trigger if provided, otherwise use default */}
       <DialogTrigger asChild>
-        {trigger || (
+        {trigger ?? (
           <Button className="h-8 w-8 p-0" size="sm" title="Insert LaTeX" variant="ghost">
             <Function className="h-4 w-4" />
             <span className="sr-only">Insert LaTeX</span>
