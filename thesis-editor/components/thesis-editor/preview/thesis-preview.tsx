@@ -55,7 +55,7 @@ export function ThesisPreview({ thesis }: ThesisPreviewProps) {
   }
 
   return (
-    <div className="h-full overflow-auto p-6">
+    <div className="h-full overflow-auto p-4">
       {error ? (
         <Alert className="mb-4" variant="destructive">
           <AlertCircle className="h-4 w-4" />
@@ -67,6 +67,11 @@ export function ThesisPreview({ thesis }: ThesisPreviewProps) {
       <div
         dangerouslySetInnerHTML={{ __html: html }}
         className="prose max-w-none dark:prose-invert"
+        style={{
+          fontSize: "13px",
+          fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace",
+          lineHeight: "2",
+        }}
       />
     </div>
   )
