@@ -7,6 +7,7 @@ import { Inter } from "next/font/google"
 
 import { ThemeProvider } from "@/components/theme/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { ReactQueryProvider } from "@/lib/react-query/provider"
 
 import type { Metadata, Viewport } from "next"
@@ -31,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ReactQueryProvider>
           <ThemeProvider enableSystem attribute="class" defaultTheme="light">
             <NextTopLoader />
-            {children}
+            <TooltipProvider>{children}</TooltipProvider>
             <Toaster />
           </ThemeProvider>
         </ReactQueryProvider>
