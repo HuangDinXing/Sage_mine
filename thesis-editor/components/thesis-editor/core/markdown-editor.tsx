@@ -14,10 +14,11 @@ export const MarkdownEditor = () => {
   const content = currentThesis?.content ?? ""
 
   return (
-    <div className="relative flex h-full flex-1 flex-col overflow-hidden">
+    <div className="flex h-full flex-1 flex-col">
       <EditorToolbar editorRef={editorRef.current} />
       <CodeMirrorEditor
         ref={editorRef}
+        className="flex-1 overflow-auto"
         content={content}
         onChange={updateContent}
         onSave={handleSave}

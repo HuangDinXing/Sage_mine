@@ -23,12 +23,38 @@ export interface CodeMirrorEditorProps {
 
 export type CodeMirrorEditorRef = EditorCommands
 
-const createFontTheme = () =>
+const createEditorTheme = () =>
   EditorView.theme({
     ".cm-content, .cm-editor, .cm-line, .cm-scroller": {
       fontSize: "13px",
       fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace",
       lineHeight: "2",
+    },
+    ".cm-editor": {
+      width: "100%",
+      height: "100%",
+    },
+    ".cm-gutters": {
+      minWidth: "48px",
+    },
+    ".cm-content": {
+      whiteSpace: "pre-wrap",
+      wordBreak: "break-word",
+      overflowWrap: "anywhere",
+      width: "calc(100% - 48px)",
+      marginLeft: "0",
+    },
+    ".cm-line": {
+      wordBreak: "break-word",
+      overflowWrap: "anywhere",
+    },
+    ".cm-scroller": {
+      overflowX: "hidden",
+      width: "100%",
+    },
+    ".cm-lineNumbers": {
+      minWidth: "40px",
+      color: "var(--muted-foreground)",
     },
   })
 
@@ -111,10 +137,10 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
     const handleSave = useCallback(() => onBlur(content), [onBlur, content])
 
     const extensions = useMemo(() => {
-      const fontTheme = createFontTheme()
+      const editorTheme = createEditorTheme()
       const shortcuts = createKeyboardShortcuts(handleSave, insertContent)
 
-      return [markdown(), history(), fontTheme, keymap.of([...shortcuts, ...standardKeymap])]
+      return [markdown(), history(), editorTheme, keymap.of([...shortcuts, ...standardKeymap])]
     }, [handleSave, insertContent])
 
     const theme = resolvedTheme === "dark" ? githubDark : githubLight
@@ -122,18 +148,20 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
     useImperativeHandle(ref, () => ({ insertContent }), [insertContent])
 
     return (
-      <ReactCodeMirror
-        ref={editorRef}
-        className={className}
-        extensions={extensions}
-        height="100%"
-        placeholder="Type here..."
-        style={{ height: "100%" }}
-        theme={theme}
-        value={content}
-        onBlur={handleSave}
-        onChange={handleChange}
-      />
+      <div className="h-full w-full overflow-hidden">
+        <ReactCodeMirror
+          ref={editorRef}
+          className={className}
+          extensions={extensions}
+          height="100%"
+          placeholder="Type here..."
+          style={{ height: "100%", width: "100%" }}
+          theme={theme}
+          value={content}
+          onBlur={handleSave}
+          onChange={handleChange}
+        />
+      </div>
     )
   }
 )
