@@ -25,24 +25,24 @@ export const DraggableItem = ({
   children,
   className,
 }: DraggableItemProps) => (
-    <div
-      draggable
-      className={cn(
-        "transition-all duration-200",
-        isDragging ? "opacity-50" : "opacity-100",
-        draggedOver ? "border-t-2 border-primary" : "",
-        className
-      )}
-      onDragEnd={onDragEnd}
-      onDragEnter={() => onDragEnter(index)}
-      onDragStart={() => onDragStart(index)}
-      onDragOver={e => {
-        e.preventDefault()
-      }}
-      onDrop={e => {
-        e.preventDefault()
-      }}
-    >
-      {children}
-    </div>
-  );
+  <div
+    draggable
+    className={cn(
+      "transition-all duration-200",
+      isDragging ? "opacity-50" : "opacity-100",
+      draggedOver ? "border-t-2 border-primary" : "",
+      className
+    )}
+    onDragEnd={onDragEnd}
+    onDragEnter={() => onDragEnter(index)}
+    onDragStart={() => onDragStart(index)}
+    onDragOver={e => {
+      e.preventDefault()
+    }}
+    onDrop={e => {
+      e.preventDefault()
+    }}
+  >
+    {children}
+  </div>
+)
