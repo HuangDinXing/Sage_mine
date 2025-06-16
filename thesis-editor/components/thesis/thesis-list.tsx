@@ -1,5 +1,13 @@
 "use client"
 
+import { useState } from "react"
+
+import { formatDistanceToNow } from "date-fns"
+import { FileText, Plus, Trash2 } from "lucide-react"
+
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,11 +30,6 @@ import {
 } from "@/components/ui/card"
 import { useThesisApi } from "@/hooks/use-thesis-api"
 import { createEmptyThesis } from "@/lib/factories"
-import { formatDistanceToNow } from "date-fns"
-import { FileText, Plus, Trash2 } from "lucide-react"
-import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { useState } from "react"
 
 export function ThesisList() {
   const router = useRouter()
@@ -91,14 +94,14 @@ export function ThesisList() {
           {Array.from({ length: 6 }).map((_, i) => (
             <Card key={i} className="animate-pulse">
               <CardHeader>
-                <div className="h-6 bg-muted rounded"></div>
-                <div className="h-4 bg-muted rounded w-3/4"></div>
+                <div className="h-6 rounded bg-muted" />
+                <div className="h-4 w-3/4 rounded bg-muted" />
               </CardHeader>
               <CardContent>
                 <div className="space-y-2">
-                  <div className="h-3 bg-muted rounded"></div>
-                  <div className="h-3 bg-muted rounded w-5/6"></div>
-                  <div className="h-3 bg-muted rounded w-4/6"></div>
+                  <div className="h-3 rounded bg-muted" />
+                  <div className="h-3 w-5/6 rounded bg-muted" />
+                  <div className="h-3 w-4/6 rounded bg-muted" />
                 </div>
               </CardContent>
             </Card>
@@ -109,14 +112,14 @@ export function ThesisList() {
   }
 
   return (
-    <div className="container mx-auto py-8 space-y-6">
+    <div className="container mx-auto space-y-6 py-8">
       {/* Header */}
-      <div className="text-center space-y-4">
+      <div className="space-y-4 text-center">
         <h1 className="text-4xl font-bold tracking-tight">My Thesis Collection</h1>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+        <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
           Manage your academic papers, research documents, and thesis projects all in one place.
         </p>
-        <Button onClick={handleCreateThesis} disabled={isCreateLoading} size="lg" className="gap-2">
+        <Button className="gap-2" disabled={isCreateLoading} size="lg" onClick={handleCreateThesis}>
           <Plus className="h-4 w-4" />
           {isCreateLoading ? "Creating..." : "Create New Thesis"}
         </Button>
@@ -127,87 +130,87 @@ export function ThesisList() {
         <>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {thesisList.map(thesis => (
-              <div key={thesis.id} className="relative group">
+              <div key={thesis.id} className="group relative">
                 <Link href={`/thesis/${thesis.id}`}>
-                  <Card className="h-full transition-all duration-200 hover:shadow-lg hover:scale-[1.02] cursor-pointer">
+                  <Card className="h-full cursor-pointer transition-all duration-200 hover:scale-[1.02] hover:shadow-lg">
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between">
-                        <FileText className="h-8 w-8 text-primary flex-shrink-0" />
+                        <FileText className="h-8 w-8 flex-shrink-0 text-primary" />
                       </div>
                       <CardTitle className="line-clamp-2 text-lg leading-6">
                         {thesis.title || "Untitled Document"}
                       </CardTitle>
                       <CardDescription className="line-clamp-2">
                         {thesis.content
-                          ? thesis.content.replace(/[#*`\[\]]/g, "").substring(0, 100) +
+                          ? thesis.content.replace(/[#*`[\]]/gu, "").substring(0, 100) +
                             (thesis.content.length > 100 ? "..." : "")
                           : "No content yet..."}
                       </CardDescription>
                     </CardHeader>
 
-                    <CardContent className="pt-0 space-y-3">
+                    <CardContent className="space-y-3 pt-0">
                       {/* Authors */}
-                      {thesis.authors && thesis.authors.length > 0 && (
+                      {thesis.authors.length > 0 ? (
                         <div className="space-y-1">
-                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                             Authors
                           </p>
                           <div className="flex flex-wrap gap-1">
                             {thesis.authors.slice(0, 2).map(author => (
-                              <Badge key={author.id} variant="secondary" className="text-xs">
+                              <Badge key={author.id} className="text-xs" variant="secondary">
                                 {author.name || "Unnamed Author"}
                               </Badge>
                             ))}
                             {thesis.authors.length > 2 && (
-                              <Badge variant="outline" className="text-xs">
+                              <Badge className="text-xs" variant="outline">
                                 +{thesis.authors.length - 2} more
                               </Badge>
                             )}
                           </div>
                         </div>
-                      )}
+                      ) : null}
 
                       {/* Keywords */}
-                      {thesis.keywords && thesis.keywords.length > 0 && (
+                      {thesis.keywords.length > 0 ? (
                         <div className="space-y-1">
-                          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                             Keywords
                           </p>
                           <div className="flex flex-wrap gap-1">
                             {thesis.keywords.slice(0, 3).map(keyword => (
-                              <Badge key={keyword.id} variant="outline" className="text-xs">
+                              <Badge key={keyword.id} className="text-xs" variant="outline">
                                 {keyword.name || "Unnamed"}
                               </Badge>
                             ))}
                             {thesis.keywords.length > 3 && (
-                              <Badge variant="outline" className="text-xs">
+                              <Badge className="text-xs" variant="outline">
                                 +{thesis.keywords.length - 3}
                               </Badge>
                             )}
                           </div>
                         </div>
-                      )}
+                      ) : null}
                     </CardContent>
 
-                    <CardFooter className="pt-0 flex items-center justify-between text-xs text-muted-foreground">
+                    <CardFooter className="flex items-center justify-between pt-0 text-xs text-muted-foreground">
                       <span>
                         Updated{" "}
-                        {formatDistanceToNow(new Date(thesis.updated_at || new Date()), {
+                        {formatDistanceToNow(new Date(thesis.updated_at ?? new Date()), {
                           addSuffix: true,
                         })}
                       </span>
-                      <span>{thesis.references?.length || 0} refs</span>
+                      <span>{thesis.references.length || 0} refs</span>
                     </CardFooter>
                   </Card>
                 </Link>
 
                 {/* Delete button positioned absolutely outside of Link */}
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10 z-10"
-                  onClick={() => handleDeleteThesis(thesis.id)}
+                  className="absolute right-3 top-3 z-10 h-8 w-8 text-destructive opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive group-hover:opacity-100"
                   disabled={isDeleteLoading}
+                  size="icon"
+                  variant="ghost"
+                  onClick={async () => await handleDeleteThesis(thesis.id)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -228,9 +231,9 @@ export function ThesisList() {
               <AlertDialogFooter>
                 <AlertDialogCancel onClick={cancelDeleteThesis}>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={confirmDeleteThesis}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   disabled={isDeleteLoading}
+                  onClick={confirmDeleteThesis}
                 >
                   {isDeleteLoading ? "Deleting..." : "Delete"}
                 </AlertDialogAction>
@@ -240,18 +243,18 @@ export function ThesisList() {
         </>
       ) : (
         /* Empty State */
-        <div className="text-center py-12 space-y-4">
-          <div className="mx-auto w-24 h-24 bg-muted rounded-full flex items-center justify-center">
+        <div className="space-y-4 py-12 text-center">
+          <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-muted">
             <FileText className="h-12 w-12 text-muted-foreground" />
           </div>
           <div className="space-y-2">
             <h3 className="text-xl font-semibold">No thesis yet</h3>
-            <p className="text-muted-foreground max-w-md mx-auto">
+            <p className="mx-auto max-w-md text-muted-foreground">
               Start your academic journey by creating your first thesis document. You can add
               content, manage citations, and collaborate with others.
             </p>
           </div>
-          <Button onClick={handleCreateThesis} disabled={isCreateLoading} className="gap-2">
+          <Button className="gap-2" disabled={isCreateLoading} onClick={handleCreateThesis}>
             <Plus className="h-4 w-4" />
             {isCreateLoading ? "Creating..." : "Create Your First Thesis"}
           </Button>
