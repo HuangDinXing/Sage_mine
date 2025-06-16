@@ -1,12 +1,15 @@
 import type React from "react"
 
 import "@/app/globals.css"
+import NextTopLoader from "nextjs-toploader"
+
+import { Inter } from "next/font/google"
+
 import { ThemeProvider } from "@/components/theme/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
 import { ReactQueryProvider } from "@/lib/react-query/provider"
+
 import type { Metadata, Viewport } from "next"
-import { Inter } from "next/font/google"
-import NextTopLoader from "nextjs-toploader"
 
 const inter = Inter({ subsets: ["latin"] })
 
