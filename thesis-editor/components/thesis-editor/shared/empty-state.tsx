@@ -10,13 +10,19 @@ interface EmptyStateProps {
   className?: string
 }
 
-export const EmptyState = ({ title, description, icon, action, className = "" }: EmptyStateProps) => (
-    <div className={`flex h-full items-center justify-center p-8 ${className}`}>
-      <div className="text-center">
-        {icon ? <div className="mb-4 flex justify-center text-muted-foreground">{icon}</div> : null}
-        <h3 className="mb-2 text-lg font-medium text-foreground">{title}</h3>
-        {description ? <p className="mb-4 text-sm text-muted-foreground">{description}</p> : null}
-        {action ?? null}
-      </div>
+export const EmptyState = ({
+  title,
+  description,
+  icon,
+  action,
+  className = "",
+}: EmptyStateProps) => (
+  <div className={`flex h-full items-center justify-center p-8 ${className}`}>
+    <div className="text-center">
+      {icon ? <div className="mb-4 flex justify-center text-muted-foreground">{icon}</div> : null}
+      <h3 className="mb-2 text-lg font-medium text-foreground">{title}</h3>
+      {description ? <p className="mb-4 text-sm text-muted-foreground">{description}</p> : null}
+      {action ?? null}
     </div>
-  );
+  </div>
+)

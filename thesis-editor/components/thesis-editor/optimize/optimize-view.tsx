@@ -8,13 +8,12 @@ import { useThesisStore } from "@/store"
 
 export const OptimizeView = () => {
   const { currentThesis } = useThesisStore()
-  
+
   const { content, optimize, complete, cancel, isLoading, error } = useOptimize(currentThesis.id)
 
   if (!currentThesis) {
     return <OptimizationLoading />
   }
-
 
   if (isLoading) {
     return <OptimizationLoading />

@@ -8,10 +8,10 @@ interface LoadingStateProps {
 }
 
 export const LoadingState = ({ message = "Loading...", className = "" }: LoadingStateProps) => (
-    <div
-      className={`flex h-full flex-col items-center justify-center space-y-4 text-muted-foreground ${className}`}
-    >
-      <LoadingSpinner size="lg" />
-      <p className="text-sm">{message}</p>
-    </div>
-  );
+  <div
+    className={`flex h-full flex-col items-center justify-center space-y-4 text-muted-foreground ${className}`}
+  >
+    <LoadingSpinner size="lg" />
+    <p className="text-sm">{message}</p>
+  </div>
+)
