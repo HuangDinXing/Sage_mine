@@ -11,7 +11,7 @@ import type { SynchronousOptions } from "marked-highlight"
  * @returns A Promise that resolves to the HTML string.
  */
 export async function markdownToHtml(markdown: string): Promise<string> {
-  if (!markdown || typeof markdown !== "string") {
+  if (markdown.trim() === "") {
     return ""
   }
 
@@ -25,8 +25,8 @@ export async function markdownToHtml(markdown: string): Promise<string> {
     const highlightingOptions: SynchronousOptions = {
       emptyLangClass: "hljs",
       langPrefix: "hljs language-",
-      highlight(code, lang, info) {
-        const language = hljs.getLanguage(lang) ? lang : "plaintext"
+      highlight(code, lang, _info) {
+        const language = hljs.getLanguage(lang) != null ? lang : "plaintext"
         return hljs.highlight(code, { language }).value
       },
     }
@@ -34,9 +34,9 @@ export async function markdownToHtml(markdown: string): Promise<string> {
     markedInstance.use(markedKatex(katexOptions), markedHighlight(highlightingOptions))
 
     return await markedInstance.parse(markdown)
-  } catch (error: any) {
-    console.log("Error processing markdown:", error)
+  } catch (error: unknown) {
+    console.error("Error processing markdown:", error)
 
-    return `Error processing markdown: ${error.message}`
+    return `Error processing markdown: ${error instanceof Error ? error.message : String(error)}`
   }
 }

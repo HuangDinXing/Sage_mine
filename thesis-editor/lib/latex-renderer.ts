@@ -36,10 +36,10 @@ export function renderLatex(latex: string, displayMode = false): string {
  * @returns The text with LaTeX expressions rendered as HTML
  */
 export function processLatexInText(text: string): string {
-  if (!text) return ""
+  if (text === "") return ""
 
   // Process inline LaTeX: $...$
-  let processed = text.replace(/\$([^$]+)\$/g, (match, latex) => {
+  let processed = text.replace(/\$([^$]+)\$/gu, (match, latex) => {
     try {
       return renderLatex(latex, false)
     } catch (e) {
@@ -49,7 +49,7 @@ export function processLatexInText(text: string): string {
   })
 
   // Process display LaTeX: $$...$$
-  processed = processed.replace(/\$\$([^$]+)\$\$/g, (match, latex) => {
+  processed = processed.replace(/\$\$([^$]+)\$\$/gu, (match, latex) => {
     try {
       return `<div class="math-display">${renderLatex(latex, true)}</div>`
     } catch (e) {

@@ -30,8 +30,7 @@ export async function sendApiRequest<Response = unknown, Body = unknown>(
     }
 
     if (apiError.status === HTTP_STATUS.UNAUTHORIZED) {
-      const { useRouter } = await import("next/navigation")
-      const router = useRouter()
+      const router = (await import("next/navigation")).useRouter()
       router.push("/login")
     }
 
