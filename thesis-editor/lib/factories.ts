@@ -1,6 +1,4 @@
 // Factory functions for creating domain model instances
-import { randomUUID } from "crypto"
-
 import type {
   Author,
   AuthorCreate,
@@ -20,7 +18,7 @@ export const createAuthor = (name = "", email = ""): AuthorCreate => ({
 })
 
 export const createFullAuthor = (name = "", email = "", thesisId = ""): Author => ({
-  id: randomUUID(),
+  id: crypto.randomUUID(),
   thesis_id: thesisId,
   name,
   email,
@@ -33,7 +31,7 @@ export const createKeyword = (name = ""): KeywordCreate => ({
 })
 
 export const createFullKeyword = (name = "", thesisId = ""): Keyword => ({
-  id: randomUUID(),
+  id: crypto.randomUUID(),
   thesis_id: thesisId,
   name,
   created_at: new Date(),
@@ -50,7 +48,7 @@ export const createFullReference = (
   cite_key = "",
   thesisId = ""
 ): Reference => ({
-  id: randomUUID(),
+  id: crypto.randomUUID(),
   thesis_id: thesisId,
   entry_type,
   cite_key,
@@ -59,7 +57,7 @@ export const createFullReference = (
 })
 
 export const createImage = (src: string, alt: string, type: ImageType): Image => ({
-  id: randomUUID(),
+  id: crypto.randomUUID(),
   src,
   alt,
   type,
@@ -75,7 +73,7 @@ export const createEmptyThesis = (): ThesisCreate => ({
 })
 
 export const createFullThesis = (title = "Untitled Document", content = ""): Thesis => {
-  const thesisId = randomUUID()
+  const thesisId = crypto.randomUUID()
   return {
     id: thesisId,
     title,
