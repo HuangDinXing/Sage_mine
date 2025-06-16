@@ -16,8 +16,7 @@ import { KeyboardShortcutsHelp } from "@/components/help/keyboard-shortcuts-help
 import type { CodeMirrorEditorRef } from "@/components/thesis-editor/core/code-mirror-editor"
 import { LatexEditor } from "@/components/thesis-editor/tools/latex-editor"
 import { TableEditor } from "@/components/thesis-editor/tools/table-editor"
-import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { ActionButton } from "@/components/ui/action-button"
 import type { InsertOptions } from "@/hooks/use-editor-commands"
 
 interface ToolbarAction {
@@ -45,7 +44,7 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => (
   <div className="flex items-center justify-between border-b bg-background px-3 py-2">
     <div className="flex flex-wrap items-center gap-2">
       {TOOLBAR_ACTIONS.map(({ icon: Icon, label, content, options }) => (
-        <ToolbarButton
+        <ActionButton
           key={label}
           icon={<Icon className="h-4 w-4" />}
           label={label}
@@ -54,7 +53,7 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => (
       ))}
 
       <LatexEditor
-        trigger={<ToolbarButton icon={<Function className="h-4 w-4" />} label="Insert LaTeX" />}
+        trigger={<ActionButton icon={<Function className="h-4 w-4" />} label="Insert LaTeX" />}
         onInsert={(latexCode, isInline) => {
           const content = isInline ? `$${latexCode}$` : `\n$$\n${latexCode}\n$$\n`
           editorRef?.insertContent(content)
@@ -62,7 +61,7 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => (
       />
 
       <TableEditor
-        trigger={<ToolbarButton icon={<Table className="h-4 w-4" />} label="Insert Table" />}
+        trigger={<ActionButton icon={<Table className="h-4 w-4" />} label="Insert Table" />}
         onInsert={tableMarkdown => editorRef?.insertContent(`\n${tableMarkdown}\n`)}
       />
 
@@ -79,33 +78,4 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => (
         )} */}
     </div>
   </div>
-)
-
-interface ToolbarButtonProps {
-  label: string
-  icon: React.ReactNode
-  onClick?: () => void
-  disabled?: boolean
-}
-
-const ToolbarButton = ({ label, icon, onClick, disabled }: ToolbarButtonProps) => (
-  <TooltipProvider>
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          className="h-8 w-8 p-0"
-          disabled={disabled}
-          size="sm"
-          variant="ghost"
-          onClick={onClick}
-        >
-          {icon}
-          <span className="sr-only">{label}</span>
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        <p>{label}</p>
-      </TooltipContent>
-    </Tooltip>
-  </TooltipProvider>
 )
