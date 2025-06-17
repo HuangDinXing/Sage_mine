@@ -6,7 +6,7 @@ export interface AuthorBase {
   email?: string
 }
 
-export interface AuthorCreate extends AuthorBase {}
+export type AuthorCreate = AuthorBase
 
 export interface Author extends AuthorBase {
   id: string
@@ -20,7 +20,7 @@ export interface KeywordBase {
   name: string
 }
 
-export interface KeywordCreate extends KeywordBase {}
+export type KeywordCreate = KeywordBase
 
 export interface Keyword extends KeywordBase {
   id: string
@@ -46,7 +46,7 @@ export interface ReferenceBase {
   note?: string
 }
 
-export interface ReferenceCreate extends ReferenceBase {}
+export type ReferenceCreate = ReferenceBase
 
 export interface Reference extends ReferenceBase {
   id: string
@@ -84,13 +84,20 @@ export interface Thesis extends ThesisBase {
   references: Reference[]
 }
 
-// Image related interfaces
-export type ImageType = "upload" | "url" | "ai"
-
 export interface Image {
   id: string
-  src: string
+  url: string
   alt: string
-  type: ImageType
-  timestamp: Date
+  created_at?: Date
+  updated_at?: Date
+}
+
+export interface ImageCreate {
+  file: File
+  alt: string
+  thesis_id: string
+}
+
+export interface ImageUpdate {
+  alt: string
 }

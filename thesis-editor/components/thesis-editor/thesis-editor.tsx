@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
+import { ImageManagement } from "@/components/thesis-editor/image/image-management"
 import { AnimatedContainer, MainToolbar } from "@/components/thesis-editor/layout"
 import { MetadataMode } from "@/components/thesis-editor/modes"
 import { OptimizeView } from "@/components/thesis-editor/optimize/optimize-view"
@@ -31,7 +32,7 @@ function ThesisEditorContent() {
       case "optimize":
         return <OptimizeView />
       case "images": {
-        throw new Error('Not implemented yet: "images" case')
+        return <ImageManagement />
       }
       default:
         return <MarkdownEditor />

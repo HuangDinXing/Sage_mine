@@ -2,8 +2,6 @@
 import type {
   Author,
   AuthorCreate,
-  Image,
-  ImageType,
   Keyword,
   KeywordCreate,
   Reference,
@@ -54,14 +52,6 @@ export const createFullReference = (
   cite_key,
   created_at: new Date(),
   updated_at: new Date(),
-})
-
-export const createImage = (src: string, alt: string, type: ImageType): Image => ({
-  id: crypto.randomUUID(),
-  src,
-  alt,
-  type,
-  timestamp: new Date(),
 })
 
 export const createEmptyThesis = (): ThesisCreate => ({
