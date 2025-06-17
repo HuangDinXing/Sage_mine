@@ -5,6 +5,7 @@ import NextTopLoader from "nextjs-toploader"
 
 import { Inter } from "next/font/google"
 
+import { AuthProvider } from "@/components/auth/auth-provider"
 import { ThemeProvider } from "@/components/theme/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ReactQueryProvider>
           <ThemeProvider enableSystem attribute="class" defaultTheme="light">
             <NextTopLoader />
-            <TooltipProvider>{children}</TooltipProvider>
+            <AuthProvider>
+              <TooltipProvider>{children}</TooltipProvider>
+            </AuthProvider>
             <Toaster />
           </ThemeProvider>
         </ReactQueryProvider>
