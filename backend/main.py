@@ -1,8 +1,11 @@
+import logging
+import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from db_config import async_engine, run_alembic_migrations
 from exceptions import (
@@ -14,11 +17,13 @@ from routers import (
     auth_router,
     conversation_router,
     document_router,
+    image_router,
     rag_router,
     thesis_router,
 )
 from services.conversation_service import ConversationService
 from services.document_service import DocumentService
+from services.image_service import ImageService
 from services.optimize_service import OptimizeService
 from services.rag_service import RAGService
 from services.thesis_service import ThesisService
@@ -39,6 +44,7 @@ async def lifespan(app: FastAPI):
     app.state.conversation_service = ConversationService()
     app.state.thesis_service = ThesisService()
     app.state.optimize_service = OptimizeService()
+    app.state.image_service = ImageService()
     yield
 
     print("Shutting down...")
@@ -89,6 +95,10 @@ app.include_router(rag_router.router, prefix=api_prefix)
 app.include_router(conversation_router.router, prefix=api_prefix)
 app.include_router(thesis_router.router, prefix=api_prefix)
 app.include_router(auth_router.router, prefix=api_prefix)
+app.include_router(image_router.router, prefix=api_prefix)
+
+# Mount static files for serving uploaded images
+app.mount("/api/files", StaticFiles(directory="/app/files"), name="files")
 
 if __name__ == "__main__":
     import uvicorn

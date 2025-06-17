@@ -66,6 +66,9 @@ class Thesis(Base):
     references = relationship(
         "Reference", back_populates="thesis", cascade="all, delete-orphan"
     )
+    images = relationship(
+        "Image", back_populates="thesis", cascade="all, delete-orphan"
+    )
 
     def __repr__(self):
         return f"<Thesis(id={self.id}, title='{self.title}')>"
@@ -145,3 +148,22 @@ class Reference(Base):
 
     def __repr__(self):
         return f"<Reference(id={self.id}, cite_key='{self.cite_key}', entry_type='{self.entry_type}')>"
+
+
+class Image(Base):
+    __tablename__ = "images"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    alt = Column(String, nullable=False)
+    path = Column(String, nullable=False)  # File path for storage
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    # Relationships
+    thesis = relationship("Thesis", back_populates="images")
+
+    def __repr__(self):
+        return f"<Image(id={self.id}, alt='{self.alt}', path='{self.path}')>"

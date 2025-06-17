@@ -1,0 +1,88 @@
+import os
+import uuid
+from pathlib import Path
+from typing import Optional
+
+import aiofiles
+from fastapi import UploadFile
+
+from services.base_service import BaseService
+
+
+class FileService(BaseService):
+    """Service for handling file operations."""
+
+    def __init__(self):
+        self.base_upload_dir = Path("/app/files")
+        self.image_dir = self.base_upload_dir / "images"
+        self.allowed_extensions = {".png", ".jpg", ".jpeg"}
+        self.max_file_size = 10 * 1024 * 1024  # 10MB
+
+        # Ensure directories exist
+        self.image_dir.mkdir(parents=True, exist_ok=True)
+
+    def validate_image_file(self, file: UploadFile) -> None:
+        """Validate uploaded image file."""
+        if not file.filename:
+            raise ValueError("檔案名稱不能為空")
+
+        # Check file extension
+        file_extension = Path(file.filename).suffix.lower()
+        if file_extension not in self.allowed_extensions:
+            raise ValueError(
+                f"不支援的檔案格式。僅支援: {', '.join(self.allowed_extensions)}"
+            )
+
+        # Check file size
+        if hasattr(file, "size") and file.size and file.size > self.max_file_size:
+            raise ValueError(
+                f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+            )
+
+    def generate_filename(self, original_filename: str) -> str:
+        """Generate a unique filename with UUID."""
+        file_extension = Path(original_filename).suffix.lower()
+        unique_filename = f"{uuid.uuid4()}{file_extension}"
+        return unique_filename
+
+    async def save_image(self, file: UploadFile) -> str:
+        """Save uploaded image and return the file path."""
+        self.validate_image_file(file)
+
+        filename = self.generate_filename(file.filename)
+        file_path = self.image_dir / filename
+
+        # Save file
+        async with aiofiles.open(file_path, "wb") as f:
+            content = await file.read()
+            if len(content) > self.max_file_size:
+                raise ValueError(
+                    f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                )
+            await f.write(content)
+
+        # Return relative path for storage in database
+        return f"images/{filename}"
+
+    async def delete_image(self, file_path: str) -> bool:
+        """Delete image file."""
+        try:
+            full_path = self.base_upload_dir / file_path
+            if full_path.exists():
+                full_path.unlink()
+                return True
+            return False
+        except Exception:
+            return False
+
+    def path_to_url(self, file_path: str) -> str:
+        """Convert file path to URL."""
+        if not file_path:
+            return ""
+        return f"/files/{file_path}"
+
+    def url_to_path(self, url: str) -> str:
+        """Convert URL back to file path."""
+        if url.startswith("/files/"):
+            return url[7:]  # Remove "/files/" prefix
+        return url

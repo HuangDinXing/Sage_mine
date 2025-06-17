@@ -207,3 +207,27 @@ class Thesis(ThesisBase):
 
     class Config:
         from_attributes = True
+
+
+# Image related models
+class ImageBase(BaseModel):
+    alt: str = Field(..., min_length=1, max_length=255)
+
+
+class ImageCreate(ImageBase):
+    thesis_id: UUID = Field(...)
+
+
+class ImageUpdate(BaseModel):
+    alt: Optional[str] = Field(None, min_length=1, max_length=255)
+
+
+class Image(ImageBase):
+    id: UUID = Field(...)
+    url: str = Field(...)  # This will be generated from path
+    thesis_id: UUID = Field(...)
+    created_at: Optional[datetime.datetime] = None
+    updated_at: Optional[datetime.datetime] = None
+
+    class Config:
+        from_attributes = True

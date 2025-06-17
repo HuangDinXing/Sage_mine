@@ -5,6 +5,9 @@ from .base import (
     Conversation,
     ConversationDetail,
     DocumentMetadata,
+    Image,
+    ImageCreate,
+    ImageUpdate,
     Keyword,
     KeywordCreate,
     Message,
@@ -34,4 +37,7 @@ __all__ = [
     "KeywordCreate",
     "Reference",
     "ReferenceCreate",
+    "Image",
+    "ImageCreate",
+    "ImageUpdate",
 ]
