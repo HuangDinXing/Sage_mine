@@ -1,41 +1,69 @@
-// 客戶端 API 工具 - 可在瀏覽器和服務端使用
-import { buildFetchOptions, handleApiError, handleApiResponse, HTTP_STATUS, joinUrl } from "./core"
+import {
+  buildFetchOptions,
+  createApiEndpoint,
+  handleApiError,
+  handleApiResponse,
+  HTTP_STATUS,
+} from "@/lib/api/core"
+import { useAuthStore } from "@/store/auth-store"
 
 import type { APIError, ApiRequestOptions } from "./core"
 
-export async function sendApiRequest<Response = unknown, Body = unknown>(
+const getAuthToken = (): string | null => useAuthStore.getState().token
+
+const clearAuth = (): void => useAuthStore.getState().clearAuth()
+
+export const sendApiRequest = async <Response = unknown, Body = unknown>(
   url: string,
   options: ApiRequestOptions<Response, Body> = {},
   notify: boolean = false
-): Promise<Response> {
-  const { onSuccess } = options
+): Promise<Response> => {
+  options.token ??= getAuthToken() ?? undefined
 
   try {
-    const fetchOptions: RequestInit = buildFetchOptions(options)
-    const fullUrl = new URL(joinUrl("/api", url), window.location.origin)
-    const response = await fetch(fullUrl.href, fetchOptions)
+    const result = await performApiRequest(url, options)
 
-    const result = await handleApiResponse<Response>(response, onSuccess)
-
-    if (notify && result.message != null && result.message.trim() !== "") {
-      await notifySuccessMessage(result.message)
+    if (notify && shouldNotifySuccess(result.message)) {
+      await notifySuccessMessage(result.message!)
     }
 
     return result.data
   } catch (error: unknown) {
-    const apiError = handleApiError(error)
-
-    if (notify) {
-      await notifyErrorMessage(apiError)
-    }
-
-    if (apiError.status === HTTP_STATUS.UNAUTHORIZED) {
-      const router = (await import("next/navigation")).useRouter()
-      router.push("/login")
-    }
-
-    throw apiError
+    return await handleRequestError(error, notify)
   }
+}
+
+async function performApiRequest<Response, Body>(
+  url: string,
+  options: ApiRequestOptions<Response, Body>
+): Promise<{ data: Response; message: string | null }> {
+  const fetchOptions = buildFetchOptions(options)
+  const response = await fetch(createApiEndpoint(url), fetchOptions)
+
+  return await handleApiResponse<Response>(response, options.onSuccess)
+}
+
+async function handleRequestError(error: unknown, notify: boolean): Promise<never> {
+  const apiError = handleApiError(error)
+
+  if (notify) {
+    await notifyErrorMessage(apiError)
+  }
+
+  if (apiError.status === HTTP_STATUS.UNAUTHORIZED) {
+    await handleUnauthorizedError()
+  }
+
+  throw apiError
+}
+
+const shouldNotifySuccess = (message: string | null): boolean =>
+  message != null && message.trim() !== ""
+
+async function handleUnauthorizedError(): Promise<void> {
+  clearAuth()
+  const router = (await import("next/navigation")).useRouter()
+  router.push("/login")
 }
 
 async function notifySuccessMessage(message: string): Promise<void> {

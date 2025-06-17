@@ -1,19 +1,8 @@
-import type { ApiResponse } from "../../types/api"
-
-const SECONDS_PER_MINUTE = 60
-const MINUTES_PER_HOUR = 60
-const HOURS_PER_DAY = 24
-const DAYS_PER_WEEK = 7
-const SECONDS_PER_WEEK = SECONDS_PER_MINUTE * MINUTES_PER_HOUR * HOURS_PER_DAY * DAYS_PER_WEEK // 一週的秒數
+import type { ApiResponse } from "@/types/api"
 
 // API 核心配置和類型定義
 export const API_CONFIG = {
-  baseUrl: process.env.API_URL ?? "http://backend:8000/api",
-  cookieName: "auth-token",
-  cookieMaxAge: SECONDS_PER_WEEK,
-  defaultHeaders: {
-    "Content-Type": "application/json",
-  },
+  baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api",
 } as const
 
 // HTTP 狀態碼常數
@@ -59,14 +48,20 @@ export const joinUrl = (...paths: (string | undefined | null)[]): string =>
     .filter(path => path.length > 0) // 過濾掉空字串
     .join("/")
 
+export const createApiEndpoint = (...paths: (string | undefined | null)[]): string =>
+  joinUrl(API_CONFIG.baseUrl, ...paths)
+
 export const buildFetchOptions = <Response, Body>(
   options: ApiRequestOptions<Response, Body>
 ): RequestInit => {
   const { method = "POST", token, headers = {}, data } = options
 
   const requestHeaders: Record<string, string> = {
-    ...API_CONFIG.defaultHeaders,
     ...headers,
+  }
+
+  if (!(data instanceof FormData)) {
+    requestHeaders["Content-Type"] = "application/json"
   }
 
   if (token != null && token.trim() !== "") {
@@ -79,7 +74,7 @@ export const buildFetchOptions = <Response, Body>(
   }
 
   if (data != null) {
-    fetchOptions.body = JSON.stringify(data)
+    fetchOptions.body = data instanceof FormData ? data : JSON.stringify(data)
   }
 
   return fetchOptions
