@@ -1,12 +1,10 @@
 "use client"
 
-import { useParams } from "next/navigation"
-
 import { ThesisEditor } from "@/components/thesis-editor"
+import { useThesisId } from "@/hooks/thesis/use-thesis-id"
 
 export default function ThesisEditPage() {
-  const params = useParams()
-  const thesisId = typeof params.id === "string" ? params.id : ""
+  const thesisId = useThesisId()
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden">
