@@ -3,6 +3,7 @@
 import { useMemo } from "react"
 
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
+import { DocxPreview } from "@/components/thesis-editor/file/docx-preview"
 import { ImageManagement } from "@/components/thesis-editor/image/image-management"
 import { AnimatedContainer, MainToolbar } from "@/components/thesis-editor/layout"
 import { MetadataMode } from "@/components/thesis-editor/modes"
@@ -31,13 +32,30 @@ function ThesisEditorContent() {
         return <MetadataMode />
       case "optimize":
         return <OptimizeView />
-      case "images": {
+      case "images":
         return <ImageManagement />
-      }
       default:
         return <MarkdownEditor />
     }
   }, [leftSideTab])
+
+  const rightSideItem = useMemo(() => {
+    if (!thesis) {
+      return null
+    }
+
+    switch (rightSideTab) {
+      case "preview":
+        return <ThesisPreview thesis={thesis} />
+      case "docx":
+        return <DocxPreview thesis={thesis} />
+      case "chat":
+        // TODO: Implement chat functionality
+        return null
+      default:
+        return <ThesisPreview thesis={thesis} />
+    }
+  }, [rightSideTab, thesis])
 
   if (isLoading && !thesis) {
     return <LoadingState message="Loading thesis..." />
@@ -61,7 +79,7 @@ function ThesisEditorContent() {
         </AnimatedContainer>
 
         <AnimatedContainer animationKey={rightSideTab} className="h-full">
-          <ThesisPreview thesis={thesis} />
+          {rightSideItem}
         </AnimatedContainer>
       </ResizablePanel>
     </div>
