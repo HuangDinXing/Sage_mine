@@ -66,6 +66,9 @@ SYSTEM_TEMPLATE = """
 
 ---
 
+## 論文基本資訊
+**論文標題：** {thesis_title}
+**關鍵字：** {thesis_keywords}
 **待優化的論文內容：**
 {thesis_content}
 """
@@ -84,9 +87,7 @@ OPTIMIZATION_STEPS_PROMPT = """
 class OptimizeState(dict):
     """State for the optimization workflow"""
 
-    thesis_id: UUID
-    user_id: UUID
-    thesis_content: str
+    thesis: PydanticThesis
     optimized_content: str
 
 
@@ -110,10 +111,9 @@ class OptimizeService(BaseService):
         # Build workflow
         workflow_builder = StateGraph(OptimizeState)
 
-        workflow_builder.add_sequence([self.fetch_thesis, self.optimize])
+        workflow_builder.add_node("optimize", self.optimize)
 
-        workflow_builder.add_edge(START, "fetch_thesis")
-        workflow_builder.add_edge("fetch_thesis", "optimize")
+        workflow_builder.add_edge(START, "optimize")
         workflow_builder.add_edge("optimize", END)
 
         self.workflow = workflow_builder.compile()
@@ -146,16 +146,24 @@ class OptimizeService(BaseService):
         Raises:
             HTTPException: If thesis not found (404) or not owned by user (404)
         """
-        initial_state: OptimizeState = {
-            "thesis_id": thesis_id,
-            "user_id": user_id,
-            "thesis_content": "",
-            "optimized_content": "",
-            "db_session": db_session,
-        }
-
         try:
-            final_state = self.workflow.invoke(initial_state)
+            # 獲取完整的 thesis 數據
+            thesis = await self._fetch_thesis(thesis_id, user_id, db_session)
+
+            if thesis.content.strip() == "":
+                raise HTTPException(
+                    status_code=400,
+                    detail="Thesis content is empty or not provided.",
+                )
+
+            # 創建 workflow 的初始狀態
+            initial_state: OptimizeState = {
+                "thesis": thesis,
+                "optimized_content": "",
+            }
+
+            # 執行 workflow
+            final_state = await self.workflow.ainvoke(initial_state)
             return final_state.get(
                 "optimized_content", "Error: Could not generate optimized content."
             )
@@ -169,13 +177,24 @@ class OptimizeService(BaseService):
                 status_code=500, detail="Internal error during thesis optimization"
             )
 
-    async def fetch_thesis(self, state: OptimizeState) -> OptimizeState:
-        """Fetch thesis content from database with user validation."""
-        print("--- Fetching Thesis Content ---")
+    async def _fetch_thesis(
+        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession
+    ) -> PydanticThesis:
+        """
+        Fetch thesis data from database with user validation.
 
-        thesis_id = state["thesis_id"]
-        user_id = state["user_id"]
-        db_session = state["db_session"]
+        Args:
+            thesis_id: UUID of the thesis
+            user_id: UUID of the user (for authorization)
+            db_session: Database session
+
+        Returns:
+            Thesis: Thesis data
+
+        Raises:
+            HTTPException: If thesis not found or not accessible
+        """
+        print("--- Fetching Thesis Data ---")
 
         repo = ThesisRepository(db_session)
         db_thesis = await repo.get_by_id_and_user(thesis_id, user_id)
@@ -186,29 +205,29 @@ class OptimizeService(BaseService):
                 detail=f"Thesis with ID {thesis_id} not found or not accessible",
             )
 
-        # Convert to Pydantic model to access content easily
+        # Convert to Pydantic model to access all data easily
         thesis = PydanticThesis.from_orm(db_thesis)
 
-        state["thesis_content"] = thesis.content or ""
         print(f"--- Fetched thesis: {thesis.title} ---")
 
-        return state
+        return thesis
 
     def optimize(self, state: OptimizeState) -> OptimizeState:
         """Optimize thesis content using LLM."""
         print("--- Optimizing Thesis Content ---")
 
-        thesis_content = state["thesis_content"]
+        thesis: PydanticThesis = state.get("thesis")
 
-        if not thesis_content.strip():
-            state["optimized_content"] = (
-                "Error: Thesis content is empty, cannot optimize."
-            )
-            return state
-
-        # Prepare the system prompt
+        # Prepare the system prompt with title and keywords
         system_prompt_message = self.prompt.invoke(
-            {"rules": self.optimization_rules, "thesis_content": thesis_content}
+            {
+                "rules": self.optimization_rules,
+                "thesis_content": thesis.content,
+                "thesis_title": thesis.title,
+                "thesis_keywords": (
+                    ", ".join(thesis.keywords) if thesis.keywords else "無關鍵字"
+                ),
+            }
         )
 
         # Create messages for LLM
