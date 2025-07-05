@@ -23,10 +23,10 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
 
   // Load thesis data when it changes from API
   useEffect(() => {
-    if (data != null && (currentThesis == null || currentThesis.id !== data.id)) {
+    if (data != null) {
       setCurrentThesis(data)
     }
-  }, [data, currentThesis, setCurrentThesis])
+  }, [data, setCurrentThesis])
 
   const handleSave = useCallback(async (): Promise<boolean> => {
     if (
@@ -51,14 +51,7 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
     try {
       const success = await updateThesis(thesisId, currentThesis)
 
-      if (success) {
-        setHasUnsavedChanges(false)
-        toast({
-          title: "Success",
-          description: "Thesis saved successfully",
-        })
-        return true
-      } else {
+      if (!success) {
         toast({
           title: "Error",
           description: "Failed to save thesis",
@@ -66,6 +59,14 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
         })
         return false
       }
+
+      setHasUnsavedChanges(false)
+
+      toast({
+        title: "Success",
+        description: "Thesis saved successfully",
+      })
+      return true
     } catch (error) {
       console.error("Save error:", error)
       toast({

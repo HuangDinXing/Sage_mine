@@ -8,7 +8,7 @@ import { EditorToolbar } from "@/components/thesis-editor/core/editor-toolbar"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 
 export const MarkdownEditor = () => {
-  const { currentThesis, updateContent, handleSave } = useThesisDataContext()
+  const { currentThesis, updateContent, handleSave, isLoading } = useThesisDataContext()
   const editorRef = useRef<CodeMirrorEditorRef>(null)
 
   const content = currentThesis?.content ?? ""
@@ -20,6 +20,7 @@ export const MarkdownEditor = () => {
         ref={editorRef}
         className="flex-1 overflow-auto"
         content={content}
+        isLoading={isLoading}
         onChange={updateContent}
         onSave={handleSave}
       />

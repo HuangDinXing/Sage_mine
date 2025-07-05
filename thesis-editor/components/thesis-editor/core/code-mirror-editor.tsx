@@ -19,6 +19,7 @@ export interface CodeMirrorEditorProps {
   onChange: (value: string) => void
   onSave: (content: string) => Promise<boolean>
   className?: string
+  isLoading?: boolean
 }
 
 export type CodeMirrorEditorRef = EditorCommands
@@ -115,7 +116,7 @@ const createKeyboardShortcuts = (
 ]
 
 export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditorProps>(
-  ({ content, onChange, onSave, className }, ref) => {
+  ({ content, onChange, onSave, className, isLoading = false }, ref) => {
     const editorRef = useRef<ReactCodeMirrorRef | null>(null)
     const { resolvedTheme } = useTheme()
 
@@ -128,13 +129,18 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
 
     const handleChange = useCallback(
       (value: string) => {
+        if (isLoading) return
+
         onChange(value)
         autoSaveOnChange(value)
       },
-      [onChange, autoSaveOnChange]
+      [onChange, autoSaveOnChange, isLoading]
     )
 
-    const handleSave = useCallback(() => onBlur(content), [onBlur, content])
+    const handleSave = useCallback(() => {
+      if (isLoading) return
+      onBlur(content)
+    }, [onBlur, content, isLoading])
 
     const extensions = useMemo(() => {
       const editorTheme = createEditorTheme()
@@ -148,10 +154,19 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
     useImperativeHandle(ref, () => ({ insertContent }), [insertContent])
 
     return (
-      <div className="h-full w-full overflow-hidden">
+      <div className="relative h-full w-full overflow-hidden">
+        {isLoading ? (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/50 backdrop-blur-sm">
+            <div className="flex items-center space-x-2">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              <span className="text-sm text-muted-foreground">Saving...</span>
+            </div>
+          </div>
+        ) : null}
         <ReactCodeMirror
           ref={editorRef}
           className={className}
+          editable={!isLoading}
           extensions={extensions}
           height="100%"
           placeholder="Type here..."
