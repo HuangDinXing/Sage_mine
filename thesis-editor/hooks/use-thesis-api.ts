@@ -2,10 +2,21 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { sendApiRequest } from "@/lib/api/client"
-import type { Thesis, ThesisCreate, ThesisUpdate } from "@/types/models"
+import { API_CONFIG, sendApiRequest } from "@/lib/api/client"
+import { useAuthStore } from "@/store/auth-store"
+import type { Thesis, ThesisCreate, ThesisUpdate, ThesisFormatUpdate } from "@/types/models"
 
 const BASE_URL = "/theses"
+
+const triggerFileDownload = (blob: Blob): void => {
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement("a")
+  link.href = url
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  window.URL.revokeObjectURL(url)
+}
 
 export function useThesisApi() {
   const queryClient = useQueryClient()
@@ -81,6 +92,49 @@ export function useThesisApi() {
     },
   })
 
+  const downloadDocx = async (id: string): Promise<boolean> => {
+    try {
+      const { token } = useAuthStore.getState()
+      const headers: Record<string, string> = {}
+
+      if (token != null && token.trim() !== "") {
+        headers.Authorization = `Bearer ${token}`
+      }
+
+      const response = await fetch(`${API_CONFIG.baseUrl}/theses/${id}/download-docx`, {
+        method: "GET",
+        headers,
+      })
+
+      if (!response.ok) {
+        return false
+      }
+
+      const blob = await response.blob()
+      triggerFileDownload(blob)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  // Update thesis format mutation
+  const updateThesisFormatMutation = useMutation({
+    mutationFn: async ({ id, formatData }: { id: string; formatData: ThesisFormatUpdate }) =>
+      await sendApiRequest<null>(
+        `${BASE_URL}/${id}/format`,
+        {
+          method: "PUT",
+          data: formatData,
+        },
+        true
+      ),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ["thesis", id] })
+      queryClient.invalidateQueries({ queryKey: ["thesis"] })
+    },
+  })
+
   // Helper methods
   const createThesis = async (thesisData: ThesisCreate): Promise<boolean> => {
     try {
@@ -94,6 +148,15 @@ export function useThesisApi() {
   const updateThesis = async (id: string, thesisData: ThesisUpdate): Promise<boolean> => {
     try {
       await updateThesisMutation.mutateAsync({ id, ...thesisData })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const updateThesisFormat = async (id: string, formatData: ThesisFormatUpdate): Promise<boolean> => {
+    try {
+      await updateThesisFormatMutation.mutateAsync({ id, formatData })
       return true
     } catch {
       return false
@@ -120,27 +183,33 @@ export function useThesisApi() {
       isListLoading ||
       createThesisMutation.isPending ||
       updateThesisMutation.isPending ||
-      deleteThesisMutation.isPending,
+      deleteThesisMutation.isPending ||
+      updateThesisFormatMutation.isPending,
 
     // Granular loading states
     isCreateLoading: createThesisMutation.isPending,
     isUpdateLoading: updateThesisMutation.isPending,
     isDeleteLoading: deleteThesisMutation.isPending,
+    isUpdateFormatLoading: updateThesisFormatMutation.isPending,
 
     // Methods
     createThesis,
     updateThesis,
     deleteThesis,
+    downloadDocx,
+    updateThesisFormat,
 
     // Error states
     listError,
     createError: createThesisMutation.error,
     updateError: updateThesisMutation.error,
     deleteError: deleteThesisMutation.error,
+    updateFormatError: updateThesisFormatMutation.error,
 
     // Raw mutations (for advanced usage)
     createThesisMutation,
     updateThesisMutation,
     deleteThesisMutation,
+    updateThesisFormatMutation,
   }
 }

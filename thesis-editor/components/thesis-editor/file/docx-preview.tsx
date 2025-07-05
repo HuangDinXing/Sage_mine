@@ -1,24 +1,20 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
-import { Download } from "lucide-react"
+import { Download, ExternalLink, Settings } from "lucide-react"
 import { Document, Page, pdfjs } from "react-pdf"
 
 import { Button } from "@/components/ui/button"
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useThesisApi } from "@/hooks/use-thesis-api"
+import { createApiEndpoint } from "@/lib/api/core"
 import type { Thesis } from "@/types"
 
 import "react-pdf/dist/Page/AnnotationLayer.css"
 import "react-pdf/dist/Page/TextLayer.css"
+import { ThesisFormatDialog } from "./thesis-format-dialog"
+
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url
@@ -28,30 +24,31 @@ interface DocxPreviewProps {
   thesis: Thesis
 }
 
-const TEST_PDF_URL = "https://ontheline.trincoll.edu/images/bookdown/sample-local-pdf.pdf"
-
-export const DocxPreview = ({ thesis: _thesis }: DocxPreviewProps) => {
+export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
   const [numPages, setNumPages] = useState<number>(0)
-  const [pageNumber, setPageNumber] = useState<number>(1)
   const [loading, setLoading] = useState<boolean>(true)
-  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }): void => {
+
+  const pdfFileUrl = useMemo(
+    () => (thesis.pdf_path ? createApiEndpoint(thesis.pdf_path) : null),
+    [thesis.pdf_path]
+  )
+
+  useEffect(() => {
+    setNumPages(0)
+    setLoading(true)
+  }, [thesis.pdf_path])
+
+  const onDocumentLoadSuccess = useCallback(({ numPages }: { numPages: number }) => {
     setLoading(false)
     setNumPages(numPages)
-  }
+  }, [])
 
-  const goToPreviousPage = () => {
-    if (pageNumber <= 1) return
-    setPageNumber(pageNumber - 1)
-  }
-
-  const goToNextPage = () => {
-    if (pageNumber >= numPages) return
-    setPageNumber(pageNumber + 1)
-  }
-
-  const goToPage = (page: number) => {
-    if (page < 1 || page > numPages) return
-    setPageNumber(page)
+  if (!pdfFileUrl) {
+    return (
+      <div className="flex h-full items-center justify-center p-8">
+        <p className="text-sm text-muted-foreground">No PDF available for this thesis.</p>
+      </div>
+    )
   }
 
   return (
@@ -59,33 +56,36 @@ export const DocxPreview = ({ thesis: _thesis }: DocxPreviewProps) => {
       <div className="flex-1 overflow-auto">
         <div className="flex justify-center p-4">
           <Document
-            file={TEST_PDF_URL}
+            file={pdfFileUrl}
             loading={<LoadingPdf />}
             onLoadSuccess={onDocumentLoadSuccess}
           >
-            <Page pageNumber={pageNumber} width={undefined} />
+            {Array.from({ length: numPages }, (_, index) => (
+              <div key={`page_${index + 1}`} className="mb-4 overflow-hidden rounded-lg shadow-lg">
+                <Page
+                  renderAnnotationLayer
+                  renderTextLayer
+                  pageNumber={index + 1}
+                  width={undefined}
+                />
+              </div>
+            ))}
           </Document>
         </div>
       </div>
 
       {!loading && (
-        <>
-          <div className="group absolute bottom-4 left-1/2 z-10 -translate-x-1/2">
-            <div className="opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-              <PaginationControls
-                currentPage={pageNumber}
-                totalPages={numPages}
-                onNext={goToNextPage}
-                onPageChange={goToPage}
-                onPrevious={goToPreviousPage}
-              />
-            </div>
-          </div>
-
-          <div className="absolute right-8 top-4 z-10">
-            <DocxActions />
-          </div>
-        </>
+        <div className="absolute right-8 top-4 z-10 flex items-center gap-2">
+          <ThesisFormatDialog
+            thesis={thesis}
+            trigger={(
+              <Button size="icon" title="Format Settings" variant="outline">
+                <Settings className="h-4 w-4" />
+              </Button>
+            )}
+          />
+          <DocxActions pdfUrl={pdfFileUrl} thesisId={thesis.id} />
+        </div>
       )}
     </div>
   )
@@ -93,133 +93,44 @@ export const DocxPreview = ({ thesis: _thesis }: DocxPreviewProps) => {
 
 const LoadingPdf = () => (
   <div className="flex min-h-[600px] flex-col items-center justify-center space-y-4 p-8">
-    <div className="flex flex-col items-center space-y-4">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-      <div className="text-center">
-        <p className="text-sm text-muted-foreground">載入 PDF 中...</p>
-      </div>
-    </div>
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+    <p className="text-sm text-muted-foreground">載入 PDF 中...</p>
   </div>
 )
 
-const DocxActions = () => (
-  <div className="flex items-center gap-2">
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button size="icon" variant="outline">
-          <Download className="h-4 w-4" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        <p>Download</p>
-      </TooltipContent>
-    </Tooltip>
-  </div>
-)
+const DocxActions = ({ pdfUrl, thesisId }: { pdfUrl: string; thesisId: string }) => {
+  const { downloadDocx } = useThesisApi()
 
-interface PaginationControlsProps {
-  currentPage: number
-  totalPages: number
-  onNext: () => void
-  onPageChange: (page: number) => void
-  onPrevious: () => void
-}
-
-const PaginationControls = ({
-  currentPage,
-  totalPages,
-  onNext,
-  onPageChange,
-  onPrevious,
-}: PaginationControlsProps) => {
-  const ELLIPSIS = "..." as const
-  const MAX_VISIBLE_PAGES = 5
-  const EDGE_THRESHOLD = 3
-  const EDGE_DISPLAY_COUNT = 4
-  const CONTEXT_RANGE = 1
-
-  const generatePageNumbers = () => {
-    const pages: (number | string)[] = []
-
-    if (totalPages <= MAX_VISIBLE_PAGES) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i)
-      }
-      return pages
-    }
-
-    if (currentPage <= EDGE_THRESHOLD) {
-      for (let i = 1; i <= EDGE_DISPLAY_COUNT; i++) {
-        pages.push(i)
-      }
-      pages.push(ELLIPSIS)
-      pages.push(totalPages)
-      return pages
-    }
-
-    if (currentPage >= totalPages - (EDGE_THRESHOLD - 1)) {
-      pages.push(1)
-      pages.push(ELLIPSIS)
-      for (let i = totalPages - EDGE_THRESHOLD; i <= totalPages; i++) {
-        pages.push(i)
-      }
-      return pages
-    }
-
-    pages.push(1)
-    pages.push(ELLIPSIS)
-    for (let i = currentPage - CONTEXT_RANGE; i <= currentPage + CONTEXT_RANGE; i++) {
-      pages.push(i)
-    }
-    pages.push(ELLIPSIS)
-    pages.push(totalPages)
-
-    return pages
+  const handleOpenInNewWindow = () => {
+    window.open(pdfUrl, "_blank", "noopener,noreferrer")
   }
 
-  const handlePageClick = (page: number | string) => {
-    if (typeof page === "number") {
-      onPageChange(page)
-    }
+  const handleDownloadDocx = async () => {
+    await downloadDocx(thesisId)
   }
 
   return (
-    <div className="rounded-lg border bg-white/90 p-1 shadow-lg backdrop-blur-sm">
-      <Pagination>
-        <PaginationContent className="gap-1">
-          <PaginationItem>
-            <PaginationPrevious
-              className={`h-8 px-2 text-xs ${currentPage <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}`}
-              onClick={onPrevious}
-            />
-          </PaginationItem>
-
-          {generatePageNumbers().map(page => (
-            <PaginationItem key={`pagination-${page}`}>
-              {page === ELLIPSIS ? (
-                <span className="flex h-8 w-8 items-center justify-center text-xs">...</span>
-              ) : (
-                <PaginationLink
-                  className="h-8 w-8 cursor-pointer text-xs"
-                  isActive={page === currentPage}
-                  onClick={() => handlePageClick(page)}
-                >
-                  {page}
-                </PaginationLink>
-              )}
-            </PaginationItem>
-          ))}
-
-          <PaginationItem>
-            <PaginationNext
-              className={`h-8 px-2 text-xs ${
-                currentPage >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"
-              }`}
-              onClick={onNext}
-            />
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
+    <div className="flex items-center gap-2">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button size="icon" variant="outline" onClick={handleDownloadDocx}>
+            <Download className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>Download DOCX</p>
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button size="icon" variant="outline" onClick={handleOpenInNewWindow}>
+            <ExternalLink className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>Open in New Window</p>
+        </TooltipContent>
+      </Tooltip>
     </div>
   )
 }

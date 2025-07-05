@@ -77,11 +77,13 @@ export interface ThesisUpdate {
 
 export interface Thesis extends ThesisBase {
   id: string
+  pdf_path?: string
   created_at?: Date
   updated_at?: Date
   authors: Author[]
   keywords: Keyword[]
   references: Reference[]
+  format_settings: ThesisFormat
 }
 
 export interface Image {
@@ -100,4 +102,24 @@ export interface ImageCreate {
 
 export interface ImageUpdate {
   alt: string
+}
+
+// Thesis Format related interfaces
+export interface ThesisFormatBase {
+  template_name: string
+  csl_style: string
+  figure_caption_prefix: string
+  table_caption_prefix: string
+  equation_prefix: string
+}
+
+export type ThesisFormatCreate = ThesisFormatBase
+
+export type ThesisFormatUpdate = ThesisFormatBase
+
+export interface ThesisFormat extends ThesisFormatBase {
+  id: string
+  thesis_id: string
+  created_at?: Date
+  updated_at?: Date
 }
