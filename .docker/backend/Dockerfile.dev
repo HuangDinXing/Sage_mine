@@ -2,11 +2,33 @@ FROM python:3.13-slim
 
 WORKDIR /app
 
+RUN "deb http://deb.debian.org/debian bookworm contrib non-free" >> /etc/apt/sources.list
+
 # Install system dependencies and development tools
 RUN apt-get update && apt-get install -y \
     build-essential \
     libpq-dev \
+    wget \
+    texlive \
+    texlive-xetex \
+    texlive-latex-extra \
+    texlive-fonts-recommended \
+    latex-cjk-all \
+    ttf-mscorefonts-installer \
+    fonts-arphic-ukai \
     && rm -rf /var/lib/apt/lists/*
+
+# Install pandoc and pandoc-crossref
+RUN mkdir -p /tmp/pandoc-tools \
+    && cd /tmp/pandoc-tools \
+    && wget https://github.com/jgm/pandoc/releases/download/3.7.0.2/pandoc-3.7.0.2-1-amd64.deb \
+    && dpkg -i pandoc-3.7.0.2-1-amd64.deb \
+    && wget https://github.com/lierdakil/pandoc-crossref/releases/download/v0.3.20/pandoc-crossref-Linux-X64.tar.xz \
+    && tar -xf pandoc-crossref-Linux-X64.tar.xz \
+    && mv pandoc-crossref /usr/local/bin/ \
+    && chmod +x /usr/local/bin/pandoc-crossref \
+    && cd / \
+    && rm -rf /tmp/pandoc-tools
 
 COPY ./backend/requirements.txt .
 RUN pip install --upgrade pip
