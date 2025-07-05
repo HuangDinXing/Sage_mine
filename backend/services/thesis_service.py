@@ -7,10 +7,15 @@ from models.base import Thesis as PydanticThesis
 from models.base import ThesisCreate, ThesisUpdate
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
+from services.pdf_converter import PdfConverter
 
 
 class ThesisService(BaseService):
     """Service layer for managing thesis data."""
+
+    def __init__(self):
+        super().__init__()
+        self.pdf_converter = PdfConverter()
 
     async def create_thesis(
         self, db_session: AsyncSession, thesis_data: ThesisCreate, user_id: UUID
@@ -174,7 +179,58 @@ class ThesisService(BaseService):
         if validation_errors:
             raise ValueError(f"Validation errors: {'; '.join(validation_errors)}")
 
+        # 檢查是否有實質內容更新需要重新生成PDF
+        need_pdf_regeneration = (
+            thesis_data.title is not None
+            or thesis_data.content is not None
+            or thesis_data.authors is not None
+            or thesis_data.keywords is not None
+            or thesis_data.references is not None
+        )
+
+        # 先更新論文資料
         updated_db_thesis = await repo.update(thesis_id, **update_kwargs)
+        if not updated_db_thesis:
+            return None
+
+        # 如果有實質內容更新，重新生成PDF
+        if need_pdf_regeneration:
+            try:
+                # 刪除舊的PDF檔案
+                if existing_thesis.pdf_path:
+                    self.pdf_converter.delete_pdf_file(existing_thesis.pdf_path)
+
+                # 轉換為Pydantic模型以便PDF轉換器使用
+                pydantic_thesis = PydanticThesis.from_orm(updated_db_thesis)
+
+                # 生成新的PDF
+                if pydantic_thesis.content:  # 只有當有內容時才生成PDF
+                    # 生成相對路徑用於儲存到資料庫
+                    relative_pdf_path = self.pdf_converter.generate_relative_pdf_path(
+                        pydantic_thesis
+                    )
+                    # 轉換為絕對路徑用於檔案操作
+                    absolute_pdf_path = self.pdf_converter.get_absolute_path(
+                        relative_pdf_path
+                    )
+
+                    self.pdf_converter.convert_to_pdf(
+                        pydantic_thesis,
+                        output_path=absolute_pdf_path,
+                        debug=True,
+                    )
+
+                    # 更新PDF路徑（儲存相對路徑）
+                    await repo.update(thesis_id, pdf_path=relative_pdf_path)
+                    # 重新獲取更新後的論文
+                    updated_db_thesis = await repo.get_by_id_and_user(
+                        thesis_id, user_id
+                    )
+
+            except Exception as e:
+                # PDF生成失敗不應該影響論文更新，但要記錄錯誤
+                print(f"PDF生成失敗: {e}")
+
         return PydanticThesis.from_orm(updated_db_thesis) if updated_db_thesis else None
 
     async def delete_user_thesis(
@@ -187,5 +243,9 @@ class ThesisService(BaseService):
         existing_thesis = await repo.get_by_id_and_user(thesis_id, user_id)
         if not existing_thesis:
             return False
+
+        # 刪除相關的PDF檔案
+        if existing_thesis.pdf_path:
+            self.pdf_converter.delete_pdf_file(existing_thesis.pdf_path)
 
         return await repo.delete(thesis_id)
