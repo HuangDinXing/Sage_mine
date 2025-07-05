@@ -178,6 +178,46 @@ class Reference(ReferenceBase):
         from_attributes = True
 
 
+# Thesis Format Models
+class ThesisFormatBase(BaseModel):
+    # === 模板設定 ===
+    template_name: str = Field(
+        default="thesis", description="模板名稱 (thesis/conference)"
+    )
+
+    # === 引用設定 ===
+    csl_style: str = Field(
+        default="ieee", description="CSL樣式 (ieee/nature/apa-numeric)"
+    )
+
+    # === 圖表設定 ===
+    figure_caption_prefix: str = Field(default="圖", description="圖片前綴")
+    table_caption_prefix: str = Field(default="表", description="表格前綴")
+    equation_prefix: str = Field(default="公式", description="公式前綴")
+
+
+class ThesisFormatCreate(ThesisFormatBase):
+    pass
+
+
+class ThesisFormatUpdate(BaseModel):
+    template_name: str = Field(..., description="模板名稱 (thesis/conference)")
+    csl_style: str = Field(..., description="CSL樣式 (ieee/nature/apa-numeric)")
+    figure_caption_prefix: str = Field(..., description="圖片前綴")
+    table_caption_prefix: str = Field(..., description="表格前綴")
+    equation_prefix: str = Field(..., description="公式前綴")
+
+
+class ThesisFormat(ThesisFormatBase):
+    id: UUID = Field(..., description="格式設定ID")
+    thesis_id: UUID = Field(..., description="論文ID")
+    created_at: Optional[datetime.datetime] = None
+    updated_at: Optional[datetime.datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
 class ThesisBase(BaseModel):
     title: str = Field(..., min_length=1)
     content: Optional[str] = None
@@ -199,11 +239,13 @@ class ThesisUpdate(BaseModel):
 
 class Thesis(ThesisBase):
     id: UUID = Field(...)
+    pdf_path: Optional[str] = None
     created_at: Optional[datetime.datetime] = None
     updated_at: Optional[datetime.datetime] = None
     authors: List[Author] = Field(default_factory=list)
     keywords: List[Keyword] = Field(default_factory=list)
     references: List[Reference] = Field(default_factory=list)
+    format_settings: Optional[ThesisFormat] = None
 
     class Config:
         from_attributes = True

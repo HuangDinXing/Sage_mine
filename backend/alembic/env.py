@@ -29,6 +29,23 @@ target_metadata = Base.metadata
 # ... etc.
 
 
+# Tables to ignore during autogenerate (managed by other systems)
+def include_object(object, name, type_, reflected, compare_to):
+    """
+    Include object in autogenerate comparison.
+    Return False to skip the object.
+    """
+    # Ignore LangGraph checkpoint tables
+    if type_ == "table" and name in [
+        "checkpoint_blobs",
+        "checkpoint_migrations",
+        "checkpoint_writes",
+        "checkpoints",
+    ]:
+        return False
+    return True
+
+
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode.
 
@@ -47,6 +64,7 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        include_object=include_object,
     )
 
     with context.begin_transaction():
@@ -67,7 +85,11 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            include_object=include_object,
+        )
 
         with context.begin_transaction():
             context.run_migrations()

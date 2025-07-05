@@ -49,6 +49,7 @@ class Thesis(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     title = Column(String, nullable=False)
     content = Column(Text, nullable=True)
+    pdf_path = Column(String, nullable=True)  # 新增PDF檔案路徑欄位
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
@@ -68,6 +69,12 @@ class Thesis(Base):
     )
     images = relationship(
         "Image", back_populates="thesis", cascade="all, delete-orphan"
+    )
+    format_settings = relationship(
+        "ThesisFormat",
+        back_populates="thesis",
+        uselist=False,  # 一對一關係
+        cascade="all, delete-orphan",
     )
 
     def __repr__(self):
@@ -167,3 +174,38 @@ class Image(Base):
 
     def __repr__(self):
         return f"<Image(id={self.id}, alt='{self.alt}', path='{self.path}')>"
+
+
+class ThesisFormat(Base):
+    __tablename__ = "thesis_format"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    thesis_id = Column(
+        UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False, unique=True
+    )
+
+    # === 模板設定 ===
+    template_name = Column(
+        String, nullable=False, default="thesis"
+    )  # thesis, conference
+
+    # === 引用與參考文獻設定 ===
+    csl_style = Column(
+        String, nullable=False, default="ieee"
+    )  # CSL樣式 (ieee, nature, apa-numeric)
+
+    # === 圖表設定 ===
+    figure_caption_prefix = Column(String, nullable=False, default="圖")  # 圖片標題前綴
+    table_caption_prefix = Column(String, nullable=False, default="表")  # 表格標題前綴
+    equation_prefix = Column(String, nullable=False, default="公式")  # 公式前綴
+
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    # Relationships
+    thesis = relationship("Thesis", back_populates="format_settings")
+
+    def __repr__(self):
+        return f"<ThesisFormat(id={self.id}, thesis_id={self.thesis_id}, template='{self.template_name}')>"
