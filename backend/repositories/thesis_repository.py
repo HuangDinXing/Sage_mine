@@ -11,6 +11,7 @@ from models.db import Author as DBAuthor
 from models.db import Keyword as DBKeyword
 from models.db import Reference as DBReference
 from models.db import Thesis as DBThesis
+from models.db import ThesisFormat as DBThesisFormat
 
 
 class ThesisRepository:
@@ -27,6 +28,7 @@ class ThesisRepository:
         authors_data: Optional[List[dict]] = None,
         keywords_data: Optional[List[dict]] = None,
         references_data: Optional[List[dict]] = None,
+        format_settings_data: Optional[dict] = None,
     ) -> DBThesis:
         """Creates a new thesis record with related entities."""
         new_thesis = DBThesis(title=title, content=content, user_id=user_id)
@@ -55,6 +57,24 @@ class ThesisRepository:
                 reference = DBReference(thesis_id=new_thesis.id, **reference_data)
                 self.db_session.add(reference)
 
+        # Add format settings (always add, either custom or default)
+        if format_settings_data:
+            # Use custom format settings
+            format_settings = DBThesisFormat(
+                thesis_id=new_thesis.id, **format_settings_data
+            )
+        else:
+            # Use default format settings
+            format_settings = DBThesisFormat(
+                thesis_id=new_thesis.id,
+                template_name="thesis",
+                csl_style="ieee",
+                figure_caption_prefix="圖",
+                table_caption_prefix="表",
+                equation_prefix="公式",
+            )
+        self.db_session.add(format_settings)
+
         await self.db_session.commit()
 
         return await self.get_by_id(new_thesis.id)
@@ -67,6 +87,7 @@ class ThesisRepository:
                 selectinload(DBThesis.authors),
                 selectinload(DBThesis.keywords),
                 selectinload(DBThesis.references),
+                selectinload(DBThesis.format_settings),
             )
             .order_by(DBThesis.created_at.desc())
         )
@@ -80,6 +101,7 @@ class ThesisRepository:
                 selectinload(DBThesis.authors),
                 selectinload(DBThesis.keywords),
                 selectinload(DBThesis.references),
+                selectinload(DBThesis.format_settings),
             )
             .filter(DBThesis.id == thesis_id)
         )
@@ -93,6 +115,7 @@ class ThesisRepository:
                 selectinload(DBThesis.authors),
                 selectinload(DBThesis.keywords),
                 selectinload(DBThesis.references),
+                selectinload(DBThesis.format_settings),
             )
             .filter(DBThesis.user_id == user_id)
             .order_by(DBThesis.created_at.desc())
@@ -109,6 +132,7 @@ class ThesisRepository:
                 selectinload(DBThesis.authors),
                 selectinload(DBThesis.keywords),
                 selectinload(DBThesis.references),
+                selectinload(DBThesis.format_settings),
             )
             .filter(DBThesis.id == thesis_id, DBThesis.user_id == user_id)
         )
@@ -119,6 +143,7 @@ class ThesisRepository:
         thesis_id: UUID,
         title: Optional[str] = None,
         content: Optional[str] = None,
+        pdf_path: Optional[str] = None,
         authors_data: Optional[List[dict]] = None,
         keywords_data: Optional[List[dict]] = None,
         references_data: Optional[List[dict]] = None,
@@ -131,6 +156,8 @@ class ThesisRepository:
             update_data["title"] = title
         if content is not None:
             update_data["content"] = content
+        if pdf_path is not None:
+            update_data["pdf_path"] = pdf_path
 
         if update_data:
             stmt = (
