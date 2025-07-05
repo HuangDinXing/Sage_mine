@@ -2,6 +2,7 @@ from typing import List
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db_config import get_db_session
@@ -9,6 +10,9 @@ from dependencies.auth import CurrentUser
 from models.base import APIResponse
 from models.base import Thesis as PydanticThesis
 from models.base import ThesisCreate, ThesisUpdate
+
+# from services.thesis_converter import DocxConverter
+from services.docx_converter import DocxConverter
 from services.optimize_service import OptimizeService
 from services.thesis_service import ThesisService
 
@@ -152,4 +156,66 @@ async def optimize_thesis(
         raise http_exc
     except Exception as e:
         print(f"Error optimizing thesis: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/{thesis_id}/download-docx")
+async def download_thesis_docx(
+    thesis_id: UUID,
+    current_user: CurrentUser,
+    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    db_session: AsyncSession = Depends(get_db_session),
+):
+    """下載論文的DOCX格式檔案"""
+    try:
+        # 檢查論文是否存在且屬於當前用戶
+        thesis = await thesis_service.get_user_thesis_by_id(
+            thesis_id, current_user.id, db_session
+        )
+        if thesis is None:
+            raise HTTPException(status_code=404, detail="Thesis not found")
+
+        # 檢查論文是否有內容
+        if not thesis.content:
+            raise HTTPException(
+                status_code=400, detail="論文內容為空，無法生成DOCX檔案"
+            )
+
+        # 使用 DOCX 轉換器
+        docx_converter = DocxConverter()
+
+        try:
+            # 轉換並獲取檔案內容和檔名
+            file_content, filename = docx_converter.convert_to_docx(thesis, debug=True)
+
+            # 處理中文檔名的 HTTP 響應頭編碼問題
+            import urllib.parse
+
+            # 使用 RFC 5987 格式處理國際化檔名，並提供備用 ASCII 檔名
+            # 這樣可以避免 latin-1 編碼錯誤並保持更好的兼容性
+            encoded_filename = urllib.parse.quote(filename)
+
+            # 創建安全的 ASCII 備用檔名
+            safe_filename = "thesis_output.docx"
+
+            # 同時提供兩種格式以確保兼容性
+            content_disposition = f"attachment; filename={safe_filename}; filename*=UTF-8''{encoded_filename}"
+
+            # 返回檔案響應
+            from fastapi.responses import Response
+
+            return Response(
+                content=file_content,
+                media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                headers={"Content-Disposition": content_disposition},
+            )
+
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {str(e)}")
+
+    except HTTPException as http_exc:
+        print(f"Error downloading thesis DOCX: {http_exc.detail}")
+        raise http_exc
+    except Exception as e:
+        print(f"Error downloading thesis DOCX: {e}")
         raise HTTPException(status_code=500, detail=str(e))
