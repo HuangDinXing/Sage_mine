@@ -225,7 +225,9 @@ class OptimizeService(BaseService):
                 "thesis_content": thesis.content,
                 "thesis_title": thesis.title,
                 "thesis_keywords": (
-                    ", ".join(thesis.keywords) if thesis.keywords else "無關鍵字"
+                    ", ".join([keyword.name for keyword in thesis.keywords])
+                    if thesis.keywords
+                    else "無關鍵字"
                 ),
             }
         )
