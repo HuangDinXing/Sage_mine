@@ -275,3 +275,33 @@ class ThesisRepository:
             seen_cite_keys.add(cite_key)
 
         return errors
+
+    async def update_format_settings(
+        self, thesis_id: UUID, format_data: dict
+    ) -> Optional[DBThesisFormat]:
+        """Updates or creates format settings for a thesis."""
+        # First check if format settings exist
+        result = await self.db_session.execute(
+            select(DBThesisFormat).filter(DBThesisFormat.thesis_id == thesis_id)
+        )
+        existing_format = result.scalars().first()
+
+        if existing_format:
+            # Update existing format settings
+            stmt = (
+                sqlalchemy_update(DBThesisFormat)
+                .where(DBThesisFormat.thesis_id == thesis_id)
+                .values(**format_data)
+                .returning(DBThesisFormat)
+            )
+            result = await self.db_session.execute(stmt)
+            updated_format = result.scalars().first()
+        else:
+            # Create new format settings
+            new_format = DBThesisFormat(thesis_id=thesis_id, **format_data)
+            self.db_session.add(new_format)
+            await self.db_session.flush()
+            updated_format = new_format
+
+        await self.db_session.commit()
+        return updated_format

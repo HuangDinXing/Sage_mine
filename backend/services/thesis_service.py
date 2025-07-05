@@ -4,7 +4,9 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.base import Thesis as PydanticThesis
-from models.base import ThesisCreate, ThesisUpdate
+from models.base import ThesisCreate
+from models.base import ThesisFormat as PydanticThesisFormat
+from models.base import ThesisUpdate
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
 from services.pdf_converter import PdfConverter
@@ -249,3 +251,60 @@ class ThesisService(BaseService):
             self.pdf_converter.delete_pdf_file(existing_thesis.pdf_path)
 
         return await repo.delete(thesis_id)
+
+    async def update_user_thesis_format(
+        self,
+        thesis_id: UUID,
+        format_data: dict,
+        user_id: UUID,
+        db_session: AsyncSession,
+    ) -> Optional[PydanticThesisFormat]:
+        """Updates format settings for a specific user's thesis."""
+        repo = ThesisRepository(db_session)
+
+        # First check if the thesis belongs to the user
+        existing_thesis = await repo.get_by_id_and_user(thesis_id, user_id)
+        if not existing_thesis:
+            return None
+
+        # Update format settings
+        updated_format = await repo.update_format_settings(thesis_id, format_data)
+        if not updated_format:
+            return None
+
+        # 格式更新後需要重新生成PDF
+        try:
+            # 刪除舊的PDF檔案
+            if existing_thesis.pdf_path:
+                self.pdf_converter.delete_pdf_file(existing_thesis.pdf_path)
+
+            # 重新獲取更新後的完整論文資料（包含新的格式設定）
+            updated_thesis_db = await repo.get_by_id_and_user(thesis_id, user_id)
+            if updated_thesis_db and updated_thesis_db.content:
+                # 轉換為Pydantic模型以便PDF轉換器使用
+                pydantic_thesis = PydanticThesis.from_orm(updated_thesis_db)
+
+                # 生成新的PDF
+                # 生成相對路徑用於儲存到資料庫
+                relative_pdf_path = self.pdf_converter.generate_relative_pdf_path(
+                    pydantic_thesis
+                )
+                # 轉換為絕對路徑用於檔案操作
+                absolute_pdf_path = self.pdf_converter.get_absolute_path(
+                    relative_pdf_path
+                )
+
+                self.pdf_converter.convert_to_pdf(
+                    pydantic_thesis,
+                    output_path=absolute_pdf_path,
+                    debug=True,
+                )
+
+                # 更新PDF路徑（儲存相對路徑）
+                await repo.update(thesis_id, pdf_path=relative_pdf_path)
+
+        except Exception as e:
+            # PDF生成失敗不應該影響格式更新，但要記錄錯誤
+            print(f"格式更新後PDF重新生成失敗: {e}")
+
+        return PydanticThesisFormat.from_orm(updated_format)

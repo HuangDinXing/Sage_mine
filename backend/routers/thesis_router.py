@@ -9,7 +9,7 @@ from db_config import get_db_session
 from dependencies.auth import CurrentUser
 from models.base import APIResponse
 from models.base import Thesis as PydanticThesis
-from models.base import ThesisCreate, ThesisUpdate
+from models.base import ThesisCreate, ThesisUpdate, ThesisFormatUpdate, ThesisFormat
 
 # from services.thesis_converter import DocxConverter
 from services.docx_converter import DocxConverter
@@ -114,6 +114,29 @@ async def update_thesis(
         raise http_exc
     except Exception as e:
         print(f"Error updating thesis: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.put("/{thesis_id}/format", response_model=APIResponse[ThesisFormat])
+async def update_thesis_format(
+    thesis_id: UUID,
+    format_data: ThesisFormatUpdate,
+    current_user: CurrentUser,
+    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    db_session: AsyncSession = Depends(get_db_session),
+):
+    """Updates format settings for a thesis."""
+    try:
+        updated_format = await thesis_service.update_user_thesis_format(
+            thesis_id, format_data.model_dump(), current_user.id, db_session
+        )
+        if updated_format is None:
+            raise HTTPException(status_code=404, detail="Thesis not found")
+        return APIResponse.success(message="論文格式設定更新成功", data=updated_format)
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as e:
+        print(f"Error updating thesis format: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
