@@ -15,9 +15,14 @@ class ConversationRepository:
     def __init__(self, db_session: AsyncSession):
         self.db_session = db_session
 
-    async def create(self, name: Optional[str] = None) -> DBConversation:
+    async def create(
+        self, thesis_id: UUID, name: Optional[str] = None
+    ) -> DBConversation:
         """Creates a new conversation record."""
-        new_convo = DBConversation(name=name or "New Conversation")
+        if thesis_id is None:
+            raise ValueError("thesis_id is required when creating a conversation")
+
+        new_convo = DBConversation(name=name or "New Conversation", thesis_id=thesis_id)
         self.db_session.add(new_convo)
         await self.db_session.commit()
         await self.db_session.refresh(new_convo)
@@ -37,6 +42,15 @@ class ConversationRepository:
         )
         return result.scalars().first()
 
+    async def get_by_thesis_id(self, thesis_id: UUID) -> List[DBConversation]:
+        """Retrieves all conversations for a specific thesis."""
+        result = await self.db_session.execute(
+            select(DBConversation)
+            .filter(DBConversation.thesis_id == thesis_id)
+            .order_by(DBConversation.created_at.desc())
+        )
+        return result.scalars().all()
+
     async def update_name(
         self, conversation_id: UUID, name: str
     ) -> Optional[DBConversation]:
@@ -45,6 +59,25 @@ class ConversationRepository:
             sqlalchemy_update(DBConversation)
             .where(DBConversation.id == conversation_id)
             .values(name=name)
+            .returning(DBConversation)
+        )
+        result = await self.db_session.execute(stmt)
+        updated_conversation = result.scalars().first()
+        if updated_conversation:
+            await self.db_session.commit()
+            return updated_conversation
+        else:
+            await self.db_session.rollback()
+            return None
+
+    async def update(
+        self, conversation_id: UUID, update_data: dict
+    ) -> Optional[DBConversation]:
+        """Updates a conversation with the provided data."""
+        stmt = (
+            sqlalchemy_update(DBConversation)
+            .where(DBConversation.id == conversation_id)
+            .values(**update_data)
             .returning(DBConversation)
         )
         result = await self.db_session.execute(stmt)
