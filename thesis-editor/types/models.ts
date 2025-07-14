@@ -84,6 +84,7 @@ export interface Thesis extends ThesisBase {
   keywords: Keyword[]
   references: Reference[]
   format_settings: ThesisFormat
+  conversations: Conversation[]
 }
 
 export interface Image {
@@ -122,4 +123,36 @@ export interface ThesisFormat extends ThesisFormatBase {
   thesis_id: string
   created_at?: Date
   updated_at?: Date
+}
+
+// Conversation related interfaces
+export interface Message {
+  type: string
+  content: string
+}
+
+export interface Conversation {
+  id: string
+  name: string
+  created_at?: Date
+  updated_at?: Date
+}
+
+export interface ConversationCreate {
+  name: string
+  thesis_id: string
+}
+
+export interface ConversationUpdate {
+  name: string
+}
+
+export interface ChatRequest {
+  message: string
+  thesis_id: string
+}
+
+export interface ChatResponse {
+  answer: string
+  conversation: Conversation
 }
