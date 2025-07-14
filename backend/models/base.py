@@ -90,6 +90,7 @@ class Message(BaseModel):
 class Conversation(BaseModel):
     id: UUID = Field(...)
     name: str = Field(...)
+    thesis_id: UUID = Field(..., description="關聯的論文ID")
     created_at: Optional[datetime.datetime] = None
     updated_at: Optional[datetime.datetime] = None
 
@@ -99,6 +100,7 @@ class Conversation(BaseModel):
 
 class ConversationUpdate(BaseModel):
     name: Optional[str] = None
+    thesis_id: UUID = Field(..., description="關聯的論文ID")
 
 
 class ConversationDetail(Conversation):
@@ -246,6 +248,7 @@ class Thesis(ThesisBase):
     keywords: List[Keyword] = Field(default_factory=list)
     references: List[Reference] = Field(default_factory=list)
     format_settings: Optional[ThesisFormat] = None
+    conversations: List[Conversation] = Field(default_factory=list)
 
     class Config:
         from_attributes = True
@@ -273,3 +276,7 @@ class Image(ImageBase):
 
     class Config:
         from_attributes = True
+
+
+class ChatbotState(MessagesState):
+    thesis: Thesis
