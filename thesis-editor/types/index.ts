@@ -1,3 +1,3 @@
 // Re-export all types for convenient importing
-export * from "./auth"
-export * from "./models"
+export type * from "./auth"
+export type * from "./models"

@@ -34,13 +34,17 @@ class Conversation(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     name = Column(String, nullable=False, default="New Conversation")
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)  # 必須關聯到論文
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    # Relationships
+    thesis = relationship("Thesis", back_populates="conversations")
+
     def __repr__(self):
-        return f"<Conversation(id={self.id}, name='{self.name}')>"
+        return f"<Conversation(id={self.id}, name='{self.name}', thesis_id={self.thesis_id})>"
 
 
 class Thesis(Base):
@@ -58,6 +62,9 @@ class Thesis(Base):
 
     # Relationships
     user = relationship("User", back_populates="theses")
+    conversations = relationship(
+        "Conversation", back_populates="thesis", cascade="all, delete-orphan"
+    )
     authors = relationship(
         "Author", back_populates="thesis", cascade="all, delete-orphan"
     )

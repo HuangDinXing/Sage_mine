@@ -2,6 +2,7 @@
 
 import { useMemo } from "react"
 
+import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
 import { DocxPreview } from "@/components/thesis-editor/file/docx-preview"
 import { ImageManagement } from "@/components/thesis-editor/image/image-management"
@@ -50,8 +51,7 @@ function ThesisEditorContent() {
       case "docx":
         return <DocxPreview thesis={thesis} />
       case "chat":
-        // TODO: Implement chat functionality
-        return null
+        return <ChatPreview thesis={thesis} />
       default:
         return <ThesisPreview thesis={thesis} />
     }
