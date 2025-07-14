@@ -1,31 +1,21 @@
-import logging
-import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from agents.agent import Chatbot
 from db_config import async_engine, run_alembic_migrations
 from exceptions import (
     general_exception_handler,
     http_exception_handler,
     validation_exception_handler,
 )
-from routers import (
-    auth_router,
-    conversation_router,
-    document_router,
-    image_router,
-    rag_router,
-    thesis_router,
-)
+from routers import auth_router, conversation_router, image_router, thesis_router
 from services.conversation_service import ConversationService
-from services.document_service import DocumentService
 from services.image_service import ImageService
 from services.optimize_service import OptimizeService
-from services.rag_service import RAGService
 from services.thesis_service import ThesisService
 
 
@@ -39,20 +29,19 @@ async def lifespan(app: FastAPI):
         print("Database migrations completed successfully.")
 
     print("Starting up: Creating Service instances...")
-    app.state.rag_service = RAGService(async_engine)
-    app.state.document_service = DocumentService()
     app.state.conversation_service = ConversationService()
     app.state.thesis_service = ThesisService()
     app.state.optimize_service = OptimizeService()
     app.state.image_service = ImageService()
+    app.state.chatbot_agent = Chatbot()
     yield
 
     print("Shutting down...")
-    if hasattr(app.state, "rag_service") and hasattr(
-        app.state.rag_service, "close_pool"
+    if hasattr(app.state, "chatbot_agent") and hasattr(
+        app.state.chatbot_agent, "close_pool"
     ):
-        print("Closing RAGService connection pool...")
-        app.state.rag_service.close_pool()
+        print("Closing ChatbotAgent connection pool...")
+        app.state.chatbot_agent.close_pool()
 
     # Dispose the shared SQLAlchemy engine
     if async_engine:
@@ -90,8 +79,6 @@ app.add_middleware(
 
 # Include routers
 api_prefix = "/api"
-app.include_router(document_router.router, prefix=api_prefix)
-app.include_router(rag_router.router, prefix=api_prefix)
 app.include_router(conversation_router.router, prefix=api_prefix)
 app.include_router(thesis_router.router, prefix=api_prefix)
 app.include_router(auth_router.router, prefix=api_prefix)
