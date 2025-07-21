@@ -13,6 +13,7 @@ from models.base import Thesis as PydanticThesis
 from models.base import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
 from services.docx_converter import DocxConverter
 from services.optimize_service import OptimizeService
+from services.thesis_content_extractor import ThesisContentExtractorService
 from services.thesis_service import ThesisService
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
@@ -22,6 +23,17 @@ async def get_thesis_service_from_state(request: Request) -> ThesisService:
     service = getattr(request.app.state, "thesis_service", None)
     if service is None:
         raise RuntimeError("ThesisService not initialized during application startup")
+    return service
+
+
+async def get_thesis_content_extractor_from_state(
+    request: Request,
+) -> ThesisContentExtractorService:
+    service = getattr(request.app.state, "thesis_content_extractor", None)
+    if service is None:
+        raise RuntimeError(
+            "ThesisContentExtractorService not initialized during application startup"
+        )
     return service
 
 
@@ -248,6 +260,9 @@ async def upload_thesis_file(
     current_user: CurrentUser,
     file: UploadFile = File(...),
     thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    content_extractor: ThesisContentExtractorService = Depends(
+        get_thesis_content_extractor_from_state
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """上傳論文檔案並建立新論文"""
@@ -271,19 +286,39 @@ async def upload_thesis_file(
         if len(content) == 0:
             raise HTTPException(status_code=400, detail="檔案內容為空")
 
-        # 使用 markitdown 轉換檔案
-
-        # 建立 MarkItDown 實例
+        # 使用 markitdown 轉換檔案為 Markdown
         md = MarkItDown()
-
-        # 將檔案內容轉換為 BytesIO 物件
         file_stream = BytesIO(content)
         file_stream.name = file.filename  # 設定檔案名稱以便 markitdown 識別檔案類型
 
         # 轉換為 Markdown
         try:
             result = md.convert_stream(file_stream)
-            markdown_content = result.text_content
+            # 分割成行
+            lines = result.text_content.strip().split("\n")
+
+            # 處理換行邏輯：保留空行作為段落分隔符，合併非空行
+            processed_lines = []
+            current_paragraph = []
+
+            for line in lines:
+                stripped_line = line.strip()
+
+                if stripped_line == "":  # 空行，代表段落結束
+                    if current_paragraph:  # 如果當前段落有內容
+                        # 將當前段落的行合併為一行
+                        processed_lines.append(" ".join(current_paragraph))
+                        current_paragraph = []
+                    processed_lines.append("")  # 保留空行作為段落分隔
+                else:
+                    current_paragraph.append(stripped_line)
+
+            # 處理最後一個段落
+            if current_paragraph:
+                processed_lines.append(" ".join(current_paragraph))
+
+            # 重新組合，保持段落結構
+            markdown_content = "\n".join(processed_lines)
         except Exception as e:
             raise HTTPException(status_code=400, detail=f"檔案轉換失敗: {str(e)}")
 
@@ -292,29 +327,15 @@ async def upload_thesis_file(
                 status_code=400, detail="轉換後的內容為空，請檢查檔案內容"
             )
 
-        # 提取 title 和 content
-        lines = markdown_content.strip().split("\n")
-
-        # 第一行作為標題，剩餘內容保持原樣
-        if lines:
-            title = lines[0].strip()
-            content = "\n".join(lines[1:]).strip() if len(lines) > 1 else ""
-        else:
-            title = file.filename.rsplit(".", 1)[0]
-            content = ""
-
-        # 確保標題不為空
-        if not title:
-            title = "未命名論文"
-
-        # 建立 ThesisCreate 物件
-        thesis_data = ThesisCreate(
-            title=title,
-            content=content,
-            authors=[],  # 預設為空，用戶可以後續編輯
-            keywords=[],  # 預設為空，用戶可以後續編輯
-            references=[],  # 預設為空，用戶可以後續編輯
-        )
+        # 使用 LLM 提取論文結構化內容
+        try:
+            thesis_data = await content_extractor.extract_thesis_content(
+                markdown_content=markdown_content, filename=file.filename
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=f"內容解析失敗: {str(e)}")
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"內容提取失敗: {str(e)}")
 
         # 建立新論文
         new_thesis = await thesis_service.create_thesis(
@@ -322,7 +343,7 @@ async def upload_thesis_file(
         )
 
         return APIResponse.success(
-            message=f"論文檔案上傳成功，已建立新論文：{title}", data=new_thesis
+            message=f"論文檔案上傳成功：{thesis_data.title}", data=new_thesis
         )
 
     except HTTPException as http_exc:

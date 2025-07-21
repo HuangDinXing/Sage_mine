@@ -16,6 +16,7 @@ from routers import auth_router, conversation_router, image_router, thesis_route
 from services.conversation_service import ConversationService
 from services.image_service import ImageService
 from services.optimize_service import OptimizeService
+from services.thesis_content_extractor import ThesisContentExtractorService
 from services.thesis_service import ThesisService
 
 
@@ -33,6 +34,7 @@ async def lifespan(app: FastAPI):
     app.state.thesis_service = ThesisService()
     app.state.optimize_service = OptimizeService()
     app.state.image_service = ImageService()
+    app.state.thesis_content_extractor = ThesisContentExtractorService()
     app.state.chatbot_agent = Chatbot()
     yield
 
