@@ -1,17 +1,16 @@
+from io import BytesIO
 from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from markitdown import MarkItDown
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db_config import get_db_session
 from dependencies.auth import CurrentUser
 from models.base import APIResponse
 from models.base import Thesis as PydanticThesis
-from models.base import ThesisCreate, ThesisUpdate, ThesisFormatUpdate, ThesisFormat
-
-# from services.thesis_converter import DocxConverter
+from models.base import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
 from services.docx_converter import DocxConverter
 from services.optimize_service import OptimizeService
 from services.thesis_service import ThesisService
@@ -242,3 +241,92 @@ async def download_thesis_docx(
     except Exception as e:
         print(f"Error downloading thesis DOCX: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/upload", response_model=APIResponse[PydanticThesis], status_code=201)
+async def upload_thesis_file(
+    current_user: CurrentUser,
+    file: UploadFile = File(...),
+    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    db_session: AsyncSession = Depends(get_db_session),
+):
+    """上傳論文檔案並建立新論文"""
+    try:
+        # 檢查檔案類型
+        if not file.filename:
+            raise HTTPException(status_code=400, detail="檔案名稱不能為空")
+
+        # 檢查檔案副檔名
+        file_extension = file.filename.lower().split(".")[-1]
+        if file_extension not in ["pdf", "docx"]:
+            raise HTTPException(
+                status_code=400, detail="不支援的檔案格式，請上傳 PDF 或 DOCX 檔案"
+            )
+
+        # 檢查檔案大小 (限制為 10MB)
+        content = await file.read()
+        if len(content) > 10 * 1024 * 1024:  # 10MB
+            raise HTTPException(status_code=400, detail="檔案大小不能超過 10MB")
+
+        if len(content) == 0:
+            raise HTTPException(status_code=400, detail="檔案內容為空")
+
+        # 使用 markitdown 轉換檔案
+
+        # 建立 MarkItDown 實例
+        md = MarkItDown()
+
+        # 將檔案內容轉換為 BytesIO 物件
+        file_stream = BytesIO(content)
+        file_stream.name = file.filename  # 設定檔案名稱以便 markitdown 識別檔案類型
+
+        # 轉換為 Markdown
+        try:
+            result = md.convert_stream(file_stream)
+            markdown_content = result.text_content
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"檔案轉換失敗: {str(e)}")
+
+        if not markdown_content or not markdown_content.strip():
+            raise HTTPException(
+                status_code=400, detail="轉換後的內容為空，請檢查檔案內容"
+            )
+
+        # 提取 title 和 content
+        lines = markdown_content.strip().split("\n")
+
+        # 第一行作為標題，剩餘內容保持原樣
+        if lines:
+            title = lines[0].strip()
+            content = "\n".join(lines[1:]).strip() if len(lines) > 1 else ""
+        else:
+            title = file.filename.rsplit(".", 1)[0]
+            content = ""
+
+        # 確保標題不為空
+        if not title:
+            title = "未命名論文"
+
+        # 建立 ThesisCreate 物件
+        thesis_data = ThesisCreate(
+            title=title,
+            content=content,
+            authors=[],  # 預設為空，用戶可以後續編輯
+            keywords=[],  # 預設為空，用戶可以後續編輯
+            references=[],  # 預設為空，用戶可以後續編輯
+        )
+
+        # 建立新論文
+        new_thesis = await thesis_service.create_thesis(
+            db_session, thesis_data, current_user.id
+        )
+
+        return APIResponse.success(
+            message=f"論文檔案上傳成功，已建立新論文：{title}", data=new_thesis
+        )
+
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as e:
+        print(f"Error uploading thesis file: {e}")
+        raise HTTPException(status_code=500, detail=f"檔案上傳失敗: {str(e)}")
