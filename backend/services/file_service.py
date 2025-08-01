@@ -1,7 +1,7 @@
 import os
 import uuid
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Union
 
 import aiofiles
 from fastapi import UploadFile
@@ -45,24 +45,67 @@ class FileService(BaseService):
         unique_filename = f"{uuid.uuid4()}{file_extension}"
         return unique_filename
 
-    async def save_image(self, file: UploadFile) -> str:
-        """Save uploaded image and return the file path."""
-        self.validate_image_file(file)
+    async def save_image(
+        self,
+        file: Union[UploadFile, bytes],
+        filename: Optional[str] = None,
+        skip_size_check: bool = False,
+    ) -> str:
+        """Save uploaded image and return the file path.
 
-        filename = self.generate_filename(file.filename)
-        file_path = self.image_dir / filename
+        Args:
+            file: UploadFile object or raw bytes data
+            filename: Optional filename for bytes data
+            skip_size_check: Skip file size validation (useful for base64 images)
+        """
+        if isinstance(file, UploadFile):
+            # Handle UploadFile object
+            if not skip_size_check:
+                self.validate_image_file(file)
 
-        # Save file
-        async with aiofiles.open(file_path, "wb") as f:
-            content = await file.read()
-            if len(content) > self.max_file_size:
-                raise ValueError(
-                    f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
-                )
-            await f.write(content)
+            generated_filename = self.generate_filename(file.filename)
+            file_path = self.image_dir / generated_filename
+
+            # Save file
+            async with aiofiles.open(file_path, "wb") as f:
+                content = await file.read()
+                if not skip_size_check and len(content) > self.max_file_size:
+                    raise ValueError(
+                        f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                    )
+                await f.write(content)
+
+        elif isinstance(file, bytes):
+            # Handle raw bytes data
+            if not filename:
+                raise ValueError("處理 bytes 資料時必須提供檔案名稱")
+
+            if not skip_size_check:
+                # Check file size for bytes data
+                if len(file) > self.max_file_size:
+                    raise ValueError(
+                        f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                    )
+
+                # Validate filename extension
+                file_extension = Path(filename).suffix.lower()
+                if file_extension not in self.allowed_extensions:
+                    raise ValueError(
+                        f"不支援的檔案格式。僅支援: {', '.join(self.allowed_extensions)}"
+                    )
+
+            generated_filename = self.generate_filename(filename)
+            file_path = self.image_dir / generated_filename
+
+            # Save bytes data
+            async with aiofiles.open(file_path, "wb") as f:
+                await f.write(file)
+
+        else:
+            raise ValueError("file 參數必須是 UploadFile 或 bytes 類型")
 
         # Return relative path for storage in database
-        return f"images/{filename}"
+        return f"images/{generated_filename}"
 
     async def delete_image(self, file_path: str) -> bool:
         """Delete image file."""
