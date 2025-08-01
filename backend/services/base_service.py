@@ -10,4 +10,4 @@ class BaseService(ABC):
 
         logging.getLogger("uvicorn").propagate = True
 
-        self.logger = logging.getLogger(__name__)
+        self.logger = logging.getLogger("uvicorn")
