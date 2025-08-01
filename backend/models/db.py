@@ -34,7 +34,7 @@ class Conversation(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     name = Column(String, nullable=False, default="New Conversation")
-    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)  # 必須關聯到論文
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)  # 必須關聯到論文
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -94,7 +94,7 @@ class Author(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     name = Column(String, nullable=False)
     email = Column(String, nullable=True)
-    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -112,7 +112,7 @@ class Keyword(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     name = Column(String, nullable=False)
-    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -129,7 +129,7 @@ class Reference(Base):
     __tablename__ = "references"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
-    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)
 
     # BibTeX 格式核心欄位 (適用於論文引用)
     entry_type = Column(String, nullable=False)  # article, book, inproceedings, etc.
@@ -170,7 +170,7 @@ class Image(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     alt = Column(String, nullable=False)
     path = Column(String, nullable=False)  # File path for storage
-    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False)
+    thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
@@ -188,7 +188,7 @@ class ThesisFormat(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     thesis_id = Column(
-        UUID(as_uuid=True), ForeignKey("theses.id"), nullable=False, unique=True
+        UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False, unique=True
     )
 
     # === 模板設定 ===
