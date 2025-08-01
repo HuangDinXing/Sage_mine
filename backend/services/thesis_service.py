@@ -138,6 +138,7 @@ class ThesisService(BaseService):
         thesis_data: ThesisUpdate,
         user_id: UUID,
         db_session: AsyncSession,
+        renew_pdf: bool = True,
     ) -> Optional[PydanticThesis]:
         """Updates a thesis for a specific user with validation."""
         repo = ThesisRepository(db_session)
@@ -196,7 +197,7 @@ class ThesisService(BaseService):
             return None
 
         # 如果有實質內容更新，重新生成PDF
-        if need_pdf_regeneration:
+        if need_pdf_regeneration and renew_pdf:
             try:
                 # 刪除舊的PDF檔案
                 if existing_thesis.pdf_path:

@@ -14,10 +14,13 @@ from exceptions import (
 )
 from routers import auth_router, conversation_router, image_router, thesis_router
 from services.conversation_service import ConversationService
+from services.file_service import FileService
 from services.image_service import ImageService
+from services.image_uri_parser import ImageUriParser
 from services.optimize_service import OptimizeService
 from services.thesis_content_extractor import ThesisContentExtractorService
 from services.thesis_service import ThesisService
+from services.upload_thesis_service import UploadThesisService
 
 
 @asynccontextmanager
@@ -34,8 +37,16 @@ async def lifespan(app: FastAPI):
     app.state.thesis_service = ThesisService()
     app.state.optimize_service = OptimizeService()
     app.state.image_service = ImageService()
+    app.state.file_service = FileService()
+    app.state.image_extractor = ImageUriParser(file_service=app.state.file_service)
     app.state.thesis_content_extractor = ThesisContentExtractorService()
     app.state.chatbot_agent = Chatbot()
+    app.state.upload_thesis_service = UploadThesisService(
+        thesis_service=app.state.thesis_service,
+        content_extractor=app.state.thesis_content_extractor,
+        image_uri_parser=app.state.image_extractor,
+    )
+
     yield
 
     print("Shutting down...")
@@ -92,4 +103,4 @@ app.mount("/api/files", StaticFiles(directory="/app/files"), name="files")
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="debug")

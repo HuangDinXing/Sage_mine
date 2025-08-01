@@ -1,9 +1,16 @@
-from io import BytesIO
+import logging
 from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from markitdown import MarkItDown
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Request,
+    UploadFile,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db_config import get_db_session
@@ -13,10 +20,11 @@ from models.base import Thesis as PydanticThesis
 from models.base import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
 from services.docx_converter import DocxConverter
 from services.optimize_service import OptimizeService
-from services.thesis_content_extractor import ThesisContentExtractorService
 from services.thesis_service import ThesisService
+from services.upload_thesis_service import UploadThesisService
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
+logger = logging.getLogger(__name__)
 
 
 async def get_thesis_service_from_state(request: Request) -> ThesisService:
@@ -26,13 +34,13 @@ async def get_thesis_service_from_state(request: Request) -> ThesisService:
     return service
 
 
-async def get_thesis_content_extractor_from_state(
+async def get_upload_thesis_service_from_state(
     request: Request,
-) -> ThesisContentExtractorService:
-    service = getattr(request.app.state, "thesis_content_extractor", None)
+) -> UploadThesisService:
+    service = getattr(request.app.state, "upload_thesis_service", None)
     if service is None:
         raise RuntimeError(
-            "ThesisContentExtractorService not initialized during application startup"
+            "UploadThesisService not initialized during application startup"
         )
     return service
 
@@ -257,97 +265,34 @@ async def download_thesis_docx(
 
 @router.post("/upload", response_model=APIResponse[PydanticThesis], status_code=201)
 async def upload_thesis_file(
+    background_tasks: BackgroundTasks,
     current_user: CurrentUser,
     file: UploadFile = File(...),
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
-    content_extractor: ThesisContentExtractorService = Depends(
-        get_thesis_content_extractor_from_state
+    upload_thesis_service: UploadThesisService = Depends(
+        get_upload_thesis_service_from_state
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
-    """上傳論文檔案並建立新論文"""
-    try:
-        # 檢查檔案類型
-        if not file.filename:
-            raise HTTPException(status_code=400, detail="檔案名稱不能為空")
+    filename = (
+        file.filename.rsplit(".", 1)[0] if "." in file.filename else file.filename
+    )
 
-        # 檢查檔案副檔名
-        file_extension = file.filename.lower().split(".")[-1]
-        if file_extension not in ["pdf", "docx"]:
-            raise HTTPException(
-                status_code=400, detail="不支援的檔案格式，請上傳 PDF 或 DOCX 檔案"
-            )
+    file_content = await file.read()
+    await upload_thesis_service.validate_file(file, file_content)
 
-        # 檢查檔案大小 (限制為 10MB)
-        content = await file.read()
-        if len(content) > 10 * 1024 * 1024:  # 10MB
-            raise HTTPException(status_code=400, detail="檔案大小不能超過 10MB")
+    thesis = await upload_thesis_service.create_initial_thesis(
+        filename, current_user.id, db_session
+    )
 
-        if len(content) == 0:
-            raise HTTPException(status_code=400, detail="檔案內容為空")
+    background_tasks.add_task(
+        upload_thesis_service.process_thesis_extraction,
+        filename,
+        file_content,
+        current_user.id,
+        thesis.id,
+        db_session,
+    )
 
-        # 使用 markitdown 轉換檔案為 Markdown
-        md = MarkItDown()
-        file_stream = BytesIO(content)
-        file_stream.name = file.filename  # 設定檔案名稱以便 markitdown 識別檔案類型
-
-        # 轉換為 Markdown
-        try:
-            result = md.convert_stream(file_stream)
-            # 分割成行
-            lines = result.text_content.strip().split("\n")
-
-            # 處理換行邏輯：保留空行作為段落分隔符，合併非空行
-            processed_lines = []
-            current_paragraph = []
-
-            for line in lines:
-                stripped_line = line.strip()
-
-                if stripped_line == "":  # 空行，代表段落結束
-                    if current_paragraph:  # 如果當前段落有內容
-                        # 將當前段落的行合併為一行
-                        processed_lines.append(" ".join(current_paragraph))
-                        current_paragraph = []
-                    processed_lines.append("")  # 保留空行作為段落分隔
-                else:
-                    current_paragraph.append(stripped_line)
-
-            # 處理最後一個段落
-            if current_paragraph:
-                processed_lines.append(" ".join(current_paragraph))
-
-            # 重新組合，保持段落結構
-            markdown_content = "\n".join(processed_lines)
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"檔案轉換失敗: {str(e)}")
-
-        if not markdown_content or not markdown_content.strip():
-            raise HTTPException(
-                status_code=400, detail="轉換後的內容為空，請檢查檔案內容"
-            )
-
-        # 使用 LLM 提取論文結構化內容
-        try:
-            thesis_data = await content_extractor.extract_thesis_content(
-                markdown_content=markdown_content, filename=file.filename
-            )
-        except ValueError as e:
-            raise HTTPException(status_code=400, detail=f"內容解析失敗: {str(e)}")
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"內容提取失敗: {str(e)}")
-
-        # 建立新論文
-        new_thesis = await thesis_service.create_thesis(
-            db_session, thesis_data, current_user.id
-        )
-
-        return APIResponse.success(
-            message=f"論文檔案上傳成功：{thesis_data.title}", data=new_thesis
-        )
-
-    except HTTPException as http_exc:
-        raise http_exc
-    except Exception as e:
-        print(f"Error uploading thesis file: {e}")
-        raise HTTPException(status_code=500, detail=f"檔案上傳失敗: {str(e)}")
+    return APIResponse.success(
+        message=f"論文檔案上傳成功，正在背景處理內容提取：{thesis.title}", data=thesis
+    )
