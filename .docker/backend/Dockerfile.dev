@@ -2,7 +2,7 @@ FROM python:3.13-slim
 
 WORKDIR /app
 
-RUN "deb http://deb.debian.org/debian bookworm contrib non-free" >> /etc/apt/sources.list
+RUN echo "deb http://deb.debian.org/debian bookworm contrib non-free" >> /etc/apt/sources.list
 
 # Install system dependencies and development tools
 RUN apt-get update && apt-get install -y \
