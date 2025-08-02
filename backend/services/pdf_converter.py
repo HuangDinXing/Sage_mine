@@ -1,7 +1,8 @@
 import os
+import re
 import uuid
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import pypandoc
 
@@ -10,6 +11,126 @@ from models import Thesis
 from services.base_service import BaseService
 from services.bibtex_generator import BibTeXGenerator
 from services.markdown_formatter import MarkdownFormatter
+
+
+class LaTeXErrorParser:
+    """解析 LaTeX 編譯錯誤日誌"""
+
+    def __init__(self):
+        # 常見的 LaTeX 錯誤模式
+        self.error_patterns = [
+            (r"! (.+)", "LaTeX Error"),
+            (r"Error: (.+)", "Compilation Error"),
+            (r"Undefined control sequence (.+)", "Undefined Command"),
+            (r"Missing (.+)", "Missing Element"),
+            (r"Extra (.+)", "Extra Element"),
+            (r"Package (.+) Error: (.+)", "Package Error"),
+            (r"File (.+) not found", "File Not Found"),
+            (r"! Emergency stop", "Emergency Stop"),
+        ]
+
+    def parse_latex_log(self, log_file_path: str) -> Dict[str, any]:
+        """解析 LaTeX 日誌檔案"""
+        if not os.path.exists(log_file_path):
+            return {"errors": [], "warnings": [], "summary": "日誌檔案不存在"}
+
+        try:
+            with open(log_file_path, "r", encoding="utf-8", errors="ignore") as f:
+                log_content = f.read()
+        except Exception as e:
+            return {"errors": [], "warnings": [], "summary": f"讀取日誌檔案失敗: {e}"}
+
+        errors = self._extract_errors(log_content)
+        warnings = self._extract_warnings(log_content)
+        summary = self._generate_summary(errors, warnings, log_content)
+
+        return {
+            "errors": errors,
+            "warnings": warnings,
+            "summary": summary,
+            "full_log": log_content,
+        }
+
+    def _extract_errors(self, log_content: str) -> List[Dict[str, str]]:
+        """提取錯誤信息"""
+        errors = []
+        lines = log_content.split("\n")
+
+        for i, line in enumerate(lines):
+            for pattern, error_type in self.error_patterns:
+                match = re.search(pattern, line)
+                if match:
+                    error_info = {
+                        "line_number": i + 1,
+                        "type": error_type,
+                        "message": match.group(1) if match.groups() else line.strip(),
+                        "context": self._get_context(lines, i, 2),
+                    }
+                    errors.append(error_info)
+                    break
+
+        return errors
+
+    def _extract_warnings(self, log_content: str) -> List[Dict[str, str]]:
+        """提取警告信息"""
+        warnings = []
+        warning_patterns = [
+            r"Warning: (.+)",
+            r"LaTeX Warning: (.+)",
+            r"Package .+ Warning: (.+)",
+        ]
+
+        lines = log_content.split("\n")
+        for i, line in enumerate(lines):
+            for pattern in warning_patterns:
+                match = re.search(pattern, line)
+                if match:
+                    warning_info = {
+                        "line_number": i + 1,
+                        "message": match.group(1),
+                        "context": self._get_context(lines, i, 1),
+                    }
+                    warnings.append(warning_info)
+                    break
+
+        return warnings
+
+    def _get_context(self, lines: List[str], center: int, radius: int) -> List[str]:
+        """獲取錯誤周圍的上下文"""
+        start = max(0, center - radius)
+        end = min(len(lines), center + radius + 1)
+        return lines[start:end]
+
+    def _generate_summary(
+        self, errors: List[Dict], warnings: List[Dict], log_content: str
+    ) -> str:
+        """生成錯誤摘要"""
+        summary_parts = []
+
+        if errors:
+            summary_parts.append(f"發現 {len(errors)} 個錯誤")
+            # 列出最常見的錯誤類型
+            error_types = {}
+            for error in errors:
+                error_type = error["type"]
+                error_types[error_type] = error_types.get(error_type, 0) + 1
+
+            common_errors = sorted(
+                error_types.items(), key=lambda x: x[1], reverse=True
+            )[:3]
+            for error_type, count in common_errors:
+                summary_parts.append(f"  - {error_type}: {count} 次")
+
+        if warnings:
+            summary_parts.append(f"發現 {len(warnings)} 個警告")
+
+        # 檢查是否成功生成 PDF
+        if "Output written on" in log_content:
+            summary_parts.append("PDF 檔案已成功生成（儘管有錯誤/警告）")
+        elif errors:
+            summary_parts.append("編譯失敗，未能生成 PDF 檔案")
+
+        return "\n".join(summary_parts) if summary_parts else "編譯過程正常"
 
 
 class PandocArgsBuilder:
@@ -23,12 +144,13 @@ class PandocArgsBuilder:
         thesis: Thesis,
         template_name: str,
         bibliography_file: Optional[str] = None,
+        lenient_mode: bool = False,
     ) -> List[str]:
         """構建 Pandoc 參數"""
         template_config = TemplateFactory.create_template(template_name)
         args = self.config_manager.pandoc_config.get_base_args()
 
-        self._add_format_specific_args(args, template_config)
+        self._add_format_specific_args(args, template_config, lenient_mode)
         self._add_bibliography_args(args, thesis, bibliography_file)
         self._add_template_variables(args, template_config)
         self._add_crossref_variables(args, thesis)
@@ -37,10 +159,24 @@ class PandocArgsBuilder:
         return args
 
     def _add_format_specific_args(
-        self, args: List[str], template_config: TemplateConfig
+        self,
+        args: List[str],
+        template_config: TemplateConfig,
+        lenient_mode: bool = False,
     ) -> None:
         """添加格式特定參數"""
         args.extend(["--pdf-engine", "xelatex"])
+
+        # 添加寬鬆編譯模式的 LaTeX 引擎選項
+        if lenient_mode:
+            # nonstopmode: 遇到錯誤時不停止，嘗試繼續編譯
+            args.extend(["--pdf-engine-opt", "-interaction=nonstopmode"])
+            # 允許更多的錯誤嘗試
+            args.extend(["--pdf-engine-opt", "-max-print-line=1000"])
+            args.extend(["--pdf-engine-opt", "-error-line=254"])
+            # 保留中間檔案以便調試
+            args.extend(["--pdf-engine-opt", "-recorder"])
+
         if template_config.enable_toc:
             args.extend(
                 [
@@ -242,12 +378,18 @@ class PdfConverter(BaseService):
         self.args_builder = PandocArgsBuilder(self.config_manager)
         self.metadata_builder = MetadataBuilder()
         self.bibtex_generator = BibTeXGenerator()
+        self.latex_error_parser = LaTeXErrorParser()
         self._temp_bibtex_files: List[str] = []
+        self._temp_files: List[str] = []  # 用於保存所有臨時檔案
 
     def convert_to_pdf(
-        self, thesis: Thesis, output_path: Optional[str] = None, debug: bool = False
+        self,
+        thesis: Thesis,
+        output_path: Optional[str] = None,
+        debug: bool = False,
+        lenient_mode: bool = True,
     ) -> str:
-        """轉換為 PDF 格式"""
+        """轉換為 PDF 格式，支援寬鬆模式"""
         self._validate_thesis_content(thesis)
 
         output_path = output_path or self._generate_temp_pdf_path(thesis)
@@ -258,7 +400,20 @@ class PdfConverter(BaseService):
             complete_content = self._prepare_complete_content(thesis, template_name)
             os.makedirs(os.path.dirname(output_path), exist_ok=True)
 
-            return self._convert_via_pandoc(
+            # 首先嘗試正常模式
+            if not lenient_mode:
+                return self._convert_via_pandoc(
+                    complete_content,
+                    output_path,
+                    thesis,
+                    template_name,
+                    bibliography_file,
+                    debug,
+                    lenient_mode=False,
+                )
+
+            # 使用容錯轉換策略
+            return self._convert_with_fallback_strategy(
                 complete_content,
                 output_path,
                 thesis,
@@ -267,7 +422,7 @@ class PdfConverter(BaseService):
                 debug,
             )
         finally:
-            self._cleanup_temp_bibtex_files()
+            self._cleanup_temp_files()
 
     def _validate_thesis_content(self, thesis: Thesis) -> None:
         """驗證論文內容"""
@@ -281,7 +436,7 @@ class PdfConverter(BaseService):
         metadata = self.metadata_builder.build_metadata(thesis, template_name)
         return metadata + formatted_content
 
-    def _convert_via_pandoc(
+    def _convert_with_fallback_strategy(
         self,
         content: str,
         output_path: str,
@@ -290,17 +445,150 @@ class PdfConverter(BaseService):
         bibliography_file: Optional[str] = None,
         debug: bool = False,
     ) -> str:
+        """使用容錯策略進行轉換"""
+        conversion_strategies = [
+            ("嚴格模式", False),
+            ("寬鬆模式", True),
+        ]
+
+        last_error = None
+        error_details = []
+
+        for strategy_name, lenient_mode in conversion_strategies:
+            try:
+                if debug:
+                    print(f"\n=== 嘗試 {strategy_name} ===")
+
+                result = self._convert_via_pandoc(
+                    content,
+                    output_path,
+                    thesis,
+                    template_name,
+                    bibliography_file,
+                    debug,
+                    lenient_mode=lenient_mode,
+                )
+
+                if debug:
+                    print(f"{strategy_name} 轉換成功！")
+
+                return result
+
+            except Exception as e:
+                last_error = e
+                error_info = f"{strategy_name} 失敗: {str(e)}"
+                error_details.append(error_info)
+
+                if debug:
+                    print(f"{error_info}")
+
+                    # 嘗試解析 LaTeX 錯誤日誌
+                    log_file = self.config_manager.pandoc_config.log_file
+                    if log_file and os.path.exists(log_file):
+                        print("\n=== LaTeX 錯誤分析 ===")
+                        error_analysis = self.latex_error_parser.parse_latex_log(
+                            log_file
+                        )
+                        print(f"錯誤摘要: {error_analysis['summary']}")
+
+                        if error_analysis["errors"]:
+                            print(f"詳細錯誤 ({len(error_analysis['errors'])} 個):")
+                            for i, error in enumerate(
+                                error_analysis["errors"][:5]
+                            ):  # 只顯示前5個錯誤
+                                print(f"  {i+1}. [{error['type']}] {error['message']}")
+
+                continue
+
+        # 所有策略都失敗，生成詳細的錯誤報告
+        error_report = self._generate_error_report(error_details, thesis)
+        raise Exception(f"所有轉換策略都失敗了:\n{error_report}")
+
+    def _generate_error_report(self, error_details: List[str], thesis: Thesis) -> str:
+        """生成詳細的錯誤報告"""
+        report_lines = [
+            "=== PDF 轉換失敗報告 ===",
+            f"論文 ID: {thesis.id}",
+            f"論文標題: {thesis.title}",
+            "",
+            "嘗試的轉換策略:",
+        ]
+
+        for i, error in enumerate(error_details, 1):
+            report_lines.append(f"  {i}. {error}")
+
+        # 添加 LaTeX 日誌分析
+        log_file = self.config_manager.pandoc_config.log_file
+        if log_file and os.path.exists(log_file):
+            report_lines.extend(
+                [
+                    "",
+                    "=== LaTeX 錯誤分析 ===",
+                ]
+            )
+
+            try:
+                error_analysis = self.latex_error_parser.parse_latex_log(log_file)
+                report_lines.append(f"摘要: {error_analysis['summary']}")
+
+                if error_analysis["errors"]:
+                    report_lines.append(f"\n主要錯誤 (前3個):")
+                    for i, error in enumerate(error_analysis["errors"][:3], 1):
+                        report_lines.append(
+                            f"  {i}. [{error['type']}] {error['message']}"
+                        )
+                        report_lines.append(
+                            f"     位置: 日誌第 {error['line_number']} 行"
+                        )
+
+                if error_analysis["warnings"]:
+                    report_lines.append(
+                        f"\n警告數量: {len(error_analysis['warnings'])}"
+                    )
+
+            except Exception as e:
+                report_lines.append(f"日誌分析失敗: {e}")
+
+        report_lines.extend(
+            [
+                "",
+                "=== 建議解決方案 ===",
+                "1. 檢查論文內容中的特殊字符或 LaTeX 語法",
+                "2. 確認所有引用的圖片和檔案都存在",
+                "3. 檢查參考文獻格式是否正確",
+                "4. 嘗試啟用調試模式 (debug=True) 獲取更多信息",
+            ]
+        )
+
+        return "\n".join(report_lines)
+
+    def _convert_via_pandoc(
+        self,
+        content: str,
+        output_path: str,
+        thesis: Thesis,
+        template_name: str,
+        bibliography_file: Optional[str] = None,
+        debug: bool = False,
+        lenient_mode: bool = False,
+    ) -> str:
         """使用 pypandoc 進行轉換"""
         try:
             # 自動設定調試相關參數
-            self._setup_debug_settings(thesis, debug)
+            self._setup_debug_settings(thesis, debug, lenient_mode)
 
             args = self.args_builder.build_args(
-                thesis, template_name, bibliography_file
+                thesis, template_name, bibliography_file, lenient_mode
             )
 
             if debug:
+                mode_str = "寬鬆模式" if lenient_mode else "嚴格模式"
+                print(f"\n=== {mode_str} 轉換參數 ===")
                 self._debug_output(args, output_path, content)
+
+            # 保存中間檔案以便調試
+            if debug or lenient_mode:
+                self._save_intermediate_files(content, thesis, template_name)
 
             # 簡化參數處理 - 直接使用 args 作為 extra_args，單獨處理 filters
             extra_args = []
@@ -335,25 +623,41 @@ class PdfConverter(BaseService):
                 filters=filters if filters else None,
             )
 
+            # 檢查轉換結果
             if not os.path.exists(output_path):
-                raise Exception(f"轉換失敗：輸出檔案 {output_path} 未生成")
+                # 嘗試從 LaTeX 日誌中找到更多信息
+                log_analysis = self._analyze_conversion_failure(thesis)
+                raise Exception(
+                    f"轉換失敗：輸出檔案 {output_path} 未生成\n{log_analysis}"
+                )
+
+            # 在寬鬆模式下，即使有錯誤也要報告成功，但提供警告信息
+            if lenient_mode and debug:
+                self._report_lenient_mode_results(thesis)
 
             return output_path
 
         except Exception as e:
-            raise Exception(f"pypandoc 轉換失敗: {e}")
+            # 增強錯誤信息
+            enhanced_error = self._enhance_error_message(e, thesis, lenient_mode)
+            raise Exception(enhanced_error)
 
-    def _setup_debug_settings(self, thesis: Thesis, debug: bool = False) -> None:
+    def _setup_debug_settings(
+        self, thesis: Thesis, debug: bool = False, lenient_mode: bool = False
+    ) -> None:
         """自動設定調試相關參數"""
         # 自動設定基於 thesis id 的 log_file
         log_filename = f"pandoc_conversion_{thesis.id}.log"
         log_path = str(Path("/tmp") / log_filename)
         self.config_manager.pandoc_config.log_file = log_path
 
-        # 在 debug 模式下自動啟用 verbose 和 fail_if_warnings
-        if debug:
+        # 在 debug 模式或寬鬆模式下自動啟用 verbose
+        if debug or lenient_mode:
             self.config_manager.pandoc_config.verbose = True
-            self.config_manager.pandoc_config.fail_if_warnings = True
+            # 寬鬆模式下不要因為警告而失敗
+            self.config_manager.pandoc_config.fail_if_warnings = (
+                False if lenient_mode else debug
+            )
         else:
             # 非調試模式下設定為預設值
             self.config_manager.pandoc_config.verbose = False
@@ -370,6 +674,76 @@ class PdfConverter(BaseService):
         print("-" * 50)
         print(content[:1000] + "..." if len(content) > 1000 else content)
         print("-" * 50)
+
+    def _save_intermediate_files(
+        self, content: str, thesis: Thesis, template_name: str
+    ) -> None:
+        """保存中間檔案以便調試"""
+        try:
+            temp_dir = Path("/tmp") / f"pandoc_debug_{thesis.id}"
+            temp_dir.mkdir(exist_ok=True)
+
+            # 保存 Markdown 內容
+            markdown_file = temp_dir / "content.md"
+            with open(markdown_file, "w", encoding="utf-8") as f:
+                f.write(content)
+            self._temp_files.append(str(markdown_file))
+
+            # 保存模板信息
+            template_info_file = temp_dir / "template_info.txt"
+            with open(template_info_file, "w", encoding="utf-8") as f:
+                f.write(f"Template: {template_name}\n")
+                f.write(f"Thesis ID: {thesis.id}\n")
+                f.write(f"Title: {thesis.title}\n")
+            self._temp_files.append(str(template_info_file))
+
+            print(f"中間檔案已保存到: {temp_dir}")
+
+        except Exception as e:
+            print(f"保存中間檔案失敗: {e}")
+
+    def _analyze_conversion_failure(self, thesis: Thesis) -> str:
+        """分析轉換失敗的原因"""
+        log_file = self.config_manager.pandoc_config.log_file
+        if not log_file or not os.path.exists(log_file):
+            return "無法找到 LaTeX 編譯日誌"
+
+        try:
+            error_analysis = self.latex_error_parser.parse_latex_log(log_file)
+            return f"LaTeX 編譯分析: {error_analysis['summary']}"
+        except Exception as e:
+            return f"日誌分析失敗: {e}"
+
+    def _report_lenient_mode_results(self, thesis: Thesis) -> None:
+        """報告寬鬆模式的轉換結果"""
+        log_file = self.config_manager.pandoc_config.log_file
+        if log_file and os.path.exists(log_file):
+            try:
+                error_analysis = self.latex_error_parser.parse_latex_log(log_file)
+                if error_analysis["errors"] or error_analysis["warnings"]:
+                    print("\n=== 寬鬆模式轉換結果 ===")
+                    print(f"摘要: {error_analysis['summary']}")
+                    if error_analysis["errors"]:
+                        print(f"忽略的錯誤: {len(error_analysis['errors'])} 個")
+                    if error_analysis["warnings"]:
+                        print(f"忽略的警告: {len(error_analysis['warnings'])} 個")
+                    print("PDF 已生成，但可能存在格式問題")
+            except Exception as e:
+                print(f"無法分析寬鬆模式結果: {e}")
+
+    def _enhance_error_message(
+        self, original_error: Exception, thesis: Thesis, lenient_mode: bool
+    ) -> str:
+        """增強錯誤訊息"""
+        mode_str = "寬鬆模式" if lenient_mode else "嚴格模式"
+        enhanced_msg = f"[{mode_str}] pypandoc 轉換失敗: {str(original_error)}"
+
+        # 添加日誌分析
+        log_analysis = self._analyze_conversion_failure(thesis)
+        if log_analysis != "無法找到 LaTeX 編譯日誌":
+            enhanced_msg += f"\n\n{log_analysis}"
+
+        return enhanced_msg
 
     def _resolve_template_name(self, thesis: Thesis) -> str:
         """解析模板名稱"""
@@ -450,7 +824,17 @@ class PdfConverter(BaseService):
                 print(f"從資料庫獲取參考文獻失敗: {e}")
             return None
 
-    def _cleanup_temp_bibtex_files(self) -> None:
-        """清理臨時 BibTeX 檔案"""
+    def _cleanup_temp_files(self) -> None:
+        """清理所有臨時檔案"""
+        # 清理 BibTeX 檔案
         self.bibtex_generator.cleanup_temp_files(self._temp_bibtex_files)
         self._temp_bibtex_files.clear()
+
+        # 清理其他臨時檔案
+        for temp_file in self._temp_files:
+            try:
+                if os.path.exists(temp_file):
+                    os.remove(temp_file)
+            except Exception as e:
+                print(f"清理臨時檔案失敗 {temp_file}: {e}")
+        self._temp_files.clear()
