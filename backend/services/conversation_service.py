@@ -8,7 +8,7 @@ from agents.agent import Chatbot
 from models.base import Conversation as PydanticConversation
 from models.base import Message as PydanticMessage
 from models.base import Response
-from models.base import Thesis as PydanticThesis
+from models.thesis import Thesis as PydanticThesis
 from repositories.conversation_repository import ConversationRepository
 from services.base_service import BaseService
 from services.thesis_service import ThesisService

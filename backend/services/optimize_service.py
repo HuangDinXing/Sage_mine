@@ -7,7 +7,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import END, START, StateGraph
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.base import Thesis as PydanticThesis
+from models import Thesis as PydanticThesis
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
 

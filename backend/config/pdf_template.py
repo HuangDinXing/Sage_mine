@@ -65,9 +65,9 @@ class PandocConfig:
 class CrossRefConfig:
     """交叉引用配置"""
 
-    figure_title: str = "圖"
-    table_title: str = "表"
-    equation_title: str = "公式"
+    figure_title: str = "Figure"
+    table_title: str = "Table"
+    equation_title: str = "Equation"
     auto_section_labels: bool = True
     number_sections: bool = True
 
@@ -228,9 +228,9 @@ class ConfigManager:
 
     def create_crossref_config(
         self,
-        figure_prefix: str = "圖",
-        table_prefix: str = "表",
-        equation_prefix: str = "公式",
+        figure_prefix: str = "Figure",
+        table_prefix: str = "Table",
+        equation_prefix: str = "Equation",
     ) -> CrossRefConfig:
         return CrossRefConfig(
             figure_title=figure_prefix,

@@ -15,7 +15,7 @@ from agents.self_rag.self_rag import self_rag_tool
 from db_config import CONNECT_ARGS, DATABASE_DSN
 from models.base import ChatbotState
 from models.base import Message as PydanticMessage
-from models.base import Thesis as PydanticThesis
+from models import Thesis as PydanticThesis
 from services.base_service import BaseService
 
 # Setup logger
@@ -244,7 +244,7 @@ class Chatbot(BaseService):
 
     def __del__(self):
         """Cleanup on deletion"""
-        if hasattr(self, "pool") and self._pool and not self._pool.closed:
+        if hasattr(self, "_pool") and self._pool and not self._pool.closed:
             logger.warning(
                 "ChatbotAgent psycopg pool may not be closed cleanly in __del__."
             )

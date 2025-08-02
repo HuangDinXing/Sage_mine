@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 from typing import Any, List, Optional
 
-from models.base import Reference
+from models.thesis import Reference
 
 
 class BibTeXGenerator:

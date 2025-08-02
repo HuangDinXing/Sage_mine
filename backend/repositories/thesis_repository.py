@@ -69,9 +69,9 @@ class ThesisRepository:
                 thesis_id=new_thesis.id,
                 template_name="thesis",
                 csl_style="ieee",
-                figure_caption_prefix="圖",
-                table_caption_prefix="表",
-                equation_prefix="公式",
+                figure_caption_prefix="Figure",
+                table_caption_prefix="Table",
+                equation_prefix="Equation",
             )
         self.db_session.add(format_settings)
 

@@ -12,7 +12,7 @@ from agents.self_rag.question_rewriter import question_rewriter
 from agents.self_rag.retrieval_grader import retrieval_grader
 from agents.self_rag.retriver import retriver
 from models.base import ChatbotState
-from models.base import Thesis as PydanticThesis
+from models.thesis import Thesis as PydanticThesis
 from services.base_service import BaseService
 
 

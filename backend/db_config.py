@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
 from config.config import get_config
-from models.db import Base
 
 config = get_config()
 
@@ -36,16 +35,65 @@ DATABASE_DSN = f"dbname={config.DB_NAME} user={config.DB_USER} password={config.
 
 CONNECT_ARGS = {"prepare_threshold": 0, "autocommit": True}
 
-async_engine = create_async_engine(DATABASE_URL)
+# Configure async engine with connection pool settings
+async_engine = create_async_engine(
+    DATABASE_URL,
+    # Connection pool settings
+    pool_size=10,  # Number of connections to maintain
+    max_overflow=20,  # Additional connections beyond pool_size
+    pool_pre_ping=True,  # Validate connections before use
+    pool_recycle=3600,  # Recycle connections after 1 hour
+    pool_timeout=30,  # Timeout when getting connection from pool
+    # Ensure proper connection cleanup
+    echo=False,  # Set to True for SQL debugging
+)
 
 AsyncSessionFactory = sessionmaker(
-    bind=async_engine, class_=AsyncSession, expire_on_commit=False
+    bind=async_engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+    autoflush=True,  # Ensure changes are flushed before queries
+    autocommit=False,  # Explicit transaction control
 )
 
 
 async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionFactory() as session:
+    """
+    Dependency to get database session with proper cleanup.
+    Ensures all connections are properly returned to the pool.
+    """
+    session: AsyncSession = AsyncSessionFactory()
+    try:
         yield session
+    except Exception as e:
+        # Rollback on any exception
+        await session.rollback()
+        raise e
+    finally:
+        # Always close the session to return connection to pool
+        try:
+            await session.close()
+        except Exception as e:
+            print(f"Warning: Error closing database session: {e}")
+
+
+async def cleanup_database_connections():
+    """
+    Cleanup function to ensure all database connections are properly closed.
+    Should be called during application shutdown.
+    """
+    global async_engine
+
+    if async_engine:
+        try:
+            # Close all connections in the pool
+            await async_engine.dispose()
+            print("Database connections cleaned up successfully.")
+            return True
+        except Exception as e:
+            print(f"Error during database cleanup: {e}")
+            return False
+    return True
 
 
 def run_alembic_migrations():

@@ -8,16 +8,16 @@ from typing import Dict, List, Optional, Tuple
 import pypandoc
 
 from config.pdf_template import ConfigManager, TemplateFactory
-from models.base import Thesis
+from models.thesis import Thesis
 from services.base_service import BaseService
 from services.bibtex_generator import BibTeXGenerator
 from services.markdown_formatter import MarkdownFormatter
 
 
 class DefaultCaptionPrefixes:
-    FIGURE = "圖"
-    TABLE = "表"
-    EQUATION = "公式"
+    FIGURE = "Figure"
+    TABLE = "Table"
+    EQUATION = "Equation"
 
 
 class DocxPandocArgsBuilder:
