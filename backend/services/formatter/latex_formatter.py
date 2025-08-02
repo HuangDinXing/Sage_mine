@@ -45,6 +45,9 @@ class LaTeXFormatter(BaseService):
             # 修復 LaTeX 公式中的轉義問題
             formula_content = formula_content.replace("\\_", "_").replace("|", "\\|")
 
+            # 處理 \left{ 、\left} 、\right{ 、\right} 的情況，確保大括號前有反斜線
+            formula_content = re.sub(r"\\(left|right)([{}])", r"\\\1\\\2", formula_content)
+
             # 獲取匹配位置前後的字元
             start_pos = match.start()
             end_pos = match.end()
