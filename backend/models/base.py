@@ -71,15 +71,6 @@ class PasswordResetConfirm(BaseModel):
     new_password: str = Field(..., min_length=6)
 
 
-class DocumentMetadata(BaseModel):
-    id: str
-    filename: str
-
-
-class QueryState(MessagesState):
-    file_context: Optional[str] = None
-
-
 class Message(BaseModel):
     type: str
     content: str

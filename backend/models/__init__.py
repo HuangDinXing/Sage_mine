@@ -2,12 +2,10 @@ from .base import (
     APIResponse,
     Conversation,
     ConversationDetail,
-    DocumentMetadata,
     Image,
     ImageCreate,
     ImageUpdate,
     Message,
-    QueryState,
     Response,
 )
 
@@ -38,8 +36,6 @@ from .thesis import (
 __all__ = [
     "APIResponse",
     "Response",
-    "DocumentMetadata",
-    "QueryState",
     "Message",
     "Conversation",
     "ConversationDetail",
