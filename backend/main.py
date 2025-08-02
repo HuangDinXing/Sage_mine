@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from agents.agent import Chatbot
 from agents.extractor.thesis_extractor import ThesisExtractor
-from db_config import async_engine, run_alembic_migrations
+from db_config import cleanup_database_connections, run_alembic_migrations
 from exceptions import (
     general_exception_handler,
     http_exception_handler,
@@ -21,6 +21,8 @@ from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_service import ImageService
 from services.image_uri_parser import ImageUriParser
 from services.optimize_service import OptimizeService
+from services.pdf_converter import PdfConverter
+from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
 
@@ -38,6 +40,11 @@ async def lifespan(app: FastAPI):
     app.state.conversation_service = ConversationService()
     app.state.thesis_service = ThesisService()
     app.state.optimize_service = OptimizeService()
+    app.state.pdf_converter = PdfConverter()
+    app.state.thesis_pdf_service = ThesisPdfService(
+        thesis_service=app.state.thesis_service,
+        pdf_converter=app.state.pdf_converter,
+    )
     app.state.image_service = ImageService()
     app.state.file_service = FileService()
     app.state.markdown_formatter = MarkdownFormatter()
@@ -56,16 +63,36 @@ async def lifespan(app: FastAPI):
     yield
 
     print("Shutting down...")
-    if hasattr(app.state, "chatbot_agent") and hasattr(
-        app.state.chatbot_agent, "close_pool"
-    ):
-        print("Closing ChatbotAgent connection pool...")
-        app.state.chatbot_agent.close_pool()
+
+    # Close all service connection pools that might exist
+    services_with_pools = [
+        ("chatbot_agent", "ChatbotAgent"),
+    ]
+
+    for service_attr, service_name in services_with_pools:
+        if hasattr(app.state, service_attr):
+            service = getattr(app.state, service_attr)
+            if hasattr(service, "close_pool"):
+                try:
+                    print(f"Closing {service_name} connection pool...")
+                    service.close_pool()
+                except Exception as e:
+                    print(f"Error closing {service_name} connection pool: {e}")
+
+    # Wait a moment for connections to close properly
+    try:
+        import asyncio
+
+        await asyncio.sleep(0.1)  # Brief delay to allow connections to close
+    except Exception as e:
+        print(f"Error during shutdown delay: {e}")
 
     # Dispose the shared SQLAlchemy engine
-    if async_engine:
-        await async_engine.dispose()
-        print("SQLAlchemy engine disposed.")
+    cleanup_success = await cleanup_database_connections()
+    if not cleanup_success:
+        print("Warning: Database cleanup encountered errors.")
+
+    print("Shutdown completed.")
 
 
 app = FastAPI(

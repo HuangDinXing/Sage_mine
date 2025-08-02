@@ -244,7 +244,7 @@ class Chatbot(BaseService):
 
     def __del__(self):
         """Cleanup on deletion"""
-        if hasattr(self, "pool") and self._pool and not self._pool.closed:
+        if hasattr(self, "_pool") and self._pool and not self._pool.closed:
             logger.warning(
                 "ChatbotAgent psycopg pool may not be closed cleanly in __del__."
             )
