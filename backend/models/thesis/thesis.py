@@ -8,10 +8,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .author import Author, AuthorCreate, AuthorUpdate
+from .author import Author, AuthorBase
 from .format import ThesisFormat
-from .keyword import Keyword, KeywordCreate, KeywordUpdate
-from .reference import Reference, ReferenceCreate, ReferenceUpdate
+from .keyword import Keyword, KeywordBase
+from .reference import Reference, ReferenceBase
 
 
 class ThesisBase(BaseModel):
@@ -19,30 +19,23 @@ class ThesisBase(BaseModel):
     content: Optional[str] = Field(
         None, description="Thesis content in Markdown format"
     )
-
-
-class ThesisCreate(ThesisBase):
-    authors: List[AuthorCreate] = Field(
+    authors: List[AuthorBase] = Field(
         default_factory=list, description="List of authors"
     )
-    keywords: List[KeywordCreate] = Field(
+    keywords: List[KeywordBase] = Field(
         default_factory=list, description="List of keywords"
     )
-    references: List[ReferenceCreate] = Field(
+    references: List[ReferenceBase] = Field(
         default_factory=list, description="List of references"
     )
 
 
-class ThesisUpdate(BaseModel):
-    title: Optional[str] = Field(None, min_length=1, description="Thesis title")
-    content: Optional[str] = Field(None, description="Thesis content")
-    authors: Optional[List[AuthorUpdate]] = Field(None, description="List of authors")
-    keywords: Optional[List[KeywordUpdate]] = Field(
-        None, description="List of keywords"
-    )
-    references: Optional[List[ReferenceUpdate]] = Field(
-        None, description="List of references"
-    )
+class ThesisCreate(ThesisBase):
+    pass
+
+
+class ThesisUpdate(ThesisBase):
+    pass
 
 
 class Thesis(ThesisBase):

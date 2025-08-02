@@ -31,20 +31,8 @@ class ReferenceCreate(ReferenceBase):
     pass
 
 
-class ReferenceUpdate(BaseModel):
-    entry_type: Optional[str] = Field(None, min_length=1, description="Reference type")
-    cite_key: Optional[str] = Field(None, min_length=1, description="Citation key")
-    title: Optional[str] = Field(None, description="Title")
-    author: Optional[str] = Field(None, description="Author")
-    year: Optional[int] = Field(None, description="Year")
-    journal: Optional[str] = Field(None, description="Journal")
-    volume: Optional[str] = Field(None, description="Volume")
-    number: Optional[str] = Field(None, description="Number")
-    pages: Optional[str] = Field(None, description="Pages")
-    publisher: Optional[str] = Field(None, description="Publisher")
-    booktitle: Optional[str] = Field(None, description="Book title")
-    url: Optional[str] = Field(None, description="URL")
-    note: Optional[str] = Field(None, description="Note")
+class ReferenceUpdate(ReferenceBase):
+    pass
 
 
 class Reference(ReferenceBase):

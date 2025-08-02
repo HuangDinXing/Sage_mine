@@ -15,8 +15,8 @@ class KeywordCreate(KeywordBase):
     pass
 
 
-class KeywordUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, description="Keyword name")
+class KeywordUpdate(KeywordBase):
+    pass
 
 
 class Keyword(KeywordBase):

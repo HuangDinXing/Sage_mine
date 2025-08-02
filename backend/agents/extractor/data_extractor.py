@@ -5,7 +5,9 @@ from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
-from models import AuthorCreate, KeywordCreate, ReferenceCreate
+from models.thesis.author import AuthorBase
+from models.thesis.keyword import KeywordBase
+from models.thesis.reference import ReferenceBase
 from services.base_service import BaseService
 
 
@@ -14,15 +16,15 @@ class ThesisExtraction(BaseModel):
         ...,
         description="論文的完整標題，從文檔開頭的一級標題（# 標題）中提取。移除 markdown 標記符號，保持原文語言，去除前後空白。如有多個一級標題，選擇最能代表論文主題的標題。範例：'人工智慧在醫療診斷中的應用研究'、'Deep Learning for Medical Image Analysis'",
     )
-    authors: List[AuthorCreate] = Field(
+    authors: List[AuthorBase] = Field(
         default_factory=list,
         description="論文作者列表，從標題下方的作者行、'作者'、'Author(s)'、'By' 等關鍵字後提取。多個作者用逗號、分號或換行分隔，提取姓名和電子郵件（如果有），移除職稱、機構信息。如果文件中沒有明確的作者信息，可以為空列表",
     )
-    keywords: List[KeywordCreate] = Field(
+    keywords: List[KeywordBase] = Field(
         default_factory=list,
         description="論文關鍵字列表，從 '關鍵字'、'Keywords'、'關鍵詞' 後的內容或摘要附近提取。用逗號、分號分隔，每個關鍵字去除前後空白，保持原文語言，避免過於泛泛的詞語。如果文件中沒有明確標註關鍵字，可以為空列表",
     )
-    references: List[ReferenceCreate] = Field(
+    references: List[ReferenceBase] = Field(
         default_factory=list,
         description="論文參考文獻列表，從 '參考文獻'、'References'、'Bibliography' 章節或文檔末尾的引用列表中提取。根據格式特徵智能判斷文獻類型，從標題生成簡化的 cite_key，處理各種引用格式（APA, IEEE, Chicago等）。如果文件中沒有參考文獻部分，可以為空列表",
     )

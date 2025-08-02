@@ -1,12 +1,13 @@
+from __future__ import annotations
+
 import datetime
-from typing import TYPE_CHECKING, Generic, List, Optional, TypeVar
+from typing import Generic, List, Optional, TypeVar
 from uuid import UUID
 
 from langgraph.graph import MessagesState
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-if TYPE_CHECKING:
-    from .thesis import Thesis
+from .thesis import Thesis
 
 DataT = TypeVar("DataT")
 
@@ -131,4 +132,4 @@ class Image(ImageBase):
 
 
 class ChatbotState(MessagesState):
-    thesis: "Thesis"
+    thesis: Thesis

@@ -16,9 +16,8 @@ class AuthorCreate(AuthorBase):
     pass
 
 
-class AuthorUpdate(BaseModel):
-    name: Optional[str] = Field(None, min_length=1, description="Author's name")
-    email: Optional[str] = Field(None, description="Author's email")
+class AuthorUpdate(AuthorBase):
+    pass
 
 
 class Author(AuthorBase):
