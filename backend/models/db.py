@@ -202,9 +202,9 @@ class ThesisFormat(Base):
     )  # CSL樣式 (ieee, nature, apa-numeric)
 
     # === 圖表設定 ===
-    figure_caption_prefix = Column(String, nullable=False, default="圖")  # 圖片標題前綴
-    table_caption_prefix = Column(String, nullable=False, default="表")  # 表格標題前綴
-    equation_prefix = Column(String, nullable=False, default="公式")  # 公式前綴
+    figure_caption_prefix = Column(String, nullable=False, default="Figure")  # 圖片標題前綴
+    table_caption_prefix = Column(String, nullable=False, default="Table")  # 表格標題前綴
+    equation_prefix = Column(String, nullable=False, default="Equation")  # 公式前綴
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
