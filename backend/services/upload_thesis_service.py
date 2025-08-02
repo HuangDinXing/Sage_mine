@@ -102,9 +102,17 @@ class UploadThesisService(BaseService):
             extracted_thesis = await self._extractor.extract_thesis_data(
                 markdown_content
             )
+
+            extracted_thesis = ThesisUpdate(
+                title=extracted_thesis.title,
+                content=markdown_content,
+                authors=extracted_thesis.authors,
+                keywords=extracted_thesis.keywords,
+                references=extracted_thesis.references,
+            )
         except Exception as e:
             self.logger.error(f"Extraction error for thesis {thesis_id}: {str(e)}")
-            extracted_thesis = ThesisCreate(
+            extracted_thesis = ThesisUpdate(
                 title=f"{filename} - 提取失敗",
                 content=f"內容提取過程中發生錯誤：{str(e)}",
                 authors=[],
@@ -114,16 +122,9 @@ class UploadThesisService(BaseService):
 
         await self._thesis_service.update_user_thesis(
             thesis_id,
-            ThesisUpdate(
-                title=extracted_thesis.title,
-                content=markdown_content,
-                authors=extracted_thesis.authors,
-                keywords=extracted_thesis.keywords,
-                references=extracted_thesis.references,
-            ),
+            extracted_thesis,
             user_id,
             db_session,
-            renew_pdf=False,
         )
 
         self.logger.info(f"Background extraction completed for thesis: {thesis_id}")
