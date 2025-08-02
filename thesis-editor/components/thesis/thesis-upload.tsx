@@ -31,7 +31,7 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
   const { toast } = useToast()
 
   const acceptedTypes = [".docx", ".pdf"]
-  const maxSizeInMB = 10
+  const maxSizeInMB = 50
   const BYTES_PER_KB = 1024
   const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
 
