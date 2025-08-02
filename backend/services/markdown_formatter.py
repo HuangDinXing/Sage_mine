@@ -1,7 +1,6 @@
-import os
 import re
 from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import List
 
 import mistune
 from mistune.renderers.markdown import MarkdownRenderer
@@ -181,62 +180,28 @@ class ThesisMarkdownRenderer(MarkdownRenderer):
         return table_with_caption
 
     def paragraph(self, token, state):
-        """處理段落，檢查是否包含數學公式"""
+        """處理段落"""
         text = self.render_children(token, state)
 
-        # 只處理獨立的數學公式行（避免重複處理）
-        if text.strip().startswith("$$") and text.strip().endswith("$$"):
-            return self._process_math_block(text.strip())
-
-        # LaTeX模板已設定段落預設縮排，所以這裡不需要特別處理
-        # 只需要處理用戶明確指定的特殊縮排（如雙重縮排）
         processed_text = self._process_special_indentation(text)
 
         # Markdown 需要雙換行符來分隔段落
         return processed_text + "\n\n"
 
     def block_code(self, token, state):
-        """處理程式碼區塊，檢查是否為數學公式"""
+        """處理程式碼區塊"""
         code = token["raw"]
         info = token.get("info", "")
-
-        # 檢查是否為數學公式區塊（特殊標記：```math 或純 $$...$$）
-        if info == "math" or (
-            not info and code.strip().startswith("$$") and code.strip().endswith("$$")
-        ):
-            return self._process_math_block(code.strip())
 
         # 一般程式碼區塊，確保末尾有雙換行符
         if info:
             return f"```{info}\n{code}\n```\n\n"
+
         return f"```\n{code}\n```\n\n"
-
-    def _process_math_block(self, math_content):
-        """處理數學公式區塊"""
-        self.formatter.equation_counter += 1
-        label = f"eq:{self.formatter.equation_counter:03d}"
-
-        # 移除外層的 $$
-        equation_content = math_content[2:-2].strip()
-
-        # 儲存公式資訊
-        equation_info = EquationInfo(
-            original_text=math_content,
-            label=label,
-            number=self.formatter.equation_counter,
-        )
-        self.formatter.equations.append(equation_info)
-
-        # 返回帶標籤和編號的公式，確保末尾有雙換行符
-        return f"$$\n{equation_content} \\tag{{{self.formatter.equation_counter}}}\n$$ {{#{label}}}\n\n"
 
     def codespan(self, token, state):
         """處理行內程式碼，檢查是否為行內數學公式"""
         text = token["raw"]
-
-        # 檢查是否為行內數學公式 $...$
-        if text.startswith("$") and text.endswith("$") and len(text) > 2:
-            return text
 
         # 一般行內程式碼
         return f"`{text}`"
@@ -360,19 +325,17 @@ class MarkdownFormatter:
     ```python
     formatter = MarkdownFormatter()
     formatted_content = formatter.format_thesis_content(markdown_text)
-    summary = formatter.get_formatting_summary()
     ```
     """
 
     def __init__(self, debug_mode=False):
         self.figure_counter = 0
         self.table_counter = 0
-        self.equation_counter = 0
+        self.equation_counter = 0  # 註解掉公式計數器
         self.figures: List[FigureInfo] = []
         self.tables: List[TableInfo] = []
-        self.equations: List[EquationInfo] = []
+        self.equations: List[EquationInfo] = []  # 註解掉公式列表
         self.debug_mode = debug_mode
-        # 移除 heading_counters 和 pandoc_compatible，一律使用 Pandoc 自動編號
 
         # 初始化自定義渲染器
         self.renderer = ThesisMarkdownRenderer(self)
@@ -454,7 +417,7 @@ class MarkdownFormatter:
         # [a-zA-Z0-9\-]+ 確保只匹配英文字母數字，不包含中文
         content = re.sub(r"@fig:([a-zA-Z0-9\-]+)", r"[@fig:\1]", content)
         content = re.sub(r"@tbl:([a-zA-Z0-9\-]+)", r"[@tbl:\1]", content)
-        content = re.sub(r"@eq:([a-zA-Z0-9\-]+)", r"[@eq:\1]", content)
+        # content = re.sub(r"@eq:([a-zA-Z0-9\-]+)", r"[@eq:\1]", content)  # 註解掉公式交叉引用
         return content
 
     def generate_toc(self, content: str) -> str:
@@ -534,21 +497,6 @@ class MarkdownFormatter:
 
         return "\n".join(metadata_lines) + content
 
-    def get_formatting_summary(self) -> Dict:
-        """獲取格式化摘要資訊"""
-        return {
-            "figures_count": len(self.figures),
-            "tables_count": len(self.tables),
-            "equations_count": len(self.equations),
-            "figures": [
-                {"number": f.number, "caption": f.caption} for f in self.figures
-            ],
-            "tables": [{"number": t.number, "caption": t.caption} for t in self.tables],
-            "equations": [
-                {"number": e.number, "label": e.label} for e in self.equations
-            ],
-        }
-
     def format_thesis_content(self, content: str) -> str:
         """
         完整格式化論文內容
@@ -562,11 +510,19 @@ class MarkdownFormatter:
         # 重置計數器
         self._reset_counters()
 
+        # 預處理：保護數學公式不被 mistune 解析器修改
+        protected_content, math_placeholders = self._protect_math_formulas(content)
+
         # 預處理：處理特殊的縮排語法
-        preprocessed_content = self._preprocess_indentation_syntax(content)
+        preprocessed_content = self._preprocess_indentation_syntax(protected_content)
 
         # 使用自定義渲染器處理內容
         formatted_content = self.markdown(preprocessed_content)
+
+        # 還原數學公式並添加編號
+        formatted_content = self._restore_math_formulas(
+            formatted_content, math_placeholders
+        )
 
         # 後處理：處理交叉引用
         formatted_content = self._post_process(formatted_content)
@@ -603,3 +559,95 @@ class MarkdownFormatter:
             processed_lines.append(line)
 
         return "\n".join(processed_lines)
+
+    def _protect_math_formulas(self, content: str) -> tuple[str, dict]:
+        """
+        保護數學公式不被 mistune 解析器修改
+        將數學公式替換為佔位符，並返回佔位符映射表
+
+        :param content: 原始內容
+        :return: (保護後的內容, 數學公式映射表)
+        """
+        import uuid
+
+        protected_content = content
+        math_placeholders = {}
+
+        # 1. 先匹配塊級數學公式 $$...$$
+        block_math_pattern = r"\$\$[\s\S]*?\$\$"
+        block_matches = re.finditer(block_math_pattern, content)
+
+        for match in block_matches:
+            original_formula = match.group(0)
+            placeholder_id = f"MATH_BLOCK_{uuid.uuid4().hex[:8]}"
+            placeholder = f"<!-- {placeholder_id} -->"
+
+            math_placeholders[placeholder_id] = original_formula
+            protected_content = protected_content.replace(
+                original_formula, placeholder, 1
+            )
+
+        # 2. 再匹配行內數學公式 $...$
+        # 使用負向前瞻和負向後顧確保不是 $$...$$
+        inline_math_pattern = r"(?<!\$)\$(?!\$)([^$\n]+?)\$(?!\$)"
+        inline_matches = re.finditer(inline_math_pattern, protected_content)
+
+        for match in inline_matches:
+            original_formula = match.group(0)
+            placeholder_id = f"MATH_INLINE_{uuid.uuid4().hex[:8]}"
+            placeholder = f"<!-- {placeholder_id} -->"
+
+            math_placeholders[placeholder_id] = original_formula
+            protected_content = protected_content.replace(
+                original_formula, placeholder, 1
+            )
+
+        return protected_content, math_placeholders
+
+    def _restore_math_formulas(self, content: str, math_placeholders: dict) -> str:
+        """
+        還原數學公式並添加編號
+
+        :param content: 處理後的內容
+        :param math_placeholders: 數學公式映射表
+        :return: 還原並編號後的內容
+        """
+        restored_content = content
+
+        for placeholder_id, original_formula in math_placeholders.items():
+            placeholder = f"<!-- {placeholder_id} -->"
+
+            # 區分塊級和行內數學公式
+            if placeholder_id.startswith("MATH_BLOCK_"):
+                # 塊級數學公式：添加編號
+                self.equation_counter += 1
+                label = f"eq:{self.equation_counter:03d}"
+
+                # 提取公式內容（去除外層 $$）
+                equation_content = original_formula[2:-2].strip()
+
+                # 儲存公式資訊
+                equation_info = EquationInfo(
+                    original_text=original_formula,
+                    label=label,
+                    number=self.equation_counter,
+                )
+                self.equations.append(equation_info)
+
+                # TODO: 待討論是否保留這個功能
+                # 生成帶編號的公式
+                # numbered_formula = f"$$\n{equation_content} \\tag{{{self.equation_counter}}}\n$$ {{#{label}}}\n\n"
+                numbered_formula = original_formula
+
+                # 替換佔位符
+                restored_content = restored_content.replace(
+                    placeholder, numbered_formula
+                )
+
+            elif placeholder_id.startswith("MATH_INLINE_"):
+                # 行內數學公式：直接還原，不添加編號
+                restored_content = restored_content.replace(
+                    placeholder, original_formula
+                )
+
+        return restored_content
