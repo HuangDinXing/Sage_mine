@@ -6,7 +6,7 @@ from markitdown import MarkItDown
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.extractor.thesis_extractor import ThesisExtractor
-from models.base import Thesis, ThesisCreate, ThesisUpdate
+from models import Thesis, ThesisCreate, ThesisUpdate
 from services.base_service import BaseService
 from services.formatter.latex_formatter import LaTeXFormatter
 from services.formatter.markdown_formatter import MarkdownFormatter

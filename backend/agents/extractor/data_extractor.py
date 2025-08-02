@@ -5,7 +5,7 @@ from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
-from models.base import AuthorCreate, KeywordCreate, ReferenceCreate
+from models import AuthorCreate, KeywordCreate, ReferenceCreate
 from services.base_service import BaseService
 
 

@@ -3,11 +3,11 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.base import AuthorCreate, KeywordCreate, ReferenceCreate
-from models.base import Thesis as PydanticThesis
-from models.base import ThesisCreate
-from models.base import ThesisFormat as PydanticThesisFormat
-from models.base import ThesisUpdate
+from models import AuthorCreate, KeywordCreate, ReferenceCreate
+from models import Thesis as PydanticThesis
+from models import ThesisCreate
+from models import ThesisFormat as PydanticThesisFormat
+from models import ThesisUpdate
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
 from services.pdf_converter import PdfConverter

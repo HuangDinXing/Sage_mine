@@ -15,7 +15,7 @@ from agents.self_rag.self_rag import self_rag_tool
 from db_config import CONNECT_ARGS, DATABASE_DSN
 from models.base import ChatbotState
 from models.base import Message as PydanticMessage
-from models.base import Thesis as PydanticThesis
+from models import Thesis as PydanticThesis
 from services.base_service import BaseService
 
 # Setup logger

@@ -3,7 +3,7 @@ from langchain_core.output_parsers.string import StrOutputParser
 from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from models.base import Thesis as PydanticThesis
+from models.thesis import Thesis as PydanticThesis
 from services.base_service import BaseService
 
 SYSTEM_PROMPT = """你是一個專業的學術文獻檢索專家，專門從論文中精確提取與查詢相關的內容。

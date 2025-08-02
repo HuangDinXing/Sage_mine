@@ -16,8 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db_config import get_db_session
 from dependencies.auth import CurrentUser
 from models.base import APIResponse
-from models.base import Thesis as PydanticThesis
-from models.base import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
+from models.thesis import Thesis as PydanticThesis
+from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
 from services.docx_converter import DocxConverter
 from services.optimize_service import OptimizeService
 from services.thesis_service import ThesisService

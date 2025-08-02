@@ -6,7 +6,7 @@ from typing import Dict, List, Optional
 import pypandoc
 
 from config.pdf_template import ConfigManager, TemplateConfig, TemplateFactory
-from models.base import Thesis
+from models import Thesis
 from services.base_service import BaseService
 from services.bibtex_generator import BibTeXGenerator
 from services.markdown_formatter import MarkdownFormatter

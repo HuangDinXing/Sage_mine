@@ -11,7 +11,7 @@ from langchain_core.messages import SystemMessage
 from langchain_google_genai.embeddings import GoogleGenerativeAIEmbeddings
 
 from exceptions import DocumentNotFoundError, DocumentUploadError
-from models import DocumentMetadata, QueryState
+from models.base import DocumentMetadata, QueryState
 from services.base_service import BaseService
 from services.image_parser import ModelImageBlobParser
 
