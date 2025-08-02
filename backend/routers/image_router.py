@@ -1,9 +1,11 @@
 from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from dependency_injector.wiring import inject, Provide
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from containers import ApplicationContainer
 from db_config import get_db_session
 from dependencies.auth import CurrentUser
 from models.base import APIResponse
@@ -14,20 +16,14 @@ from services.image_service import ImageService
 router = APIRouter(prefix="/images", tags=["image"])
 
 
-async def get_image_service_from_state(request: Request) -> ImageService:
-    service = getattr(request.app.state, "image_service", None)
-    if service is None:
-        raise RuntimeError("ImageService not initialized during application startup")
-    return service
-
-
 @router.post("/", response_model=APIResponse[PydanticImage], status_code=201)
+@inject
 async def upload_image(
     current_user: CurrentUser,
     thesis_id: UUID = Form(...),
     alt: str = Form(...),
     file: UploadFile = File(...),
-    image_service: ImageService = Depends(get_image_service_from_state),
+    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Upload a new image for a thesis."""
@@ -45,10 +41,11 @@ async def upload_image(
 
 
 @router.get("/thesis/{thesis_id}", response_model=APIResponse[List[PydanticImage]])
+@inject
 async def get_images_by_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    image_service: ImageService = Depends(get_image_service_from_state),
+    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Get all images for a specific thesis."""
@@ -65,10 +62,11 @@ async def get_images_by_thesis(
 
 
 @router.get("/{image_id}", response_model=APIResponse[PydanticImage])
+@inject
 async def get_image(
     image_id: UUID,
     current_user: CurrentUser,
-    image_service: ImageService = Depends(get_image_service_from_state),
+    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Get a specific image by ID."""
@@ -87,11 +85,12 @@ async def get_image(
 
 
 @router.put("/{image_id}", response_model=APIResponse[PydanticImage])
+@inject
 async def update_image(
     image_id: UUID,
     image_data: ImageUpdate,
     current_user: CurrentUser,
-    image_service: ImageService = Depends(get_image_service_from_state),
+    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Update an image's metadata."""
@@ -112,10 +111,11 @@ async def update_image(
 
 
 @router.delete("/{image_id}", response_model=APIResponse[None], status_code=200)
+@inject
 async def delete_image(
     image_id: UUID,
     current_user: CurrentUser,
-    image_service: ImageService = Depends(get_image_service_from_state),
+    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Delete an image."""

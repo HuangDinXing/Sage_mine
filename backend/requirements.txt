@@ -1,6 +1,9 @@
 # FastAPI and server
 fastapi[standard]==0.115.9
 
+# Dependency Injection
+dependency-injector==4.48.0
+
 # LangChain and its dependencies
 langchain[google-genai]==0.3.24
 langgraph==0.3.34

@@ -1,8 +1,10 @@
 from typing import Annotated
 
+from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from containers import ApplicationContainer
 from db_config import get_db_session
 from dependencies.auth import CurrentUser
 from models.base import (
@@ -19,16 +21,17 @@ from services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
-auth_service = AuthService()
-
 
 @router.post(
     "/register",
     response_model=APIResponse[UserResponse],
     status_code=status.HTTP_201_CREATED,
 )
+@inject
 async def register(
-    user_create: UserCreate, db: Annotated[AsyncSession, Depends(get_db_session)]
+    user_create: UserCreate,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """註冊新用戶"""
     user = await auth_service.register_user(user_create, db)
@@ -36,8 +39,11 @@ async def register(
 
 
 @router.post("/login", response_model=APIResponse[Token])
+@inject
 async def login(
-    user_login: UserLogin, db: Annotated[AsyncSession, Depends(get_db_session)]
+    user_login: UserLogin,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """用戶登入"""
     result = await auth_service.login_user(user_login, db)
@@ -50,8 +56,11 @@ async def login(
 
 
 @router.post("/refresh", response_model=APIResponse[dict])
+@inject
 async def refresh_token(
-    token_refresh: TokenRefresh, db: Annotated[AsyncSession, Depends(get_db_session)]
+    token_refresh: TokenRefresh,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """刷新 access token"""
     result = await auth_service.refresh_access_token(token_refresh.refresh_token, db)
@@ -66,8 +75,11 @@ async def get_current_user_info(current_user: CurrentUser):
 
 
 @router.post("/password-reset", response_model=APIResponse[dict])
+@inject
 async def request_password_reset(
-    password_reset: PasswordReset, db: Annotated[AsyncSession, Depends(get_db_session)]
+    password_reset: PasswordReset,
+    db: Annotated[AsyncSession, Depends(get_db_session)],
+    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """請求密碼重置"""
     result = await auth_service.reset_password_request(password_reset.email, db)
@@ -75,9 +87,11 @@ async def request_password_reset(
 
 
 @router.post("/password-reset/confirm", response_model=APIResponse[dict])
+@inject
 async def confirm_password_reset(
     reset_data: PasswordResetConfirm,
     db: Annotated[AsyncSession, Depends(get_db_session)],
+    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """確認密碼重置"""
     result = await auth_service.reset_password_confirm(

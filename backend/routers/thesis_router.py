@@ -2,26 +2,18 @@ import logging
 from typing import List
 from uuid import UUID
 
-from fastapi import (
-    APIRouter,
-    BackgroundTasks,
-    Depends,
-    File,
-    HTTPException,
-    Request,
-    UploadFile,
-)
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from containers import ApplicationContainer
 from db_config import get_db_session
 from dependencies.auth import CurrentUser
 from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
 from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
-from models.thesis.thesis import Thesis
 from services.docx_converter import DocxConverter
 from services.optimize_service import OptimizeService
-from services.pdf_converter import PdfConverter
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -30,58 +22,14 @@ router = APIRouter(prefix="/theses", tags=["thesis"])
 logger = logging.getLogger(__name__)
 
 
-async def get_thesis_service_from_state(request: Request) -> ThesisService:
-    service = getattr(request.app.state, "thesis_service", None)
-    if service is None:
-        raise RuntimeError("ThesisService not initialized during application startup")
-    return service
-
-
-async def get_upload_thesis_service_from_state(
-    request: Request,
-) -> UploadThesisService:
-    service = getattr(request.app.state, "upload_thesis_service", None)
-    if service is None:
-        raise RuntimeError(
-            "UploadThesisService not initialized during application startup"
-        )
-    return service
-
-
-def get_optimize_service(request: Request) -> OptimizeService:
-    service = getattr(request.app.state, "optimize_service", None)
-
-    if service is None:
-        raise RuntimeError("OptimizeService not initialized during application startup")
-
-    return service
-
-
-def get_pdf_converter(request: Request) -> PdfConverter:
-    service = getattr(request.app.state, "pdf_converter", None)
-
-    if service is None:
-        raise RuntimeError("PdfConverter not initialized during application startup")
-
-    return service
-
-
-def get_thesis_pdf_service(request: Request) -> ThesisPdfService:
-    service = getattr(request.app.state, "thesis_pdf_service", None)
-
-    if service is None:
-        raise RuntimeError(
-            "ThesisPdfService not initialized during application startup"
-        )
-
-    return service
-
-
 @router.post("/", response_model=APIResponse[PydanticThesis], status_code=201)
+@inject
 async def create_thesis(
     thesis_data: ThesisCreate,
     current_user: CurrentUser,
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    thesis_service: ThesisService = Depends(
+        Provide[ApplicationContainer.thesis_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Creates a new thesis."""
@@ -98,9 +46,12 @@ async def create_thesis(
 
 
 @router.get("/", response_model=APIResponse[List[PydanticThesis]])
+@inject
 async def get_theses(
     current_user: CurrentUser,
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    thesis_service: ThesisService = Depends(
+        Provide[ApplicationContainer.thesis_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Retrieves all theses for the current user."""
@@ -113,10 +64,13 @@ async def get_theses(
 
 
 @router.get("/{thesis_id}", response_model=APIResponse[PydanticThesis])
+@inject
 async def get_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    thesis_service: ThesisService = Depends(
+        Provide[ApplicationContainer.thesis_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Retrieves a specific thesis by ID for the current user."""
@@ -135,11 +89,14 @@ async def get_thesis(
 
 
 @router.put("/{thesis_id}", response_model=APIResponse[PydanticThesis])
+@inject
 async def update_thesis(
     thesis_id: UUID,
     thesis_data: ThesisUpdate,
     current_user: CurrentUser,
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    thesis_service: ThesisService = Depends(
+        Provide[ApplicationContainer.thesis_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Updates a thesis for the current user."""
@@ -160,11 +117,14 @@ async def update_thesis(
 
 
 @router.put("/{thesis_id}/format", response_model=APIResponse[ThesisFormat])
+@inject
 async def update_thesis_format(
     thesis_id: UUID,
     format_data: ThesisFormatUpdate,
     current_user: CurrentUser,
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    thesis_service: ThesisService = Depends(
+        Provide[ApplicationContainer.thesis_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Updates format settings for a thesis."""
@@ -183,10 +143,13 @@ async def update_thesis_format(
 
 
 @router.delete("/{thesis_id}", response_model=APIResponse[None], status_code=200)
+@inject
 async def delete_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    thesis_service: ThesisService = Depends(
+        Provide[ApplicationContainer.thesis_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Deletes a thesis for the current user."""
@@ -205,10 +168,13 @@ async def delete_thesis(
 
 
 @router.post("/{thesis_id}/optimize", response_model=APIResponse[str])
+@inject
 async def optimize_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    optimize_service=Depends(get_optimize_service),
+    optimize_service: OptimizeService = Depends(
+        Provide[ApplicationContainer.optimize_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Optimizes a thesis using AI for the current user."""
@@ -225,10 +191,13 @@ async def optimize_thesis(
 
 
 @router.post("/{thesis_id}/generate-pdf", response_model=APIResponse[PydanticThesis])
+@inject
 async def generate_thesis_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
-    thesis_pdf_service: ThesisPdfService = Depends(get_thesis_pdf_service),
+    thesis_pdf_service: ThesisPdfService = Depends(
+        Provide[ApplicationContainer.thesis_pdf_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """生成論文的PDF檔案"""
@@ -253,10 +222,13 @@ async def generate_thesis_pdf(
 
 
 @router.get("/{thesis_id}/download-docx")
+@inject
 async def download_thesis_docx(
     thesis_id: UUID,
     current_user: CurrentUser,
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    thesis_service: ThesisService = Depends(
+        Provide[ApplicationContainer.thesis_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """下載論文的DOCX格式檔案"""
@@ -315,12 +287,13 @@ async def download_thesis_docx(
 
 
 @router.post("/upload", response_model=APIResponse[PydanticThesis], status_code=201)
+@inject
 async def upload_thesis_file(
     background_tasks: BackgroundTasks,
     current_user: CurrentUser,
     file: UploadFile = File(...),
     upload_thesis_service: UploadThesisService = Depends(
-        get_upload_thesis_service_from_state
+        Provide[ApplicationContainer.upload_thesis_service]
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):

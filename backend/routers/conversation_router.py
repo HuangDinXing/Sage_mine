@@ -1,11 +1,13 @@
 from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.agent import Chatbot
+from containers import ApplicationContainer
 from db_config import get_db_session
 from models.base import APIResponse
 from models.base import Conversation as PydanticConversation
@@ -15,29 +17,6 @@ from services.conversation_service import ConversationService
 from services.thesis_service import ThesisService
 
 router = APIRouter(prefix="/conversations", tags=["conversation"])
-
-
-async def get_chatbot_agent_from_state(request: Request) -> Chatbot:
-    agent = getattr(request.app.state, "chatbot_agent", None)
-    if agent is None:
-        raise RuntimeError("ChatbotAgent not initialized during application startup")
-    return agent
-
-
-async def get_conversation_service_from_state(request: Request) -> ConversationService:
-    service = getattr(request.app.state, "conversation_service", None)
-    if service is None:
-        raise RuntimeError(
-            "ConversationService not initialized during application startup"
-        )
-    return service
-
-
-async def get_thesis_service_from_state(request: Request) -> ThesisService:
-    service = getattr(request.app.state, "thesis_service", None)
-    if service is None:
-        raise RuntimeError("ThesisService not initialized during application startup")
-    return service
 
 
 # Chat related models
@@ -52,10 +31,11 @@ class ConversationCreateRequest(BaseModel):
 
 
 @router.post("", response_model=APIResponse[PydanticConversation])
+@inject
 async def create_conversation(
     request: ConversationCreateRequest,
     conversation_service: ConversationService = Depends(
-        get_conversation_service_from_state
+        Provide[ApplicationContainer.conversation_service]
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -68,14 +48,17 @@ async def create_conversation(
 
 
 @router.post("/{conversation_id}/chat", response_model=APIResponse[Response])
+@inject
 async def chat_with_agent(
     conversation_id: UUID,
     request: ChatRequest,
-    chatbot_agent: Chatbot = Depends(get_chatbot_agent_from_state),
+    chatbot_agent: Chatbot = Depends(Provide[ApplicationContainer.chatbot_agent]),
     conversation_service: ConversationService = Depends(
-        get_conversation_service_from_state
+        Provide[ApplicationContainer.conversation_service]
     ),
-    thesis_service: ThesisService = Depends(get_thesis_service_from_state),
+    thesis_service: ThesisService = Depends(
+        Provide[ApplicationContainer.thesis_service]
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     chat_response = await conversation_service.chat_with_agent(
@@ -92,11 +75,12 @@ async def chat_with_agent(
 @router.get(
     "/{conversation_id}/history", response_model=APIResponse[List[PydanticMessage]]
 )
+@inject
 async def get_conversation_history(
     conversation_id: UUID,
-    chatbot_agent: Chatbot = Depends(get_chatbot_agent_from_state),
+    chatbot_agent: Chatbot = Depends(Provide[ApplicationContainer.chatbot_agent]),
     conversation_service: ConversationService = Depends(
-        get_conversation_service_from_state
+        Provide[ApplicationContainer.conversation_service]
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -109,11 +93,12 @@ async def get_conversation_history(
 
 
 @router.delete("/{conversation_id}", response_model=APIResponse[None])
+@inject
 async def delete_conversation(
     conversation_id: UUID,
-    chatbot_agent: Chatbot = Depends(get_chatbot_agent_from_state),
+    chatbot_agent: Chatbot = Depends(Provide[ApplicationContainer.chatbot_agent]),
     conversation_service: ConversationService = Depends(
-        get_conversation_service_from_state
+        Provide[ApplicationContainer.conversation_service]
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -131,10 +116,11 @@ async def delete_conversation(
 @router.get(
     "/thesis/{thesis_id}", response_model=APIResponse[List[PydanticConversation]]
 )
+@inject
 async def get_conversations_by_thesis(
     thesis_id: UUID,
     conversation_service: ConversationService = Depends(
-        get_conversation_service_from_state
+        Provide[ApplicationContainer.conversation_service]
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):

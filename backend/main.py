@@ -5,8 +5,7 @@ from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from agents.agent import Chatbot
-from agents.extractor.thesis_extractor import ThesisExtractor
+from containers import ApplicationContainer
 from db_config import cleanup_database_connections, run_alembic_migrations
 from exceptions import (
     general_exception_handler,
@@ -14,17 +13,6 @@ from exceptions import (
     validation_exception_handler,
 )
 from routers import auth_router, conversation_router, image_router, thesis_router
-from services.conversation_service import ConversationService
-from services.file_service import FileService
-from services.formatter.latex_formatter import LaTeXFormatter
-from services.formatter.markdown_formatter import MarkdownFormatter
-from services.image_service import ImageService
-from services.image_uri_parser import ImageUriParser
-from services.optimize_service import OptimizeService
-from services.pdf_converter import PdfConverter
-from services.thesis_pdf_service import ThesisPdfService
-from services.thesis_service import ThesisService
-from services.upload_thesis_service import UploadThesisService
 
 
 @asynccontextmanager
@@ -36,50 +24,39 @@ async def lifespan(app: FastAPI):
     else:
         print("Database migrations completed successfully.")
 
-    print("Starting up: Creating Service instances...")
-    app.state.conversation_service = ConversationService()
-    app.state.thesis_service = ThesisService()
-    app.state.optimize_service = OptimizeService()
-    app.state.pdf_converter = PdfConverter()
-    app.state.thesis_pdf_service = ThesisPdfService(
-        thesis_service=app.state.thesis_service,
-        pdf_converter=app.state.pdf_converter,
+    print("Initializing dependency injection container...")
+    # 創建並初始化 DI 容器
+    container = ApplicationContainer()
+
+    # 將容器設置到應用程式狀態中，供路由使用
+    app.container = container
+
+    # Wire the container to enable dependency injection
+    container.wire(
+        modules=[
+            "routers.thesis_router",
+            "routers.conversation_router",
+            "routers.auth_router",
+            "routers.image_router",
+        ]
     )
-    app.state.image_service = ImageService()
-    app.state.file_service = FileService()
-    app.state.markdown_formatter = MarkdownFormatter()
-    app.state.latex_formatter = LaTeXFormatter()
-    app.state.image_extractor = ImageUriParser(file_service=app.state.file_service)
-    app.state.chatbot_agent = Chatbot()
-    app.state.thesis_extractor = ThesisExtractor()
-    app.state.upload_thesis_service = UploadThesisService(
-        thesis_service=app.state.thesis_service,
-        image_uri_parser=app.state.image_extractor,
-        markdown_formatter=app.state.markdown_formatter,
-        latex_formatter=app.state.latex_formatter,
-        thesis_extractor=app.state.thesis_extractor,
-    )
+
+    print("Dependency injection container initialized successfully.")
 
     yield
 
     print("Shutting down...")
 
-    # Close all service connection pools that might exist
-    services_with_pools = [
-        ("chatbot_agent", "ChatbotAgent"),
-    ]
+    # 關閉可能存在的服務連線池
+    try:
+        chatbot_agent = container.chatbot_agent()
+        if hasattr(chatbot_agent, "close_pool"):
+            print("Closing ChatbotAgent connection pool...")
+            chatbot_agent.close_pool()
+    except Exception as e:
+        print(f"Error closing ChatbotAgent connection pool: {e}")
 
-    for service_attr, service_name in services_with_pools:
-        if hasattr(app.state, service_attr):
-            service = getattr(app.state, service_attr)
-            if hasattr(service, "close_pool"):
-                try:
-                    print(f"Closing {service_name} connection pool...")
-                    service.close_pool()
-                except Exception as e:
-                    print(f"Error closing {service_name} connection pool: {e}")
-
-    # Wait a moment for connections to close properly
+    # 等待連線正確關閉
     try:
         import asyncio
 
@@ -87,7 +64,7 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"Error during shutdown delay: {e}")
 
-    # Dispose the shared SQLAlchemy engine
+    # 清理共享的 SQLAlchemy engine
     cleanup_success = await cleanup_database_connections()
     if not cleanup_success:
         print("Warning: Database cleanup encountered errors.")
