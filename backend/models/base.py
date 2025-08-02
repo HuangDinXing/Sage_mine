@@ -1,9 +1,9 @@
 import datetime
-from typing import Any, Generic, List, Optional, TypeVar
+from typing import Generic, List, Optional, TypeVar
 from uuid import UUID
 
 from langgraph.graph import MessagesState
-from pydantic import BaseModel, EmailStr, Field, validator
+from pydantic import BaseModel, EmailStr, Field
 
 # Generic type for data payload
 DataT = TypeVar("DataT")
@@ -270,41 +270,27 @@ class ThesisBase(BaseModel):
     title: str = Field(
         ...,
         min_length=1,
-        description="論文的完整標題，應該簡潔明確地概括論文主題。支援中英文，如：'人工智慧在醫療診斷中的應用研究'、'Deep Learning for Medical Image Analysis' 等",
+        description="論文的完整標題，從文檔開頭的一級標題（# 標題）中提取。移除 markdown 標記符號，保持原文語言，去除前後空白。如有多個一級標題，選擇最能代表論文主題的標題。範例：'人工智慧在醫療診斷中的應用研究'、'Deep Learning for Medical Image Analysis'",
     )
     content: Optional[str] = Field(
         None,
-        description="論文的完整內容，包含所有章節、段落、公式、圖表等。請保持原始的 Markdown 格式，包括標題層級(# ## ###)、列表、代碼塊、表格、圖片引用等格式",
+        description="論文的剩餘內容，排除已提取到 title、authors、keywords、references 等專門欄位的資料。只包含未被歸類的章節內容，如：摘要、引言、方法論、實驗結果、結論等正文部分。保持原始 Markdown 格式，包括標題層級、列表、代碼塊、表格、圖片引用等格式標記",
     )
 
 
 class ThesisCreate(ThesisBase):
     authors: List[AuthorCreate] = Field(
         default_factory=list,
-        description="論文作者列表，每個作者包含姓名和可選的電子郵件。如果文件中沒有明確的作者信息，可以為空列表",
+        description="論文作者列表，從標題下方的作者行、'作者'、'Author(s)'、'By' 等關鍵字後提取。多個作者用逗號、分號或換行分隔，提取姓名和電子郵件（如果有），移除職稱、機構信息。如果文件中沒有明確的作者信息，可以為空列表",
     )
     keywords: List[KeywordCreate] = Field(
         default_factory=list,
-        description="論文關鍵字列表，用於描述論文的主要主題和研究領域。如果文件中沒有明確標註關鍵字，可以為空列表",
+        description="論文關鍵字列表，從 '關鍵字'、'Keywords'、'關鍵詞' 後的內容或摘要附近提取。用逗號、分號分隔，每個關鍵字去除前後空白，保持原文語言，避免過於泛泛的詞語。如果文件中沒有明確標註關鍵字，可以為空列表",
     )
     references: List[ReferenceCreate] = Field(
         default_factory=list,
-        description="論文參考文獻列表，包含所有引用的文獻信息。如果文件中沒有參考文獻部分，可以為空列表",
+        description="論文參考文獻列表，從 '參考文獻'、'References'、'Bibliography' 章節或文檔末尾的引用列表中提取。根據格式特徵智能判斷文獻類型，從標題生成簡化的 cite_key，處理各種引用格式（APA, IEEE, Chicago等）。如果文件中沒有參考文獻部分，可以為空列表",
     )
-
-    @validator("title")
-    def validate_title_for_extraction(cls, v):
-        """驗證標題不為空（用於內容提取場景）"""
-        if not v or not v.strip():
-            raise ValueError("論文標題不能為空")
-        return v.strip()
-
-    @validator("content")
-    def validate_content_for_extraction(cls, v):
-        """驗證內容不為空（用於內容提取場景）"""
-        if v is not None and not v.strip():
-            raise ValueError("論文內容不能為空字符串")
-        return v
 
 
 class ThesisUpdate(BaseModel):
