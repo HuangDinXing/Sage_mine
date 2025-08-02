@@ -18,8 +18,11 @@ from dependencies.auth import CurrentUser
 from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
 from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
+from models.thesis.thesis import Thesis
 from services.docx_converter import DocxConverter
 from services.optimize_service import OptimizeService
+from services.pdf_converter import PdfConverter
+from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
 
@@ -50,6 +53,26 @@ def get_optimize_service(request: Request) -> OptimizeService:
 
     if service is None:
         raise RuntimeError("OptimizeService not initialized during application startup")
+
+    return service
+
+
+def get_pdf_converter(request: Request) -> PdfConverter:
+    service = getattr(request.app.state, "pdf_converter", None)
+
+    if service is None:
+        raise RuntimeError("PdfConverter not initialized during application startup")
+
+    return service
+
+
+def get_thesis_pdf_service(request: Request) -> ThesisPdfService:
+    service = getattr(request.app.state, "thesis_pdf_service", None)
+
+    if service is None:
+        raise RuntimeError(
+            "ThesisPdfService not initialized during application startup"
+        )
 
     return service
 
@@ -198,6 +221,34 @@ async def optimize_thesis(
         raise http_exc
     except Exception as e:
         print(f"Error optimizing thesis: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/{thesis_id}/generate-pdf", response_model=APIResponse[PydanticThesis])
+async def generate_thesis_pdf(
+    thesis_id: UUID,
+    current_user: CurrentUser,
+    thesis_pdf_service: ThesisPdfService = Depends(get_thesis_pdf_service),
+    db_session: AsyncSession = Depends(get_db_session),
+):
+    """生成論文的PDF檔案"""
+    try:
+        updated_thesis = await thesis_pdf_service.generate_pdf(
+            thesis_id=thesis_id,
+            user_id=current_user.id,
+            db_session=db_session,
+            debug=True,
+        )
+
+        return APIResponse.success(
+            message="PDF生成成功",
+            data=updated_thesis,
+        )
+
+    except HTTPException as http_exc:
+        raise http_exc
+    except Exception as e:
+        print(f"Error generating thesis PDF: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 
