@@ -1,4 +1,7 @@
+import asyncio
+import logging
 from contextlib import asynccontextmanager
+from typing import List, Optional
 
 from fastapi import FastAPI
 from fastapi.exceptions import HTTPException, RequestValidationError
@@ -15,100 +18,139 @@ from exceptions import (
 from routers import auth_router, conversation_router, image_router, thesis_router
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    print("Running database migrations...")
-    migration_success = run_alembic_migrations()
-    if not migration_success:
-        print("Database migration failed! Application may not work correctly.")
-    else:
-        print("Database migrations completed successfully.")
+class APIApplication:
+    """FastAPI application class providing better encapsulation and configuration management."""
 
-    print("Initializing dependency injection container...")
-    # 創建並初始化 DI 容器
-    container = ApplicationContainer()
+    def __init__(
+        self,
+        title: str = "Ask My Thesis API Service",
+        description: str = "A REST API service for Ask My Thesis",
+        version: str = "1.0.0",
+        api_prefix: str = "/api",
+        cors_origins: Optional[List[str]] = None,
+        static_files_directory: str = "/app/files",
+    ):
+        self.title = title
+        self.description = description
+        self.version = version
+        self.api_prefix = api_prefix
+        self.cors_origins = cors_origins or ["*"]
+        self.static_files_directory = static_files_directory
 
-    # 將容器設置到應用程式狀態中，供路由使用
-    app.container = container
+        self.logger = logging.getLogger("uvicorn")
+        self.container: Optional[ApplicationContainer] = None
+        self.app = self._create_app()
 
-    # Wire the container to enable dependency injection
-    container.wire(
-        modules=[
-            "routers.thesis_router",
-            "routers.conversation_router",
-            "routers.auth_router",
-            "routers.image_router",
+        self._setup_exception_handlers()
+        self._setup_middleware()
+        self._setup_routers()
+        self._setup_static_files()
+
+    def _create_app(self) -> FastAPI:
+        """Create FastAPI application instance."""
+        return FastAPI(
+            title=self.title,
+            description=self.description,
+            version=self.version,
+            lifespan=self._lifespan,
+        )
+
+    @asynccontextmanager
+    async def _lifespan(self, app: FastAPI):
+        """Application lifecycle management."""
+        await self._startup()
+        yield
+        await self._shutdown()
+
+    async def _startup(self):
+        """Application startup logic."""
+        self.logger.info("Running database migrations...")
+        if not run_alembic_migrations():
+            self.logger.error(
+                "Database migration failed! Application may not work correctly."
+            )
+        else:
+            self.logger.info("Database migrations completed successfully.")
+
+        self.logger.info("Initializing dependency injection container...")
+
+        self.container = ApplicationContainer()
+        self.app.container = self.container
+        self.container.wire(
+            modules=[
+                "routers.thesis_router",
+                "routers.conversation_router",
+                "routers.auth_router",
+                "routers.image_router",
+            ]
+        )
+
+        self.logger.info("Dependency injection container initialized successfully.")
+
+    async def _shutdown(self):
+        """Application shutdown logic."""
+        self.logger.info("Shutting down...")
+
+        if self.container:
+            try:
+                chatbot_agent = self.container.chatbot_agent()
+                if hasattr(chatbot_agent, "close_pool"):
+                    self.logger.info("Closing ChatbotAgent connection pool...")
+                    chatbot_agent.close_pool()
+            except Exception as e:
+                self.logger.error(f"Error closing ChatbotAgent connection pool: {e}")
+
+        try:
+            await asyncio.sleep(0.1)
+        except Exception as e:
+            self.logger.error(f"Error during shutdown delay: {e}")
+
+        if not await cleanup_database_connections():
+            self.logger.warning("Warning: Database cleanup encountered errors.")
+
+        self.logger.info("Shutdown completed.")
+
+    def _setup_exception_handlers(self):
+        """Setup exception handlers."""
+        handlers = [
+            (HTTPException, http_exception_handler),
+            (RequestValidationError, validation_exception_handler),
+            (Exception, general_exception_handler),
         ]
-    )
+        for exception_type, handler in handlers:
+            self.app.add_exception_handler(exception_type, handler)
 
-    print("Dependency injection container initialized successfully.")
+    def _setup_middleware(self):
+        """Setup middleware."""
+        self.app.add_middleware(
+            CORSMiddleware,
+            allow_origins=self.cors_origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
 
-    yield
+    def _setup_routers(self):
+        """Setup routers."""
+        routers = [conversation_router, thesis_router, auth_router, image_router]
+        for router in routers:
+            self.app.include_router(router.router, prefix=self.api_prefix)
 
-    print("Shutting down...")
+    def _setup_static_files(self):
+        """Setup static file serving."""
+        self.app.mount(
+            f"{self.api_prefix}/files",
+            StaticFiles(directory=self.static_files_directory),
+            name="files",
+        )
 
-    # 關閉可能存在的服務連線池
-    try:
-        chatbot_agent = container.chatbot_agent()
-        if hasattr(chatbot_agent, "close_pool"):
-            print("Closing ChatbotAgent connection pool...")
-            chatbot_agent.close_pool()
-    except Exception as e:
-        print(f"Error closing ChatbotAgent connection pool: {e}")
-
-    # 等待連線正確關閉
-    try:
-        import asyncio
-
-        await asyncio.sleep(0.1)  # Brief delay to allow connections to close
-    except Exception as e:
-        print(f"Error during shutdown delay: {e}")
-
-    # 清理共享的 SQLAlchemy engine
-    cleanup_success = await cleanup_database_connections()
-    if not cleanup_success:
-        print("Warning: Database cleanup encountered errors.")
-
-    print("Shutdown completed.")
+    def get_app(self) -> FastAPI:
+        """Get FastAPI application instance."""
+        return self.app
 
 
-app = FastAPI(
-    title="Ask My Thesis API Service",
-    description="A REST API service for Ask My Thesis",
-    version="1.0.0",
-    lifespan=lifespan,
-)
-
-# 註冊異常處理器
-app.add_exception_handler(HTTPException, http_exception_handler)
-app.add_exception_handler(RequestValidationError, validation_exception_handler)
-app.add_exception_handler(Exception, general_exception_handler)
-
-# 設定允許的來源 (origins)
-# 在開發環境中，可以使用 ["*"] 允許所有來源
-# 在生產環境中，建議明確指定允許的來源，例如 ["http://localhost:3000", "https://your-frontend.com"]
-origins = [
-    "*",  # 允許所有來源，請根據你的需求調整
-]
-
-# 加入 CORSMiddleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,  # 設定允許的來源
-    allow_credentials=True,  # 是否允許 cookies
-    allow_methods=["*"],  # 允許所有 HTTP 方法
-    allow_headers=["*"],  # 允許所有 HTTP 標頭
-)
-
-# Include routers
-api_prefix = "/api"
-app.include_router(conversation_router.router, prefix=api_prefix)
-app.include_router(thesis_router.router, prefix=api_prefix)
-app.include_router(auth_router.router, prefix=api_prefix)
-app.include_router(image_router.router, prefix=api_prefix)
-
-# Mount static files for serving uploaded images
-app.mount("/api/files", StaticFiles(directory="/app/files"), name="files")
+api_app = APIApplication()
+app = api_app.get_app()
 
 if __name__ == "__main__":
     import uvicorn
