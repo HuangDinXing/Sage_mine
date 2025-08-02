@@ -141,6 +141,22 @@ export function useThesisApi() {
     },
   })
 
+  // Generate PDF mutation
+  const generatePdfMutation = useMutation({
+    mutationFn: async (thesisId: string) =>
+      await sendApiRequest<Thesis>(
+        `${BASE_URL}/${thesisId}/generate-pdf`,
+        {
+          method: "POST",
+        },
+        true
+      ),
+    onSuccess: data => {
+      queryClient.invalidateQueries({ queryKey: ["thesis", data.id] })
+      queryClient.invalidateQueries({ queryKey: ["thesis"] })
+    },
+  })
+
   // Helper methods
   const createThesis = async (thesisData: ThesisCreate): Promise<boolean> => {
     try {
@@ -166,6 +182,15 @@ export function useThesisApi() {
   ): Promise<boolean> => {
     try {
       await updateThesisFormatMutation.mutateAsync({ id, formatData })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const generatePdf = async (thesisId: string): Promise<boolean> => {
+    try {
+      await generatePdfMutation.mutateAsync(thesisId)
       return true
     } catch {
       return false
@@ -229,7 +254,8 @@ export function useThesisApi() {
       updateThesisMutation.isPending ||
       deleteThesisMutation.isPending ||
       updateThesisFormatMutation.isPending ||
-      uploadThesisMutation.isPending,
+      uploadThesisMutation.isPending ||
+      generatePdfMutation.isPending,
 
     // Granular loading states
     isCreateLoading: createThesisMutation.isPending,
@@ -237,6 +263,7 @@ export function useThesisApi() {
     isDeleteLoading: deleteThesisMutation.isPending,
     isUpdateFormatLoading: updateThesisFormatMutation.isPending,
     isUploadLoading: uploadThesisMutation.isPending,
+    isGeneratePdfLoading: generatePdfMutation.isPending,
 
     // Methods
     createThesis,
@@ -245,6 +272,7 @@ export function useThesisApi() {
     uploadThesis,
     downloadDocx,
     updateThesisFormat,
+    generatePdf,
 
     // Error states
     listError,
@@ -253,6 +281,7 @@ export function useThesisApi() {
     deleteError: deleteThesisMutation.error,
     updateFormatError: updateThesisFormatMutation.error,
     uploadError: uploadThesisMutation.error,
+    generatePdfError: generatePdfMutation.error,
 
     // Raw mutations (for advanced usage)
     createThesisMutation,
@@ -260,5 +289,6 @@ export function useThesisApi() {
     deleteThesisMutation,
     updateThesisFormatMutation,
     uploadThesisMutation,
+    generatePdfMutation,
   }
 }

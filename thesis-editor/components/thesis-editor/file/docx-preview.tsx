@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import { Download, ExternalLink, Settings } from "lucide-react"
+import { Download, ExternalLink, RefreshCw, Settings } from "lucide-react"
 import { Document, Page, pdfjs } from "react-pdf"
 
 import { Button } from "@/components/ui/button"
@@ -27,6 +27,8 @@ interface DocxPreviewProps {
 export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
   const [numPages, setNumPages] = useState<number>(0)
   const [loading, setLoading] = useState<boolean>(true)
+  const [autoGenerating, setAutoGenerating] = useState<boolean>(false)
+  const { generatePdf, isGeneratePdfLoading } = useThesisApi()
 
   const pdfFileUrl = useMemo(
     () => (thesis.pdf_path ? createApiEndpoint(thesis.pdf_path) : null),
@@ -38,12 +40,45 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
     setLoading(true)
   }, [thesis.pdf_path])
 
+  // Auto-generate PDF if no PDF exists
+  useEffect(() => {
+    const autoGeneratePdf = async () => {
+      if (!thesis.pdf_path && !autoGenerating && !isGeneratePdfLoading) {
+        setAutoGenerating(true)
+        try {
+          await generatePdf(thesis.id)
+        } catch {
+          // Handle error silently or show notification
+        } finally {
+          setAutoGenerating(false)
+        }
+      }
+    }
+
+    autoGeneratePdf()
+  }, [thesis.pdf_path, thesis.id, generatePdf, autoGenerating, isGeneratePdfLoading])
+
   const onDocumentLoadSuccess = useCallback(({ numPages }: { numPages: number }) => {
     setLoading(false)
     setNumPages(numPages)
   }, [])
 
+  const handleReloadPdf = async () => {
+    await generatePdf(thesis.id)
+  }
+
   if (!pdfFileUrl) {
+    if (isGeneratePdfLoading || autoGenerating) {
+      return (
+        <div className="flex h-full items-center justify-center p-8">
+          <div className="flex flex-col items-center space-y-4">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <p className="text-sm text-muted-foreground">生成 PDF 中...</p>
+          </div>
+        </div>
+      )
+    }
+
     return (
       <div className="flex h-full items-center justify-center p-8">
         <p className="text-sm text-muted-foreground">No PDF available for this thesis.</p>
@@ -78,13 +113,18 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
         <div className="absolute right-8 top-4 z-10 flex items-center gap-2">
           <ThesisFormatDialog
             thesis={thesis}
-            trigger={(
+            trigger={
               <Button size="icon" title="Format Settings" variant="outline">
                 <Settings className="h-4 w-4" />
               </Button>
-            )}
+            }
           />
-          <DocxActions pdfUrl={pdfFileUrl} thesisId={thesis.id} />
+          <DocxActions
+            isReloading={isGeneratePdfLoading}
+            pdfUrl={pdfFileUrl}
+            thesisId={thesis.id}
+            onReload={handleReloadPdf}
+          />
         </div>
       )}
     </div>
@@ -98,7 +138,17 @@ const LoadingPdf = () => (
   </div>
 )
 
-const DocxActions = ({ pdfUrl, thesisId }: { pdfUrl: string; thesisId: string }) => {
+const DocxActions = ({
+  pdfUrl,
+  thesisId,
+  onReload,
+  isReloading,
+}: {
+  pdfUrl: string
+  thesisId: string
+  onReload: () => Promise<void>
+  isReloading: boolean
+}) => {
   const { downloadDocx } = useThesisApi()
 
   const handleOpenInNewWindow = () => {
@@ -109,8 +159,22 @@ const DocxActions = ({ pdfUrl, thesisId }: { pdfUrl: string; thesisId: string })
     await downloadDocx(thesisId)
   }
 
+  const handleReload = async () => {
+    await onReload()
+  }
+
   return (
     <div className="flex items-center gap-2">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button disabled={isReloading} size="icon" variant="outline" onClick={handleReload}>
+            <RefreshCw className={`h-4 w-4 ${isReloading ? "animate-spin" : ""}`} />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          <p>Reload PDF</p>
+        </TooltipContent>
+      </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button size="icon" variant="outline" onClick={handleDownloadDocx}>
