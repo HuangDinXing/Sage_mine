@@ -1,28 +1,47 @@
+import logging
 from typing import List
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Request,
+    UploadFile,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db_config import get_db_session
 from dependencies.auth import CurrentUser
 from models.base import APIResponse
 from models.base import Thesis as PydanticThesis
-from models.base import ThesisCreate, ThesisUpdate, ThesisFormatUpdate, ThesisFormat
-
-# from services.thesis_converter import DocxConverter
+from models.base import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
 from services.docx_converter import DocxConverter
 from services.optimize_service import OptimizeService
 from services.thesis_service import ThesisService
+from services.upload_thesis_service import UploadThesisService
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
+logger = logging.getLogger(__name__)
 
 
 async def get_thesis_service_from_state(request: Request) -> ThesisService:
     service = getattr(request.app.state, "thesis_service", None)
     if service is None:
         raise RuntimeError("ThesisService not initialized during application startup")
+    return service
+
+
+async def get_upload_thesis_service_from_state(
+    request: Request,
+) -> UploadThesisService:
+    service = getattr(request.app.state, "upload_thesis_service", None)
+    if service is None:
+        raise RuntimeError(
+            "UploadThesisService not initialized during application startup"
+        )
     return service
 
 
@@ -242,3 +261,38 @@ async def download_thesis_docx(
     except Exception as e:
         print(f"Error downloading thesis DOCX: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/upload", response_model=APIResponse[PydanticThesis], status_code=201)
+async def upload_thesis_file(
+    background_tasks: BackgroundTasks,
+    current_user: CurrentUser,
+    file: UploadFile = File(...),
+    upload_thesis_service: UploadThesisService = Depends(
+        get_upload_thesis_service_from_state
+    ),
+    db_session: AsyncSession = Depends(get_db_session),
+):
+    filename = (
+        file.filename.rsplit(".", 1)[0] if "." in file.filename else file.filename
+    )
+
+    file_content = await file.read()
+    await upload_thesis_service.validate_file(file, file_content)
+
+    thesis = await upload_thesis_service.create_initial_thesis(
+        filename, current_user.id, db_session
+    )
+
+    background_tasks.add_task(
+        upload_thesis_service.process_thesis_extraction,
+        filename,
+        file_content,
+        current_user.id,
+        thesis.id,
+        db_session,
+    )
+
+    return APIResponse.success(
+        message=f"論文檔案上傳成功，正在背景處理內容提取：{thesis.title}", data=thesis
+    )

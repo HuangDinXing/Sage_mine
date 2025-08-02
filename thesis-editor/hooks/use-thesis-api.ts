@@ -1,10 +1,13 @@
 "use client"
 
+import { useState } from "react"
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { API_CONFIG, sendApiRequest } from "@/lib/api/client"
+import type { FileUploadProgress } from "@/lib/api/client"
+import { API_CONFIG, sendApiRequest, uploadFileWithProgress } from "@/lib/api/client"
 import { useAuthStore } from "@/store/auth-store"
-import type { Thesis, ThesisCreate, ThesisUpdate, ThesisFormatUpdate } from "@/types/models"
+import type { Thesis, ThesisCreate, ThesisFormatUpdate, ThesisUpdate } from "@/types/models"
 
 const BASE_URL = "/theses"
 
@@ -20,6 +23,9 @@ const triggerFileDownload = (blob: Blob): void => {
 
 export function useThesisApi() {
   const queryClient = useQueryClient()
+
+  // Upload progress state
+  const [uploadProgress, setUploadProgress] = useState<FileUploadProgress | null>(null)
 
   // Query for all thesis
   const {
@@ -154,7 +160,10 @@ export function useThesisApi() {
     }
   }
 
-  const updateThesisFormat = async (id: string, formatData: ThesisFormatUpdate): Promise<boolean> => {
+  const updateThesisFormat = async (
+    id: string,
+    formatData: ThesisFormatUpdate
+  ): Promise<boolean> => {
     try {
       await updateThesisFormatMutation.mutateAsync({ id, formatData })
       return true
@@ -172,10 +181,45 @@ export function useThesisApi() {
     }
   }
 
+  // Upload thesis mutation with progress tracking
+  const uploadThesisMutation = useMutation({
+    mutationFn: async (file: File) =>
+      await uploadFileWithProgress<Thesis>(`${BASE_URL}/upload`, file, {
+        onProgress: progress => {
+          setUploadProgress(progress)
+        },
+        onSuccess: () => {
+          setUploadProgress(null)
+        },
+        onError: () => {
+          setUploadProgress(null)
+        },
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["thesis"] })
+      setUploadProgress(null)
+    },
+    onError: () => {
+      setUploadProgress(null)
+    },
+  })
+
+  const uploadThesis = async (file: File): Promise<boolean> => {
+    try {
+      await uploadThesisMutation.mutateAsync(file)
+      return true
+    } catch {
+      return false
+    }
+  }
+
   return {
     // Data
     thesisList,
     useGetThesis,
+
+    // Upload progress
+    uploadProgress,
 
     // Loading states
     isListLoading,
@@ -184,18 +228,21 @@ export function useThesisApi() {
       createThesisMutation.isPending ||
       updateThesisMutation.isPending ||
       deleteThesisMutation.isPending ||
-      updateThesisFormatMutation.isPending,
+      updateThesisFormatMutation.isPending ||
+      uploadThesisMutation.isPending,
 
     // Granular loading states
     isCreateLoading: createThesisMutation.isPending,
     isUpdateLoading: updateThesisMutation.isPending,
     isDeleteLoading: deleteThesisMutation.isPending,
     isUpdateFormatLoading: updateThesisFormatMutation.isPending,
+    isUploadLoading: uploadThesisMutation.isPending,
 
     // Methods
     createThesis,
     updateThesis,
     deleteThesis,
+    uploadThesis,
     downloadDocx,
     updateThesisFormat,
 
@@ -205,11 +252,13 @@ export function useThesisApi() {
     updateError: updateThesisMutation.error,
     deleteError: deleteThesisMutation.error,
     updateFormatError: updateThesisFormatMutation.error,
+    uploadError: uploadThesisMutation.error,
 
     // Raw mutations (for advanced usage)
     createThesisMutation,
     updateThesisMutation,
     deleteThesisMutation,
     updateThesisFormatMutation,
+    uploadThesisMutation,
   }
 }

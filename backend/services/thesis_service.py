@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from models.base import AuthorCreate, KeywordCreate, ReferenceCreate
 from models.base import Thesis as PydanticThesis
 from models.base import ThesisCreate
 from models.base import ThesisFormat as PydanticThesisFormat
@@ -19,11 +20,63 @@ class ThesisService(BaseService):
         super().__init__()
         self.pdf_converter = PdfConverter()
 
+    def _deduplicate_authors(self, authors: List[AuthorCreate]) -> None:
+        """去除重複作者"""
+        seen_names = set()
+        unique_authors = []
+
+        for author in authors:
+            name_key = author.name.strip().lower()
+            if name_key not in seen_names and name_key:
+                seen_names.add(name_key)
+                unique_authors.append(author)
+
+        authors[:] = unique_authors
+
+    def _deduplicate_keywords(self, keywords: List[KeywordCreate]) -> None:
+        """去除重複關鍵字"""
+        seen_names = set()
+        unique_keywords = []
+
+        for keyword in keywords:
+            name_key = keyword.name.strip().lower()
+            if name_key not in seen_names and name_key:
+                seen_names.add(name_key)
+                unique_keywords.append(keyword)
+
+        keywords[:] = unique_keywords
+
+    def _deduplicate_references(self, references: List[ReferenceCreate]) -> None:
+        """去除重複參考文獻"""
+        seen_keys = set()
+        unique_references = []
+
+        for reference in references:
+            # 使用 cite_key 和 title 的組合作為唯一標識
+            ref_key = f"{reference.cite_key}_{reference.title or ''}".strip().lower()
+            if ref_key not in seen_keys and reference.cite_key:
+                seen_keys.add(ref_key)
+                unique_references.append(reference)
+
+        references[:] = unique_references
+
+    def _cleanup_thesis_data(self, thesis_data: ThesisCreate) -> None:
+        """清理論文數據，去重和驗證"""
+        if not thesis_data.title or not thesis_data.title.strip():
+            thesis_data.title = "學術論文"
+
+        self._deduplicate_authors(thesis_data.authors)
+        self._deduplicate_keywords(thesis_data.keywords)
+        self._deduplicate_references(thesis_data.references)
+
     async def create_thesis(
         self, db_session: AsyncSession, thesis_data: ThesisCreate, user_id: UUID
     ) -> PydanticThesis:
         """Creates a new thesis with validation."""
         repo = ThesisRepository(db_session)
+
+        # 清理和去重論文數據
+        self._cleanup_thesis_data(thesis_data)
 
         # Convert Pydantic models to dict
         authors_data = [author.dict() for author in thesis_data.authors]
@@ -138,6 +191,7 @@ class ThesisService(BaseService):
         thesis_data: ThesisUpdate,
         user_id: UUID,
         db_session: AsyncSession,
+        renew_pdf: bool = True,
     ) -> Optional[PydanticThesis]:
         """Updates a thesis for a specific user with validation."""
         repo = ThesisRepository(db_session)
@@ -196,7 +250,7 @@ class ThesisService(BaseService):
             return None
 
         # 如果有實質內容更新，重新生成PDF
-        if need_pdf_regeneration:
+        if need_pdf_regeneration and renew_pdf:
             try:
                 # 刪除舊的PDF檔案
                 if existing_thesis.pdf_path:

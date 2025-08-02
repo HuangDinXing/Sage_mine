@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from agents.agent import Chatbot
+from agents.extractor.thesis_extractor import ThesisExtractor
 from db_config import async_engine, run_alembic_migrations
 from exceptions import (
     general_exception_handler,
@@ -14,9 +15,14 @@ from exceptions import (
 )
 from routers import auth_router, conversation_router, image_router, thesis_router
 from services.conversation_service import ConversationService
+from services.file_service import FileService
+from services.formatter.latex_formatter import LaTeXFormatter
+from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_service import ImageService
+from services.image_uri_parser import ImageUriParser
 from services.optimize_service import OptimizeService
 from services.thesis_service import ThesisService
+from services.upload_thesis_service import UploadThesisService
 
 
 @asynccontextmanager
@@ -33,7 +39,20 @@ async def lifespan(app: FastAPI):
     app.state.thesis_service = ThesisService()
     app.state.optimize_service = OptimizeService()
     app.state.image_service = ImageService()
+    app.state.file_service = FileService()
+    app.state.markdown_formatter = MarkdownFormatter()
+    app.state.latex_formatter = LaTeXFormatter()
+    app.state.image_extractor = ImageUriParser(file_service=app.state.file_service)
     app.state.chatbot_agent = Chatbot()
+    app.state.thesis_extractor = ThesisExtractor()
+    app.state.upload_thesis_service = UploadThesisService(
+        thesis_service=app.state.thesis_service,
+        image_uri_parser=app.state.image_extractor,
+        markdown_formatter=app.state.markdown_formatter,
+        latex_formatter=app.state.latex_formatter,
+        thesis_extractor=app.state.thesis_extractor,
+    )
+
     yield
 
     print("Shutting down...")
@@ -90,4 +109,4 @@ app.mount("/api/files", StaticFiles(directory="/app/files"), name="files")
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="debug")

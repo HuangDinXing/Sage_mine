@@ -8,6 +8,7 @@ import { FileText, Plus, Trash2 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 
+import { ThesisUpload } from "@/components/thesis/thesis-upload"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,6 +44,12 @@ export function ThesisList() {
     isCreateLoading,
     isDeleteLoading,
   } = useThesisApi()
+
+  // Constants
+  const CONTENT_PREVIEW_LENGTH = 100
+  const MAX_VISIBLE_AUTHORS = 2
+  const MAX_VISIBLE_KEYWORDS = 3
+  const SKELETON_ITEMS_COUNT = 6
 
   const handleCreateThesis = async () => {
     const newThesis = createEmptyThesis()
@@ -91,8 +98,8 @@ export function ThesisList() {
           <p className="text-muted-foreground">Loading your thesis documents...</p>
         </div>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Card key={i} className="animate-pulse">
+          {Array.from({ length: SKELETON_ITEMS_COUNT }, (_, i) => (
+            <Card key={`skeleton-item-${i}`} className="animate-pulse">
               <CardHeader>
                 <div className="h-6 rounded bg-muted" />
                 <div className="h-4 w-3/4 rounded bg-muted" />
@@ -119,10 +126,18 @@ export function ThesisList() {
         <p className="mx-auto max-w-2xl text-lg text-muted-foreground">
           Manage your academic papers, research documents, and thesis projects all in one place.
         </p>
-        <Button className="gap-2" disabled={isCreateLoading} size="lg" onClick={handleCreateThesis}>
-          <Plus className="h-4 w-4" />
-          {isCreateLoading ? "Creating..." : "Create New Thesis"}
-        </Button>
+        <div className="flex justify-center gap-3">
+          <Button
+            className="gap-2"
+            disabled={isCreateLoading}
+            size="lg"
+            onClick={handleCreateThesis}
+          >
+            <Plus className="h-4 w-4" />
+            {isCreateLoading ? "Creating..." : "Create New Thesis"}
+          </Button>
+          <ThesisUpload />
+        </div>
       </div>
 
       {/* Thesis Grid */}
@@ -142,8 +157,10 @@ export function ThesisList() {
                       </CardTitle>
                       <CardDescription className="line-clamp-2">
                         {thesis.content
-                          ? thesis.content.replace(/[#*`[\]]/gu, "").substring(0, 100) +
-                            (thesis.content.length > 100 ? "..." : "")
+                          ? thesis.content
+                              .replace(/[#*`[\]]/gu, "")
+                              .substring(0, CONTENT_PREVIEW_LENGTH) +
+                            (thesis.content.length > CONTENT_PREVIEW_LENGTH ? "..." : "")
                           : "No content yet..."}
                       </CardDescription>
                     </CardHeader>
@@ -156,14 +173,14 @@ export function ThesisList() {
                             Authors
                           </p>
                           <div className="flex flex-wrap gap-1">
-                            {thesis.authors.slice(0, 2).map(author => (
+                            {thesis.authors.slice(0, MAX_VISIBLE_AUTHORS).map(author => (
                               <Badge key={author.id} className="text-xs" variant="secondary">
                                 {author.name || "Unnamed Author"}
                               </Badge>
                             ))}
-                            {thesis.authors.length > 2 && (
+                            {thesis.authors.length > MAX_VISIBLE_AUTHORS && (
                               <Badge className="text-xs" variant="outline">
-                                +{thesis.authors.length - 2} more
+                                +{thesis.authors.length - MAX_VISIBLE_AUTHORS} more
                               </Badge>
                             )}
                           </div>
@@ -177,14 +194,14 @@ export function ThesisList() {
                             Keywords
                           </p>
                           <div className="flex flex-wrap gap-1">
-                            {thesis.keywords.slice(0, 3).map(keyword => (
+                            {thesis.keywords.slice(0, MAX_VISIBLE_KEYWORDS).map(keyword => (
                               <Badge key={keyword.id} className="text-xs" variant="outline">
                                 {keyword.name || "Unnamed"}
                               </Badge>
                             ))}
-                            {thesis.keywords.length > 3 && (
+                            {thesis.keywords.length > MAX_VISIBLE_KEYWORDS && (
                               <Badge className="text-xs" variant="outline">
-                                +{thesis.keywords.length - 3}
+                                +{thesis.keywords.length - MAX_VISIBLE_KEYWORDS}
                               </Badge>
                             )}
                           </div>
@@ -258,6 +275,14 @@ export function ThesisList() {
             <Plus className="h-4 w-4" />
             {isCreateLoading ? "Creating..." : "Create Your First Thesis"}
           </Button>
+          <ThesisUpload
+            trigger={
+              <Button className="gap-2" variant="outline">
+                <Plus className="h-4 w-4" />
+                Upload Existing Thesis
+              </Button>
+            }
+          />
         </div>
       )}
     </div>
