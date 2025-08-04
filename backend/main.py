@@ -15,7 +15,13 @@ from exceptions import (
     http_exception_handler,
     validation_exception_handler,
 )
-from routers import auth_router, conversation_router, image_router, thesis_router
+from routers import (
+    auth_router,
+    conversation_router,
+    image_router,
+    system_router,
+    thesis_router,
+)
 
 
 class APIApplication:
@@ -82,8 +88,11 @@ class APIApplication:
                 "routers.conversation_router",
                 "routers.auth_router",
                 "routers.image_router",
+                "routers.agent_router",
             ]
         )
+
+        self._register_rpc_methods()
 
         self.logger.info("Dependency injection container initialized successfully.")
 
@@ -110,6 +119,15 @@ class APIApplication:
 
         self.logger.info("Shutdown completed.")
 
+    def _register_rpc_methods(self):
+        """Register all RPC method modules."""
+        try:
+            import routers.agent_router
+
+            self.logger.info("All RPC methods registered successfully.")
+        except Exception as e:
+            self.logger.error(f"Error registering RPC methods: {e}")
+
     def _setup_exception_handlers(self):
         """Setup exception handlers."""
         handlers = [
@@ -132,7 +150,13 @@ class APIApplication:
 
     def _setup_routers(self):
         """Setup routers."""
-        routers = [conversation_router, thesis_router, auth_router, image_router]
+        routers = [
+            conversation_router,
+            thesis_router,
+            auth_router,
+            image_router,
+            system_router,
+        ]
         for router in routers:
             self.app.include_router(router.router, prefix=self.api_prefix)
 
