@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { AlertCircle, Loader2, MessageSquare, Plus, Send, Trash2 } from "lucide-react"
+import { AlertCircle, Loader2, MessageSquare, Plus, Send, Trash2, WifiOff } from "lucide-react"
 
 import { Message as MessageComponent } from "@/components/thesis-editor/chat/message"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -18,6 +18,8 @@ import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useConversationApi } from "@/hooks/conversation/use-conversation-api"
+import { useWebSocketChat } from "@/hooks/websocket/use-websocket-chat"
+import { cn } from "@/lib/utils"
 import type { Conversation, Message, Thesis } from "@/types/models"
 
 interface ChatPreviewProps {
@@ -165,15 +167,26 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [isSending, setIsSending] = useState(false)
   const scrollAreaRef = useRef<HTMLDivElement>(null)
 
+  // WebSocket chat hook for sending messages
+  const {
+    isConnected,
+    isConnecting,
+    isDisconnected,
+    sendMessage: sendWebSocketMessage,
+  } = useWebSocketChat({
+    thesisId: thesis.id,
+    enabled: true,
+  })
+
+  // Keep REST API for other operations
   const {
     useGetThesisConversations,
     useGetConversationHistory,
     createConversation,
-    sendMessage,
     deleteConversation,
-    isChatLoading,
     isDeleteLoading,
     isCreateLoading,
   } = useConversationApi()
@@ -186,11 +199,8 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
   } = useGetThesisConversations(thesis.id)
 
   // Load conversation history for selected conversation
-  const {
-    data: conversationHistory,
-    error: _historyError,
-    refetch: refetchHistory,
-  } = useGetConversationHistory(selectedConversationId)
+  const { data: conversationHistory, error: _historyError } =
+    useGetConversationHistory(selectedConversationId)
 
   // Auto-select the latest conversation when conversations load
   useEffect(() => {
@@ -233,23 +243,28 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
   }, [messages])
 
   const handleSendMessage = async (message: string = input) => {
-    if (!message.trim()) return
+    if (!message.trim() || !selectedConversationId) return
+
+    // Check WebSocket connection status
+    if (!isConnected) {
+      setError("Connection lost. Please wait for reconnection.")
+      return
+    }
 
     const userMessage: Message = { type: "human", content: message }
     setMessages(prev => [...prev, userMessage])
     setInput("")
     setError(null)
+    setIsSending(true)
 
     try {
-      const response = await sendMessage(selectedConversationId, {
-        message,
-        thesis_id: thesis.id,
-      })
+      const response = await sendWebSocketMessage(selectedConversationId, message)
 
       if (response?.answer) {
         const assistantMessage: Message = { type: "ai", content: response.answer }
         setMessages(prev => [...prev, assistantMessage])
-        if (selectedConversationId) await refetchHistory()
+      } else {
+        throw new Error("No response received from server")
       }
     } catch (err) {
       console.error("Error sending message:", err)
@@ -261,6 +276,8 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
         },
       ])
       setError("Failed to send message. Please try again.")
+    } finally {
+      setIsSending(false)
     }
   }
 
@@ -365,9 +382,19 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
           )}
 
           {/* Show messages */}
-          {messages.length > 0 && <MessageList isChatLoading={isChatLoading} messages={messages} />}
+          {messages.length > 0 && <MessageList isChatLoading={isSending} messages={messages} />}
         </div>
       </ScrollArea>
+
+      {/* Connection Status */}
+      {Boolean(isDisconnected) && (
+        <div className="px-4">
+          <Alert className="mb-4" variant="destructive">
+            <WifiOff className="h-4 w-4" />
+            <AlertDescription>Connection lost. Reconnecting...</AlertDescription>
+          </Alert>
+        </div>
+      )}
 
       {/* Error Display */}
       {Boolean(error) && (
@@ -390,22 +417,45 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
             }}
           >
             <Input
-              className="flex-1"
-              disabled={isChatLoading}
-              placeholder="Ask about your thesis..."
+              className={cn("flex-1", isDisconnected && "border-destructive bg-destructive/10")}
+              disabled={isSending || isDisconnected}
+              placeholder={isDisconnected ? "Connection lost..." : "Ask about your thesis..."}
               value={input}
               onChange={e => setInput(e.target.value)}
             />
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button disabled={isChatLoading || !input.trim()} size="icon" type="submit">
-                    <Send className="h-4 w-4" />
+                  <Button
+                    disabled={isSending || isDisconnected || input.trim() === ""}
+                    size="icon"
+                    type="submit"
+                    variant={isDisconnected ? "destructive" : "default"}
+                  >
+                    {(() => {
+                      if (isConnecting) {
+                        return <Loader2 className="h-4 w-4 animate-spin" />
+                      }
+                      if (isDisconnected) {
+                        return <WifiOff className="h-4 w-4" />
+                      }
+                      return <Send className="h-4 w-4" />
+                    })()}
                     <span className="sr-only">Send message</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Send message</p>
+                  <p>
+                    {(() => {
+                      if (isConnecting) {
+                        return "Connecting..."
+                      }
+                      if (isDisconnected) {
+                        return "Connection lost"
+                      }
+                      return "Send message"
+                    })()}
+                  </p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
