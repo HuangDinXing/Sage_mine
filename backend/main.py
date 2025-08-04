@@ -89,6 +89,7 @@ class APIApplication:
                 "routers.auth_router",
                 "routers.image_router",
                 "routers.agent_router",
+                "routers.system_router",
             ]
         )
 

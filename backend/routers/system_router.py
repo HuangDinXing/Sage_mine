@@ -1,6 +1,7 @@
 import logging
 from typing import Optional
 
+from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 
 from containers import ApplicationContainer
@@ -11,12 +12,13 @@ logger = logging.getLogger("routers.system")
 router = APIRouter(tags=["system"])
 
 
-@router.websocket("/ws/agent")
+@router.websocket("/agent")
+@inject
 async def websocket_endpoint(
     websocket: WebSocket,
     client_id: Optional[str] = None,
     connection_manager: ConnectionManager = Depends(
-        ApplicationContainer.connection_manager
+        Provide[ApplicationContainer.connection_manager]
     ),
 ):
     """
