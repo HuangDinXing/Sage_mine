@@ -12,14 +12,12 @@ from db_config import get_db_session
 from models.base import APIResponse
 from models.base import Conversation as PydanticConversation
 from models.base import Message as PydanticMessage
-from models.base import Response
 from services.conversation_service import ConversationService
-from services.thesis_service import ThesisService
 
 router = APIRouter(prefix="/conversations", tags=["conversation"])
 
 
-# Chat related models
+# Chat related models (kept for reference but chat endpoint removed)
 class ChatRequest(BaseModel):
     message: str
     thesis_id: UUID
@@ -45,31 +43,6 @@ async def create_conversation(
     )
 
     return APIResponse.success(message="對話創建成功", data=conversation)
-
-
-@router.post("/{conversation_id}/chat", response_model=APIResponse[Response])
-@inject
-async def chat_with_agent(
-    conversation_id: UUID,
-    request: ChatRequest,
-    chatbot_agent: Chatbot = Depends(Provide[ApplicationContainer.chatbot_agent]),
-    conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service]
-    ),
-    thesis_service: ThesisService = Depends(
-        Provide[ApplicationContainer.thesis_service]
-    ),
-    db_session: AsyncSession = Depends(get_db_session),
-):
-    chat_response = await conversation_service.chat_with_agent(
-        conversation_id=conversation_id,
-        message=request.message,
-        thesis_id=request.thesis_id,
-        chatbot_agent=chatbot_agent,
-        thesis_service=thesis_service,
-        db_session=db_session,
-    )
-    return APIResponse.success(message="對話成功", data=chat_response)
 
 
 @router.get(
