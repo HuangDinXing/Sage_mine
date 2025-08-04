@@ -2,7 +2,7 @@
 WebSocket JSON-RPC 2.0 Implementation for FastAPI.
 
 This module provides a complete JSON-RPC 2.0 implementation over WebSocket,
-including connection management, method registry, and protocol handling.
+including connection management, method registry, dependency injection, and protocol handling.
 """
 
 from .connection_manager import ConnectionManager

@@ -88,9 +88,8 @@ class JSONRPCHandler:
                 f"Invalid JSON: {str(e)}", code=JSONRPCError.PARSE_ERROR
             )
 
-        # Handle batch requests
         if isinstance(parsed_data, list):
-            if not parsed_data:  # Empty array
+            if not parsed_data:
                 raise InvalidJSONRPCException(
                     "Invalid Request: empty array", code=JSONRPCError.INVALID_REQUEST
                 )
@@ -106,7 +105,6 @@ class JSONRPCHandler:
                     )
             return requests
 
-        # Handle single request
         try:
             return JSONRPCRequest.model_validate(parsed_data)
         except ValidationError as e:
@@ -163,7 +161,6 @@ class JSONRPCHandler:
     def serialize_batch_response(self, responses: List[JSONRPCResponse]) -> str:
         """Serialize batch responses to JSON string."""
         if not responses:
-            # If all requests were notifications, return nothing
             return ""
 
         response_data = [

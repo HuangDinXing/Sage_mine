@@ -21,16 +21,36 @@ from services.pdf_converter import PdfConverter
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
+from websocket.connection_manager import ConnectionManager
+from websocket.jsonrpc import JSONRPCHandler
+from websocket.method_registry import MethodRegistry
 
 
 class ApplicationContainer(containers.DeclarativeContainer):
     """
-    主要的依賴注入容器，管理所有應用程式的服務依賴。
+    Main dependency injection container managing all application service dependencies.
 
-    使用 Singleton 作用域確保每個服務在應用程式生命週期中只有一個實例。
+    Uses Singleton scope to ensure each service has only one instance
+    throughout the application lifecycle.
     """
 
-    # Core Services - 核心服務
+    _instance = None
+    _initialized = False
+
+    def __new__(cls):
+        """Ensure global singleton instance."""
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __init__(self):
+        """Prevent duplicate initialization."""
+        if self._initialized:
+            return
+        super().__init__()
+        self.__class__._initialized = True
+
+    # Core services
     auth_service = providers.Singleton(AuthService)
     conversation_service = providers.Singleton(ConversationService)
     thesis_service = providers.Singleton(ThesisService)
@@ -38,24 +58,24 @@ class ApplicationContainer(containers.DeclarativeContainer):
     image_service = providers.Singleton(ImageService)
     file_service = providers.Singleton(FileService)
 
-    # Formatters - 格式化服務
+    # Formatters
     markdown_formatter = providers.Singleton(MarkdownFormatter)
     latex_formatter = providers.Singleton(LaTeXFormatter)
 
-    # Converters - 轉換服務
+    # Converters
     pdf_converter = providers.Singleton(PdfConverter)
 
-    # Agents and Extractors - 代理和提取器
+    # Agents and extractors
     chatbot_agent = providers.Singleton(Chatbot)
     thesis_extractor = providers.Singleton(ThesisExtractor)
 
-    # URI Parser - 使用 file_service 作為依賴
+    # URI parser
     image_uri_parser = providers.Singleton(
         ImageUriParser,
         file_service=file_service,
     )
 
-    # Composite Services - 複合服務，依賴其他服務
+    # Composite services
     thesis_pdf_service = providers.Singleton(
         ThesisPdfService,
         thesis_service=thesis_service,
@@ -69,4 +89,13 @@ class ApplicationContainer(containers.DeclarativeContainer):
         markdown_formatter=markdown_formatter,
         latex_formatter=latex_formatter,
         thesis_extractor=thesis_extractor,
+    )
+
+    # WebSocket services
+    jsonrpc_handler = providers.Singleton(JSONRPCHandler)
+    method_registry = providers.Singleton(MethodRegistry)
+    connection_manager = providers.Singleton(
+        ConnectionManager,
+        jsonrpc_handler=jsonrpc_handler,
+        method_registry=method_registry,
     )
