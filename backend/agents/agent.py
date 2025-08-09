@@ -1,7 +1,13 @@
 from typing import List, Optional
 from uuid import UUID
 
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import (
+    AIMessage,
+    AnyMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
 from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -164,13 +170,17 @@ class Chatbot(BaseService):
 
         return {"messages": [response]}
 
+    def _is_tool_call(self, message: AnyMessage) -> bool:
+        """Check if a message is a tool call"""
+        return hasattr(message, "tool_calls") and message.tool_calls
+
     def _check_tool_usage(self, state: ChatbotState):
         """Determine whether to continue to tools or end"""
         messages = state["messages"]
         last_message = messages[-1]
 
         # If the last message has tool calls, continue to tools
-        if hasattr(last_message, "tool_calls") and last_message.tool_calls:
+        if self._is_tool_call(last_message):
             return "tools"
         else:
             return END
@@ -230,12 +240,12 @@ class Chatbot(BaseService):
             if checkpoint_tuple:
                 current_checkpoint = checkpoint_tuple.checkpoint
                 channel_data = current_checkpoint.get("channel_values", {})
-                history_messages = channel_data.get("messages", [])
+                history_messages: List[AnyMessage] = channel_data.get("messages", [])
 
                 messages = [
                     PydanticMessage(type=msg.type, content=msg.content)
                     for msg in history_messages
-                    if msg.type in ["human", "ai"]  # Filter out system messages
+                    if msg.type in ["human", "ai"] and not self._is_tool_call(msg)
                 ]
             else:
                 self.logger.info(
