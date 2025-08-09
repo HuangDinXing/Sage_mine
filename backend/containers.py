@@ -16,7 +16,6 @@ from services.formatter.latex_formatter import LaTeXFormatter
 from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_service import ImageService
 from services.image_uri_parser import ImageUriParser
-from services.optimize_service import OptimizeService
 from services.pdf_converter import PdfConverter
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
@@ -54,7 +53,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     auth_service = providers.Singleton(AuthService)
     conversation_service = providers.Singleton(ConversationService)
     thesis_service = providers.Singleton(ThesisService)
-    optimize_service = providers.Singleton(OptimizeService)
     image_service = providers.Singleton(ImageService)
     file_service = providers.Singleton(FileService)
 
