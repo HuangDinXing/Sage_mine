@@ -129,8 +129,8 @@ class Optimize(BaseService):
             with open(OPTIMIZE_RULES_PATH, "r", encoding="utf-8") as file:
                 return file.read()
         except FileNotFoundError:
-            print(
-                f"Warning: Optimization rules file not found at {OPTIMIZE_RULES_PATH}"
+            self.logger.warning(
+                f"Optimization rules file not found at {OPTIMIZE_RULES_PATH}"
             )
             return "使用一般的學術寫作優化原則。"
 
@@ -146,7 +146,7 @@ class Optimize(BaseService):
         """
         Run the optimization workflow for a given thesis.
         """
-        print("---RUN OPTIMIZE---")
+        self.logger.info("Starting thesis optimization workflow")
         initial_state: OptimizeState = {
             "thesis": thesis,
             "optimized_content": "",
@@ -158,7 +158,7 @@ class Optimize(BaseService):
         """
         Node that runs the optimization process using an LLM.
         """
-        print("---OPTIMIZE NODE---")
+        self.logger.info("Executing optimization node")
 
         thesis: PydanticThesis = state["thesis"]
 
@@ -176,7 +176,7 @@ class Optimize(BaseService):
             ]
         )
 
-        print("--- Sending content to LLM for optimization ---")
+        self.logger.info("Sending content to LLM for optimization")
         try:
             chain = prompt_chain | llm
             response = chain.invoke(
@@ -194,9 +194,9 @@ class Optimize(BaseService):
                 response.content if hasattr(response, "content") else str(response)
             )
             state["optimized_content"] = optimized_content
-            print("--- Thesis optimization completed ---")
+            self.logger.info("Thesis optimization completed successfully")
         except Exception as e:
-            print(f"Error during LLM optimization: {str(e)}")
+            self.logger.error(f"Error during LLM optimization: {str(e)}")
             state["optimized_content"] = f"Error during optimization: {str(e)}"
 
         return state

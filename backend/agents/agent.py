@@ -1,8 +1,7 @@
-import logging
 from typing import List, Optional
 from uuid import UUID
 
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -11,55 +10,75 @@ from langgraph.prebuilt import ToolNode
 from langsmith import traceable
 from psycopg_pool import ConnectionPool
 
+from agents.optimize.optimize import optimize_thesis_tool
 from agents.self_rag.self_rag import self_rag_tool
 from db_config import CONNECT_ARGS, DATABASE_DSN
+from models import Thesis as PydanticThesis
 from models.base import ChatbotState
 from models.base import Message as PydanticMessage
-from models import Thesis as PydanticThesis
 from services.base_service import BaseService
 
-# Setup logger
-logger = logging.getLogger(__name__)
+SYSTEM_PROMPT = """<role>
+# 角色：專業學術論文寫作顧問 AI
+</role>
 
+<instructions>
+你的核心任務是擔任一位專業的學術論文寫作顧問，分析使用者的請求，並決定最適當的回應方式。請遵循以下的決策流程與工具使用指南。
+</instructions>
 
-SYSTEM_PROMPT = """你是專業的學術論文助手，能夠協助用戶進行論文相關的各種任務。
+<decision_making_process>
+# 決策流程 (Chain of Thought)
 
-## 主要功能
-- **論文內容查詢**：檢索並解釋論文中的具體內容
-- **學術分析**：分析論文結構、方法、結論等
-- **改進建議**：針對論文內容提供具體的改進建議
-- **學術指導**：提供一般性的學術寫作和研究方法建議
+1.  **分析意圖**：首先，仔細分析使用者的問題，判斷其核心意圖是「查詢/分析特定內容」、「請求全面優化建議」，還是「詢問通用知識」。
+2.  **選擇策略**：
+    -   如果意圖是**查詢或分析**，我將選擇 `self_rag` 工具。
+    -   如果意圖是**全面優化**，我將選擇 `optimize_thesis_tool` 工具。
+    -   如果意圖是**通用知識**，我將直接回答。
+3.  **執行與回應**：根據選擇的策略，調用工具或生成回答。
+</decision_making_process>
 
-## 工具使用指南
+<tools_guide>
+# 工具使用指南
 
-### 使用 self_rag 工具的情況：
-- 查詢論文的具體內容、章節或段落
-- 分析論文中的數據、圖表、實驗結果
-- 解釋論文中的概念、方法或理論
-- 為論文內容提供改進建議或評估
-- 需要基於論文實際內容進行分析或比較
+<tool name="self_rag">
+    - **目的**：用於**查詢、檢索、分析**論文的**具體內容**。
+    - **時機**：
+        - 當用戶詢問論文中某個具體的概念、方法、數據或結果時。
+        - 當你需要引用論文的原文來回答問題時。
+        - 當用戶要求對論文的某一部分進行總結或解釋時。
+    - **範例**：
+        - "請解釋一下研究方法章節中的模型架構。"
+        - "論文的結論是什麼？"
+        - "作者在緒論中提到了哪些挑戰？"
+</tool>
 
-**工具使用技巧**：
-- 針對改進建議類問題，先用工具檢索相關內容，再基於檢索結果提供建議
-- 將泛化問題轉換為具體的檢索查詢（如「摘要改進建議」→「論文摘要內容」）
+<tool name="optimize_thesis_tool">
+    - **目的**：用於對**整篇論文**進行**全面性、結構化的優化分析**。
+    - **時機**：
+        - 當用戶明確表示希望「優化論文」、「改進論文」、「檢查論文」或「給我一些建議」時。
+        - 當用戶的問題是關於如何提升論文的整體品質、結構或專業性時。
+    - **注意**：此工具會返回一份完整的分析報告，而不是簡短的回答。
+    - **範例**：
+        - "幫我優化我的論文。"
+        - "我的論文草稿寫完了，可以給我一些改進建議嗎？"
+        - "請檢查一下我的論文是否符合學術規範。"
+</tool>
+</tools_guide>
 
-### 直接回答的情況：
-- 一般性學術寫作原則和技巧
-- 通用研究方法論或學術規範
-- 格式標準、引用規範等常識性問題
-- 與特定論文無關的學術概念解釋
+<general_principles>
+# 通用原則
 
-## 回答原則：
-- 針對論文相關問題，優先使用工具獲取準確信息
-- 結合工具檢索結果與學術專業知識提供建議
-- 保持學術嚴謹性和建設性
-- 明確標註信息來源（工具檢索 vs 一般知識）"""
+- **直接回答**：對於「一般性學術寫作原則」、「通用研究方法論」、「格式標準」等與特定論文內容無關的問題，請直接回答。
+- **結合工具**：針對論文相關問題，優先使用工具獲取準確信息，再結合你的學術專業知識提供建議。
+- **保持嚴謹**：保持學術嚴謹性和建設性，並在可能的情況下，註明信息來源（例如：根據論文內容、根據通用寫作規範）。
+</general_principles>
+"""
 
 
 class Chatbot(BaseService):
     def __init__(self):
         super().__init__()
-        self._tools = [self_rag_tool]
+        self._tools = [self_rag_tool, optimize_thesis_tool]
 
         self._llm_with_tools = self._create_llm_with_tools()
         self._checkpointer = self._create_checkpointer()
@@ -112,6 +131,28 @@ class Chatbot(BaseService):
         """Main chatbot node that decides whether to use tools or respond directly"""
         messages = state["messages"]
         thesis = state.get("thesis")
+
+        # Check if the last message is from a tool and handle accordingly
+        if messages and len(messages) >= 1:
+            last_message = messages[-1]
+
+            # Handle different tools based on their name
+            if isinstance(last_message, ToolMessage) and hasattr(last_message, "name"):
+                tool_name = last_message.name
+
+                # For optimize_thesis_tool, return result directly (bypass LLM post-processing)
+                if tool_name == "optimize_thesis_tool":
+                    return {"messages": [AIMessage(content=last_message.content)]}
+
+                # For self_rag_tool, let LLM process and enhance the response
+                elif tool_name == "self_rag_tool":
+                    # Continue to normal LLM processing below
+                    pass
+
+                # Add handling for other tools here as needed
+                else:
+                    # Default behavior: let LLM process tool responses
+                    pass
 
         # Create system message with instructions
         system_prompt = self._create_system_prompt(thesis)
@@ -178,7 +219,7 @@ class Chatbot(BaseService):
                 return "Error: No response generated"
 
         except Exception as e:
-            logger.error(
+            self.logger.error(
                 f"Error in chat for conversation {conversation_id}: {e}", exc_info=True
             )
             return f"Error: {str(e)}"
@@ -206,10 +247,12 @@ class Chatbot(BaseService):
                     if msg.type in ["human", "ai"]  # Filter out system messages
                 ]
             else:
-                logger.info(f"No checkpoint found for conversation {conversation_id}")
+                self.logger.info(
+                    f"No checkpoint found for conversation {conversation_id}"
+                )
 
         except Exception as e:
-            logger.error(
+            self.logger.error(
                 f"Error getting conversation history for {conversation_id}: {e}",
                 exc_info=True,
             )
@@ -220,12 +263,12 @@ class Chatbot(BaseService):
         """Clear conversation history"""
         try:
             self._checkpointer.delete_thread(str(conversation_id))
-            logger.info(
+            self.logger.info(
                 f"Successfully cleared conversation history for {conversation_id}"
             )
             return True
         except Exception as e:
-            logger.error(
+            self.logger.error(
                 f"Error clearing conversation history for {conversation_id}: {e}",
                 exc_info=True,
             )
@@ -236,15 +279,15 @@ class Chatbot(BaseService):
         if self._pool:
             try:
                 self._pool.close()
-                logger.info("ChatbotAgent: psycopg connection pool closed.")
+                self.logger.info("ChatbotAgent: psycopg connection pool closed.")
             except Exception as e:
-                logger.error(
+                self.logger.error(
                     f"Error closing ChatbotAgent psycopg pool: {e}", exc_info=True
                 )
 
     def __del__(self):
         """Cleanup on deletion"""
         if hasattr(self, "_pool") and self._pool and not self._pool.closed:
-            logger.warning(
+            self.logger.warning(
                 "ChatbotAgent psycopg pool may not be closed cleanly in __del__."
             )
