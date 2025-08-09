@@ -130,7 +130,6 @@ class Chatbot(BaseService):
     def _chatbot_node(self, state: ChatbotState):
         """Main chatbot node that decides whether to use tools or respond directly"""
         messages = state["messages"]
-        thesis = state.get("thesis")
 
         # Check if the last message is from a tool and handle accordingly
         if messages and len(messages) >= 1:
@@ -154,24 +153,16 @@ class Chatbot(BaseService):
                     # Default behavior: let LLM process tool responses
                     pass
 
-        # Create system message with instructions
-        system_prompt = self._create_system_prompt(thesis)
-
         # Prepare messages for LLM
-        llm_messages = [system_prompt] + messages
+        if len(messages) == 0:
+            llm_messages = [SystemMessage(content=SYSTEM_PROMPT)]
+        else:
+            llm_messages = messages
 
         # Get response from LLM
         response = self._llm_with_tools.invoke(llm_messages)
 
         return {"messages": [response]}
-
-    def _create_system_prompt(self, thesis: PydanticThesis) -> SystemMessage:
-        """Create system prompt based on available thesis"""
-        base_prompt = SYSTEM_PROMPT
-
-        base_prompt += f"\n\n## 當前論文\n已載入論文：《{thesis.title}》\n可針對此論文進行查詢、分析與改進建議。"
-
-        return SystemMessage(content=base_prompt)
 
     def _check_tool_usage(self, state: ChatbotState):
         """Determine whether to continue to tools or end"""
