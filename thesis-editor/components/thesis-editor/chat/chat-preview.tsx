@@ -360,7 +360,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       )}
 
       {/* Chat Messages */}
-      <ScrollArea ref={scrollAreaRef} className="flex-1 p-4">
+      <ScrollArea ref={scrollAreaRef} className="flex-1 p-4 [&>div>div]:!block">
         <div className="space-y-4">
           {/* Show welcome screen when no conversations exist */}
           {Boolean(showWelcome) && (
