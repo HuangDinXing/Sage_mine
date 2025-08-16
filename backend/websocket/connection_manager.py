@@ -7,7 +7,6 @@ and client session handling for WebSocket RPC connections.
 
 import asyncio
 import json
-import logging
 from typing import Any, Dict, Optional
 from uuid import uuid4
 
@@ -18,18 +17,17 @@ from services.base_service import BaseService
 from .jsonrpc import JSONRPCHandler, JSONRPCRequest, JSONRPCResponse
 from .method_registry import MethodRegistry
 
-logger = logging.getLogger("websocket.connection_manager")
-
 
 class WebSocketConnection:
     """Represents a single WebSocket connection with metadata."""
 
-    def __init__(self, websocket: WebSocket, client_id: str):
+    def __init__(self, websocket: WebSocket, client_id: str, logger):
         self.websocket = websocket
         self.client_id = client_id
         self.connected_at = asyncio.get_event_loop().time()
         self.metadata: Dict[str, Any] = {}
         self._closed = False
+        self.__logger = logger
 
     async def send_text(self, data: str) -> bool:
         """
@@ -45,7 +43,9 @@ class WebSocketConnection:
             await self.websocket.send_text(data)
             return True
         except Exception as e:
-            logger.warning(f"Failed to send data to client {self.client_id}: {e}")
+            self.__logger.warning(
+                f"Failed to send data to client {self.client_id}: {e}"
+            )
             self._closed = True
             return False
 
@@ -100,7 +100,7 @@ class ConnectionManager(BaseService):
 
         await websocket.accept()
 
-        connection = WebSocketConnection(websocket, client_id)
+        connection = WebSocketConnection(websocket, client_id, self.logger)
         self.connections[client_id] = connection
 
         self.logger.info(
@@ -135,20 +135,6 @@ class ConnectionManager(BaseService):
     def get_connection(self, client_id: str) -> Optional[WebSocketConnection]:
         """Get connection by client ID."""
         return self.connections.get(client_id)
-
-    async def send_to_client(self, client_id: str, message: str) -> bool:
-        """Send message to a specific client."""
-        connection = self.get_connection(client_id)
-        if connection:
-            return await connection.send_text(message)
-        return False
-
-    async def send_response_to_client(
-        self, client_id: str, response: JSONRPCResponse
-    ) -> bool:
-        """Send JSON-RPC response to a specific client."""
-        message = self.jsonrpc_handler.serialize_response(response)
-        return await self.send_to_client(client_id, message)
 
     async def handle_message(self, client_id: str, message: str) -> Optional[str]:
         """
@@ -233,6 +219,18 @@ class ConnectionManager(BaseService):
             return self.jsonrpc_handler.create_error_response(
                 code=code, message=str(e), request_id=request.id
             )
+
+    async def send_message(self, client_id: str, message: JSONRPCRequest) -> bool:
+        try:
+            message = message.model_dump_json()
+
+            connection = self.get_connection(client_id)
+
+            if connection:
+                return await connection.send_text(message)
+        except Exception as e:
+            self.logger.error(f"Error sending message to client {client_id}: {e}")
+            return False
 
     async def _notify_connection_event(self, event_type: str, client_id: str):
         """Notify about connection events (placeholder for future implementation)."""
