@@ -8,7 +8,12 @@ using the dependency-injector framework.
 from dependency_injector import containers, providers
 
 from agents.agent import Chatbot
+from agents.common.notification import Notification
+from agents.common.task_manager import TaskManager
 from agents.extractor.thesis_extractor import ThesisExtractor
+from agents.optimization.modification_analyzer import ModificationAnalyzer
+from agents.optimization.optimize_thesis import OptimizeThesis
+from agents.optimization.optimizer import Optimizer
 from services.auth_service import AuthService
 from services.conversation_service import ConversationService
 from services.file_service import FileService
@@ -63,10 +68,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # Converters
     pdf_converter = providers.Singleton(PdfConverter)
 
-    # Agents and extractors
-    chatbot_agent = providers.Singleton(Chatbot)
-    thesis_extractor = providers.Singleton(ThesisExtractor)
-
     # URI parser
     image_uri_parser = providers.Singleton(
         ImageUriParser,
@@ -80,15 +81,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         pdf_converter=pdf_converter,
     )
 
-    upload_thesis_service = providers.Singleton(
-        UploadThesisService,
-        thesis_service=thesis_service,
-        image_uri_parser=image_uri_parser,
-        markdown_formatter=markdown_formatter,
-        latex_formatter=latex_formatter,
-        thesis_extractor=thesis_extractor,
-    )
-
     # WebSocket services
     jsonrpc_handler = providers.Singleton(JSONRPCHandler)
     method_registry = providers.Singleton(MethodRegistry)
@@ -96,4 +88,36 @@ class ApplicationContainer(containers.DeclarativeContainer):
         ConnectionManager,
         jsonrpc_handler=jsonrpc_handler,
         method_registry=method_registry,
+    )
+
+    # Agents and extractors
+    notification = providers.Singleton(
+        Notification,
+        connection_manager=connection_manager,
+        jsonrpc_handler=jsonrpc_handler,
+    )
+    task_manager = providers.Singleton(TaskManager)
+    chatbot_agent = providers.Singleton(
+        Chatbot,
+        notification=notification,
+    )
+    thesis_extractor = providers.Singleton(ThesisExtractor)
+
+    # Optimization Agent
+    modification_analyzer = providers.Factory(ModificationAnalyzer)
+    optimizer = providers.Factory(Optimizer)
+    optimize_thesis = providers.Factory(
+        OptimizeThesis,
+        optimizer=optimizer,
+        modification_analyzer=modification_analyzer,
+        notification=notification,
+    )
+
+    upload_thesis_service = providers.Singleton(
+        UploadThesisService,
+        thesis_service=thesis_service,
+        image_uri_parser=image_uri_parser,
+        markdown_formatter=markdown_formatter,
+        latex_formatter=latex_formatter,
+        thesis_extractor=thesis_extractor,
     )
