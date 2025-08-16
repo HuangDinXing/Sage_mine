@@ -124,3 +124,4 @@ class Image(ImageBase):
 
 class ChatbotState(MessagesState):
     thesis: Thesis
+    client_id: str

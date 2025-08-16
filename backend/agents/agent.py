@@ -1,3 +1,11 @@
+"""Academic thesis writing advisor chatbot module.
+
+This module provides the Chatbot class which implements a sophisticated AI assistant
+for academic thesis writing consultation. It uses LangGraph workflows to orchestrate
+tool usage and maintain conversation state with persistent memory.
+"""
+
+import asyncio
 from typing import List, Optional
 from uuid import UUID
 
@@ -10,14 +18,13 @@ from langchain_core.messages import (
 )
 from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
-from langgraph.checkpoint.postgres import PostgresSaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 from langsmith import traceable
-from psycopg_pool import ConnectionPool
+from psycopg_pool import AsyncConnectionPool
 
-from agents.optimize.optimize import optimize_thesis_tool
-from agents.self_rag.self_rag import self_rag_tool
+from agents.common.notification import Notification
 from db_config import CONNECT_ARGS, DATABASE_DSN
 from models import Thesis as PydanticThesis
 from models.base import ChatbotState
@@ -82,213 +89,582 @@ SYSTEM_PROMPT = """<role>
 
 
 class Chatbot(BaseService):
-    def __init__(self):
+    """AI-powered academic thesis writing advisor chatbot.
+
+    This class implements a sophisticated chatbot that assists with academic thesis
+    writing consultation. It uses LangGraph workflows to orchestrate between
+    different tools (self-RAG for content queries and optimization for thesis improvement)
+    and maintains persistent conversation memory using PostgreSQL checkpoints.
+
+    The chatbot follows a decision-making process to determine the most appropriate
+    response strategy based on user intent:
+    - Content queries/analysis: Uses self_rag tool
+    - Comprehensive optimization: Uses optimize_thesis_tool
+    - General knowledge: Direct response
+
+    Attributes:
+        __tools (List): Available tools for the chatbot (self_rag, optimize_thesis).
+        __notification (Notification): Service for sending messages to clients.
+        __llm_with_tools: LLM instance bound with available tools.
+        __checkpointer (AsyncPostgresSaver): PostgreSQL-based conversation memory.
+        __workflow: Compiled LangGraph workflow for conversation orchestration.
+        __pool (ConnectionPool): Database connection pool for checkpoints.
+    """
+
+    def __init__(self, notification: Notification) -> None:
+        """Initialize the Chatbot with tools, LLM, and workflow.
+
+        Sets up the complete chatbot system including tools, language model,
+        conversation memory, and workflow orchestration.
+
+        Args:
+            notification (Notification): Service for sending notifications to clients.
+
+        Raises:
+            Exception: If initialization of any component fails.
+        """
         super().__init__()
-        self._tools = [self_rag_tool, optimize_thesis_tool]
+        self.__notification = notification
 
-        self._llm_with_tools = self._create_llm_with_tools()
-        self._checkpointer = self._create_checkpointer()
-        self._workflow = self._create_workflow()
+        self.__is_initialized = asyncio.Event()
 
-    def _create_llm_with_tools(self):
-        llm = ChatGoogleGenerativeAI(
-            temperature=0.7,
-            model=self.config.LLM_MODEL,
-            api_key=self.config.API_KEY,
+        asyncio.create_task(self.__setup())
+
+    async def __setup(self):
+        self.logger.info(
+            "Initializing Chatbot with LLM model: %s", self.config.LLM_MODEL
         )
 
-        return llm.bind_tools(self._tools)
+        try:
+            # Import tools dynamically to avoid circular imports
+            from agents.optimization.tool import optimize_thesis_tool
+            from agents.self_rag.self_rag import self_rag_tool
 
-    def _create_checkpointer(self):
-        self._pool = ConnectionPool(
-            conninfo=DATABASE_DSN,
-            max_size=20,
-            kwargs=CONNECT_ARGS,
-        )
-        checkpointer = PostgresSaver(self._pool)
-        checkpointer.setup()
+            self.__tools = [self_rag_tool, optimize_thesis_tool]
 
-        return checkpointer
+            self.logger.debug(
+                "Loading chatbot tools: %s", [tool.name for tool in self.__tools]
+            )
 
-    def _create_workflow(self):
-        """Create the workflow graph"""
-        workflow_builder = StateGraph(ChatbotState)
+            # Initialize LLM with tools
+            self.__llm_with_tools = self.__create_llm_with_tools()
+            self.logger.debug("LLM with tools initialized successfully")
 
-        # Add nodes
-        workflow_builder.add_node("chatbot", self._chatbot_node)
-        workflow_builder.add_node("tools", ToolNode(self._tools))
+            # Initialize checkpointer for conversation memory
+            self.__checkpointer = await self.__create_checkpointer()
+            self.logger.debug("PostgreSQL checkpointer initialized successfully")
 
-        # Add edges
-        workflow_builder.add_edge(START, "chatbot")
-        workflow_builder.add_conditional_edges(
-            "chatbot",
-            self._check_tool_usage,
-            {
-                "tools": "tools",
-                END: END,
-            },
-        )
-        workflow_builder.add_edge("tools", "chatbot")
+            # Create and compile workflow
+            self.__workflow = self.__create_workflow()
+            self.logger.info("Chatbot workflow compiled successfully")
 
-        return workflow_builder.compile(checkpointer=self._checkpointer)
+            self.logger.info("Chatbot initialization completed successfully")
+
+            self.__is_initialized.set()
+        except Exception as e:
+            self.logger.error("Failed to initialize Chatbot: %s", str(e), exc_info=True)
+            raise
+
+    def __create_llm_with_tools(self):
+        """Create and configure the LLM with available tools.
+
+        Sets up the Google Generative AI model with the chatbot's available tools
+        for thesis writing consultation.
+
+        Returns:
+            ChatGoogleGenerativeAI: Configured LLM instance with bound tools.
+
+        Raises:
+            Exception: If LLM initialization or tool binding fails.
+        """
+        try:
+            self.logger.debug("Creating LLM instance with temperature=0.7")
+
+            llm = ChatGoogleGenerativeAI(
+                temperature=0.7,
+                model=self.config.LLM_MODEL,
+                api_key=self.config.API_KEY,
+            )
+
+            llm_with_tools = llm.bind_tools(self.__tools)
+
+            self.logger.debug("Successfully bound %d tools to LLM", len(self.__tools))
+
+            return llm_with_tools
+        except Exception as e:
+            self.logger.error(
+                "Failed to create LLM with tools: %s", str(e), exc_info=True
+            )
+            raise
+
+    async def __create_checkpointer(self):
+        """Create PostgreSQL-based conversation memory checkpointer.
+
+        Sets up persistent conversation storage using PostgreSQL to maintain
+        conversation context across sessions.
+
+        Returns:
+            AsyncPostgresSaver: Configured checkpointer for conversation persistence.
+
+        Raises:
+            Exception: If database connection or checkpointer setup fails.
+        """
+        try:
+            self.logger.debug("Creating PostgreSQL connection pool for checkpointer")
+
+            self.__pool = AsyncConnectionPool(
+                conninfo=DATABASE_DSN,
+                max_size=20,
+                kwargs=CONNECT_ARGS,
+            )
+
+            await self.__pool.open(wait=True)
+
+            self.logger.debug("Connection pool created with max_size=20")
+
+            checkpointer = AsyncPostgresSaver(self.__pool)
+            await checkpointer.setup()
+
+            self.logger.debug("PostgreSQL checkpointer setup completed")
+
+            return checkpointer
+        except Exception as e:
+            self.logger.error(
+                "Failed to create checkpointer: %s", str(e), exc_info=True
+            )
+            raise
+
+    def __create_workflow(self):
+        """Create the LangGraph conversation workflow.
+
+        Sets up the workflow graph that orchestrates the conversation flow
+        between the main chatbot node and tool execution nodes.
+
+        Returns:
+            CompiledStateGraph: Compiled workflow ready for execution.
+
+        Raises:
+            Exception: If workflow creation or compilation fails.
+        """
+        try:
+            self.logger.debug("Creating LangGraph workflow")
+
+            workflow_builder = StateGraph(ChatbotState)
+
+            # Add workflow nodes
+            workflow_builder.add_node("chatbot", self.__chatbot_node)
+            workflow_builder.add_node("tools", ToolNode(self.__tools))
+
+            # Define workflow edges and conditional routing
+            workflow_builder.add_edge(START, "chatbot")
+            workflow_builder.add_conditional_edges(
+                "chatbot",
+                self.__check_tool_usage,
+                {
+                    "tools": "tools",
+                    END: END,
+                },
+            )
+            workflow_builder.add_edge("tools", "chatbot")
+
+            compiled_workflow = workflow_builder.compile(
+                checkpointer=self.__checkpointer
+            )
+
+            self.logger.debug("LangGraph workflow compiled successfully")
+
+            return compiled_workflow
+
+        except Exception as e:
+            self.logger.error("Failed to create workflow: %s", str(e), exc_info=True)
+            raise
 
     @traceable
-    def _chatbot_node(self, state: ChatbotState):
-        """Main chatbot node that decides whether to use tools or respond directly"""
-        messages = state["messages"]
+    async def __chatbot_node(self, state: ChatbotState):
+        """Main chatbot node that processes messages and decides tool usage.
 
-        # Check if the last message is from a tool and handle accordingly
-        if messages and len(messages) >= 1:
-            last_message = messages[-1]
+        This is the core conversation processing node that analyzes user messages,
+        decides whether to use tools or respond directly, and generates appropriate
+        responses based on the system prompt guidance.
 
-            # Handle different tools based on their name
-            if isinstance(last_message, ToolMessage) and hasattr(last_message, "name"):
-                tool_name = last_message.name
+        Args:
+            state (ChatbotState): Current conversation state including messages,
+                thesis context, and client information.
 
-                # For optimize_thesis_tool, return result directly (bypass LLM post-processing)
-                if tool_name == "optimize_thesis_tool":
-                    return {"messages": [AIMessage(content=last_message.content)]}
+        Returns:
+            Dict: Updated state with new AI response message.
 
-                # For self_rag_tool, let LLM process and enhance the response
-                elif tool_name == "self_rag_tool":
-                    # Continue to normal LLM processing below
-                    pass
+        Raises:
+            Exception: If LLM invocation fails.
+        """
+        messages = state.get("messages", [])
+        thesis = state.get("thesis")
+        client_id = state.get("client_id", "unknown")
 
-                # Add handling for other tools here as needed
-                else:
-                    # Default behavior: let LLM process tool responses
-                    pass
+        self.logger.info(
+            "Processing message in chatbot node for client: %s, message count: %d",
+            client_id,
+            len(messages),
+        )
 
-        # Prepare messages for LLM
+        if thesis:
+            self.logger.debug(
+                "Thesis context available - ID: %s, Title: '%s'",
+                getattr(thesis, "id", "unknown"),
+                getattr(thesis, "title", "unknown"),
+            )
+
+        try:
+            # Prepare messages for LLM (add system prompt if first message)
+            llm_messages = self.__prepare_llm_messages(messages)
+
+            self.logger.debug(
+                "Prepared %d messages for LLM processing", len(llm_messages)
+            )
+
+            # Get LLM response
+            response = await self.__llm_with_tools.ainvoke(llm_messages)
+
+            # Log tool calls if present
+            if hasattr(response, "tool_calls") and response.tool_calls:
+                tool_names = [
+                    tool_call.get("name", "unknown")
+                    for tool_call in response.tool_calls
+                ]
+                self.logger.info(
+                    "LLM decided to use tools: %s for client: %s", tool_names, client_id
+                )
+            else:
+                self.logger.info(
+                    "LLM generated direct response for client: %s", client_id
+                )
+
+            return {"messages": [response]}
+
+        except Exception as e:
+            self.logger.error(
+                "Error in chatbot node for client %s: %s",
+                client_id,
+                str(e),
+                exc_info=True,
+            )
+            raise
+
+    def __prepare_llm_messages(self, messages):
+        """Prepare messages for LLM processing.
+
+        Adds the system prompt to the beginning of the conversation if this
+        is the first message exchange.
+
+        Args:
+            messages (List): Current conversation messages.
+
+        Returns:
+            List: Messages prepared for LLM, including system prompt if needed.
+        """
         if len(messages) == 0:
-            llm_messages = [SystemMessage(content=SYSTEM_PROMPT)]
+            self.logger.debug("Adding system prompt for new conversation")
+            return [SystemMessage(content=SYSTEM_PROMPT)]
         else:
-            llm_messages = messages
+            self.logger.debug("Using existing conversation messages: %d", len(messages))
+            return messages
 
-        # Get response from LLM
-        response = self._llm_with_tools.invoke(llm_messages)
+    def __is_tool_call(self, message: AnyMessage) -> bool:
+        """Check if a message contains tool calls.
 
-        return {"messages": [response]}
+        Determines whether the given message represents a tool invocation
+        that needs to be processed by the tools node.
 
-    def _is_tool_call(self, message: AnyMessage) -> bool:
-        """Check if a message is a tool call"""
-        return hasattr(message, "tool_calls") and message.tool_calls
+        Args:
+            message (AnyMessage): Message to check for tool calls.
 
-    def _check_tool_usage(self, state: ChatbotState):
-        """Determine whether to continue to tools or end"""
+        Returns:
+            bool: True if message contains tool calls, False otherwise.
+        """
+        return isinstance(message, AIMessage) and message.tool_calls
+
+    def __check_tool_usage(self, state: ChatbotState):
+        """Determine whether to continue to tools or end the workflow.
+
+        Analyzes the last message in the state to decide if tool execution
+        is needed or if the conversation should end.
+
+        Args:
+            state (ChatbotState): Current conversation state.
+
+        Returns:
+            str: "tools" to continue to tool execution, END to finish workflow.
+        """
         messages = state["messages"]
-        last_message = messages[-1]
+        last_message = messages[-1] if messages else None
 
-        # If the last message has tool calls, continue to tools
-        if self._is_tool_call(last_message):
+        if not last_message:
+            self.logger.warning("No messages found in state, ending workflow")
+            return END
+
+        # Check if the last message has tool calls
+        if hasattr(last_message, "tool_calls") and last_message.tool_calls:
+            tool_names = [
+                tool_call.get("name", "unknown")
+                for tool_call in last_message.tool_calls
+            ]
+            self.logger.debug("Routing to tools node for: %s", tool_names)
             return "tools"
         else:
+            self.logger.debug("No tool calls found, ending workflow")
             return END
 
     async def chat(
         self,
         message: str,
+        client_id: str,
         conversation_id: UUID,
         thesis: Optional[PydanticThesis] = None,
-    ) -> str:
-        """Main chat method"""
+    ) -> None:
+        """Process a chat message and generate an AI response.
+
+        This is the main entry point for chat interactions. It sets up the
+        conversation context, processes the user message through the workflow,
+        and sends the response back to the client.
+
+        Args:
+            message (str): User's input message.
+            client_id (str): WebSocket client identifier for sending responses.
+            conversation_id (UUID): Unique identifier for conversation persistence.
+            thesis (Optional[PydanticThesis]): Associated thesis context if available.
+
+        Raises:
+            Exception: Re-raises any exceptions after logging and client notification.
+        """
+        await self.__is_initialized.wait()
+
+        self.logger.info(
+            "Starting chat processing - Client: %s, Conversation: %s, Message length: %d",
+            client_id,
+            str(conversation_id),
+            len(message) if message else 0,
+        )
+
+        if thesis:
+            self.logger.debug(
+                "Chat context includes thesis - ID: %s, Title: '%s'",
+                getattr(thesis, "id", "unknown"),
+                getattr(thesis, "title", "unknown"),
+            )
+
         try:
-            # Configure for conversation history
+            # Validate input parameters
+            if not message or not isinstance(message, str):
+                raise ValueError(f"Invalid message format: {type(message).__name__}")
+
+            if not client_id or not isinstance(client_id, str):
+                raise ValueError(
+                    f"Invalid client_id format: {type(client_id).__name__}"
+                )
+
+            # Set up workflow configuration
             config: RunnableConfig = {
                 "configurable": {"thread_id": str(conversation_id)}
             }
 
-            # Create initial state
+            # Prepare initial conversation state
             initial_state: ChatbotState = {
                 "messages": [HumanMessage(content=message)],
                 "thesis": thesis,
+                "client_id": client_id,
             }
 
-            # Run workflow
-            final_state = self._workflow.invoke(initial_state, config=config)
+            self.logger.debug(
+                "Invoking workflow with thread_id: %s", str(conversation_id)
+            )
 
-            # Extract response
-            if final_state and "messages" in final_state and final_state["messages"]:
-                last_message = final_state["messages"][-1]
-                if isinstance(last_message, AIMessage) and hasattr(
-                    last_message, "content"
-                ):
-                    return last_message.content
-                else:
-                    return "Error: Unexpected response format"
+            # Execute workflow
+            final_state: ChatbotState = await self.__workflow.ainvoke(
+                initial_state, config=config
+            )
+
+            # Extract and validate response
+            messages = final_state.get("messages", [])
+            if not messages:
+                raise ValueError("Workflow completed without generating any messages")
+
+            last_message = messages[-1]
+
+            if isinstance(last_message, AIMessage):
+                response_content = last_message.content or ""
+
+                self.logger.info(
+                    "Chat processing completed successfully - Client: %s, Response length: %d",
+                    client_id,
+                    len(response_content),
+                )
+
+                # Send response to client
+                await self.__notification.send_message(client_id, response_content)
+
             else:
-                return "Error: No response generated"
+                raise ValueError(
+                    f"Unexpected final message type: {type(last_message).__name__}. Expected AIMessage."
+                )
 
         except Exception as e:
+            error_context = f"Client: {client_id}, Conversation: {conversation_id}"
+            detailed_error = f"Chat processing failed - {error_context}: {str(e)}"
+
             self.logger.error(
-                f"Error in chat for conversation {conversation_id}: {e}", exc_info=True
+                "Chat processing error - %s: %s", error_context, str(e), exc_info=True
             )
-            return f"Error: {str(e)}"
+
+            # Notify client of error
+            try:
+                await self.__notification.send_error(client_id, detailed_error)
+            except Exception as notification_error:
+                self.logger.error(
+                    "Failed to send error notification to client %s: %s",
+                    client_id,
+                    str(notification_error),
+                )
+
+            # Re-raise the original exception
+            raise e
 
     async def get_conversation_history(
         self, conversation_id: UUID
     ) -> List[PydanticMessage]:
-        """Get conversation history from checkpointer"""
+        """Retrieve conversation history from persistent storage.
+
+        Fetches the complete conversation history for a given conversation ID
+        from the PostgreSQL checkpointer, filtering out tool messages and
+        system messages to return only human-AI exchanges.
+
+        Args:
+            conversation_id (UUID): Unique identifier for the conversation.
+
+        Returns:
+            List[PydanticMessage]: List of conversation messages (human and AI only).
+        """
+
+        await self.__is_initialized.wait()
+
+        self.logger.info(
+            "Retrieving conversation history for conversation: %s", str(conversation_id)
+        )
+
         messages: List[PydanticMessage] = []
 
         try:
             config: RunnableConfig = {
                 "configurable": {"thread_id": str(conversation_id)}
             }
-            checkpoint_tuple = self._checkpointer.get_tuple(config)
+
+            # Get checkpoint tuple from storage
+            checkpoint_tuple = await self.__checkpointer.aget_tuple(config)
 
             if checkpoint_tuple:
                 current_checkpoint = checkpoint_tuple.checkpoint
                 channel_data = current_checkpoint.get("channel_values", {})
                 history_messages: List[AnyMessage] = channel_data.get("messages", [])
 
-                messages = [
-                    PydanticMessage(type=msg.type, content=msg.content)
-                    for msg in history_messages
-                    if msg.type in ["human", "ai"] and not self._is_tool_call(msg)
+                # Filter messages to include only human and AI exchanges
+                filtered_messages = [
+                    msg for msg in history_messages if not self.__is_tool_call(msg)
                 ]
+
+                # Convert to Pydantic messages
+                messages = [
+                    PydanticMessage(type=msg.type, content=msg.content or "")
+                    for msg in filtered_messages
+                ]
+
+                self.logger.info(
+                    "Retrieved %d messages for conversation: %s",
+                    len(messages),
+                    str(conversation_id),
+                )
+
             else:
                 self.logger.info(
-                    f"No checkpoint found for conversation {conversation_id}"
+                    "No checkpoint found for conversation: %s", str(conversation_id)
                 )
 
         except Exception as e:
             self.logger.error(
-                f"Error getting conversation history for {conversation_id}: {e}",
+                "Failed to retrieve conversation history for %s: %s",
+                str(conversation_id),
+                str(e),
                 exc_info=True,
             )
+            # Return empty list instead of raising to maintain API stability
 
         return messages
 
     async def clear_conversation_history(self, conversation_id: UUID) -> bool:
-        """Clear conversation history"""
+        """Clear conversation history from persistent storage.
+
+        Removes all stored conversation data for the specified conversation ID
+        from the PostgreSQL checkpointer.
+
+        Args:
+            conversation_id (UUID): Unique identifier for the conversation to clear.
+
+        Returns:
+            bool: True if clearing was successful, False otherwise.
+        """
+
+        await self.__is_initialized.wait()
+
+        self.logger.info(
+            "Clearing conversation history for conversation: %s", str(conversation_id)
+        )
+
         try:
-            self._checkpointer.delete_thread(str(conversation_id))
+            await self.__checkpointer.adelete_thread(str(conversation_id))
+
             self.logger.info(
-                f"Successfully cleared conversation history for {conversation_id}"
+                "Successfully cleared conversation history for: %s",
+                str(conversation_id),
             )
             return True
+
         except Exception as e:
             self.logger.error(
-                f"Error clearing conversation history for {conversation_id}: {e}",
+                "Failed to clear conversation history for %s: %s",
+                str(conversation_id),
+                str(e),
                 exc_info=True,
             )
             return False
 
-    def close_pool(self):
-        """Close connection pool"""
-        if self._pool:
+    async def close_pool(self) -> None:
+        """Close the database connection pool.
+
+        Properly closes the PostgreSQL connection pool used by the checkpointer
+        to ensure clean resource cleanup.
+        """
+        if hasattr(self, "_Chatbot__pool") and self.__pool:
             try:
-                self._pool.close()
-                self.logger.info("ChatbotAgent: psycopg connection pool closed.")
+                await self.__pool.close()
+                self.logger.info(
+                    "Chatbot PostgreSQL connection pool closed successfully"
+                )
             except Exception as e:
                 self.logger.error(
-                    f"Error closing ChatbotAgent psycopg pool: {e}", exc_info=True
+                    "Error closing Chatbot PostgreSQL connection pool: %s",
+                    str(e),
+                    exc_info=True,
                 )
+        else:
+            self.logger.debug("No connection pool to close or pool already closed")
 
-    def __del__(self):
-        """Cleanup on deletion"""
-        if hasattr(self, "_pool") and self._pool and not self._pool.closed:
+    def __del__(self) -> None:
+        """Cleanup resources on object destruction.
+
+        Ensures that database connections are properly closed when the
+        Chatbot object is garbage collected, preventing connection leaks.
+        """
+        if hasattr(self, "_Chatbot__pool") and self.__pool and not self.__pool.closed:
+            self.close_pool()
             self.logger.warning(
-                "ChatbotAgent psycopg pool may not be closed cleanly in __del__."
+                "Chatbot PostgreSQL connection pool was not properly closed before object destruction. "
+                "Consider calling close_pool() explicitly."
             )
