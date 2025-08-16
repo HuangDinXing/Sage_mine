@@ -60,3 +60,17 @@ export interface WebSocketConfig {
   maxReconnectAttempts?: number
   timeout?: number
 }
+
+export enum TaskStatus {
+  PENDING = "pending",
+  RUNNING = "running",
+  COMPLETED = "completed",
+  FAILED = "failed",
+}
+
+export interface TaskInfo {
+  status: TaskStatus
+  created_at: number
+  started_at?: number
+  completed_at?: number
+}

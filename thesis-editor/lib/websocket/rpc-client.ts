@@ -30,6 +30,7 @@ export class WebSocketRPCClient {
   >()
 
   private readonly onStateChangeListeners: Array<(state: WebSocketConnectionState) => void> = []
+  private readonly onNotificationListeners: Array<(method: string, params: unknown) => void> = []
 
   public state: WebSocketConnectionState = WebSocketConnectionState.DISCONNECTED
 
@@ -59,7 +60,7 @@ export class WebSocketRPCClient {
 
         this.ws.onmessage = event => {
           try {
-            const data = JSON.parse(event.data) as JSONRPCResponse
+            const data: unknown = JSON.parse(event.data)
             this.handleMessage(data)
           } catch (error) {
             console.error("Failed to parse WebSocket message:", error)
@@ -143,6 +144,16 @@ export class WebSocketRPCClient {
     }
   }
 
+  public onNotification(listener: (method: string, params: unknown) => void): () => void {
+    this.onNotificationListeners.push(listener)
+    return () => {
+      const index = this.onNotificationListeners.indexOf(listener)
+      if (index > -1) {
+        this.onNotificationListeners.splice(index, 1)
+      }
+    }
+  }
+
   private setState(newState: WebSocketConnectionState): void {
     if (this.state !== newState) {
       this.state = newState
@@ -150,23 +161,56 @@ export class WebSocketRPCClient {
     }
   }
 
-  private handleMessage(response: JSONRPCResponse): void {
-    if (response.id !== undefined && response.id !== null) {
-      const pending = this.pendingRequests.get(response.id)
-      if (pending !== undefined) {
-        clearTimeout(pending.timeout)
-        this.pendingRequests.delete(response.id)
+  private handleMessage(data: unknown): void {
+    // Handle JSON-RPC response (has id)
+    if (this.isJSONRPCResponse(data)) {
+      if (data.id !== undefined && data.id !== null) {
+        const pending = this.pendingRequests.get(data.id)
+        if (pending !== undefined) {
+          clearTimeout(pending.timeout)
+          this.pendingRequests.delete(data.id)
 
-        if (response.error !== undefined) {
-          const error = new Error(response.error.message) as WebSocketRPCError
-          error.code = response.error.code
-          error.data = response.error.data
-          pending.reject(error)
-        } else {
-          pending.resolve(response.result)
+          if (data.error !== undefined) {
+            const error = new Error(data.error.message) as WebSocketRPCError
+            error.code = data.error.code
+            error.data = data.error.data
+            pending.reject(error)
+          } else {
+            pending.resolve(data.result)
+          }
         }
       }
     }
+    // Handle JSON-RPC notification (no id)
+    else if (this.isJSONRPCNotification(data)) {
+      this.onNotificationListeners.forEach(listener => {
+        try {
+          listener(data.method, data.params)
+        } catch (error) {
+          console.error("Error in notification listener:", error)
+        }
+      })
+    }
+  }
+
+  private isJSONRPCResponse(data: unknown): data is JSONRPCResponse {
+    return (
+      typeof data === "object" &&
+      data !== null &&
+      "jsonrpc" in data &&
+      ("result" in data || "error" in data) &&
+      "id" in data
+    )
+  }
+
+  private isJSONRPCNotification(data: unknown): data is JSONRPCRequest {
+    return (
+      typeof data === "object" &&
+      data !== null &&
+      "jsonrpc" in data &&
+      "method" in data &&
+      (!("id" in data) || (data as { id: unknown }).id === null)
+    )
   }
 
   private scheduleReconnect(): void {

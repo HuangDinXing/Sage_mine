@@ -14,12 +14,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useConversationApi } from "@/hooks/conversation/use-conversation-api"
+import { useAutoScroll } from "@/hooks/use-auto-scroll"
 import { useWebSocketChat } from "@/hooks/websocket/use-websocket-chat"
 import { cn } from "@/lib/utils"
+import { TaskStatus } from "@/lib/websocket/types"
 import type { Conversation, Message, Thesis } from "@/types/models"
 
 interface ChatPreviewProps {
@@ -29,6 +31,18 @@ interface ChatPreviewProps {
 // Constants
 const MESSAGE_PREVIEW_LENGTH = 10
 const CONVERSATION_ID_PREVIEW_LENGTH = 8
+
+// Status message constants
+const STATUS_MESSAGES = {
+  PREPARING: "Preparing...",
+  AI_THINKING: "AI is thinking...",
+  RESPONSE_FAILED: "Response failed, please try again",
+  TASK_FAILED: "Task failed, please try again",
+  CONNECTION_LOST: "Connection lost...",
+  ASK_THESIS: "Ask about your thesis...",
+  CONNECTING: "Connecting...",
+  SEND_MESSAGE: "Send message",
+} as const
 
 // Helper function to render welcome screen
 const WelcomeScreen = ({
@@ -123,13 +137,64 @@ const ConversationDropdown = ({
   )
 }
 
+// Helper function to render placeholder message
+const PlaceholderMessage = ({ taskStatus }: { taskStatus: TaskStatus | null }) => {
+  const getPlaceholderContent = (
+    status: TaskStatus | null
+  ): {
+    message: string
+    icon: React.ReactNode
+    className: string
+  } | null => {
+    switch (status) {
+      case TaskStatus.PENDING:
+        return {
+          message: STATUS_MESSAGES.PREPARING,
+          icon: <Loader2 className="h-4 w-4 animate-spin" />,
+          className: "text-muted-foreground",
+        }
+      case TaskStatus.RUNNING:
+        return {
+          message: STATUS_MESSAGES.AI_THINKING,
+          icon: <Loader2 className="h-4 w-4 animate-spin" />,
+          className: "text-muted-foreground",
+        }
+      case TaskStatus.FAILED:
+        return {
+          message: STATUS_MESSAGES.RESPONSE_FAILED,
+          icon: <AlertCircle className="h-4 w-4 text-destructive" />,
+          className: "text-destructive",
+        }
+      case TaskStatus.COMPLETED:
+      case null:
+      default:
+        return null
+    }
+  }
+
+  const placeholderData = getPlaceholderContent(taskStatus)
+
+  if (!placeholderData) return null
+
+  return (
+    <div className="flex justify-start">
+      <div className="max-w-[80%] px-4 py-3">
+        <div className="flex items-center space-x-2">
+          {placeholderData.icon}
+          <p className={cn("text-sm", placeholderData.className)}>{placeholderData.message}</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // Helper function to render message list
 const MessageList = ({
   messages,
-  isChatLoading,
+  taskStatus,
 }: {
   messages: Message[]
-  isChatLoading: boolean
+  taskStatus: TaskStatus | null
 }) => (
   <>
     {messages.map((message, index) => {
@@ -141,23 +206,14 @@ const MessageList = ({
       } else if (message.type === "ai") {
         messageType = "assistant"
       } else {
-        messageType = "assistant" // fallback to assistant
+        messageType = "assistant"
       }
 
       return <MessageComponent key={messageId} content={message.content} type={messageType} />
     })}
 
-    {/* Loading indicator */}
-    {Boolean(isChatLoading) && (
-      <div className="flex justify-start">
-        <div className="max-w-[80%] rounded-lg bg-muted px-4 py-2">
-          <div className="flex items-center space-x-2">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <p className="text-sm text-muted-foreground">Thinking...</p>
-          </div>
-        </div>
-      </div>
-    )}
+    {/* Chat Message Placeholder - 顯示在對話記錄最下方 */}
+    <PlaceholderMessage taskStatus={taskStatus} />
   </>
 )
 
@@ -167,15 +223,23 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
   const [error, setError] = useState<string | null>(null)
-  const [isSending, setIsSending] = useState(false)
   const scrollAreaRef = useRef<HTMLDivElement>(null)
+
+  // Auto scroll hook
+  const { scrollToBottom } = useAutoScroll(scrollAreaRef, {
+    threshold: 100,
+    behavior: "smooth",
+  })
 
   // WebSocket chat hook for sending messages
   const {
-    isConnected,
     isConnecting,
     isDisconnected,
+    taskStatus,
+    canSendMessage,
     sendMessage: sendWebSocketMessage,
+    onMessage: onWebSocketMessage,
+    onError: onWebSocketError,
   } = useWebSocketChat({
     thesisId: thesis.id,
     enabled: true,
@@ -223,31 +287,62 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
   useEffect(() => {
     if (conversationHistory?.length) {
       setMessages(conversationHistory)
+
+      setTimeout(() => {
+        scrollToBottom(true)
+      }, 0) // 等待 DOM 更新
     } else if (selectedConversationId !== "") {
       setMessages([])
     } else {
       setMessages([])
     }
-  }, [conversationHistory, selectedConversationId])
+  }, [conversationHistory, selectedConversationId, scrollToBottom])
 
-  // Auto scroll to bottom when messages change
+  // Listen for WebSocket messages from backend
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      const scrollContainer = scrollAreaRef.current.querySelector(
-        "[data-radix-scroll-area-viewport]"
-      )
-      if (scrollContainer) {
-        scrollContainer.scrollTop = scrollContainer.scrollHeight
-      }
+    const unsubscribeMessage = onWebSocketMessage((message: string) => {
+      const aiMessage: Message = { type: "ai", content: message }
+      setMessages(prev => [...prev, aiMessage])
+      // 當使用者接收到新訊息時自動滾動
+      setTimeout(() => {
+        scrollToBottom(true)
+      }, 0) // 等待 DOM 更新
+    })
+
+    const unsubscribeError = onWebSocketError((errorMessage: string) => {
+      setError(errorMessage)
+    })
+
+    return () => {
+      unsubscribeMessage()
+      unsubscribeError()
     }
-  }, [messages])
+  }, [onWebSocketMessage, onWebSocketError, scrollToBottom])
+
+  // Helper function to get input placeholder text
+  const getInputPlaceholder = (): string => {
+    if (isDisconnected) return STATUS_MESSAGES.CONNECTION_LOST
+    return STATUS_MESSAGES.ASK_THESIS
+  }
+
+  // Helper function to determine input styles
+  const getInputStyles = (): string =>
+    isDisconnected ? "border-destructive bg-destructive/10" : ""
+
+  // Helper function to determine if button should be disabled
+  const isButtonDisabled = (): boolean => !canSendMessage || input.trim() === ""
+
+  // Helper function to determine if input should be disabled
+  const isInputDisabled = (): boolean => isDisconnected || taskStatus === TaskStatus.FAILED
 
   const handleSendMessage = async (message: string = input) => {
-    if (!message.trim() || !selectedConversationId) return
-
-    // Check WebSocket connection status
-    if (!isConnected) {
-      setError("Connection lost. Please wait for reconnection.")
+    // Check if we can send message (WebSocket connected and task completed or null)
+    if (!canSendMessage) {
+      if (isDisconnected) {
+        setError("Connection lost. Please wait for reconnection.")
+      } else if (taskStatus && taskStatus !== TaskStatus.COMPLETED) {
+        setError("Please wait for current task to complete before sending another message")
+      }
       return
     }
 
@@ -255,29 +350,18 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     setMessages(prev => [...prev, userMessage])
     setInput("")
     setError(null)
-    setIsSending(true)
+
+    // 當使用者送出訊息時自動滾動到底部 (情況3)
+    setTimeout(() => {
+      scrollToBottom(true) // 強制滾動
+    }, 0) // 等待 DOM 更新
 
     try {
-      const response = await sendWebSocketMessage(selectedConversationId, message)
-
-      if (response?.answer) {
-        const assistantMessage: Message = { type: "ai", content: response.answer }
-        setMessages(prev => [...prev, assistantMessage])
-      } else {
-        throw new Error("No response received from server")
-      }
+      // Send message via WebSocket (will start polling task status automatically)
+      await sendWebSocketMessage(selectedConversationId, message)
     } catch (err) {
       console.error("Error sending message:", err)
-      setMessages(prev => [
-        ...prev,
-        {
-          type: "ai",
-          content: "Sorry, I encountered an error. Please try again.",
-        },
-      ])
-      setError("Failed to send message. Please try again.")
-    } finally {
-      setIsSending(false)
+      setError(err instanceof Error ? err.message : "Failed to send message")
     }
   }
 
@@ -382,7 +466,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
           )}
 
           {/* Show messages */}
-          {messages.length > 0 && <MessageList isChatLoading={isSending} messages={messages} />}
+          {messages.length > 0 && <MessageList messages={messages} taskStatus={taskStatus} />}
         </div>
       </ScrollArea>
 
@@ -416,18 +500,24 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
               handleSendMessage()
             }}
           >
-            <Input
-              className={cn("flex-1", isDisconnected && "border-destructive bg-destructive/10")}
-              disabled={isSending || isDisconnected}
-              placeholder={isDisconnected ? "Connection lost..." : "Ask about your thesis..."}
+            <Textarea
+              className={cn("flex-1 min-h-[40px] max-h-[120px]", getInputStyles())}
+              disabled={isInputDisabled()}
+              placeholder={getInputPlaceholder()}
               value={input}
               onChange={e => setInput(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault()
+                  handleSendMessage()
+                }
+              }}
             />
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    disabled={isSending || isDisconnected || input.trim() === ""}
+                    disabled={isButtonDisabled()}
                     size="icon"
                     type="submit"
                     variant={isDisconnected ? "destructive" : "default"}
@@ -448,12 +538,21 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
                   <p>
                     {(() => {
                       if (isConnecting) {
-                        return "Connecting..."
+                        return STATUS_MESSAGES.CONNECTING
                       }
                       if (isDisconnected) {
                         return "Connection lost"
                       }
-                      return "Send message"
+                      if (taskStatus === TaskStatus.PENDING) {
+                        return STATUS_MESSAGES.PREPARING
+                      }
+                      if (taskStatus === TaskStatus.RUNNING) {
+                        return STATUS_MESSAGES.AI_THINKING
+                      }
+                      if (taskStatus === TaskStatus.FAILED) {
+                        return "Task failed"
+                      }
+                      return STATUS_MESSAGES.SEND_MESSAGE
                     })()}
                   </p>
                 </TooltipContent>
