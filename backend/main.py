@@ -10,18 +10,6 @@ from fastapi.staticfiles import StaticFiles
 
 from containers import ApplicationContainer
 from db_config import cleanup_database_connections, run_alembic_migrations
-from exceptions import (
-    general_exception_handler,
-    http_exception_handler,
-    validation_exception_handler,
-)
-from routers import (
-    auth_router,
-    conversation_router,
-    image_router,
-    system_router,
-    thesis_router,
-)
 
 
 class APIApplication:
@@ -90,6 +78,7 @@ class APIApplication:
                 "routers.image_router",
                 "routers.agent_router",
                 "routers.system_router",
+                __name__,
             ]
         )
 
@@ -106,7 +95,7 @@ class APIApplication:
                 chatbot_agent = self.container.chatbot_agent()
                 if hasattr(chatbot_agent, "close_pool"):
                     self.logger.info("Closing ChatbotAgent connection pool...")
-                    chatbot_agent.close_pool()
+                    await chatbot_agent.close_pool()
             except Exception as e:
                 self.logger.error(f"Error closing ChatbotAgent connection pool: {e}")
 
@@ -131,6 +120,13 @@ class APIApplication:
 
     def _setup_exception_handlers(self):
         """Setup exception handlers."""
+
+        from exceptions import (
+            general_exception_handler,
+            http_exception_handler,
+            validation_exception_handler,
+        )
+
         handlers = [
             (HTTPException, http_exception_handler),
             (RequestValidationError, validation_exception_handler),
@@ -151,6 +147,15 @@ class APIApplication:
 
     def _setup_routers(self):
         """Setup routers."""
+
+        from routers import (
+            auth_router,
+            conversation_router,
+            image_router,
+            system_router,
+            thesis_router,
+        )
+
         routers = [
             conversation_router,
             thesis_router,
@@ -174,10 +179,10 @@ class APIApplication:
         return self.app
 
 
-api_app = APIApplication()
-app = api_app.get_app()
-
 if __name__ == "__main__":
     import uvicorn
+
+    api_app = APIApplication()
+    app = api_app.get_app()
 
     uvicorn.run(app, host="0.0.0.0", port=8000, log_level="debug")
