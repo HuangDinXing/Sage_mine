@@ -3,12 +3,12 @@
 import { useEffect, useMemo } from "react"
 
 import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
+import { DiffEditor } from "@/components/thesis-editor/core/diff-editor"
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
 import { DocxPreview } from "@/components/thesis-editor/file/docx-preview"
 import { ImageManagement } from "@/components/thesis-editor/image/image-management"
 import { AnimatedContainer, MainToolbar } from "@/components/thesis-editor/layout"
 import { MetadataMode } from "@/components/thesis-editor/modes"
-import { OptimizeView } from "@/components/thesis-editor/optimize/optimize-view"
 import { ThesisPreview } from "@/components/thesis-editor/preview"
 import { ThesisEditorProvider, useThesisDataContext } from "@/components/thesis-editor/providers"
 import { ErrorState, LoadingState } from "@/components/thesis-editor/shared"
@@ -31,7 +31,6 @@ export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
 function ThesisEditorContent() {
   const { thesis, isLoading, error } = useThesisDataContext()
   const { leftSideTab, rightSideTab } = useEditorStore()
-
   const leftSideItem = useMemo(() => {
     switch (leftSideTab) {
       case "editor":
@@ -39,7 +38,7 @@ function ThesisEditorContent() {
       case "metadata":
         return <MetadataMode />
       case "optimize":
-        return <OptimizeView />
+        return <DiffEditor />
       case "images":
         return <ImageManagement />
       default:
