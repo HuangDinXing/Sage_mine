@@ -1,50 +1,79 @@
 "use client"
 
-import { useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { DiffEditor } from "@/components/thesis-editor/diff/diff-editor"
-import { OptimizationError } from "@/components/thesis-editor/optimize/optimization-error"
-import { OptimizationLoading } from "@/components/thesis-editor/optimize/optimization-loading"
-import { useOptimize } from "@/hooks/optimize/use-optimize"
-import { useThesisStore } from "@/store"
+import type { Part } from "@/hooks/use-diff"
+import { useThesis } from "@/hooks/use-thesis"
+import { convertOperationsToParts } from "@/lib/operations-converter"
+import { useEditorStore, useThesisStore } from "@/store"
 
 export const OptimizeView = () => {
   const { currentThesis } = useThesisStore()
+  const { pendingOperations, clearOperations } = useEditorStore()
+  const [operationsParts, setOperationsParts] = useState<Part[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const { updateContent } = useThesis()
 
-  const { content, optimize, complete, cancel, isLoading, error } = useOptimize(
-    currentThesis?.id ?? ""
+  const { handleLeftSideChange: handleModeChange } = useEditorStore()
+
+  const complete = useCallback(
+    (content: string) => {
+      updateContent(content)
+      clearOperations()
+      handleModeChange("editor")
+    },
+    [updateContent, clearOperations, handleModeChange]
   )
 
-  useEffect(() => {
-    if (!currentThesis || content || isLoading || error) return
+  const cancel = useCallback(() => {
+    clearOperations()
+    handleModeChange("editor")
+  }, [clearOperations, handleModeChange])
 
-    optimize()
-  }, [currentThesis, content, isLoading, error, optimize])
+  // 處理從 store 傳入的 operations
+  useEffect(() => {
+    if (pendingOperations && currentThesis?.content) {
+      try {
+        const parts = convertOperationsToParts(currentThesis.content, pendingOperations)
+        setOperationsParts(parts)
+        setError(null)
+      } catch (err) {
+        console.error("Failed to convert operations to parts:", err)
+        setError("Failed to process optimization results")
+      }
+    } else {
+      setOperationsParts(null)
+    }
+  }, [pendingOperations, currentThesis?.content])
+
+  const handleCancel = () => {
+    cancel()
+    setOperationsParts(null)
+    setError(null)
+  }
+
+  const handleComplete = (content: string) => {
+    complete(content)
+    setOperationsParts(null)
+    setError(null)
+  }
 
   if (!currentThesis) {
-    return <OptimizationLoading />
+    return <div>No thesis selected</div>
   }
 
-  if (isLoading) {
-    return <OptimizationLoading />
-  }
-
-  if (error || !content) {
-    return (
-      <OptimizationError
-        error={error?.message ?? "Optimization failed"}
-        onClose={cancel}
-        onRetry={optimize}
-      />
-    )
+  if (error) {
+    return <div>Error: {error}</div>
   }
 
   return (
     <DiffEditor
-      optimizedContent={content}
+      operationsParts={operationsParts}
+      optimizedContent=""
       originContent={currentThesis.content}
-      onCancel={cancel}
-      onComplete={complete}
+      onCancel={handleCancel}
+      onComplete={handleComplete}
     />
   )
 }

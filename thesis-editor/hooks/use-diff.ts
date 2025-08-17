@@ -44,15 +44,27 @@ export interface DiffState {
 /**
  * 統一的 Diff Hook，提供高效能的文本差異比較和狀態管理
  * 支援逐步應用/丟棄變更，並動態重新計算行號
+ * 支援從 operations 或文本比較兩種模式創建 diff
  */
-export function useDiff(originalText: string, newText: string | null): UseDiffReturn {
+export function useDiff(
+  originalText: string,
+  newText: string | null = null,
+  operationsParts: Part[] | null = null
+): UseDiffReturn {
   // 計算基礎 diff 數據（僅在文本變化時重新計算）
   const baseDiffState = useMemo(() => {
-    if (newText == null) {
-      return null
+    // 優先使用 operations 模式
+    if (operationsParts !== null) {
+      return createBaseDiffStateFromParts(operationsParts)
     }
-    return computeBaseDiffState(originalText, newText)
-  }, [originalText, newText])
+
+    // 回退到文本比較模式
+    if (newText !== null) {
+      return computeBaseDiffState(originalText, newText)
+    }
+
+    return null
+  }, [originalText, newText, operationsParts])
 
   // 變更狀態管理
   const [appliedChanges, setAppliedChanges] = useState<Set<string>>(new Set())
@@ -82,13 +94,13 @@ export function useDiff(originalText: string, newText: string | null): UseDiffRe
       applyChange: createChangeHandler(setAppliedChanges),
       discardChange: createChangeHandler(setDiscardedChanges),
       applyAll: () => {
-        if (baseDiffState != null) {
+        if (baseDiffState !== null) {
           setAppliedChanges(new Set(baseDiffState.allChanges))
           setDiscardedChanges(new Set())
         }
       },
       discardAll: () => {
-        if (baseDiffState != null) {
+        if (baseDiffState !== null) {
           setDiscardedChanges(new Set(baseDiffState.allChanges))
           setAppliedChanges(new Set())
         }
@@ -154,6 +166,24 @@ function computeBaseDiffState(originalText: string, newText: string): BaseDiffSt
     } else {
       const diffPart = createUnchangedPart(partLines)
       parts.push(diffPart)
+    }
+  }
+
+  return {
+    parts,
+    allChanges,
+  }
+}
+
+/**
+ * 從 operations parts 創建基礎 diff 狀態
+ */
+function createBaseDiffStateFromParts(parts: Part[]): BaseDiffState {
+  const allChanges: string[] = []
+
+  for (const part of parts) {
+    if (part.type === PartType.Added || part.type === PartType.Removed) {
+      allChanges.push(part.id)
     }
   }
 

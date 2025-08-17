@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 
 import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
@@ -13,11 +13,18 @@ import { ThesisPreview } from "@/components/thesis-editor/preview"
 import { ThesisEditorProvider, useThesisDataContext } from "@/components/thesis-editor/providers"
 import { ErrorState, LoadingState } from "@/components/thesis-editor/shared"
 import { ResizablePanel } from "@/components/ui/resizable"
+import { useWebSocket, WebSocketProvider } from "@/hooks/websocket/use-unified-websocket"
 import { useEditorStore } from "@/store"
 
 export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
   <ThesisEditorProvider thesisId={thesisId}>
-    <ThesisEditorContent />
+    {thesisId ? (
+      <WebSocketProvider thesisId={thesisId}>
+        <ThesisEditorContent />
+      </WebSocketProvider>
+    ) : (
+      <ThesisEditorContent />
+    )}
   </ThesisEditorProvider>
 )
 
@@ -70,18 +77,38 @@ function ThesisEditorContent() {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <MainToolbar />
+    <>
+      {thesis.id ? <WebSocketOperationsListener /> : null}
+      <div className="flex h-full flex-col">
+        <MainToolbar />
 
-      <ResizablePanel className="relative flex-1 overflow-hidden">
-        <AnimatedContainer animationKey={leftSideTab} className="h-full">
-          {leftSideItem}
-        </AnimatedContainer>
+        <ResizablePanel className="relative flex-1 overflow-hidden">
+          <AnimatedContainer animationKey={leftSideTab} className="h-full">
+            {leftSideItem}
+          </AnimatedContainer>
 
-        <AnimatedContainer animationKey={rightSideTab} className="h-full">
-          {rightSideItem}
-        </AnimatedContainer>
-      </ResizablePanel>
-    </div>
+          <AnimatedContainer animationKey={rightSideTab} className="h-full">
+            {rightSideItem}
+          </AnimatedContainer>
+        </ResizablePanel>
+      </div>
+    </>
   )
+}
+
+// 專門處理 WebSocket operations 監聽的組件
+function WebSocketOperationsListener() {
+  const { triggerOptimizeView } = useEditorStore()
+  const { onOperations } = useWebSocket()
+
+  useEffect(
+    () =>
+      onOperations(operations => {
+        // 接收到 operations 時自動切換到 optimize 模式
+        triggerOptimizeView(operations)
+      }),
+    [onOperations, triggerOptimizeView]
+  )
+
+  return null
 }

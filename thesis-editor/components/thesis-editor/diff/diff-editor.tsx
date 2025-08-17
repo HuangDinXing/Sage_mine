@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils"
 
 interface DiffEditorProps {
   originContent: string
-  optimizedContent: string
+  optimizedContent?: string
+  operationsParts?: Part[] | null
   onComplete: (content: string) => void
   onCancel: () => void
 }
@@ -21,13 +22,14 @@ interface DiffEditorProps {
 export function DiffEditor({
   originContent,
   optimizedContent,
+  operationsParts = null,
   onComplete,
   onCancel,
 }: DiffEditorProps) {
   const {
     state: { parts, isComplete, hasChanges, pendingChanges },
     actions: { applyChange, discardChange, getCurrentText, applyAll, discardAll, reset },
-  } = useDiff(originContent, optimizedContent)
+  } = useDiff(originContent, optimizedContent ?? null, operationsParts)
 
   const [hoveredPartId, setHoveredPartId] = useState<string | null>(null)
 

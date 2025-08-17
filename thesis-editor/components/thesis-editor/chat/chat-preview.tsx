@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useConversationApi } from "@/hooks/conversation/use-conversation-api"
 import { useAutoScroll } from "@/hooks/use-auto-scroll"
-import { useWebSocketChat } from "@/hooks/websocket/use-websocket-chat"
+import { useWebSocket } from "@/hooks/websocket/use-unified-websocket"
 import { cn } from "@/lib/utils"
 import { TaskStatus } from "@/lib/websocket/types"
 import type { Conversation, Message, Thesis } from "@/types/models"
@@ -231,19 +231,16 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     behavior: "smooth",
   })
 
-  // WebSocket chat hook for sending messages
+  // 使用統一的 WebSocket
   const {
     isConnecting,
     isDisconnected,
     taskStatus,
     canSendMessage,
-    sendMessage: sendWebSocketMessage,
-    onMessage: onWebSocketMessage,
-    onError: onWebSocketError,
-  } = useWebSocketChat({
-    thesisId: thesis.id,
-    enabled: true,
-  })
+    sendChatMessage,
+    onChatMessage,
+    onChatError,
+  } = useWebSocket()
 
   // Keep REST API for other operations
   const {
@@ -300,7 +297,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
 
   // Listen for WebSocket messages from backend
   useEffect(() => {
-    const unsubscribeMessage = onWebSocketMessage((message: string) => {
+    const unsubscribeMessage = onChatMessage((message: string) => {
       const aiMessage: Message = { type: "ai", content: message }
       setMessages(prev => [...prev, aiMessage])
       // 當使用者接收到新訊息時自動滾動
@@ -309,7 +306,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       }, 0) // 等待 DOM 更新
     })
 
-    const unsubscribeError = onWebSocketError((errorMessage: string) => {
+    const unsubscribeError = onChatError((errorMessage: string) => {
       setError(errorMessage)
     })
 
@@ -317,7 +314,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       unsubscribeMessage()
       unsubscribeError()
     }
-  }, [onWebSocketMessage, onWebSocketError, scrollToBottom])
+  }, [onChatMessage, onChatError, scrollToBottom])
 
   // Helper function to get input placeholder text
   const getInputPlaceholder = (): string => {
@@ -358,7 +355,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
 
     try {
       // Send message via WebSocket (will start polling task status automatically)
-      await sendWebSocketMessage(selectedConversationId, message)
+      await sendChatMessage(selectedConversationId, message)
     } catch (err) {
       console.error("Error sending message:", err)
       setError(err instanceof Error ? err.message : "Failed to send message")
