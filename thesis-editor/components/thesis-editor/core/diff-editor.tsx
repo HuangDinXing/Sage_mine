@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 
 import { standardKeymap } from "@codemirror/commands"
 import { markdown } from "@codemirror/lang-markdown"
-import { ScrollArea } from "@radix-ui/react-scroll-area"
 import { githubDark, githubLight } from "@uiw/codemirror-theme-github"
 import { EditorView, keymap } from "@uiw/react-codemirror"
 import { Check, RotateCw, X } from "lucide-react"
@@ -106,15 +105,18 @@ export const DiffEditor = () => {
   return (
     <div className="w-100 flex h-full flex-col">
       <Toolbar onCancel={handleCancel} onReset={handleReset} onSave={handleSave} />
-      <ScrollArea>
+      <div className="relative flex h-full flex-col overflow-auto">
         <CodeMirrorMerge
           gutter
           highlightChanges
-          collapseUnchanged={undefined}
           destroyRerender={false}
           orientation="a-b"
           revertControls="a-to-b"
           theme={theme}
+          collapseUnchanged={{
+            margin: 3,
+            minSize: 4,
+          }}
         >
           <CodeMirrorMerge.Original readOnly extensions={extensions} value={original} />
           <CodeMirrorMerge.Modified
@@ -124,7 +126,7 @@ export const DiffEditor = () => {
             onChange={(value, _) => handleModifiedChange(value)}
           />
         </CodeMirrorMerge>
-      </ScrollArea>
+      </div>
     </div>
   )
 }

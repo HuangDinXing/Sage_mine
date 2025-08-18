@@ -1,14 +1,14 @@
 "use client"
 
-import { Edit, FileText, ImageIcon, MessageSquare, Save, Settings, Sparkles } from "lucide-react"
+import { Edit, FileText, ImageIcon, MessageSquare, Save, Settings } from "lucide-react"
 
 import { AuthButton } from "@/components/auth/auth-button"
 import { ThemeToggle } from "@/components/theme/theme-toggle"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
+import type { LeftSideTab, RightSideTab } from "@/components/thesis-editor/types"
 import { ActionButton } from "@/components/ui/action-button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import type { LeftSideTab, RightSideTab } from "@/config/app-config"
 import { useEditorStore, useValidationStore } from "@/store"
 
 export function MainToolbar() {
@@ -65,14 +65,6 @@ export function MainToolbar() {
         isLoading={isLoading}
         label="Save"
         onClick={async () => await handleSave()}
-      />
-
-      {/* Optimize button */}
-      <ActionButton
-        icon={<Sparkles className="h-4 w-4" />}
-        isLoading={isLoading}
-        label="Optimize with AI"
-        onClick={() => handleModeChange("optimize")}
       />
 
       <div className="ml-auto flex items-center gap-2">

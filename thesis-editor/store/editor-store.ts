@@ -2,7 +2,7 @@
 
 import { create } from "zustand"
 
-import type { LeftSideTab, RightSideTab } from "@/config/app-config"
+import type { LeftSideTab, RightSideTab } from "@/components/thesis-editor/types"
 import type { ContentModification } from "@/types/operations"
 
 export interface EditorState {
