@@ -354,7 +354,7 @@ class ModificationAnalyzer(BaseService):
             )
 
             # Join multiple diff blocks with separator
-            result = "---".join(non_empty_matches)
+            result = "\n\n---\n\n".join(non_empty_matches)
 
             self.logger.debug(
                 "Combined diff blocks into content of length: %d", len(result)
