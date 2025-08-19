@@ -32,6 +32,10 @@ function ThesisEditorContent() {
   const { thesis, isLoading, error } = useThesisDataContext()
   const { leftSideTab, rightSideTab } = useEditorStore()
   const leftSideItem = useMemo(() => {
+    if (!thesis) {
+      return null
+    }
+
     switch (leftSideTab) {
       case "editor":
         return <MarkdownEditor />
@@ -44,7 +48,7 @@ function ThesisEditorContent() {
       default:
         return <MarkdownEditor />
     }
-  }, [leftSideTab])
+  }, [leftSideTab, thesis])
 
   const rightSideItem = useMemo(() => {
     if (!thesis) {

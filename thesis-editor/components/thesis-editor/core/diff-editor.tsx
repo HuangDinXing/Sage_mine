@@ -59,10 +59,14 @@ export const DiffEditor = () => {
   } = useEditorStore()
 
   const [original, setOriginal] = useState(currentThesis?.content ?? "")
-
   const modified = useMemo(() => {
     if (!pendingOperations) return original
-    return applyOperationsToContent(original, pendingOperations)
+
+    const result = applyOperationsToContent(original, pendingOperations)
+
+    setCurrentContent(result)
+
+    return result
   }, [original, pendingOperations])
 
   const [currentContent, setCurrentContent] = useState(modified)
@@ -98,14 +102,15 @@ export const DiffEditor = () => {
   const theme = resolvedTheme === "dark" ? githubDark : githubLight
 
   useEffect(() => {
-    setOriginal(currentThesis?.content ?? "")
-    setCurrentContent(modified)
-  }, [currentThesis?.content, modified])
+    if (currentThesis) {
+      setOriginal(currentThesis.content)
+    }
+  }, [currentThesis])
 
   return (
-    <div className="w-100 flex h-full flex-col">
-      <Toolbar onCancel={handleCancel} onReset={handleReset} onSave={handleSave} />
-      <div className="relative flex h-full flex-col overflow-auto">
+    <div className="flex h-full flex-col">
+      <DiffToolbar onCancel={handleCancel} onReset={handleReset} onSave={handleSave} />
+      <div className="flex h-full flex-col overflow-auto">
         <CodeMirrorMerge
           gutter
           highlightChanges
@@ -137,15 +142,10 @@ interface DiffHeaderProps {
   onReset: () => void
 }
 
-const Toolbar = ({ onSave, onCancel, onReset }: DiffHeaderProps) => (
-  <div className="relative flex flex-1 items-center justify-end gap-2 border-b p-2">
-    <ActionButton
-      key="Reset"
-      icon={<RotateCw className="h-4 w-4" />}
-      label="Reset"
-      onClick={onReset}
-    />
-    <ActionButton key="Cancel" icon={<X className="h-4 w-4" />} label="Cancel" onClick={onCancel} />
-    <ActionButton key="Save" icon={<Check className="h-4 w-4" />} label="Save" onClick={onSave} />
+const DiffToolbar = ({ onSave, onCancel, onReset }: DiffHeaderProps) => (
+  <div className="flex flex-1 items-center justify-end gap-2 border-b p-2">
+    <ActionButton icon={<RotateCw className="h-4 w-4" />} label="Reset" onClick={onReset} />
+    <ActionButton icon={<X className="h-4 w-4" />} label="Cancel" onClick={onCancel} />
+    <ActionButton icon={<Check className="h-4 w-4" />} label="Save" onClick={onSave} />
   </div>
 )
