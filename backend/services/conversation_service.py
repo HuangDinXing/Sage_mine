@@ -7,7 +7,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from agents.agent import Chatbot
 from models.base import Conversation as PydanticConversation
 from models.base import Message as PydanticMessage
-from models.base import Response
 from models.thesis import Thesis as PydanticThesis
 from repositories.conversation_repository import ConversationRepository
 from services.base_service import BaseService
@@ -16,8 +15,6 @@ from services.thesis_service import ThesisService
 
 class ConversationService(BaseService):
     """Service layer for managing conversation metadata and chat operations."""
-
-    # Note: No direct RAGService dependency here based on refined plan
 
     async def create_conversation(
         self, db_session: AsyncSession, thesis_id: UUID, name: Optional[str] = None
@@ -84,17 +81,16 @@ class ConversationService(BaseService):
         # Note: Deleting checkpoint history is handled separately in RAGService/router
         return deleted
 
-    async def chat_with_agent(
+    async def chat(
         self,
         conversation_id: UUID,
+        client_id: str,
         message: str,
         thesis_id: UUID,
         chatbot_agent: Chatbot,
         thesis_service: ThesisService,
         db_session: AsyncSession,
-    ) -> Response:
-        """處理與聊天機器人的對話邏輯"""
-        # 獲取論文資料
+    ) -> None:
         thesis: PydanticThesis = await thesis_service.get_thesis_by_id(
             thesis_id, db_session
         )
@@ -102,7 +98,6 @@ class ConversationService(BaseService):
         if not thesis:
             raise HTTPException(status_code=404, detail="論文不存在")
 
-        # 檢查對話是否存在，不存在則創建
         try:
             conversation: PydanticConversation = await self.get_conversation_by_id(
                 conversation_id, db_session
@@ -110,22 +105,18 @@ class ConversationService(BaseService):
             if not conversation:
                 raise HTTPException(status_code=404, detail="Conversation not found")
         except HTTPException:
-            # 如果是 HTTPException 就直接重新拋出
             raise
         except:
-            # 其他異常則創建新對話
             conversation: PydanticConversation = await self.create_conversation(
                 db_session=db_session, thesis_id=thesis_id, name=thesis.title
             )
 
-        # 與聊天機器人對話
-        response = await chatbot_agent.chat(
+        await chatbot_agent.chat(
             message=message,
             conversation_id=conversation_id,
+            client_id=client_id,
             thesis=thesis,
         )
-
-        return Response(answer=response, conversation=conversation)
 
     async def get_conversation_history(
         self,

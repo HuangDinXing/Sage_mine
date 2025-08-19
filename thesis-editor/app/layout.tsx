@@ -11,6 +11,8 @@ import { Toaster } from "@/components/ui/toaster"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { ReactQueryProvider } from "@/lib/react-query/provider"
 
+import { WebSocketProvider } from "../hooks/websocket/use-unified-websocket"
+
 import type { Metadata, Viewport } from "next"
 
 const inter = Inter({ subsets: ["latin"] })
@@ -34,7 +36,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ThemeProvider enableSystem attribute="class" defaultTheme="light">
             <NextTopLoader />
             <AuthProvider>
-              <TooltipProvider>{children}</TooltipProvider>
+              <WebSocketProvider>
+                <TooltipProvider>{children}</TooltipProvider>
+              </WebSocketProvider>
             </AuthProvider>
             <Toaster />
           </ThemeProvider>

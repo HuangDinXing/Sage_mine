@@ -1,18 +1,19 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 
 import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
+import { DiffEditor } from "@/components/thesis-editor/core/diff-editor"
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
 import { DocxPreview } from "@/components/thesis-editor/file/docx-preview"
 import { ImageManagement } from "@/components/thesis-editor/image/image-management"
 import { AnimatedContainer, MainToolbar } from "@/components/thesis-editor/layout"
 import { MetadataMode } from "@/components/thesis-editor/modes"
-import { OptimizeView } from "@/components/thesis-editor/optimize/optimize-view"
 import { ThesisPreview } from "@/components/thesis-editor/preview"
 import { ThesisEditorProvider, useThesisDataContext } from "@/components/thesis-editor/providers"
 import { ErrorState, LoadingState } from "@/components/thesis-editor/shared"
 import { ResizablePanel } from "@/components/ui/resizable"
+import { useWebSocket } from "@/hooks/websocket/use-unified-websocket"
 import { useEditorStore } from "@/store"
 
 export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
@@ -24,21 +25,24 @@ export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
 function ThesisEditorContent() {
   const { thesis, isLoading, error } = useThesisDataContext()
   const { leftSideTab, rightSideTab } = useEditorStore()
-
   const leftSideItem = useMemo(() => {
+    if (!thesis) {
+      return null
+    }
+
     switch (leftSideTab) {
       case "editor":
         return <MarkdownEditor />
       case "metadata":
         return <MetadataMode />
       case "optimize":
-        return <OptimizeView />
+        return <DiffEditor />
       case "images":
         return <ImageManagement />
       default:
         return <MarkdownEditor />
     }
-  }, [leftSideTab])
+  }, [leftSideTab, thesis])
 
   const rightSideItem = useMemo(() => {
     if (!thesis) {
@@ -70,18 +74,38 @@ function ThesisEditorContent() {
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <MainToolbar />
+    <>
+      {thesis.id ? <WebSocketOperationsListener /> : null}
+      <div className="flex h-full flex-col">
+        <MainToolbar />
 
-      <ResizablePanel className="relative flex-1 overflow-hidden">
-        <AnimatedContainer animationKey={leftSideTab} className="h-full">
-          {leftSideItem}
-        </AnimatedContainer>
+        <ResizablePanel className="relative flex-1 overflow-hidden">
+          <AnimatedContainer animationKey={leftSideTab} className="h-full">
+            {leftSideItem}
+          </AnimatedContainer>
 
-        <AnimatedContainer animationKey={rightSideTab} className="h-full">
-          {rightSideItem}
-        </AnimatedContainer>
-      </ResizablePanel>
-    </div>
+          <AnimatedContainer animationKey={rightSideTab} className="h-full">
+            {rightSideItem}
+          </AnimatedContainer>
+        </ResizablePanel>
+      </div>
+    </>
   )
+}
+
+// 專門處理 WebSocket operations 監聽的組件
+function WebSocketOperationsListener() {
+  const { triggerOptimizeView } = useEditorStore()
+  const { onOperations } = useWebSocket()
+
+  useEffect(
+    () =>
+      onOperations(operations => {
+        // 接收到 operations 時自動切換到 optimize 模式
+        triggerOptimizeView(operations)
+      }),
+    [onOperations, triggerOptimizeView]
+  )
+
+  return null
 }

@@ -54,7 +54,7 @@ export async function markdownToHtml(markdown: string): Promise<string> {
 
     return await markedInstance.parse(markdown)
   } catch (error: unknown) {
-    console.error("Error processing markdown:", error)
+    console.warn("Error processing markdown:", error)
     return `Error processing markdown: ${error instanceof Error ? error.message : String(error)}`
   }
 }

@@ -13,7 +13,6 @@ from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
 from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
 from services.docx_converter import DocxConverter
-from services.optimize_service import OptimizeService
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -164,29 +163,6 @@ async def delete_thesis(
         raise http_exc
     except Exception as e:
         print(f"Error deleting thesis: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/{thesis_id}/optimize", response_model=APIResponse[str])
-@inject
-async def optimize_thesis(
-    thesis_id: UUID,
-    current_user: CurrentUser,
-    optimize_service: OptimizeService = Depends(
-        Provide[ApplicationContainer.optimize_service]
-    ),
-    db_session: AsyncSession = Depends(get_db_session),
-):
-    """Optimizes a thesis using AI for the current user."""
-    try:
-        optimized_content = await optimize_service.optimize_thesis(
-            thesis_id, current_user.id, db_session
-        )
-        return APIResponse.success(message="論文優化完成", data=optimized_content)
-    except HTTPException as http_exc:
-        raise http_exc
-    except Exception as e:
-        print(f"Error optimizing thesis: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

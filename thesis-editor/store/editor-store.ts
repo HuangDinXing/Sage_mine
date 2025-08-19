@@ -1,7 +1,9 @@
 "use client"
 
-import type { LeftSideTab, RightSideTab } from "@/config/app-config"
 import { create } from "zustand"
+
+import type { LeftSideTab, RightSideTab } from "@/components/thesis-editor/types"
+import type { ContentModification } from "@/types/operations"
 
 export interface EditorState {
   // UI State
@@ -10,11 +12,19 @@ export interface EditorState {
   isChangingMode: boolean
   isChangingTab: boolean
 
+  // Operations State
+  pendingOperations: ContentModification[] | null
+
   // Actions
   setRightSideMode: (tab: RightSideTab) => void
   setLeftSideMode: (mode: LeftSideTab) => void
   setIsLeftSideChanging: (isChanging: boolean) => void
   setIsRightSideChanging: (isChanging: boolean) => void
+
+  // Operations Actions
+  setPendingOperations: (operations: ContentModification[] | null) => void
+  triggerOptimizeView: (operations: ContentModification[]) => void
+  clearOperations: () => void
 
   // Higher-level actions with animations
   handleLeftSideChange: (mode: LeftSideTab) => void
@@ -31,7 +41,7 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
   leftSideTab: "editor",
   isChangingMode: false,
   isChangingTab: false,
-  isAiOptimizeMode: false,
+  pendingOperations: null,
 
   // Basic setters
   setRightSideMode: tab => {
@@ -48,6 +58,21 @@ export const useEditorStore = create<EditorState>()((set, get) => ({
 
   setIsRightSideChanging: isChanging => {
     set({ isChangingTab: isChanging })
+  },
+
+  // Operations setters
+  setPendingOperations: operations => {
+    set({ pendingOperations: operations })
+  },
+
+  triggerOptimizeView: operations => {
+    const { handleLeftSideChange } = get()
+    set({ pendingOperations: operations })
+    handleLeftSideChange("optimize")
+  },
+
+  clearOperations: () => {
+    set({ pendingOperations: null })
   },
 
   // Animated mode change

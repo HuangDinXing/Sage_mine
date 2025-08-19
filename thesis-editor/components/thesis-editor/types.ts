@@ -1,5 +1,7 @@
-import type { LeftSideTab, RightSideTab } from "@/config/app-config"
 import type { Thesis } from "@/types"
+
+export type LeftSideTab = "editor" | "metadata" | "images" | "optimize"
+export type RightSideTab = "preview" | "docx" | "chat"
 
 export interface ThesisEditorState {
   activeTab: RightSideTab
