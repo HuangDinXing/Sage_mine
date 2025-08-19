@@ -355,7 +355,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
 
     try {
       // Send message via WebSocket (will start polling task status automatically)
-      await sendChatMessage(selectedConversationId, message)
+      await sendChatMessage(thesis.id, selectedConversationId, message)
     } catch (err) {
       console.error("Error sending message:", err)
       setError(err instanceof Error ? err.message : "Failed to send message")

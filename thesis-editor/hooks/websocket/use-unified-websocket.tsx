@@ -25,6 +25,7 @@ interface WebSocketContextValue {
 
   // Chat methods
   sendChatMessage: (
+    thesisId: string,
     conversationId: string,
     message: string
   ) => Promise<ChatWebSocketResponse | null>
@@ -42,7 +43,6 @@ const WebSocketContext = createContext<WebSocketContextValue | null>(null)
 
 interface WebSocketProviderProps {
   children: React.ReactNode
-  thesisId: string
   enabled?: boolean
 }
 
@@ -77,7 +77,7 @@ const isOperationsParams = (params: unknown): params is { operations: ContentMod
   "operations" in params &&
   Array.isArray((params as { operations: unknown }).operations)
 
-export function WebSocketProvider({ children, thesisId, enabled = true }: WebSocketProviderProps) {
+export function WebSocketProvider({ children, enabled = true }: WebSocketProviderProps) {
   const [connectionState, setConnectionState] = useState<WebSocketConnectionState>(
     WebSocketConnectionState.DISCONNECTED
   )
@@ -206,7 +206,7 @@ export function WebSocketProvider({ children, thesisId, enabled = true }: WebSoc
 
   // Initialize WebSocket client
   useEffect(() => {
-    if (!enabled || thesisId === "") {
+    if (!enabled) {
       return
     }
 
@@ -239,7 +239,7 @@ export function WebSocketProvider({ children, thesisId, enabled = true }: WebSoc
         clientRef.current = null
       }
     }
-  }, [thesisId, enabled, handleNotification])
+  }, [enabled, handleNotification])
 
   // Auto-connect when client is ready
   useEffect(() => {
@@ -281,7 +281,11 @@ export function WebSocketProvider({ children, thesisId, enabled = true }: WebSoc
 
   // Chat methods
   const sendChatMessage = useCallback(
-    async (conversationId: string, message: string): Promise<ChatWebSocketResponse | null> => {
+    async (
+      thesisId: string,
+      conversationId: string,
+      message: string
+    ): Promise<ChatWebSocketResponse | null> => {
       if (!(clientRef.current?.isConnected ?? false) || clientRef.current == null) {
         throw new Error("WebSocket is not connected")
       }
@@ -300,7 +304,7 @@ export function WebSocketProvider({ children, thesisId, enabled = true }: WebSoc
         throw error
       }
     },
-    [thesisId, startPollingTaskStatus]
+    [startPollingTaskStatus]
   )
 
   const onChatMessage = useCallback((callback: (message: string) => void): (() => void) => {

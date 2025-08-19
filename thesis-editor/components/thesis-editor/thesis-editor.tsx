@@ -13,18 +13,12 @@ import { ThesisPreview } from "@/components/thesis-editor/preview"
 import { ThesisEditorProvider, useThesisDataContext } from "@/components/thesis-editor/providers"
 import { ErrorState, LoadingState } from "@/components/thesis-editor/shared"
 import { ResizablePanel } from "@/components/ui/resizable"
-import { useWebSocket, WebSocketProvider } from "@/hooks/websocket/use-unified-websocket"
+import { useWebSocket } from "@/hooks/websocket/use-unified-websocket"
 import { useEditorStore } from "@/store"
 
 export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
   <ThesisEditorProvider thesisId={thesisId}>
-    {thesisId ? (
-      <WebSocketProvider thesisId={thesisId}>
-        <ThesisEditorContent />
-      </WebSocketProvider>
-    ) : (
-      <ThesisEditorContent />
-    )}
+    <ThesisEditorContent />
   </ThesisEditorProvider>
 )
 
