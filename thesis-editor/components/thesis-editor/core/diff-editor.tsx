@@ -60,20 +60,14 @@ export const DiffEditor = () => {
 
   const [original, setOriginal] = useState(currentThesis?.content ?? "")
   const modified = useMemo(() => {
-    if (!pendingOperations) return original
+    if (!pendingOperations || pendingOperations.length === 0) {
+      return null
+    }
 
-    const result = applyOperationsToContent(original, pendingOperations)
-
-    setCurrentContent(result)
-
-    return result
+    return applyOperationsToContent(original, pendingOperations)
   }, [original, pendingOperations])
 
-  const [currentContent, setCurrentContent] = useState(modified)
-
-  const handleModifiedChange = (value: string) => {
-    setCurrentContent(value)
-  }
+  const [currentContent, setCurrentContent] = useState(modified ?? "")
 
   const handleSave = useCallback(() => {
     updateContent(currentContent)
@@ -87,7 +81,9 @@ export const DiffEditor = () => {
   }, [clearOperations, handleModeChange])
 
   const handleReset = useCallback(() => {
-    setCurrentContent(modified)
+    if (modified) {
+      setCurrentContent(modified)
+    }
   }, [modified])
 
   const { resolvedTheme } = useTheme()
@@ -106,6 +102,10 @@ export const DiffEditor = () => {
       setOriginal(currentThesis.content)
     }
   }, [currentThesis])
+
+  useEffect(() => {
+    handleReset()
+  }, [handleReset])
 
   return (
     <div className="flex h-full flex-col">
@@ -128,7 +128,7 @@ export const DiffEditor = () => {
             editable
             extensions={extensions}
             value={currentContent}
-            onChange={(value, _) => handleModifiedChange(value)}
+            onChange={(value, _) => setCurrentContent(value)}
           />
         </CodeMirrorMerge>
       </div>
