@@ -146,7 +146,13 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
       const editorTheme = createEditorTheme()
       const shortcuts = createKeyboardShortcuts(handleSave, insertContent)
 
-      return [markdown(), history(), editorTheme, keymap.of([...shortcuts, ...standardKeymap])]
+      return [
+        markdown(),
+        history(),
+        editorTheme,
+        keymap.of([...shortcuts, ...standardKeymap]),
+        EditorView.lineWrapping,
+      ]
     }, [handleSave, insertContent])
 
     const theme = resolvedTheme === "dark" ? githubDark : githubLight
