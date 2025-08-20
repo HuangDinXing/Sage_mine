@@ -29,34 +29,3 @@ export function renderLatex(latex: string, displayMode = false): string {
     }</span>`
   }
 }
-
-/**
- * Processes a text string and renders any LaTeX expressions within it
- * @param text The text containing LaTeX expressions
- * @returns The text with LaTeX expressions rendered as HTML
- */
-export function processLatexInText(text: string): string {
-  if (text === "") return ""
-
-  // Process inline LaTeX: $...$
-  let processed = text.replace(/\$([^$]+)\$/gu, (match, latex) => {
-    try {
-      return renderLatex(latex, false)
-    } catch (e) {
-      console.error("Inline LaTeX error:", e)
-      return match
-    }
-  })
-
-  // Process display LaTeX: $$...$$
-  processed = processed.replace(/\$\$([^$]+)\$\$/gu, (match, latex) => {
-    try {
-      return `<div class="math-display">${renderLatex(latex, true)}</div>`
-    } catch (e) {
-      console.error("Display LaTeX error:", e)
-      return match
-    }
-  })
-
-  return processed
-}
