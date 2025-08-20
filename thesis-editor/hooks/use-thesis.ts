@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo } from "react"
 
 import { useThesisApi } from "@/hooks/use-thesis-api"
 import { useToast } from "@/hooks/use-toast"
+import { formatThesis } from "@/lib/thesis-formatter"
 import { useThesisStore, useValidationStore } from "@/store"
 
 interface UseThesisOperationsOptions {
@@ -28,6 +29,13 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
     }
   }, [data, setCurrentThesis])
 
+  const updateContent = useCallback(
+    (newContent: string) => {
+      setContent(newContent)
+    },
+    [setContent]
+  )
+
   const handleSave = useCallback(async (): Promise<boolean> => {
     if (
       currentThesis == null ||
@@ -49,7 +57,10 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
     }
 
     try {
-      const success = await updateThesis(thesisId, currentThesis)
+      const formattedContent = await formatThesis(currentThesis.content)
+      const success = await updateThesis(thesisId, { ...currentThesis, content: formattedContent })
+
+      updateContent(formattedContent)
 
       if (!success) {
         toast({
@@ -85,15 +96,9 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
     hasErrors,
     toast,
     updateThesis,
+    updateContent,
     setHasUnsavedChanges,
   ])
-
-  const updateContent = useCallback(
-    (newContent: string) => {
-      setContent(newContent)
-    },
-    [setContent]
-  )
 
   // Computed loading state
   const combinedIsLoading = useMemo(
