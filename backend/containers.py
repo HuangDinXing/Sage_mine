@@ -25,6 +25,7 @@ from services.pdf_converter import PdfConverter
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
+from utils.thesis_vector import ThesisVector
 from websocket.connection_manager import ConnectionManager
 from websocket.jsonrpc import JSONRPCHandler
 from websocket.method_registry import MethodRegistry
@@ -55,9 +56,10 @@ class ApplicationContainer(containers.DeclarativeContainer):
         self.__class__._initialized = True
 
     # Core services
+    thesis_vector = providers.Singleton(ThesisVector)
     auth_service = providers.Singleton(AuthService)
     conversation_service = providers.Singleton(ConversationService)
-    thesis_service = providers.Singleton(ThesisService)
+    thesis_service = providers.Singleton(ThesisService, thesis_vector=thesis_vector)
     image_service = providers.Singleton(ImageService)
     file_service = providers.Singleton(FileService)
 

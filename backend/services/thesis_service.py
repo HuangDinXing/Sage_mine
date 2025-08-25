@@ -1,6 +1,7 @@
 from typing import List, Optional
 from uuid import UUID
 
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import AuthorCreate, KeywordCreate, ReferenceCreate
@@ -8,18 +9,21 @@ from models import Thesis as PydanticThesis
 from models import ThesisCreate
 from models import ThesisFormat as PydanticThesisFormat
 from models import ThesisUpdate
+from models.db import Thesis
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
 from services.file_service import FileService
+from utils.thesis_vector import ThesisVector
 
 
 class ThesisService(BaseService):
     """Service layer for managing thesis data."""
 
-    def __init__(self):
+    def __init__(self, thesis_vector: ThesisVector):
         super().__init__()
         self.file_service = FileService()
+        self.thesis_vector = thesis_vector
 
     def _deduplicate_authors(self, authors: List[AuthorCreate]) -> None:
         """去除重複作者"""
@@ -106,6 +110,8 @@ class ThesisService(BaseService):
             keywords_data=keywords_data,
             references_data=references_data,
         )
+
+        await self.thesis_vector.add_thesis(db_thesis)
         return PydanticThesis.from_orm(db_thesis)
 
     async def get_all_theses(self, db_session: AsyncSession) -> List[PydanticThesis]:
@@ -197,6 +203,8 @@ class ThesisService(BaseService):
                 # 記錄錯誤但不中斷刪除流程
                 print(f"Failed to delete PDF file {existing_thesis.pdf_path}: {e}")
 
+        await self.thesis_vector.delete_thesis(thesis_id)
+
         # 刪除論文記錄（會自動級聯刪除相關的圖片、作者、關鍵字、參考文獻等記錄）
         return await repo.delete(thesis_id)
 
@@ -269,6 +277,8 @@ class ThesisService(BaseService):
         updated_db_thesis = await repo.update(thesis_id, **update_kwargs)
         if not updated_db_thesis:
             return None
+
+        await self.thesis_vector.add_thesis(updated_db_thesis)
 
         return PydanticThesis.from_orm(updated_db_thesis)
 
