@@ -63,14 +63,6 @@ class GradeRetrieval(BaseModel):
         description="內容是否與查詢相關，'yes' 表示相關，'no' 表示不相關"
     )
 
-    confidence_level: str = Field(
-        description="評估的信心程度，'high'、'medium' 或 'low'"
-    )
-
-    relevance_type: str = Field(
-        description="相關性類型，'direct'（直接相關）、'indirect'（間接相關）、'contextual'（背景相關）或 'none'（不相關）"
-    )
-
     @property
     def is_relevant(self) -> bool:
         """檢查內容是否相關"""
@@ -96,13 +88,12 @@ class SelfRagRetrievalGrader(BaseService):
                     "請評估以下檢索內容是否與用戶查詢相關。請仔細分析內容與查詢的關係，並根據評估標準給出判斷。",
                 ),
                 ("human", "## 用戶查詢\n{query}\n\n## 檢索內容\n{retrieval}"),
-                ("human", "請根據上述標準，評估內容的相關性、信心程度和相關性類型。"),
             ]
         )
 
         self._grader = prompt | structured_llm
 
-    def grade(self, query: str, retrieval: str) -> GradeRetrieval:
+    def grade(self, query: str, retrieval: str) -> bool:
         """評估檢索內容的相關性，返回詳細結果
 
         Args:
@@ -110,7 +101,7 @@ class SelfRagRetrievalGrader(BaseService):
             retrieval: 檢索到的內容
 
         Returns:
-            GradeRetrieval: 評估結果
+            bool: 評估結果
         """
         return self._grader.invoke(
             {
@@ -126,7 +117,4 @@ class SelfRagRetrievalGrader(BaseService):
                     ),
                 },
             ),
-        )
-
-
-retrieval_grader = SelfRagRetrievalGrader()
+        ).is_relevant

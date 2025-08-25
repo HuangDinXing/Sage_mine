@@ -136,6 +136,3 @@ class SelfRagGenerator(BaseService):
                 },
             ),
         )
-
-
-generator = SelfRagGenerator()

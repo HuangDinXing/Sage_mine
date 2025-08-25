@@ -9,13 +9,7 @@ import asyncio
 from typing import List, Optional
 from uuid import UUID
 
-from langchain_core.messages import (
-    AIMessage,
-    AnyMessage,
-    HumanMessage,
-    SystemMessage,
-    ToolMessage,
-)
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
 from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -138,7 +132,7 @@ class Chatbot(BaseService):
         try:
             # Import tools dynamically to avoid circular imports
             from agents.optimization.tool import optimize_thesis_tool
-            from agents.self_rag.self_rag import self_rag_tool
+            from agents.self_rag.tool import self_rag_tool
 
             self.__tools = [self_rag_tool, optimize_thesis_tool]
 

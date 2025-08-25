@@ -14,6 +14,13 @@ from agents.extractor.thesis_extractor import ThesisExtractor
 from agents.optimization.modification_analyzer import ModificationAnalyzer
 from agents.optimization.optimize_thesis import OptimizeThesis
 from agents.optimization.optimizer import Optimizer
+from agents.self_rag.answer_grader import SelfRagAnswerGrader
+from agents.self_rag.generator import SelfRagGenerator
+from agents.self_rag.hallucination_grader import SelfRagHallucinationGrader
+from agents.self_rag.question_rewriter import SelfRagQuestionRewriter
+from agents.self_rag.retrieval_grader import SelfRagRetrievalGrader
+from agents.self_rag.retriver import SelfRagRetriever
+from agents.self_rag.self_rag import SelfRag
 from services.auth_service import AuthService
 from services.conversation_service import ConversationService
 from services.file_service import FileService
@@ -113,6 +120,25 @@ class ApplicationContainer(containers.DeclarativeContainer):
         optimizer=optimizer,
         modification_analyzer=modification_analyzer,
         notification=notification,
+    )
+
+    # Slef RAG Agent
+    self_rag_retriever = providers.Factory(
+        SelfRagRetriever, thesis_vector=thesis_vector
+    )
+    self_rag_retrieval_grader = providers.Factory(SelfRagRetrievalGrader)
+    self_rag_question_rewriter = providers.Factory(SelfRagQuestionRewriter)
+    self_rag_hallucination_grader = providers.Factory(SelfRagHallucinationGrader)
+    self_rag_generator = providers.Factory(SelfRagGenerator)
+    self_rag_answer_grader = providers.Factory(SelfRagAnswerGrader)
+    self_rag = providers.Factory(
+        SelfRag,
+        self_rag_retriever=self_rag_retriever,
+        self_rag_retrieval_grader=self_rag_retrieval_grader,
+        self_rag_question_rewriter=self_rag_question_rewriter,
+        self_rag_hallucination_grader=self_rag_hallucination_grader,
+        self_rag_generator=self_rag_generator,
+        self_rag_answer_grader=self_rag_answer_grader,
     )
 
     upload_thesis_service = providers.Singleton(

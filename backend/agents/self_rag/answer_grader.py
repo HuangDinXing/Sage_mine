@@ -113,6 +113,3 @@ class SelfRagAnswerGrader(BaseService):
                 },
             ),
         )
-
-
-answer_grader = SelfRagAnswerGrader()

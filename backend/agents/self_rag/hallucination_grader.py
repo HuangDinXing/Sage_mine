@@ -156,6 +156,3 @@ class SelfRagHallucinationGrader(BaseService):
                 },
             ),
         )
-
-
-hallucination_grader = SelfRagHallucinationGrader()

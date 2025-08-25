@@ -87,7 +87,7 @@ class SelfRagQuestionRewriter(BaseService):
                 ),
                 (
                     "human",
-                    "## 原始查詢\n{question}\n\n## 上下文信息\n{context}\n\n## 要求\n- 結合上下文信息優化查詢\n- 使查詢更具體和針對性\n- 保持原始意圖不變\n\n優化後的查詢：",
+                    "## 論文：\n\n{context}\n\n## 原始查詢：\n{question}\n\n",
                 ),
             ]
         )
@@ -111,7 +111,10 @@ class SelfRagQuestionRewriter(BaseService):
         )
 
     def _get_thesis_context(self, thesis: PydanticThesis) -> str:
-        return f"**標題**: {thesis.title}\n\n**內容**:\n{thesis.content}"
-
-
-question_rewriter = SelfRagQuestionRewriter()
+        return f"""
+        **標題**: 
+        {thesis.title}
+        
+        **關鍵字**:
+        {", ".join(keyword.name for keyword in thesis.keywords )}
+        """
