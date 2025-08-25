@@ -4,6 +4,7 @@ from uuid import UUID
 from chromadb import HttpClient
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
+from langchain_core.vectorstores import VectorStoreRetriever
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
@@ -70,8 +71,12 @@ class ThesisVector(BaseService):
         if ids:
             await self.__vector_store.adelete(ids=ids)
 
-    async def search(self, query: str, k: int = 4) -> List[Document]:
-        return await self.__vector_store.asimilarity_search(query, k=k)
+    async def search(self, query: str, thesis_id: str, k: int = 4) -> List[Document]:
+        return await self.__vector_store.asimilarity_search(
+            query, k=k, filter={"thesis_id": thesis_id}
+        )
 
-    def as_retriever(self, k: int = 4):
-        return self.__vector_store.as_retriever(search_kwargs={"k": k})
+    def as_retriever(self, thesis_id: str, k: int = 4) -> VectorStoreRetriever:
+        return self.__vector_store.as_retriever(
+            search_kwargs={"k": k, "filter": {"thesis_id": thesis_id}}
+        )
