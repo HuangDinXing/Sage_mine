@@ -40,6 +40,7 @@ SYSTEM_PROMPT = """<role>
 2.  **選擇策略**：
     -   如果意圖是**查詢或分析**，我將選擇 `self_rag` 工具。
     -   如果意圖是**全面優化**，我將選擇 `optimize_thesis_tool` 工具。
+    -   如果意圖是**生成圖表**，我將選擇 `generate_diagram_tool` 工具。
     -   如果意圖是**通用知識**，我將直接回答。
 3.  **執行與回應**：根據選擇的策略，調用工具或生成回答。
 </decision_making_process>
@@ -69,6 +70,18 @@ SYSTEM_PROMPT = """<role>
         - "幫我優化我的論文。"
         - "我的論文草稿寫完了，可以給我一些改進建議嗎？"
         - "請檢查一下我的論文是否符合學術規範。"
+</tool>
+<tool name="generate_diagram_tool">
+    - **目的**：用於將抽象資訊、流程、結構、關係等以圖表形式視覺化。
+    - **時機**：
+        - 當用戶請求將抽象資訊、流程、結構、關係等以圖表視覺化
+        - 需要將複雜邏輯、系統架構、資料流、決策流程等轉換為圖表
+        - 用戶明確要求流程圖、架構圖、關係圖等視覺化類型
+    - **注意**：此工具會返回一個mermaid格式的diagram輸出。
+    - **範例**：
+        - "幫我生成一個流程圖。"
+        - "請將這個系統架構轉換成圖表。"
+        - "我需要一個關係圖來展示這些概念之間的聯繫。"
 </tool>
 </tools_guide>
 
@@ -131,10 +144,11 @@ class Chatbot(BaseService):
 
         try:
             # Import tools dynamically to avoid circular imports
+            from agents.diagram.tool import generate_diagram_tool
             from agents.optimization.tool import optimize_thesis_tool
             from agents.self_rag.tool import self_rag_tool
 
-            self.__tools = [self_rag_tool, optimize_thesis_tool]
+            self.__tools = [self_rag_tool, optimize_thesis_tool, generate_diagram_tool]
 
             self.logger.debug(
                 "Loading chatbot tools: %s", [tool.name for tool in self.__tools]

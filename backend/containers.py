@@ -10,6 +10,8 @@ from dependency_injector import containers, providers
 from agents.agent import Chatbot
 from agents.common.notification import Notification
 from agents.common.task_manager import TaskManager
+from agents.diagram.diagram_generation import DiagramGeneration
+from agents.diagram.mermaid_generation import MermaidGeneration
 from agents.extractor.thesis_extractor import ThesisExtractor
 from agents.optimization.modification_analyzer import ModificationAnalyzer
 from agents.optimization.optimize_thesis import OptimizeThesis
@@ -140,6 +142,10 @@ class ApplicationContainer(containers.DeclarativeContainer):
         self_rag_generator=self_rag_generator,
         self_rag_answer_grader=self_rag_answer_grader,
     )
+
+    # Diagram Agent
+    diagram_generation = providers.Factory(DiagramGeneration)
+    mermaid_generation = providers.Factory(MermaidGeneration)
 
     upload_thesis_service = providers.Singleton(
         UploadThesisService,
