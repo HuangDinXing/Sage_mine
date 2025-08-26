@@ -25,6 +25,7 @@ export function useConversationApi() {
           method: "GET",
         }),
       enabled: Boolean(thesisId),
+      gcTime: 0,
     })
 
   // Query for conversation history
@@ -36,6 +37,7 @@ export function useConversationApi() {
           method: "GET",
         }),
       enabled: Boolean(conversationId) && conversationId.trim() !== "",
+      gcTime: 0,
     })
 
   // Create conversation mutation
