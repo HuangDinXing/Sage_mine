@@ -20,6 +20,6 @@ async def generate_diagram_tool(
     """
     container = ApplicationContainer()
 
-    optimize_thesis = container.optimize_thesis(client_id=state.get("client_id"))
+    diagram_generation = container.diagram_generation(client_id=state.get("client_id"))
 
-    return await optimize_thesis.ainvoke(query, state.get("thesis"))
+    return await diagram_generation.ainvoke(query, state.get("thesis"))
