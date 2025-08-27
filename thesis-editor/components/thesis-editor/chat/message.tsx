@@ -1,11 +1,6 @@
 "use client"
 
-import ReactMarkdown from "react-markdown"
-import rehypeHighlight from "rehype-highlight"
-import rehypeKatex from "rehype-katex"
-import remarkGfm from "remark-gfm"
-import remarkMath from "remark-math"
-
+import { Markdown } from "@/components/thesis-editor/shared/markdown"
 import { MermaidDiagram } from "@/components/thesis-editor/shared/mermaid-diagram"
 
 interface MessageProps {
@@ -54,16 +49,7 @@ export const AssistantMessage = ({ content }: { content: string }) => (
       if (part.type === "diagram") {
         return <MermaidDiagram key={`diagram-${idx}`} id={`diagram-${idx}`} source={part.content} />
       }
-      return (
-        <div key={`md-${idx}`} className="markdown-content prose dark:prose-invert">
-          <ReactMarkdown
-            rehypePlugins={[rehypeKatex, rehypeHighlight]}
-            remarkPlugins={[remarkGfm, remarkMath]}
-          >
-            {part.content}
-          </ReactMarkdown>
-        </div>
-      )
+      return <Markdown key={`md-${idx}`} content={part.content} debounce={0} />
     })}
   </div>
 )
