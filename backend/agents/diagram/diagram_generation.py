@@ -70,7 +70,7 @@ class DiagramGeneration(BaseService):
 
             self.logger.error(error_msg, exc_info=True)
 
-            await self.__notification.send_message(self.__client_id, error_msg)
+            await self.__notification.send_error(self.__client_id, error_msg)
 
             return error_msg
 
@@ -87,6 +87,8 @@ class DiagramGeneration(BaseService):
         context = "\n\n".join(doc.page_content for doc in state.get("context", []))
 
         result = await self.__mermaid_generation.ainvoke(state.get("query"), context)
+
+        result = f"<diagram>{result}</diagram>"
 
         state.update({"result": result})
 

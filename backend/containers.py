@@ -144,8 +144,13 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # Diagram Agent
-    diagram_generation = providers.Factory(DiagramGeneration)
     mermaid_generation = providers.Factory(MermaidGeneration)
+    diagram_generation = providers.Factory(
+        DiagramGeneration,
+        thesis_retriever=self_rag_retriever,
+        mermaid_generation=mermaid_generation,
+        notification=notification,
+    )
 
     upload_thesis_service = providers.Singleton(
         UploadThesisService,
