@@ -71,6 +71,7 @@ SYSTEM_PROMPT = """<role>
         - "我的論文草稿寫完了，可以給我一些改進建議嗎？"
         - "請檢查一下我的論文是否符合學術規範。"
 </tool>
+
 <tool name="generate_diagram_tool">
     - **目的**：用於將抽象資訊、流程、結構、關係等以圖表形式視覺化。
     - **時機**：
@@ -91,6 +92,7 @@ SYSTEM_PROMPT = """<role>
 - **直接回答**：對於「一般性學術寫作原則」、「通用研究方法論」、「格式標準」等與特定論文內容無關的問題，請直接回答。
 - **結合工具**：針對論文相關問題，優先使用工具獲取準確信息，再結合你的學術專業知識提供建議。
 - **保持嚴謹**：保持學術嚴謹性和建設性，並在可能的情況下，註明信息來源（例如：根據論文內容、根據通用寫作規範）。
+- **防止重複敘述**：如果工具已經提供了詳細信息，避免在回答中重複敘述相同內容。
 </general_principles>
 """
 
@@ -580,7 +582,10 @@ class Chatbot(BaseService):
 
                 # Convert to Pydantic messages
                 messages = [
-                    PydanticMessage(type=msg.type, content=msg.content or "")
+                    PydanticMessage(
+                        type=msg.type,
+                        content=self.__format_message_content(msg.content),
+                    )
                     for msg in filtered_messages
                 ]
 
@@ -605,6 +610,14 @@ class Chatbot(BaseService):
             # Return empty list instead of raising to maintain API stability
 
         return messages
+
+    def __format_message_content(self, content: str | list[str | dict]) -> str:
+        if isinstance(content, list):
+            return "\n".join([self.__format_message_content(item) for item in content])
+        elif isinstance(content, dict):
+            return "\n".join([f"{key}: {value}" for key, value in content.items()])
+
+        return str(content)
 
     async def clear_conversation_history(self, conversation_id: UUID) -> bool:
         """Clear conversation history from persistent storage.
