@@ -45,6 +45,7 @@ export async function markdownToHtml(markdown: string): Promise<string> {
     markedInstance.use(
       markedKatex({ throwOnError: true }),
       markedHighlight(createHighlightOptions()),
+      markedDiagram(),
       {
         renderer: {
           image: createImageRenderer(),
@@ -58,3 +59,26 @@ export async function markdownToHtml(markdown: string): Promise<string> {
     return `Error processing markdown: ${error instanceof Error ? error.message : String(error)}`
   }
 }
+
+const markedDiagram = () => ({
+  extensions: [
+    {
+      name: "diagram",
+      level: "block" as const,
+      start: (src: string) => src.indexOf("<diagram>"),
+      tokenizer(src: string) {
+        const match = /^<diagram>([\s\S]*?)<\/diagram>/iu.exec(src)
+        if (match != null) {
+          return {
+            type: "diagram",
+            raw: match[0],
+            text: match[1].trim(),
+            tokens: [],
+          }
+        }
+      },
+      renderer: (token: { text: string }) =>
+        `<div data-mermaid="${token.text.replace(/"/gu, "&quot;")}"></div>`,
+    },
+  ],
+})
