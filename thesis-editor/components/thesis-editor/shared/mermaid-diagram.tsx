@@ -6,9 +6,6 @@ import mermaid from "mermaid"
 import Zoom from "react-medium-image-zoom"
 
 import { Skeleton } from "@/components/ui/skeleton"
-import "react-medium-image-zoom/dist/styles.css"
-
-mermaid.initialize({})
 
 export const MermaidDiagram = (props: { source: string; id: string }) => {
   const { source, id } = props
