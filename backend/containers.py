@@ -69,8 +69,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
     auth_service = providers.Singleton(AuthService)
     conversation_service = providers.Singleton(ConversationService)
     thesis_service = providers.Singleton(ThesisService, thesis_vector=thesis_vector)
-    image_service = providers.Singleton(ImageService)
     file_service = providers.Singleton(FileService)
+    image_service = providers.Singleton(ImageService, file_service=file_service)
 
     # Formatters
     markdown_formatter = providers.Singleton(MarkdownFormatter)
