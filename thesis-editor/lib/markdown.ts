@@ -15,7 +15,7 @@ const imageRenderer =
     const finalUrl = isAbsolute ? token.href : createApiEndpoint(token.href)
     const titleAttr = token.title != null ? ` title="${token.title}"` : ""
 
-    return `<img src="${finalUrl}" alt="${token.text}" ${titleAttr} style="max-width:100%;height:auto" loading="lazy" height="400" width="600" />`
+    return `<img src="${finalUrl}" alt="${token.text}" ${titleAttr} style="max-width:100%;height:auto" loading="lazy" height="800" width="1200" />`
   }
 
 marked.use(
