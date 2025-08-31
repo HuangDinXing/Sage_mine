@@ -26,6 +26,7 @@ exclude = [
     "node_modules",
     "site-packages",
     "venv",
+    "alembic/**",
 ]
 line-length = 88
 target-version = "py313"
@@ -43,6 +44,7 @@ line-ending = "auto"
 [tool.mypy]
 python_version = "3.13"
 mypy_path = "src"
+exclude = "alembic"
 warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = true
@@ -58,24 +60,6 @@ strict_equality = true
 disallow_any_generics = true
 disallow_subclassing_any = true
 
-[tool.black]
-line-length = 88
-target-version = ['py313']
-include = '\.pyi?$'
-extend-exclude = '''
-/(
-  # directories
-  \.eggs
-  | \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | build
-  | dist
-)/
-'''
-
 [tool.bandit]
-exclude_dirs = [".git", ".svn", ".hg", ".bzr", ".tox", ".eggs", "__pycache__", "node_modules"]
+exclude_dirs = [".git", ".svn", ".hg", ".bzr", ".tox", ".eggs", "__pycache__", "node_modules", "alembic"]
 skips = ["B101", "B601"]
