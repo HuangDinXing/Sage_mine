@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo } from "react"
 
-import mermaid from "mermaid"
-
 import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
 import { DiffEditor } from "@/components/thesis-editor/core/diff-editor"
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
@@ -18,15 +16,11 @@ import { ResizablePanel } from "@/components/ui/resizable"
 import { useWebSocket } from "@/hooks/websocket/use-unified-websocket"
 import { useEditorStore } from "@/store"
 
-export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => {
-  mermaid.initialize({})
-
-  return (
-    <ThesisEditorProvider thesisId={thesisId}>
-      <ThesisEditorContent />
-    </ThesisEditorProvider>
-  )
-}
+export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
+  <ThesisEditorProvider thesisId={thesisId}>
+    <ThesisEditorContent />
+  </ThesisEditorProvider>
+)
 
 function ThesisEditorContent() {
   const { thesis, isLoading, error } = useThesisDataContext()

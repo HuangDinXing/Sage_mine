@@ -187,6 +187,7 @@ export const MermaidDiagram = (props: { source: string; id: string }) => {
     setLoading(true)
     const initializeMermaid = async () => {
       try {
+        await mermaid.parse(source)
         const { svg, bindFunctions } = await mermaid.render(`mermaid-diagram-${id}`, source)
         if (isMounted) {
           setSvgContent(svg)
