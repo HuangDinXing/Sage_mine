@@ -1,4 +1,3 @@
-from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import delete as sqlalchemy_delete
@@ -16,11 +15,12 @@ class ConversationRepository:
         self.db_session = db_session
 
     async def create(
-        self, thesis_id: UUID, name: Optional[str] = None
+        self, thesis_id: UUID, name: str | None = None,
     ) -> DBConversation:
         """Creates a new conversation record."""
         if thesis_id is None:
-            raise ValueError("thesis_id is required when creating a conversation")
+            msg = "thesis_id is required when creating a conversation"
+            raise ValueError(msg)
 
         new_convo = DBConversation(name=name or "New Conversation", thesis_id=thesis_id)
         self.db_session.add(new_convo)
@@ -28,32 +28,32 @@ class ConversationRepository:
         await self.db_session.refresh(new_convo)
         return new_convo
 
-    async def get_all(self) -> List[DBConversation]:
+    async def get_all(self) -> list[DBConversation]:
         """Retrieves all conversations."""
         result = await self.db_session.execute(
-            select(DBConversation).order_by(DBConversation.created_at.desc())
+            select(DBConversation).order_by(DBConversation.created_at.desc()),
         )
         return result.scalars().all()
 
-    async def get_by_id(self, conversation_id: UUID) -> Optional[DBConversation]:
+    async def get_by_id(self, conversation_id: UUID) -> DBConversation | None:
         """Retrieves a single conversation by its ID."""
         result = await self.db_session.execute(
-            select(DBConversation).filter(DBConversation.id == conversation_id)
+            select(DBConversation).filter(DBConversation.id == conversation_id),
         )
         return result.scalars().first()
 
-    async def get_by_thesis_id(self, thesis_id: UUID) -> List[DBConversation]:
+    async def get_by_thesis_id(self, thesis_id: UUID) -> list[DBConversation]:
         """Retrieves all conversations for a specific thesis."""
         result = await self.db_session.execute(
             select(DBConversation)
             .filter(DBConversation.thesis_id == thesis_id)
-            .order_by(DBConversation.created_at.desc())
+            .order_by(DBConversation.created_at.desc()),
         )
         return result.scalars().all()
 
     async def update_name(
-        self, conversation_id: UUID, name: str
-    ) -> Optional[DBConversation]:
+        self, conversation_id: UUID, name: str,
+    ) -> DBConversation | None:
         """Updates the name of a specific conversation."""
         stmt = (
             sqlalchemy_update(DBConversation)
@@ -66,13 +66,12 @@ class ConversationRepository:
         if updated_conversation:
             await self.db_session.commit()
             return updated_conversation
-        else:
-            await self.db_session.rollback()
-            return None
+        await self.db_session.rollback()
+        return None
 
     async def update(
-        self, conversation_id: UUID, update_data: dict
-    ) -> Optional[DBConversation]:
+        self, conversation_id: UUID, update_data: dict,
+    ) -> DBConversation | None:
         """Updates a conversation with the provided data."""
         stmt = (
             sqlalchemy_update(DBConversation)
@@ -85,14 +84,13 @@ class ConversationRepository:
         if updated_conversation:
             await self.db_session.commit()
             return updated_conversation
-        else:
-            await self.db_session.rollback()
-            return None
+        await self.db_session.rollback()
+        return None
 
     async def delete(self, conversation_id: UUID) -> bool:
         """Deletes a conversation."""
         stmt = sqlalchemy_delete(DBConversation).where(
-            DBConversation.id == conversation_id
+            DBConversation.id == conversation_id,
         )
         result = await self.db_session.execute(stmt)
         await self.db_session.commit()

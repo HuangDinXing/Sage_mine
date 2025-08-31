@@ -1,7 +1,6 @@
 import asyncio
 import logging
 from contextlib import asynccontextmanager
-from typing import List, Optional
 
 from fastapi import FastAPI
 from fastapi.exceptions import HTTPException, RequestValidationError
@@ -21,7 +20,7 @@ class APIApplication:
         description: str = "A REST API service for Ask My Thesis",
         version: str = "1.0.0",
         api_prefix: str = "/api",
-        cors_origins: Optional[List[str]] = None,
+        cors_origins: list[str] | None = None,
         static_files_directory: str = "/app/files",
     ):
         self.title = title
@@ -32,7 +31,7 @@ class APIApplication:
         self.static_files_directory = static_files_directory
 
         self.logger = logging.getLogger("uvicorn")
-        self.container: Optional[ApplicationContainer] = None
+        self.container: ApplicationContainer | None = None
         self.app = self._create_app()
 
         self._setup_exception_handlers()
@@ -61,7 +60,7 @@ class APIApplication:
         self.logger.info("Running database migrations...")
         if not run_alembic_migrations():
             self.logger.error(
-                "Database migration failed! Application may not work correctly."
+                "Database migration failed! Application may not work correctly.",
             )
         else:
             self.logger.info("Database migrations completed successfully.")
@@ -79,7 +78,7 @@ class APIApplication:
                 "routers.agent_router",
                 "routers.system_router",
                 __name__,
-            ]
+            ],
         )
 
         self._register_rpc_methods()
@@ -89,20 +88,6 @@ class APIApplication:
     async def _shutdown(self):
         """Application shutdown logic."""
         self.logger.info("Shutting down...")
-
-        if self.container:
-            try:
-                chatbot_agent = self.container.chatbot_agent()
-                if hasattr(chatbot_agent, "close_pool"):
-                    self.logger.info("Closing ChatbotAgent connection pool...")
-                    await chatbot_agent.close_pool()
-            except Exception as e:
-                self.logger.error(f"Error closing ChatbotAgent connection pool: {e}")
-
-        try:
-            await asyncio.sleep(0.1)
-        except Exception as e:
-            self.logger.error(f"Error during shutdown delay: {e}")
 
         if not await cleanup_database_connections():
             self.logger.warning("Warning: Database cleanup encountered errors.")
@@ -116,7 +101,7 @@ class APIApplication:
 
             self.logger.info("All RPC methods registered successfully.")
         except Exception as e:
-            self.logger.error(f"Error registering RPC methods: {e}")
+            self.logger.exception(f"Error registering RPC methods: {e}")
 
     def _setup_exception_handlers(self):
         """Setup exception handlers."""

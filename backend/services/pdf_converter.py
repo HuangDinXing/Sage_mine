@@ -2,7 +2,6 @@ import os
 import re
 import uuid
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 import pypandoc
 
@@ -10,6 +9,7 @@ from config.pdf_template import ConfigManager, TemplateConfig, TemplateFactory
 from models import Thesis
 from services.base_service import BaseService
 from services.bibtex_generator import BibTeXGenerator
+from services.formatter.latex_formatter import LaTeXFormatter
 from services.markdown_formatter import MarkdownFormatter
 
 
@@ -27,15 +27,21 @@ class LaTeXErrorParser:
             (r"Package (.+) Error: (.+)", "Package Error"),
             (r"File (.+) not found", "File Not Found"),
             (r"! Emergency stop", "Emergency Stop"),
+            # 數學公式相關錯誤
+            (r"Missing \$ inserted", "Math Mode Error"),
+            (r"Display math should end with \$\$", "Math Display Error"),
+            (r"Bad math environment delimiter", "Math Delimiter Error"),
+            (r"Math formula deleted: (.+)", "Invalid Math Formula"),
+            (r"Undefined control sequence in math mode", "Math Command Error"),
         ]
 
-    def parse_latex_log(self, log_file_path: str) -> Dict[str, any]:
+    def parse_latex_log(self, log_file_path: str) -> dict[str, any]:
         """解析 LaTeX 日誌檔案"""
         if not os.path.exists(log_file_path):
             return {"errors": [], "warnings": [], "summary": "日誌檔案不存在"}
 
         try:
-            with open(log_file_path, "r", encoding="utf-8", errors="ignore") as f:
+            with open(log_file_path, encoding="utf-8", errors="ignore") as f:
                 log_content = f.read()
         except Exception as e:
             return {"errors": [], "warnings": [], "summary": f"讀取日誌檔案失敗: {e}"}
@@ -51,7 +57,7 @@ class LaTeXErrorParser:
             "full_log": log_content,
         }
 
-    def _extract_errors(self, log_content: str) -> List[Dict[str, str]]:
+    def _extract_errors(self, log_content: str) -> list[dict[str, str]]:
         """提取錯誤信息"""
         errors = []
         lines = log_content.split("\n")
@@ -71,7 +77,7 @@ class LaTeXErrorParser:
 
         return errors
 
-    def _extract_warnings(self, log_content: str) -> List[Dict[str, str]]:
+    def _extract_warnings(self, log_content: str) -> list[dict[str, str]]:
         """提取警告信息"""
         warnings = []
         warning_patterns = [
@@ -95,14 +101,14 @@ class LaTeXErrorParser:
 
         return warnings
 
-    def _get_context(self, lines: List[str], center: int, radius: int) -> List[str]:
+    def _get_context(self, lines: list[str], center: int, radius: int) -> list[str]:
         """獲取錯誤周圍的上下文"""
         start = max(0, center - radius)
         end = min(len(lines), center + radius + 1)
         return lines[start:end]
 
     def _generate_summary(
-        self, errors: List[Dict], warnings: List[Dict], log_content: str
+        self, errors: list[dict], warnings: list[dict], log_content: str,
     ) -> str:
         """生成錯誤摘要"""
         summary_parts = []
@@ -116,7 +122,7 @@ class LaTeXErrorParser:
                 error_types[error_type] = error_types.get(error_type, 0) + 1
 
             common_errors = sorted(
-                error_types.items(), key=lambda x: x[1], reverse=True
+                error_types.items(), key=lambda x: x[1], reverse=True,
             )[:3]
             for error_type, count in common_errors:
                 summary_parts.append(f"  - {error_type}: {count} 次")
@@ -143,9 +149,9 @@ class PandocArgsBuilder:
         self,
         thesis: Thesis,
         template_name: str,
-        bibliography_file: Optional[str] = None,
+        bibliography_file: str | None = None,
         lenient_mode: bool = False,
-    ) -> List[str]:
+    ) -> list[str]:
         """構建 Pandoc 參數"""
         template_config = TemplateFactory.create_template(template_name)
         args = self.config_manager.pandoc_config.get_base_args()
@@ -160,7 +166,7 @@ class PandocArgsBuilder:
 
     def _add_format_specific_args(
         self,
-        args: List[str],
+        args: list[str],
         template_config: TemplateConfig,
         lenient_mode: bool = False,
     ) -> None:
@@ -176,6 +182,17 @@ class PandocArgsBuilder:
             args.extend(["--pdf-engine-opt", "-error-line=254"])
             # 保留中間檔案以便調試
             args.extend(["--pdf-engine-opt", "-recorder"])
+            # 額外的寬鬆選項，用於處理數學公式錯誤
+            args.extend(["--pdf-engine-opt", "-halt-on-error=0"])
+            # 允許未定義的控制序列（對於數學公式錯誤很有用）
+            args.extend(["--pdf-engine-opt", "-file-line-error-style"])
+            # 忽略缺失的檔案
+            args.extend(["--pdf-engine-opt", "-draftmode"])
+            # 增加記憶體限制
+            args.extend(["--pdf-engine-opt", "-extra-mem-top=10000000"])
+            args.extend(["--pdf-engine-opt", "-extra-mem-bot=10000000"])
+            # 允許更多的錯誤恢復
+            args.extend(["--pdf-engine-opt", "-synctex=1"])  # 即使有錯誤也生成同步文件
 
         if template_config.enable_toc:
             args.extend(
@@ -183,11 +200,11 @@ class PandocArgsBuilder:
                     "--table-of-contents",
                     "--toc-depth",
                     str(template_config.toc_depth),
-                ]
+                ],
             )
 
     def _add_bibliography_args(
-        self, args: List[str], thesis: Thesis, bibliography_file: Optional[str]
+        self, args: list[str], thesis: Thesis, bibliography_file: str | None,
     ) -> None:
         """添加參考文獻參數"""
         if bibliography_file:
@@ -198,7 +215,7 @@ class PandocArgsBuilder:
         args.extend(["--csl", csl_file])
 
     def _add_template_variables(
-        self, args: List[str], template_config: TemplateConfig
+        self, args: list[str], template_config: TemplateConfig,
     ) -> None:
         """添加模板變數"""
         variables = template_config.to_pandoc_variables()
@@ -211,7 +228,7 @@ class PandocArgsBuilder:
             else:
                 args.extend(["-V", f"{key}:{value}"])
 
-    def _add_crossref_variables(self, args: List[str], thesis: Thesis) -> None:
+    def _add_crossref_variables(self, args: list[str], thesis: Thesis) -> None:
         """添加交叉引用變數"""
         prefixes = self._resolve_caption_prefixes(thesis)
 
@@ -223,7 +240,7 @@ class PandocArgsBuilder:
         args.extend(["-M", f"eqnPrefix={prefixes['equation_prefix']}"])
 
     def _add_section_numbering_args(
-        self, args: List[str], template_config: TemplateConfig
+        self, args: list[str], template_config: TemplateConfig,
     ) -> None:
         """添加章節編號參數"""
         if template_config.enable_section_numbering:
@@ -235,7 +252,7 @@ class PandocArgsBuilder:
             return thesis.format_settings.csl_style
         return self.config_manager.default_csl_style
 
-    def _resolve_caption_prefixes(self, thesis: Thesis) -> Dict[str, str]:
+    def _resolve_caption_prefixes(self, thesis: Thesis) -> dict[str, str]:
         """解析標題前綴"""
         defaults = {
             "figure_prefix": "圖",
@@ -272,7 +289,7 @@ class MetadataBuilder:
         metadata_lines.extend(["---", ""])
         return "\n".join(metadata_lines)
 
-    def _add_basic_metadata(self, metadata_lines: List[str], thesis: Thesis) -> None:
+    def _add_basic_metadata(self, metadata_lines: list[str], thesis: Thesis) -> None:
         """添加基本元數據"""
         if thesis.title:
             # 確保標題能正確處理中文字符
@@ -293,7 +310,7 @@ class MetadataBuilder:
 
     def _add_template_metadata(
         self,
-        metadata_lines: List[str],
+        metadata_lines: list[str],
         template_config: TemplateConfig,
     ) -> None:
         """添加模板元數據"""
@@ -316,7 +333,7 @@ class MetadataBuilder:
         self._add_pdf_metadata(metadata_lines, template_config)
 
     def _add_pdf_metadata(
-        self, metadata_lines: List[str], template_config: TemplateConfig
+        self, metadata_lines: list[str], template_config: TemplateConfig,
     ) -> None:
         """添加 PDF 特定元數據"""
         # LaTeX header-includes
@@ -325,7 +342,7 @@ class MetadataBuilder:
             for include in template_config.header_includes:
                 metadata_lines.append(f"  - {include}")
 
-    def _add_crossref_metadata(self, metadata_lines: List[str], thesis: Thesis) -> None:
+    def _add_crossref_metadata(self, metadata_lines: list[str], thesis: Thesis) -> None:
         """添加交叉引用元數據"""
         config_manager = ConfigManager()
         prefixes = self._resolve_caption_prefixes(thesis)
@@ -338,13 +355,13 @@ class MetadataBuilder:
                 metadata_lines.append(f"{key}: {value}")
 
     def _add_bibliography_metadata(
-        self, metadata_lines: List[str], thesis: Thesis
+        self, metadata_lines: list[str], thesis: Thesis,
     ) -> None:
         """添加參考文獻元數據"""
         if hasattr(thesis, "references") and thesis.references:
             metadata_lines.append('nocite: "@*"')
 
-    def _resolve_caption_prefixes(self, thesis: Thesis) -> Dict[str, str]:
+    def _resolve_caption_prefixes(self, thesis: Thesis) -> dict[str, str]:
         """解析標題前綴"""
         defaults = {
             "figure_prefix": "圖",
@@ -379,13 +396,13 @@ class PdfConverter(BaseService):
         self.metadata_builder = MetadataBuilder()
         self.bibtex_generator = BibTeXGenerator()
         self.latex_error_parser = LaTeXErrorParser()
-        self._temp_bibtex_files: List[str] = []
-        self._temp_files: List[str] = []  # 用於保存所有臨時檔案
+        self._temp_bibtex_files: list[str] = []
+        self._temp_files: list[str] = []  # 用於保存所有臨時檔案
 
     def convert_to_pdf(
         self,
         thesis: Thesis,
-        output_path: Optional[str] = None,
+        output_path: str | None = None,
         debug: bool = False,
         lenient_mode: bool = True,
     ) -> str:
@@ -427,7 +444,8 @@ class PdfConverter(BaseService):
     def _validate_thesis_content(self, thesis: Thesis) -> None:
         """驗證論文內容"""
         if not thesis.content:
-            raise ValueError("論文內容不能為空")
+            msg = "論文內容不能為空"
+            raise ValueError(msg)
 
     def _prepare_complete_content(self, thesis: Thesis, template_name: str) -> str:
         """準備完整的文檔內容"""
@@ -442,7 +460,7 @@ class PdfConverter(BaseService):
         output_path: str,
         thesis: Thesis,
         template_name: str,
-        bibliography_file: Optional[str] = None,
+        bibliography_file: str | None = None,
         debug: bool = False,
     ) -> str:
         """使用容錯策略進行轉換"""
@@ -476,7 +494,7 @@ class PdfConverter(BaseService):
 
             except Exception as e:
                 last_error = e
-                error_info = f"{strategy_name} 失敗: {str(e)}"
+                error_info = f"{strategy_name} 失敗: {e!s}"
                 error_details.append(error_info)
 
                 if debug:
@@ -487,14 +505,14 @@ class PdfConverter(BaseService):
                     if log_file and os.path.exists(log_file):
                         print("\n=== LaTeX 錯誤分析 ===")
                         error_analysis = self.latex_error_parser.parse_latex_log(
-                            log_file
+                            log_file,
                         )
                         print(f"錯誤摘要: {error_analysis['summary']}")
 
                         if error_analysis["errors"]:
                             print(f"詳細錯誤 ({len(error_analysis['errors'])} 個):")
                             for i, error in enumerate(
-                                error_analysis["errors"][:5]
+                                error_analysis["errors"][:5],
                             ):  # 只顯示前5個錯誤
                                 print(f"  {i+1}. [{error['type']}] {error['message']}")
 
@@ -502,9 +520,10 @@ class PdfConverter(BaseService):
 
         # 所有策略都失敗，生成詳細的錯誤報告
         error_report = self._generate_error_report(error_details, thesis)
-        raise Exception(f"所有轉換策略都失敗了:\n{error_report}")
+        msg = f"所有轉換策略都失敗了:\n{error_report}"
+        raise Exception(msg)
 
-    def _generate_error_report(self, error_details: List[str], thesis: Thesis) -> str:
+    def _generate_error_report(self, error_details: list[str], thesis: Thesis) -> str:
         """生成詳細的錯誤報告"""
         report_lines = [
             "=== PDF 轉換失敗報告 ===",
@@ -524,7 +543,7 @@ class PdfConverter(BaseService):
                 [
                     "",
                     "=== LaTeX 錯誤分析 ===",
-                ]
+                ],
             )
 
             try:
@@ -532,18 +551,18 @@ class PdfConverter(BaseService):
                 report_lines.append(f"摘要: {error_analysis['summary']}")
 
                 if error_analysis["errors"]:
-                    report_lines.append(f"\n主要錯誤 (前3個):")
+                    report_lines.append("\n主要錯誤 (前3個):")
                     for i, error in enumerate(error_analysis["errors"][:3], 1):
                         report_lines.append(
-                            f"  {i}. [{error['type']}] {error['message']}"
+                            f"  {i}. [{error['type']}] {error['message']}",
                         )
                         report_lines.append(
-                            f"     位置: 日誌第 {error['line_number']} 行"
+                            f"     位置: 日誌第 {error['line_number']} 行",
                         )
 
                 if error_analysis["warnings"]:
                     report_lines.append(
-                        f"\n警告數量: {len(error_analysis['warnings'])}"
+                        f"\n警告數量: {len(error_analysis['warnings'])}",
                     )
 
             except Exception as e:
@@ -557,7 +576,7 @@ class PdfConverter(BaseService):
                 "2. 確認所有引用的圖片和檔案都存在",
                 "3. 檢查參考文獻格式是否正確",
                 "4. 嘗試啟用調試模式 (debug=True) 獲取更多信息",
-            ]
+            ],
         )
 
         return "\n".join(report_lines)
@@ -568,7 +587,7 @@ class PdfConverter(BaseService):
         output_path: str,
         thesis: Thesis,
         template_name: str,
-        bibliography_file: Optional[str] = None,
+        bibliography_file: str | None = None,
         debug: bool = False,
         lenient_mode: bool = False,
     ) -> str:
@@ -578,7 +597,7 @@ class PdfConverter(BaseService):
             self._setup_debug_settings(thesis, debug, lenient_mode)
 
             args = self.args_builder.build_args(
-                thesis, template_name, bibliography_file, lenient_mode
+                thesis, template_name, bibliography_file, lenient_mode,
             )
 
             if debug:
@@ -627,8 +646,9 @@ class PdfConverter(BaseService):
             if not os.path.exists(output_path):
                 # 嘗試從 LaTeX 日誌中找到更多信息
                 log_analysis = self._analyze_conversion_failure(thesis)
+                msg = f"轉換失敗：輸出檔案 {output_path} 未生成\n{log_analysis}"
                 raise Exception(
-                    f"轉換失敗：輸出檔案 {output_path} 未生成\n{log_analysis}"
+                    msg,
                 )
 
             # 在寬鬆模式下，即使有錯誤也要報告成功，但提供警告信息
@@ -643,7 +663,7 @@ class PdfConverter(BaseService):
             raise Exception(enhanced_error)
 
     def _setup_debug_settings(
-        self, thesis: Thesis, debug: bool = False, lenient_mode: bool = False
+        self, thesis: Thesis, debug: bool = False, lenient_mode: bool = False,
     ) -> None:
         """自動設定調試相關參數"""
         # 自動設定基於 thesis id 的 log_file
@@ -663,7 +683,7 @@ class PdfConverter(BaseService):
             self.config_manager.pandoc_config.verbose = False
             self.config_manager.pandoc_config.fail_if_warnings = False
 
-    def _debug_output(self, args: List[str], output_path: str, content: str) -> None:
+    def _debug_output(self, args: list[str], output_path: str, content: str) -> None:
         """調試輸出"""
         print(f"Pandoc 參數: {args}")
         print(f"輸出路徑: {output_path}")
@@ -676,7 +696,7 @@ class PdfConverter(BaseService):
         print("-" * 50)
 
     def _save_intermediate_files(
-        self, content: str, thesis: Thesis, template_name: str
+        self, content: str, thesis: Thesis, template_name: str,
     ) -> None:
         """保存中間檔案以便調試"""
         try:
@@ -732,11 +752,11 @@ class PdfConverter(BaseService):
                 print(f"無法分析寬鬆模式結果: {e}")
 
     def _enhance_error_message(
-        self, original_error: Exception, thesis: Thesis, lenient_mode: bool
+        self, original_error: Exception, thesis: Thesis, lenient_mode: bool,
     ) -> str:
         """增強錯誤訊息"""
         mode_str = "寬鬆模式" if lenient_mode else "嚴格模式"
-        enhanced_msg = f"[{mode_str}] pypandoc 轉換失敗: {str(original_error)}"
+        enhanced_msg = f"[{mode_str}] pypandoc 轉換失敗: {original_error!s}"
 
         # 添加日誌分析
         log_analysis = self._analyze_conversion_failure(thesis)
@@ -799,8 +819,8 @@ class PdfConverter(BaseService):
 
     # === 參考文獻處理方法 ===
     def _setup_bibliography_from_database(
-        self, thesis: Thesis, debug: bool = False
-    ) -> Optional[str]:
+        self, thesis: Thesis, debug: bool = False,
+    ) -> str | None:
         """從資料庫設定參考文獻"""
         try:
             if not hasattr(thesis, "references") or not thesis.references:
@@ -809,7 +829,7 @@ class PdfConverter(BaseService):
                 return None
 
             bibtex_path = self.bibtex_generator.generate_bibtex_from_thesis(
-                thesis, debug
+                thesis, debug,
             )
             self._temp_bibtex_files.append(bibtex_path)
 

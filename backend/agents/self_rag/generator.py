@@ -109,7 +109,7 @@ class SelfRagGenerator(BaseService):
                     "human",
                     "## 用戶問題\n{question}\n\n## 檢索到的內容\n{context}\n\n請提供準確、專業的回答：",
                 ),
-            ]
+            ],
         )
 
         self._generator = prompt | llm | StrOutputParser()

@@ -1,5 +1,4 @@
 import logging
-from typing import Optional
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
@@ -16,9 +15,9 @@ router = APIRouter(tags=["system"])
 @inject
 async def websocket_endpoint(
     websocket: WebSocket,
-    client_id: Optional[str] = None,
+    client_id: str | None = None,
     connection_manager: ConnectionManager = Depends(
-        Provide[ApplicationContainer.connection_manager]
+        Provide[ApplicationContainer.connection_manager],
     ),
 ):
     """
@@ -49,5 +48,5 @@ async def websocket_endpoint(
         logger.info(f"Client {client_id} disconnected")
         connection_manager.disconnect(client_id)
     except Exception as e:
-        logger.error(f"Error in WebSocket connection for client {client_id}: {e}")
+        logger.exception(f"Error in WebSocket connection for client {client_id}: {e}")
         connection_manager.disconnect(client_id)

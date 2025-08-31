@@ -42,7 +42,7 @@ class MermaidGeneration(BaseService):
             [
                 ("system", SYSTEM_PROMPT_TEMPLATE),
                 ("human", HUMAN_PROMPT_TEMPLATE),
-            ]
+            ],
         )
 
         self.__generator = prompt_chain | llm | StrOutputParser()

@@ -40,7 +40,7 @@ def _force_remove_all_borders(style):
     """強制移除樣式的所有邊框設定"""
     try:
         if hasattr(style, "paragraph_format") and hasattr(
-            style.paragraph_format, "_element"
+            style.paragraph_format, "_element",
         ):
             pPr = style.paragraph_format._element
 
@@ -56,7 +56,7 @@ def _force_remove_all_borders(style):
 
             # 移除單獨的邊框元素
             border_elements = pPr.xpath(
-                ".//w:top | .//w:bottom | .//w:left | .//w:right"
+                ".//w:top | .//w:bottom | .//w:left | .//w:right",
             )
             for border in border_elements:
                 parent = border.getparent()
@@ -251,7 +251,7 @@ def create_standard_styles(doc, is_conference=False):
                 heading_style = doc.styles[heading_style_name]
             except:
                 heading_style = doc.styles.add_style(
-                    heading_style_name, WD_STYLE_TYPE.PARAGRAPH
+                    heading_style_name, WD_STYLE_TYPE.PARAGRAPH,
                 )
 
             reset_style_properties(heading_style)
@@ -363,7 +363,7 @@ def create_standard_styles(doc, is_conference=False):
                 heading_style = doc.styles[heading_style_name]
             except:
                 heading_style = doc.styles.add_style(
-                    heading_style_name, WD_STYLE_TYPE.PARAGRAPH
+                    heading_style_name, WD_STYLE_TYPE.PARAGRAPH,
                 )
 
             reset_style_properties(heading_style)
@@ -401,7 +401,7 @@ def create_standard_styles(doc, is_conference=False):
 
     if is_conference:
         set_unified_style_font(
-            abstract_style, size_pt=base_font_size, bold=False, italic=True
+            abstract_style, size_pt=base_font_size, bold=False, italic=True,
         )
         abstract_paragraph = abstract_style.paragraph_format
         abstract_paragraph.left_indent = Cm(0.5)
@@ -446,7 +446,7 @@ def create_standard_styles(doc, is_conference=False):
             author_style = doc.styles.add_style("Author Info", WD_STYLE_TYPE.PARAGRAPH)
 
         set_unified_style_font(
-            author_style, size_pt=base_font_size, bold=False, italic=True
+            author_style, size_pt=base_font_size, bold=False, italic=True,
         )
         author_paragraph = author_style.paragraph_format
         author_paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -460,7 +460,7 @@ def create_standard_styles(doc, is_conference=False):
             keywords_style = doc.styles.add_style("Keywords", WD_STYLE_TYPE.PARAGRAPH)
 
         set_unified_style_font(
-            keywords_style, size_pt=base_font_size, bold=False, italic=True
+            keywords_style, size_pt=base_font_size, bold=False, italic=True,
         )
         keywords_paragraph = keywords_style.paragraph_format
         keywords_paragraph.space_before = Pt(6)
@@ -485,7 +485,7 @@ def create_standard_styles(doc, is_conference=False):
             toc_heading_style = doc.styles["TOCHeading"]
         except:
             toc_heading_style = doc.styles.add_style(
-                "TOCHeading", WD_STYLE_TYPE.PARAGRAPH
+                "TOCHeading", WD_STYLE_TYPE.PARAGRAPH,
             )
 
         set_unified_style_font(toc_heading_style, size_pt=14, bold=True)
@@ -503,7 +503,7 @@ def create_standard_styles(doc, is_conference=False):
                 toc_style = doc.styles[toc_style_name]
             except:
                 toc_style = doc.styles.add_style(
-                    toc_style_name, WD_STYLE_TYPE.PARAGRAPH
+                    toc_style_name, WD_STYLE_TYPE.PARAGRAPH,
                 )
 
             set_unified_style_font(toc_style, size_pt=base_font_size, bold=True)
@@ -571,7 +571,7 @@ def create_thesis_template():
 
     # 副標題 (Subtitle)
     subtitle_para = doc.add_paragraph(
-        "A Study on Computer Vision Systems Based on Deep Learning"
+        "A Study on Computer Vision Systems Based on Deep Learning",
     )
     subtitle_para.style = "Subtitle"
 
@@ -585,7 +585,7 @@ def create_thesis_template():
         "本研究探討深度學習在計算機視覺領域的應用與發展。通過對卷積神經網絡（CNN）架構的深入分析，"
         "提出了一種新的圖像識別方法。實驗結果表明，所提出的方法在多個基準數據集上均取得了優異的性能。"
         "本論文的主要貢獻包括：(1) 設計了一種新穎的CNN架構；(2) 提出了改進的訓練策略；"
-        "(3) 在實際應用中驗證了方法的有效性。研究成果對推動計算機視覺技術的發展具有重要意義。"
+        "(3) 在實際應用中驗證了方法的有效性。研究成果對推動計算機視覺技術的發展具有重要意義。",
     )
     abstract_content.style = "Abstract"
 
@@ -599,7 +599,7 @@ def create_thesis_template():
         "recognition method is proposed. Experimental results demonstrate that the proposed method achieves "
         "excellent performance on multiple benchmark datasets. The main contributions of this thesis include: "
         "(1) designing a novel CNN architecture; (2) proposing improved training strategies; "
-        "(3) validating the effectiveness of the method in practical applications."
+        "(3) validating the effectiveness of the method in practical applications.",
     )
     abstract_en_content.style = "Abstract"
 
@@ -611,7 +611,7 @@ def create_thesis_template():
 
     ack_content = doc.add_paragraph(
         "感謝我的指導教授在研究過程中給予的悉心指導和寶貴建議。感謝實驗室的同學們在技術討論中提供的幫助。"
-        "感謝家人和朋友們的支持與鼓勵。沒有他們的幫助，本論文無法順利完成。"
+        "感謝家人和朋友們的支持與鼓勵。沒有他們的幫助，本論文無法順利完成。",
     )
     ack_content.style = "Acknowledgments"
 
@@ -653,7 +653,7 @@ def create_thesis_template():
     para1 = doc.add_paragraph(
         "隨著人工智能技術的快速發展，深度學習在計算機視覺領域取得了突破性進展。"
         "卷積神經網絡作為深度學習的重要分支，在圖像識別、目標檢測、語義分割等任務中展現出優異的性能。"
-        "本研究旨在探討如何進一步改進CNN架構，提升其在實際應用中的效果。"
+        "本研究旨在探討如何進一步改進CNN架構，提升其在實際應用中的效果。",
     )
 
     # Heading 2 (APA Level 2 - 左對齊)
@@ -663,7 +663,7 @@ def create_thesis_template():
     para2 = doc.add_paragraph(
         "計算機視覺作為人工智能的重要研究領域，致力於讓計算機能夠理解和分析視覺信息。"
         "傳統的計算機視覺方法依賴於手工設計的特徵，在處理複雜場景時存在局限性。"
-        "深度學習的出現為計算機視覺帶來了革命性的變化。"
+        "深度學習的出現為計算機視覺帶來了革命性的變化。",
     )
 
     # Heading 3 (APA Level 3 - 縮排)
@@ -672,7 +672,7 @@ def create_thesis_template():
 
     para3 = doc.add_paragraph(
         "深度學習的概念最早可以追溯到1940年代的感知機模型。經過幾十年的發展，"
-        "特別是在2012年AlexNet在ImageNet競賽中取得突破性成果後，深度學習開始在各個領域得到廣泛應用。"
+        "特別是在2012年AlexNet在ImageNet競賽中取得突破性成果後，深度學習開始在各個領域得到廣泛應用。",
     )
 
     # Heading 4 (APA Level 4 - 縮排)
@@ -682,7 +682,7 @@ def create_thesis_template():
     para4 = doc.add_paragraph(
         "GPU並行計算技術的發展為深度學習提供了強大的計算支持。"
         "大規模數據集的構建為模型訓練提供了豐富的樣本。"
-        "新的網絡架構和訓練技巧不斷涌現，推動了深度學習技術的進步。"
+        "新的網絡架構和訓練技巧不斷涌現，推動了深度學習技術的進步。",
     )
 
     # Heading 5 (APA Level 5 - 縮排)
@@ -692,13 +692,13 @@ def create_thesis_template():
     para5 = doc.add_paragraph(
         "批量正規化（Batch Normalization）技術的提出解決了深度網絡訓練中的梯度消失問題。"
         "殘差連接（Residual Connection）使得訓練更深的網絡成為可能。"
-        "注意力機制（Attention Mechanism）提升了模型對重要信息的關注能力。"
+        "注意力機制（Attention Mechanism）提升了模型對重要信息的關注能力。",
     )
 
     # Quote 樣式範例
     quote_para = doc.add_paragraph(
         '"深度學習是機器學習的一個分支，它模仿人腦神經網絡的工作方式，'
-        '通過多層非線性變換來學習數據的高層次特徵表示。" —— Bengio et al.'
+        '通過多層非線性變換來學習數據的高層次特徵表示。" —— Bengio et al.',
     )
     quote_para.style = "Quote"
 
@@ -731,13 +731,13 @@ def create_conference_template():
 
     # 論文主標題 (Title - 14pt)
     title_para = doc.add_paragraph(
-        "A Novel Deep Learning Approach for Real-Time Object Detection"
+        "A Novel Deep Learning Approach for Real-Time Object Detection",
     )
     title_para.style = "Title"
 
     # 副標題 (Subtitle - 12pt)
     subtitle_para = doc.add_paragraph(
-        "Combining Attention Mechanisms with Efficient Network Architecture"
+        "Combining Attention Mechanisms with Efficient Network Architecture",
     )
     subtitle_para.style = "Subtitle"
 
@@ -745,7 +745,7 @@ def create_conference_template():
     author_para = doc.add_paragraph(
         "John Smith¹, Alice Johnson², Bob Wilson¹\n"
         "¹Department of Computer Science, University of Technology\n"
-        "²AI Research Lab, Tech Corporation"
+        "²AI Research Lab, Tech Corporation",
     )
     author_para.style = "Author Info"
 
@@ -761,13 +761,13 @@ def create_conference_template():
         "Our method achieves state-of-the-art performance on benchmark datasets while "
         "maintaining computational efficiency suitable for real-time applications. "
         "Experimental results on COCO and PASCAL VOC datasets demonstrate significant "
-        "improvements in both accuracy and speed compared to existing methods."
+        "improvements in both accuracy and speed compared to existing methods.",
     )
     abstract_content.style = "Abstract"
 
     # Keywords
     keywords = doc.add_paragraph(
-        "Keywords: deep learning, object detection, attention mechanism, real-time processing"
+        "Keywords: deep learning, object detection, attention mechanism, real-time processing",
     )
     keywords.style = "Keywords"
 
@@ -781,7 +781,7 @@ def create_conference_template():
         "identifying and localizing objects within images. Recent advances in deep "
         "learning have significantly improved the performance of object detection "
         "systems. However, most existing methods face challenges in balancing "
-        "accuracy and computational efficiency for real-time applications."
+        "accuracy and computational efficiency for real-time applications.",
     )
 
     # Heading 2
@@ -792,7 +792,7 @@ def create_conference_template():
         "Traditional object detection methods relied on handcrafted features and "
         "sliding window approaches. The introduction of deep learning, particularly "
         "convolutional neural networks (CNNs), has revolutionized the field. "
-        "Notable architectures include R-CNN, Fast R-CNN, and YOLO series."
+        "Notable architectures include R-CNN, Fast R-CNN, and YOLO series.",
     )
 
     # Heading 3
@@ -803,13 +803,13 @@ def create_conference_template():
         "Attention mechanisms have proven effective in improving model performance "
         "by allowing networks to focus on relevant features. Self-attention and "
         "channel attention are two popular variants that have shown success in "
-        "various computer vision tasks."
+        "various computer vision tasks.",
     )
 
     # Quote 樣式範例（會議格式）
     quote_para = doc.add_paragraph(
         '"The key to effective object detection lies in the balance between '
-        'accuracy and computational efficiency." - Recent survey on object detection.'
+        'accuracy and computational efficiency." - Recent survey on object detection.',
     )
     quote_para.style = "Quote"
 
@@ -822,7 +822,7 @@ def create_conference_template():
         "network for feature extraction, (2) an attention-based feature fusion "
         "module, and (3) a lightweight detection head for final predictions. "
         "The architecture is designed to maximize accuracy while minimizing "
-        "computational overhead."
+        "computational overhead.",
     )
 
     # Heading 3 - Network Architecture
@@ -833,7 +833,7 @@ def create_conference_template():
         "The backbone network employs a modified ResNet architecture with "
         "depthwise separable convolutions to reduce computational complexity. "
         "Feature maps from multiple scales are extracted and processed through "
-        "the attention-based fusion module."
+        "the attention-based fusion module.",
     )
 
     # Caption 樣式範例（會議格式）
@@ -851,7 +851,7 @@ def create_conference_template():
         "We evaluate our method on COCO 2017 and PASCAL VOC datasets. "
         "The experiments are conducted using PyTorch framework on NVIDIA "
         "RTX 3090 GPUs. We compare our approach with several state-of-the-art "
-        "methods including YOLOv5, EfficientDet, and RetinaNet."
+        "methods including YOLOv5, EfficientDet, and RetinaNet.",
     )
 
     # Heading 2 - Results
@@ -863,7 +863,7 @@ def create_conference_template():
         "60 FPS on RTX 3090. This represents a 3.1% improvement in accuracy "
         "and 25% speedup compared to the previous best method. The results "
         "demonstrate the effectiveness of combining attention mechanisms with "
-        "efficient network design."
+        "efficient network design.",
     )
 
     # Heading 2 - Conclusion
@@ -874,7 +874,7 @@ def create_conference_template():
         "We presented a novel approach for real-time object detection that "
         "achieves excellent performance in both accuracy and speed. Future "
         "work will explore the application of this approach to other computer "
-        "vision tasks such as instance segmentation and tracking."
+        "vision tasks such as instance segmentation and tracking.",
     )
 
     return doc
@@ -904,14 +904,14 @@ def main():
     conference_doc = create_conference_template()
     conference_doc.save("/app/config/docx_templates/conference_template.docx")
     print(
-        "✅ 會議論文模板已保存至: /app/config/docx_templates/conference_template.docx"
+        "✅ 會議論文模板已保存至: /app/config/docx_templates/conference_template.docx",
     )
 
     print("\n🎉 所有模板生成完成！")
     print("\n📋 模板說明：")
     print("• thesis_template.docx - 學位論文模板 (APA格式, 雙倍行距, 1inch邊距)")
     print(
-        "• conference_template.docx - 會議論文模板 (IEEE格式, 單倍行距, 0.75inch邊距)"
+        "• conference_template.docx - 會議論文模板 (IEEE格式, 單倍行距, 0.75inch邊距)",
     )
 
 

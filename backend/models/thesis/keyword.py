@@ -1,7 +1,6 @@
 """Keyword-related models."""
 
 import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -24,5 +23,5 @@ class Keyword(KeywordBase):
 
     id: UUID
     thesis_id: UUID
-    created_at: Optional[datetime.datetime] = None
-    updated_at: Optional[datetime.datetime] = None
+    created_at: datetime.datetime | None = None
+    updated_at: datetime.datetime | None = None

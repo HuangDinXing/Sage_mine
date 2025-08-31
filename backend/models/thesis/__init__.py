@@ -30,14 +30,14 @@ __all__ = [
     "ReferenceBase",
     "ReferenceCreate",
     "ReferenceUpdate",
+    # Main thesis models
+    "Thesis",
+    "ThesisBase",
+    "ThesisCreate",
     # Format-related
     "ThesisFormat",
     "ThesisFormatBase",
     "ThesisFormatCreate",
     "ThesisFormatUpdate",
-    # Main thesis models
-    "Thesis",
-    "ThesisBase",
-    "ThesisCreate",
     "ThesisUpdate",
 ]

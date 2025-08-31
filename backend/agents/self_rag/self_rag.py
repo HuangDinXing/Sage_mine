@@ -1,4 +1,4 @@
-from typing import List, TypedDict
+from typing import TypedDict
 
 from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
@@ -18,7 +18,7 @@ class SelfRagState(TypedDict):
     thesis: PydanticThesis
     question: str
     generation: str
-    retrieval: List[Document] = None
+    retrieval: list[Document] = None
     attempts_count: int
 
 
@@ -99,7 +99,7 @@ class SelfRag(BaseService):
             return state
 
         result = await self.__retriever.retrieve(
-            query=state["question"], thesis=state["thesis"]
+            query=state["question"], thesis=state["thesis"],
         )
 
         state["retrieval"] = result
@@ -111,7 +111,7 @@ class SelfRag(BaseService):
         print("---REWRITE QUESTION---")
 
         rewritten_question = self.__question_rewriter.rewrite(
-            question=state["question"], thesis=state["thesis"]
+            question=state["question"], thesis=state["thesis"],
         )
 
         state["question"] = rewritten_question
@@ -127,7 +127,7 @@ class SelfRag(BaseService):
         for doc in state["retrieval"]:
             print(f"Grading document: {doc.page_content[:100]}...")
             if self.__retrieval_grader.grade(
-                query=state["question"], retrieval=doc.page_content
+                query=state["question"], retrieval=doc.page_content,
             ):
                 print("Document is relevant.")
                 result.append(doc)
@@ -172,7 +172,7 @@ class SelfRag(BaseService):
 
         print("---CHECK ANSWER USEFULNESS---")
         result = self.__answer_grader.grade(
-            question=state["question"], generation=state["generation"]
+            question=state["question"], generation=state["generation"],
         ).is_useful
 
         if result is False:
@@ -180,5 +180,5 @@ class SelfRag(BaseService):
 
         return END
 
-    def __documents_to_string(self, docs: List[Document]) -> str:
+    def __documents_to_string(self, docs: list[Document]) -> str:
         return "\n\n".join(doc.page_content for doc in docs)

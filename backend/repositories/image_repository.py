@@ -1,9 +1,7 @@
-from typing import List, Optional
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from models.db import Image
 
@@ -22,13 +20,13 @@ class ImageRepository:
         await self.db_session.refresh(db_image)
         return db_image
 
-    async def get_by_id(self, image_id: UUID) -> Optional[Image]:
+    async def get_by_id(self, image_id: UUID) -> Image | None:
         """Get image by ID."""
         stmt = select(Image).where(Image.id == image_id)
         result = await self.db_session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get_by_thesis_id(self, thesis_id: UUID) -> List[Image]:
+    async def get_by_thesis_id(self, thesis_id: UUID) -> list[Image]:
         """Get all images for a specific thesis."""
         stmt = (
             select(Image).where(Image.thesis_id == thesis_id).order_by(Image.created_at)
@@ -37,14 +35,14 @@ class ImageRepository:
         return result.scalars().all()
 
     async def get_by_id_and_thesis(
-        self, image_id: UUID, thesis_id: UUID
-    ) -> Optional[Image]:
+        self, image_id: UUID, thesis_id: UUID,
+    ) -> Image | None:
         """Get image by ID and thesis ID for permission checking."""
         stmt = select(Image).where(Image.id == image_id, Image.thesis_id == thesis_id)
         result = await self.db_session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def update(self, image_id: UUID, **kwargs) -> Optional[Image]:
+    async def update(self, image_id: UUID, **kwargs) -> Image | None:
         """Update image fields."""
         db_image = await self.get_by_id(image_id)
         if not db_image:

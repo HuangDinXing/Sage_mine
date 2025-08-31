@@ -13,12 +13,12 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
     error_response = APIResponse.error(message=str(exc.detail), data=None)
 
     return JSONResponse(
-        status_code=exc.status_code, content=error_response.model_dump()
+        status_code=exc.status_code, content=error_response.model_dump(),
     )
 
 
 async def validation_exception_handler(
-    request: Request, exc: Exception
+    request: Request, exc: Exception,
 ) -> JSONResponse:
     """
     處理驗證異常

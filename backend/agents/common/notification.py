@@ -5,7 +5,7 @@ notifications to WebSocket clients using JSON-RPC protocol. It handles
 message delivery, error notifications, and operation notifications.
 """
 
-from typing import Any, Dict, List
+from typing import Any
 
 from websocket.connection_manager import ConnectionManager
 from websocket.jsonrpc import JSONRPCHandler
@@ -38,7 +38,7 @@ class Notification:
         self.__jsonrpc_handler = jsonrpc_handler
 
     async def notify_client(
-        self, client_id: str, type: str, data: Any | Dict[str, Any]
+        self, client_id: str, type: str, data: Any | dict[str, Any],
     ) -> bool:
         """Send a notification to a specific client.
 
@@ -59,7 +59,7 @@ class Notification:
         request = self.__jsonrpc_handler.create_notification(method=type, params=data)
 
         await self.__connection_manager.send_message(
-            client_id=client_id, message=request
+            client_id=client_id, message=request,
         )
 
         return True
@@ -77,7 +77,7 @@ class Notification:
             bool: True if message was sent successfully.
         """
         return await self.notify_client(
-            client_id=client_id, type="message", data={"message": message}
+            client_id=client_id, type="message", data={"message": message},
         )
 
     async def send_error(self, client_id: str, error_message: str) -> bool:
@@ -94,11 +94,11 @@ class Notification:
             bool: True if error notification was sent successfully.
         """
         return await self.notify_client(
-            client_id=client_id, type="error", data={"message": error_message}
+            client_id=client_id, type="error", data={"message": error_message},
         )
 
     async def send_operations(
-        self, client_id: str, operations: List[Dict[str, Any]]
+        self, client_id: str, operations: list[dict[str, Any]],
     ) -> bool:
         """Send operation notifications to a client.
 
@@ -113,5 +113,5 @@ class Notification:
             bool: True if operations were sent successfully.
         """
         return await self.notify_client(
-            client_id=client_id, type="operations", data={"operations": operations}
+            client_id=client_id, type="operations", data={"operations": operations},
         )

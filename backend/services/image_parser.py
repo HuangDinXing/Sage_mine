@@ -35,7 +35,8 @@ class ModelImageBlobParser(BaseImageBlobParser):
         self.config = config
 
         if not self.config or not hasattr(self.config, "API_KEY"):
-            raise ValueError("Configuration with API key is required.")
+            msg = "Configuration with API key is required."
+            raise ValueError(msg)
 
         self.llm = ChatGoogleGenerativeAI(
             temperature=0,
@@ -71,12 +72,12 @@ class ModelImageBlobParser(BaseImageBlobParser):
                         {
                             "type": "image_url",
                             "image_url": {
-                                "url": f"data:image/png;base64,{img_base64}"  # Use PNG format as saved
+                                "url": f"data:image/png;base64,{img_base64}",  # Use PNG format as saved
                             },
                         },
-                    ]
-                )
-            ]
+                    ],
+                ),
+            ],
         )
 
         result = msg.content

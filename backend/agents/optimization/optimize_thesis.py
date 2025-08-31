@@ -68,7 +68,7 @@ class OptimizeThesis(BaseService):
         super().__init__()
 
         self.logger.info(
-            "Initializing OptimizeThesis workflow for client: %s", client_id
+            "Initializing OptimizeThesis workflow for client: %s", client_id,
         )
 
         self.__client_id = client_id
@@ -111,7 +111,7 @@ class OptimizeThesis(BaseService):
             # Add workflow nodes
             workflow_builder.add_node("optimize", self.__optimize)
             workflow_builder.add_node(
-                "create_modification_operations", self.__create_modification_operations
+                "create_modification_operations", self.__create_modification_operations,
             )
 
             # Define workflow edges
@@ -126,7 +126,7 @@ class OptimizeThesis(BaseService):
 
         except Exception as e:
             self.logger.error(
-                "Failed to create optimization workflow: %s", str(e), exc_info=True
+                "Failed to create optimization workflow: %s", str(e), exc_info=True,
             )
             raise
 
@@ -164,7 +164,7 @@ class OptimizeThesis(BaseService):
 
             self.logger.debug("Invoking optimization workflow")
             final_state: OptimizeThesisState = await self.__workflow.ainvoke(
-                initial_state
+                initial_state,
             )
 
             result = final_state.get("result", "")
@@ -176,9 +176,9 @@ class OptimizeThesis(BaseService):
             return result
 
         except Exception as e:
-            error_msg = f"優化過程中發生錯誤 - 論文ID: {getattr(thesis, 'id', 'unknown')}, 錯誤: {str(e)}"
+            error_msg = f"優化過程中發生錯誤 - 論文ID: {getattr(thesis, 'id', 'unknown')}, 錯誤: {e!s}"
             self.logger.error(
-                "Thesis optimization failed: %s", error_msg, exc_info=True
+                "Thesis optimization failed: %s", error_msg, exc_info=True,
             )
             return error_msg
 
@@ -195,16 +195,19 @@ class OptimizeThesis(BaseService):
             ValueError: If thesis content is invalid or empty.
         """
         if not thesis:
-            raise ValueError("論文物件為空，無法進行優化分析")
+            msg = "論文物件為空，無法進行優化分析"
+            raise ValueError(msg)
 
         if not hasattr(thesis, "content") or not thesis.content:
-            raise ValueError("論文內容為空，無法進行優化分析")
+            msg = "論文內容為空，無法進行優化分析"
+            raise ValueError(msg)
 
         if not isinstance(thesis.content, str) or thesis.content.strip() == "":
-            raise ValueError("論文內容格式無效或為空白，無法進行優化分析")
+            msg = "論文內容格式無效或為空白，無法進行優化分析"
+            raise ValueError(msg)
 
         self.logger.debug(
-            "Thesis content validation passed: %d characters", len(thesis.content)
+            "Thesis content validation passed: %d characters", len(thesis.content),
         )
 
     async def __optimize(self, state: OptimizeThesisState) -> OptimizeThesisState:
@@ -229,7 +232,8 @@ class OptimizeThesis(BaseService):
             optimization_result = await self.__optimizer.ainvoke(thesis)
 
             if not optimization_result or not isinstance(optimization_result, str):
-                raise ValueError("優化分析返回無效結果")
+                msg = "優化分析返回無效結果"
+                raise ValueError(msg)
 
             state["result"] = optimization_result
 
@@ -241,15 +245,15 @@ class OptimizeThesis(BaseService):
 
             # Send results to client
             await self.__notification.send_message(
-                self.__client_id, optimization_result
+                self.__client_id, optimization_result,
             )
 
             self.logger.debug(
-                "Optimization results sent to client: %s", self.__client_id
+                "Optimization results sent to client: %s", self.__client_id,
             )
 
         except Exception as e:
-            error_msg = f"論文優化分析失敗 - {thesis_info}: {str(e)}"
+            error_msg = f"論文優化分析失敗 - {thesis_info}: {e!s}"
             state["result"] = error_msg
 
             self.logger.error(
@@ -265,7 +269,7 @@ class OptimizeThesis(BaseService):
         return state
 
     async def __create_modification_operations(
-        self, state: OptimizeThesisState
+        self, state: OptimizeThesisState,
     ) -> OptimizeThesisState:
         """Generate structured modification operations from optimization results.
 
@@ -290,14 +294,14 @@ class OptimizeThesis(BaseService):
         try:
             if not optimization_result:
                 self.logger.warning(
-                    "No optimization result available for operation generation"
+                    "No optimization result available for operation generation",
                 )
                 await self.__notification.send_operations(self.__client_id, [])
                 return state
 
             # Generate modification operations
             modifications = await self.__modification_analyzer.ainvoke(
-                optimization_result
+                optimization_result,
             )
 
             if not modifications or not hasattr(modifications, "operations"):
@@ -319,11 +323,11 @@ class OptimizeThesis(BaseService):
             await self.__notification.send_operations(self.__client_id, operations_dict)
 
             self.logger.debug(
-                "Modification operations sent to client: %s", self.__client_id
+                "Modification operations sent to client: %s", self.__client_id,
             )
 
         except Exception as e:
-            error_msg = f"修改操作生成失敗 - 客戶端: {self.__client_id}: {str(e)}"
+            error_msg = f"修改操作生成失敗 - 客戶端: {self.__client_id}: {e!s}"
 
             self.logger.error(
                 "Failed to generate modification operations for client %s: %s",

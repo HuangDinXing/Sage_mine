@@ -9,7 +9,8 @@ class Config:
         value = getenv(var_name)
 
         if not value:
-            raise RuntimeError(f"Missing environment variable: {var_name}")
+            msg = f"Missing environment variable: {var_name}"
+            raise RuntimeError(msg)
 
         return value
 
@@ -31,13 +32,13 @@ class Config:
 
         # JWT settings
         self.JWT_SECRET_KEY = getenv(
-            "JWT_SECRET_KEY", "your-secret-key-change-in-production"
+            "JWT_SECRET_KEY", "your-secret-key-change-in-production",
         )
         self.JWT_ALGORITHM = "HS256"
         self.ACCESS_TOKEN_EXPIRE_MINUTES = 300
         self.REFRESH_TOKEN_EXPIRE_DAYS = 7
 
 
-@lru_cache()
+@lru_cache
 def get_config() -> Config:
     return Config()

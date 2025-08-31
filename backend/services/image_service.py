@@ -1,4 +1,3 @@
-from typing import List, Optional
 from uuid import UUID
 
 from fastapi import UploadFile
@@ -15,7 +14,7 @@ from services.file_service import FileService
 class ImageService(BaseService):
     """Service layer for managing image data."""
 
-    def __init__(self, file_service: Optional[FileService] = None):
+    def __init__(self, file_service: FileService | None = None):
         self.file_service = file_service or FileService()
 
     async def create_image(
@@ -30,7 +29,8 @@ class ImageService(BaseService):
         thesis_repo = ThesisRepository(db_session)
         thesis = await thesis_repo.get_by_id_and_user(image_data.thesis_id, user_id)
         if not thesis:
-            raise ValueError("Thesis not found or access denied")
+            msg = "Thesis not found or access denied"
+            raise ValueError(msg)
 
         # Save the file
         file_path = await self.file_service.save_image(file)
@@ -39,7 +39,7 @@ class ImageService(BaseService):
             # Create image record
             image_repo = ImageRepository(db_session)
             db_image = await image_repo.create(
-                alt=image_data.alt, path=file_path, thesis_id=image_data.thesis_id
+                alt=image_data.alt, path=file_path, thesis_id=image_data.thesis_id,
             )
 
             # Convert to Pydantic model with URL
@@ -47,25 +47,26 @@ class ImageService(BaseService):
         except Exception as e:
             # If database operation fails, clean up the uploaded file
             await self.file_service.delete_image(file_path)
-            raise e
+            raise
 
     async def get_images_by_thesis(
-        self, db_session: AsyncSession, thesis_id: UUID, user_id: UUID
-    ) -> List[PydanticImage]:
+        self, db_session: AsyncSession, thesis_id: UUID, user_id: UUID,
+    ) -> list[PydanticImage]:
         """Retrieves all images for a specific thesis owned by the user."""
         # First verify that the thesis belongs to the user
         thesis_repo = ThesisRepository(db_session)
         thesis = await thesis_repo.get_by_id_and_user(thesis_id, user_id)
         if not thesis:
-            raise ValueError("Thesis not found or access denied")
+            msg = "Thesis not found or access denied"
+            raise ValueError(msg)
 
         image_repo = ImageRepository(db_session)
         db_images = await image_repo.get_by_thesis_id(thesis_id)
         return [self._db_to_pydantic(img) for img in db_images]
 
     async def get_image_by_id(
-        self, image_id: UUID, user_id: UUID, db_session: AsyncSession
-    ) -> Optional[PydanticImage]:
+        self, image_id: UUID, user_id: UUID, db_session: AsyncSession,
+    ) -> PydanticImage | None:
         """Retrieves a single image by ID with user permission check."""
         image_repo = ImageRepository(db_session)
         db_image = await image_repo.get_by_id(image_id)
@@ -87,7 +88,7 @@ class ImageService(BaseService):
         image_data: ImageUpdate,
         user_id: UUID,
         db_session: AsyncSession,
-    ) -> Optional[PydanticImage]:
+    ) -> PydanticImage | None:
         """Updates an image for the current user."""
         image_repo = ImageRepository(db_session)
         db_image = await image_repo.get_by_id(image_id)
@@ -113,7 +114,7 @@ class ImageService(BaseService):
         return self._db_to_pydantic(updated_db_image) if updated_db_image else None
 
     async def delete_image(
-        self, image_id: UUID, user_id: UUID, db_session: AsyncSession
+        self, image_id: UUID, user_id: UUID, db_session: AsyncSession,
     ) -> bool:
         """Deletes an image for the current user."""
         image_repo = ImageRepository(db_session)

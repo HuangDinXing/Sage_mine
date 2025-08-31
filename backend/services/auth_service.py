@@ -1,5 +1,4 @@
 import datetime
-from typing import Optional
 from uuid import UUID
 
 import bcrypt
@@ -24,7 +23,7 @@ def hash_password(password: str) -> str:
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash"""
     return bcrypt.checkpw(
-        plain_password.encode("utf-8"), hashed_password.encode("utf-8")
+        plain_password.encode("utf-8"), hashed_password.encode("utf-8"),
     )
 
 
@@ -45,25 +44,23 @@ class AuthService:
         """創建 access token"""
         to_encode = data.copy()
         expire = datetime.datetime.utcnow() + datetime.timedelta(
-            minutes=self.config.ACCESS_TOKEN_EXPIRE_MINUTES
+            minutes=self.config.ACCESS_TOKEN_EXPIRE_MINUTES,
         )
         to_encode.update({"exp": expire, "type": "access"})
-        encoded_jwt = jwt.encode(
-            to_encode, self.config.JWT_SECRET_KEY, algorithm=self.config.JWT_ALGORITHM
+        return jwt.encode(
+            to_encode, self.config.JWT_SECRET_KEY, algorithm=self.config.JWT_ALGORITHM,
         )
-        return encoded_jwt
 
     def create_refresh_token(self, data: dict) -> str:
         """創建 refresh token"""
         to_encode = data.copy()
         expire = datetime.datetime.utcnow() + datetime.timedelta(
-            days=self.config.REFRESH_TOKEN_EXPIRE_DAYS
+            days=self.config.REFRESH_TOKEN_EXPIRE_DAYS,
         )
         to_encode.update({"exp": expire, "type": "refresh"})
-        encoded_jwt = jwt.encode(
-            to_encode, self.config.JWT_SECRET_KEY, algorithm=self.config.JWT_ALGORITHM
+        return jwt.encode(
+            to_encode, self.config.JWT_SECRET_KEY, algorithm=self.config.JWT_ALGORITHM,
         )
-        return encoded_jwt
 
     def verify_token(self, token: str, token_type: str = "access") -> dict:
         """驗證 token"""
@@ -89,12 +86,12 @@ class AuthService:
             )
 
     async def register_user(
-        self, user_create: UserCreate, db: AsyncSession
+        self, user_create: UserCreate, db: AsyncSession,
     ) -> UserResponse:
         """註冊新用戶"""
         # 檢查用戶是否已存在
         existing_user = await self.user_repository.get_user_by_email(
-            user_create.email, db
+            user_create.email, db,
         )
         if existing_user:
             raise HTTPException(
@@ -103,11 +100,11 @@ class AuthService:
             )
 
         existing_username = await self.user_repository.get_user_by_username(
-            user_create.username, db
+            user_create.username, db,
         )
         if existing_username:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Username already taken"
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Username already taken",
             )
 
         # 創建新用戶
@@ -122,8 +119,8 @@ class AuthService:
         return UserResponse.model_validate(user)
 
     async def authenticate_user(
-        self, user_login: UserLogin, db: AsyncSession
-    ) -> Optional[User]:
+        self, user_login: UserLogin, db: AsyncSession,
+    ) -> User | None:
         """驗證用戶登入"""
         user = await self.user_repository.get_user_by_email(user_login.email, db)
         if not user:
@@ -202,7 +199,7 @@ class AuthService:
         if not user:
             # 為了安全起見，即使用戶不存在也返回成功消息
             return {
-                "message": "If the email exists, a password reset link has been sent"
+                "message": "If the email exists, a password reset link has been sent",
             }
 
         # 創建密碼重置 token（較短的過期時間）
@@ -225,7 +222,7 @@ class AuthService:
         }
 
     async def reset_password_confirm(
-        self, token: str, new_password: str, db: AsyncSession
+        self, token: str, new_password: str, db: AsyncSession,
     ) -> dict:
         """確認密碼重置"""
         try:
@@ -251,13 +248,13 @@ class AuthService:
             user = await self.user_repository.get_user_by_id(UUID(user_id), db)
             if not user:
                 raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST, detail="User not found"
+                    status_code=status.HTTP_400_BAD_REQUEST, detail="User not found",
                 )
 
             # 更新密碼
             hashed_password = self.get_password_hash(new_password)
             await self.user_repository.update_user_password(
-                user.id, hashed_password, db
+                user.id, hashed_password, db,
             )
 
             return {"message": "Password has been reset successfully"}

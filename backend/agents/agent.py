@@ -6,11 +6,10 @@ tool usage and maintain conversation state with persistent memory.
 """
 
 import asyncio
-from typing import List, Optional
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
-from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
@@ -24,6 +23,9 @@ from models import Thesis as PydanticThesis
 from models.base import ChatbotState
 from models.base import Message as PydanticMessage
 from services.base_service import BaseService
+
+if TYPE_CHECKING:
+    from langchain_core.runnables.config import RunnableConfig
 
 SYSTEM_PROMPT = """<role>
 # 角色：專業學術論文寫作顧問 AI
@@ -141,7 +143,8 @@ class Chatbot(BaseService):
 
     async def __setup(self):
         self.logger.info(
-            "Initializing Chatbot with LLM model: %s", self.config.LLM_MODEL
+            "Initializing Chatbot with LLM model: %s",
+            self.config.LLM_MODEL,
         )
 
         try:
@@ -153,7 +156,8 @@ class Chatbot(BaseService):
             self.__tools = [self_rag_tool, optimize_thesis_tool, generate_diagram_tool]
 
             self.logger.debug(
-                "Loading chatbot tools: %s", [tool.name for tool in self.__tools]
+                "Loading chatbot tools: %s",
+                [tool.name for tool in self.__tools],
             )
 
             # Initialize LLM with tools
@@ -203,7 +207,9 @@ class Chatbot(BaseService):
             return llm_with_tools
         except Exception as e:
             self.logger.error(
-                "Failed to create LLM with tools: %s", str(e), exc_info=True
+                "Failed to create LLM with tools: %s",
+                str(e),
+                exc_info=True,
             )
             raise
 
@@ -240,7 +246,9 @@ class Chatbot(BaseService):
             return checkpointer
         except Exception as e:
             self.logger.error(
-                "Failed to create checkpointer: %s", str(e), exc_info=True
+                "Failed to create checkpointer: %s",
+                str(e),
+                exc_info=True,
             )
             raise
 
@@ -278,7 +286,7 @@ class Chatbot(BaseService):
             workflow_builder.add_edge("tools", "chatbot")
 
             compiled_workflow = workflow_builder.compile(
-                checkpointer=self.__checkpointer
+                checkpointer=self.__checkpointer,
             )
 
             self.logger.debug("LangGraph workflow compiled successfully")
@@ -329,7 +337,8 @@ class Chatbot(BaseService):
             llm_messages = self.__prepare_llm_messages(messages)
 
             self.logger.debug(
-                "Prepared %d messages for LLM processing", len(llm_messages)
+                "Prepared %d messages for LLM processing",
+                len(llm_messages),
             )
 
             # Get LLM response
@@ -342,11 +351,14 @@ class Chatbot(BaseService):
                     for tool_call in response.tool_calls
                 ]
                 self.logger.info(
-                    "LLM decided to use tools: %s for client: %s", tool_names, client_id
+                    "LLM decided to use tools: %s for client: %s",
+                    tool_names,
+                    client_id,
                 )
             else:
                 self.logger.info(
-                    "LLM generated direct response for client: %s", client_id
+                    "LLM generated direct response for client: %s",
+                    client_id,
                 )
 
             return {"messages": [response]}
@@ -375,9 +387,8 @@ class Chatbot(BaseService):
         if len(messages) == 0:
             self.logger.debug("Adding system prompt for new conversation")
             return [SystemMessage(content=SYSTEM_PROMPT)]
-        else:
-            self.logger.debug("Using existing conversation messages: %d", len(messages))
-            return messages
+        self.logger.debug("Using existing conversation messages: %d", len(messages))
+        return messages
 
     def __is_tool_call(self, message: AnyMessage) -> bool:
         """Check if a message contains tool calls.
@@ -420,16 +431,15 @@ class Chatbot(BaseService):
             ]
             self.logger.debug("Routing to tools node for: %s", tool_names)
             return "tools"
-        else:
-            self.logger.debug("No tool calls found, ending workflow")
-            return END
+        self.logger.debug("No tool calls found, ending workflow")
+        return END
 
     async def chat(
         self,
         message: str,
         client_id: str,
         conversation_id: UUID,
-        thesis: Optional[PydanticThesis] = None,
+        thesis: PydanticThesis | None = None,
     ) -> None:
         """Process a chat message and generate an AI response.
 
@@ -465,16 +475,18 @@ class Chatbot(BaseService):
         try:
             # Validate input parameters
             if not message or not isinstance(message, str):
-                raise ValueError(f"Invalid message format: {type(message).__name__}")
+                msg = f"Invalid message format: {type(message).__name__}"
+                raise ValueError(msg)
 
             if not client_id or not isinstance(client_id, str):
+                msg = f"Invalid client_id format: {type(client_id).__name__}"
                 raise ValueError(
-                    f"Invalid client_id format: {type(client_id).__name__}"
+                    msg,
                 )
 
             # Set up workflow configuration
             config: RunnableConfig = {
-                "configurable": {"thread_id": str(conversation_id)}
+                "configurable": {"thread_id": str(conversation_id)},
             }
 
             # Prepare initial conversation state
@@ -485,18 +497,21 @@ class Chatbot(BaseService):
             }
 
             self.logger.debug(
-                "Invoking workflow with thread_id: %s", str(conversation_id)
+                "Invoking workflow with thread_id: %s",
+                str(conversation_id),
             )
 
             # Execute workflow
             final_state: ChatbotState = await self.__workflow.ainvoke(
-                initial_state, config=config
+                initial_state,
+                config=config,
             )
 
             # Extract and validate response
             messages = final_state.get("messages", [])
             if not messages:
-                raise ValueError("Workflow completed without generating any messages")
+                msg = "Workflow completed without generating any messages"
+                raise ValueError(msg)
 
             last_message = messages[-1]
 
@@ -513,34 +528,39 @@ class Chatbot(BaseService):
                 await self.__notification.send_message(client_id, response_content)
 
             else:
+                msg = f"Unexpected final message type: {type(last_message).__name__}. Expected AIMessage."
                 raise ValueError(
-                    f"Unexpected final message type: {type(last_message).__name__}. Expected AIMessage."
+                    msg,
                 )
 
         except Exception as e:
             error_context = f"Client: {client_id}, Conversation: {conversation_id}"
-            detailed_error = f"Chat processing failed - {error_context}: {str(e)}"
+            detailed_error = f"Chat processing failed - {error_context}: {e!s}"
 
             self.logger.error(
-                "Chat processing error - %s: %s", error_context, str(e), exc_info=True
+                "Chat processing error - %s: %s",
+                error_context,
+                str(e),
+                exc_info=True,
             )
 
             # Notify client of error
             try:
                 await self.__notification.send_error(client_id, detailed_error)
             except Exception as notification_error:
-                self.logger.error(
+                self.logger.exception(
                     "Failed to send error notification to client %s: %s",
                     client_id,
                     str(notification_error),
                 )
 
             # Re-raise the original exception
-            raise e
+            raise
 
     async def get_conversation_history(
-        self, conversation_id: UUID
-    ) -> List[PydanticMessage]:
+        self,
+        conversation_id: UUID,
+    ) -> list[PydanticMessage]:
         """Retrieve conversation history from persistent storage.
 
         Fetches the complete conversation history for a given conversation ID
@@ -557,14 +577,15 @@ class Chatbot(BaseService):
         await self.__is_initialized.wait()
 
         self.logger.info(
-            "Retrieving conversation history for conversation: %s", str(conversation_id)
+            "Retrieving conversation history for conversation: %s",
+            str(conversation_id),
         )
 
-        messages: List[PydanticMessage] = []
+        messages: list[PydanticMessage] = []
 
         try:
             config: RunnableConfig = {
-                "configurable": {"thread_id": str(conversation_id)}
+                "configurable": {"thread_id": str(conversation_id)},
             }
 
             # Get checkpoint tuple from storage
@@ -573,7 +594,7 @@ class Chatbot(BaseService):
             if checkpoint_tuple:
                 current_checkpoint = checkpoint_tuple.checkpoint
                 channel_data = current_checkpoint.get("channel_values", {})
-                history_messages: List[AnyMessage] = channel_data.get("messages", [])
+                history_messages: list[AnyMessage] = channel_data.get("messages", [])
 
                 # Filter messages to include only human and AI exchanges
                 filtered_messages = [
@@ -597,7 +618,8 @@ class Chatbot(BaseService):
 
             else:
                 self.logger.info(
-                    "No checkpoint found for conversation: %s", str(conversation_id)
+                    "No checkpoint found for conversation: %s",
+                    str(conversation_id),
                 )
 
         except Exception as e:
@@ -614,7 +636,7 @@ class Chatbot(BaseService):
     def __format_message_content(self, content: str | list[str | dict]) -> str:
         if isinstance(content, list):
             return "\n".join([self.__format_message_content(item) for item in content])
-        elif isinstance(content, dict):
+        if isinstance(content, dict):
             return "\n".join([f"{key}: {value}" for key, value in content.items()])
 
         return str(content)
@@ -635,7 +657,8 @@ class Chatbot(BaseService):
         await self.__is_initialized.wait()
 
         self.logger.info(
-            "Clearing conversation history for conversation: %s", str(conversation_id)
+            "Clearing conversation history for conversation: %s",
+            str(conversation_id),
         )
 
         try:
@@ -666,7 +689,7 @@ class Chatbot(BaseService):
             try:
                 await self.__pool.close()
                 self.logger.info(
-                    "Chatbot PostgreSQL connection pool closed successfully"
+                    "Chatbot PostgreSQL connection pool closed successfully",
                 )
             except Exception as e:
                 self.logger.error(
@@ -687,5 +710,5 @@ class Chatbot(BaseService):
             self.close_pool()
             self.logger.warning(
                 "Chatbot PostgreSQL connection pool was not properly closed before object destruction. "
-                "Consider calling close_pool() explicitly."
+                "Consider calling close_pool() explicitly.",
             )

@@ -73,15 +73,15 @@ class GradeHallucination(BaseModel):
     """幻覺檢測評估結果"""
 
     binary_score: str = Field(
-        description="生成內容是否基於檢索事實，'yes' 表示無幻覺（基於事實），'no' 表示存在幻覺"
+        description="生成內容是否基於檢索事實，'yes' 表示無幻覺（基於事實），'no' 表示存在幻覺",
     )
 
     confidence_level: str = Field(
-        description="評估的信心程度，'high'、'medium' 或 'low'"
+        description="評估的信心程度，'high'、'medium' 或 'low'",
     )
 
     hallucination_type: str = Field(
-        description="幻覺類型，'none'（無幻覺）、'factual'（事實錯誤）、'numerical'（數值錯誤）、'reasoning'（推理錯誤）或 'detail'（細節添加）"
+        description="幻覺類型，'none'（無幻覺）、'factual'（事實錯誤）、'numerical'（數值錯誤）、'reasoning'（推理錯誤）或 'detail'（細節添加）",
     )
 
     @property
@@ -121,7 +121,7 @@ class SelfRagHallucinationGrader(BaseService):
                     "human",
                     "請根據上述評估標準，判斷生成內容是否存在幻覺，並評估信心程度和幻覺類型。",
                 ),
-            ]
+            ],
         )
 
         self._grader = prompt | structured_llm

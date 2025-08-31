@@ -135,7 +135,7 @@ class Optimizer(BaseService):
         super().__init__()
 
         self.logger.info(
-            "Initializing Optimizer with LLM model: %s", self.config.LLM_MODEL
+            "Initializing Optimizer with LLM model: %s", self.config.LLM_MODEL,
         )
 
         try:
@@ -146,14 +146,14 @@ class Optimizer(BaseService):
             )
 
             self.logger.debug(
-                "Loading optimization rules from: %s", OPTIMIZE_RULES_PATH
+                "Loading optimization rules from: %s", OPTIMIZE_RULES_PATH,
             )
 
             prompt_chain = ChatPromptTemplate.from_messages(
                 [
                     ("system", self.__load_optimization_rules()),
                     ("human", HUMAN_PROMPT_TEMPLATE),
-                ]
+                ],
             )
 
             self.__optimizer = prompt_chain | llm | StrOutputParser()
@@ -162,7 +162,7 @@ class Optimizer(BaseService):
 
         except Exception as e:
             self.logger.error(
-                "Failed to initialize Optimizer: %s", str(e), exc_info=True
+                "Failed to initialize Optimizer: %s", str(e), exc_info=True,
             )
             raise
 
@@ -177,15 +177,15 @@ class Optimizer(BaseService):
         """
         try:
             self.logger.debug(
-                "Loading optimization rules from file: %s", OPTIMIZE_RULES_PATH
+                "Loading optimization rules from file: %s", OPTIMIZE_RULES_PATH,
             )
 
-            with open(OPTIMIZE_RULES_PATH, "r", encoding="utf-8") as file:
+            with open(OPTIMIZE_RULES_PATH, encoding="utf-8") as file:
                 rules_content = file.read()
 
             if not rules_content or not rules_content.strip():
                 self.logger.warning(
-                    "Optimization rules file is empty: %s", OPTIMIZE_RULES_PATH
+                    "Optimization rules file is empty: %s", OPTIMIZE_RULES_PATH,
                 )
                 return "使用一般的學術寫作優化原則。"
 
@@ -198,14 +198,14 @@ class Optimizer(BaseService):
 
         except FileNotFoundError:
             self.logger.warning(
-                "Optimization rules file not found at: %s", OPTIMIZE_RULES_PATH
+                "Optimization rules file not found at: %s", OPTIMIZE_RULES_PATH,
             )
             return "使用一般的學術寫作優化原則。"
-        except IOError as e:
-            self.logger.error("IO error reading optimization rules file: %s", str(e))
+        except OSError as e:
+            self.logger.exception("IO error reading optimization rules file: %s", str(e))
             return "使用一般的學術寫作優化原則。"
         except Exception as e:
-            self.logger.error("Unexpected error loading optimization rules: %s", str(e))
+            self.logger.exception("Unexpected error loading optimization rules: %s", str(e))
             return "使用一般的學術寫作優化原則。"
 
     async def ainvoke(self, thesis: PydanticThesis) -> str:
@@ -227,13 +227,14 @@ class Optimizer(BaseService):
         thesis_info = f"ID: {getattr(thesis, 'id', 'unknown')}, Title: '{getattr(thesis, 'title', 'unknown')}'"
 
         self.logger.info(
-            "Starting thesis optimization analysis for thesis - %s", thesis_info
+            "Starting thesis optimization analysis for thesis - %s", thesis_info,
         )
 
         try:
             # Validate thesis input
             if not thesis:
-                raise ValueError("論文物件為空，無法進行優化分析")
+                msg = "論文物件為空，無法進行優化分析"
+                raise ValueError(msg)
 
             # Prepare thesis data for analysis
             thesis_data = {
@@ -244,7 +245,8 @@ class Optimizer(BaseService):
 
             # Validate content
             if not thesis_data["content"] or not thesis_data["content"].strip():
-                raise ValueError("論文內容為空，無法進行優化分析")
+                msg = "論文內容為空，無法進行優化分析"
+                raise ValueError(msg)
 
             self.logger.debug(
                 "Thesis data prepared - Title: '%s', Keywords: '%s', Content length: %d",
@@ -257,7 +259,8 @@ class Optimizer(BaseService):
             result = await self.__optimizer.ainvoke(thesis_data)
 
             if not result or not isinstance(result, str):
-                raise ValueError("優化分析返回無效結果")
+                msg = "優化分析返回無效結果"
+                raise ValueError(msg)
 
             self.logger.info(
                 "Thesis optimization analysis completed successfully for thesis - %s, result length: %d",
@@ -268,7 +271,7 @@ class Optimizer(BaseService):
             return result
 
         except Exception as e:
-            error_msg = f"論文優化分析失敗 - {thesis_info}: {str(e)}"
+            error_msg = f"論文優化分析失敗 - {thesis_info}: {e!s}"
             self.logger.error(
                 "Thesis optimization failed for %s: %s",
                 thesis_info,
@@ -303,9 +306,8 @@ class Optimizer(BaseService):
                     if keyword
                 ]
                 return ", ".join(keyword_names) if keyword_names else "無關鍵字"
-            else:
-                # Handle single keyword or string
-                return str(keywords) if keywords else "無關鍵字"
+            # Handle single keyword or string
+            return str(keywords) if keywords else "無關鍵字"
 
         except Exception as e:
             self.logger.warning("Error formatting keywords: %s", str(e))

@@ -90,7 +90,7 @@ class UploadThesisService(BaseService):
 
         try:
             markdown_content = await self._convert_file_to_markdown(
-                filename, file_content
+                filename, file_content,
             )
 
             markdown_content = await self._image_uri_parser.convert(
@@ -100,7 +100,7 @@ class UploadThesisService(BaseService):
             )
 
             extracted_thesis = await self._extractor.extract_thesis_data(
-                markdown_content
+                markdown_content,
             )
 
             extracted_thesis = ThesisUpdate(
@@ -111,10 +111,10 @@ class UploadThesisService(BaseService):
                 references=extracted_thesis.references,
             )
         except Exception as e:
-            self.logger.error(f"Extraction error for thesis {thesis_id}: {str(e)}")
+            self.logger.exception(f"Extraction error for thesis {thesis_id}: {e!s}")
             extracted_thesis = ThesisUpdate(
                 title=f"{filename} - 提取失敗",
-                content=f"內容提取過程中發生錯誤：{str(e)}",
+                content=f"內容提取過程中發生錯誤：{e!s}",
                 authors=[],
                 keywords=[],
                 references=[],
@@ -130,7 +130,7 @@ class UploadThesisService(BaseService):
         self.logger.info(f"Background extraction completed for thesis: {thesis_id}")
 
     async def _convert_file_to_markdown(
-        self, filename: str, file_content: bytes
+        self, filename: str, file_content: bytes,
     ) -> str:
         md = MarkItDown()
         file_stream = BytesIO(file_content)
@@ -142,6 +142,5 @@ class UploadThesisService(BaseService):
 
     def _normalize_markdown_content(self, markdown_content: str) -> str:
         markdown_content = self._latex_formatter.format_latex(markdown_content)
-        markdown_content = self._markdown_formatter.format_markdown(markdown_content)
+        return self._markdown_formatter.format_markdown(markdown_content)
 
-        return markdown_content

@@ -15,9 +15,8 @@ class MarkdownFormatter(BaseService):
             return content
 
         # 先處理粗體文本
-        content = self._format_bold_text(content)
+        return self._format_bold_text(content)
 
-        return content
 
     def _format_bold_text(self, content: str) -> str:
         if not content:

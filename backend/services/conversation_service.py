@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -7,17 +7,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from agents.agent import Chatbot
 from models.base import Conversation as PydanticConversation
 from models.base import Message as PydanticMessage
-from models.thesis import Thesis as PydanticThesis
 from repositories.conversation_repository import ConversationRepository
 from services.base_service import BaseService
 from services.thesis_service import ThesisService
+
+if TYPE_CHECKING:
+    from models.thesis import Thesis as PydanticThesis
 
 
 class ConversationService(BaseService):
     """Service layer for managing conversation metadata and chat operations."""
 
     async def create_conversation(
-        self, db_session: AsyncSession, thesis_id: UUID, name: Optional[str] = None
+        self, db_session: AsyncSession, thesis_id: UUID, name: str | None = None,
     ) -> PydanticConversation:
         """Creates a new conversation."""
         repo = ConversationRepository(db_session)
@@ -25,32 +27,32 @@ class ConversationService(BaseService):
         return PydanticConversation.from_orm(db_convo)
 
     async def get_all_conversations(
-        self, db_session: AsyncSession
-    ) -> List[PydanticConversation]:
+        self, db_session: AsyncSession,
+    ) -> list[PydanticConversation]:
         """Retrieves all conversations."""
         repo = ConversationRepository(db_session)
         db_convos = await repo.get_all()
         return [PydanticConversation.from_orm(convo) for convo in db_convos]
 
     async def get_conversations_by_thesis_id(
-        self, thesis_id: UUID, db_session: AsyncSession
-    ) -> List[PydanticConversation]:
+        self, thesis_id: UUID, db_session: AsyncSession,
+    ) -> list[PydanticConversation]:
         """Retrieves all conversations for a specific thesis."""
         repo = ConversationRepository(db_session)
         db_convos = await repo.get_by_thesis_id(thesis_id)
         return [PydanticConversation.from_orm(convo) for convo in db_convos]
 
     async def get_conversation_by_id(
-        self, conversation_id: UUID, db_session: AsyncSession
-    ) -> Optional[PydanticConversation]:
+        self, conversation_id: UUID, db_session: AsyncSession,
+    ) -> PydanticConversation | None:
         """Retrieves a single conversation by ID."""
         repo = ConversationRepository(db_session)
         db_convo = await repo.get_by_id(conversation_id)
         return PydanticConversation.from_orm(db_convo) if db_convo else None
 
     async def update_conversation_name(
-        self, conversation_id: UUID, name: str, db_session: AsyncSession
-    ) -> Optional[PydanticConversation]:
+        self, conversation_id: UUID, name: str, db_session: AsyncSession,
+    ) -> PydanticConversation | None:
         """Updates a conversation's name."""
         repo = ConversationRepository(db_session)
         updated_db_convo = await repo.update_name(conversation_id, name)
@@ -61,8 +63,8 @@ class ConversationService(BaseService):
         )
 
     async def update_conversation(
-        self, conversation_id: UUID, update_data: dict, db_session: AsyncSession
-    ) -> Optional[PydanticConversation]:
+        self, conversation_id: UUID, update_data: dict, db_session: AsyncSession,
+    ) -> PydanticConversation | None:
         """Updates a conversation with the provided data."""
         repo = ConversationRepository(db_session)
         updated_db_convo = await repo.update(conversation_id, update_data)
@@ -73,13 +75,12 @@ class ConversationService(BaseService):
         )
 
     async def delete_conversation(
-        self, conversation_id: UUID, db_session: AsyncSession
+        self, conversation_id: UUID, db_session: AsyncSession,
     ) -> bool:
         """Deletes a conversation."""
         repo = ConversationRepository(db_session)
-        deleted = await repo.delete(conversation_id)
+        return await repo.delete(conversation_id)
         # Note: Deleting checkpoint history is handled separately in RAGService/router
-        return deleted
 
     async def chat(
         self,
@@ -92,7 +93,7 @@ class ConversationService(BaseService):
         db_session: AsyncSession,
     ) -> None:
         thesis: PydanticThesis = await thesis_service.get_thesis_by_id(
-            thesis_id, db_session
+            thesis_id, db_session,
         )
 
         if not thesis:
@@ -100,7 +101,7 @@ class ConversationService(BaseService):
 
         try:
             conversation: PydanticConversation = await self.get_conversation_by_id(
-                conversation_id, db_session
+                conversation_id, db_session,
             )
             if not conversation:
                 raise HTTPException(status_code=404, detail="Conversation not found")
@@ -108,7 +109,7 @@ class ConversationService(BaseService):
             raise
         except:
             conversation: PydanticConversation = await self.create_conversation(
-                db_session=db_session, thesis_id=thesis_id, name=thesis.title
+                db_session=db_session, thesis_id=thesis_id, name=thesis.title,
             )
 
         await chatbot_agent.chat(
@@ -123,7 +124,7 @@ class ConversationService(BaseService):
         conversation_id: UUID,
         chatbot_agent: Chatbot,
         db_session: AsyncSession,
-    ) -> List[PydanticMessage]:
+    ) -> list[PydanticMessage]:
         """獲取對話歷史"""
         # 驗證對話存在性
         conversation = await self.get_conversation_by_id(conversation_id, db_session)
@@ -131,8 +132,7 @@ class ConversationService(BaseService):
             raise HTTPException(status_code=404, detail="Conversation not found")
 
         # 從聊天機器人獲取歷史記錄
-        history = await chatbot_agent.get_conversation_history(conversation_id)
-        return history
+        return await chatbot_agent.get_conversation_history(conversation_id)
 
     async def clear_conversation_history(
         self,
@@ -152,5 +152,4 @@ class ConversationService(BaseService):
             raise HTTPException(status_code=500, detail="清除對話歷史失敗")
 
         # 刪除資料庫中的對話記錄
-        deleted = await self.delete_conversation(conversation_id, db_session)
-        return deleted
+        return await self.delete_conversation(conversation_id, db_session)

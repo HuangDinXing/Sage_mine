@@ -6,7 +6,7 @@ that can be applied to thesis content.
 """
 
 import re
-from typing import Any, List
+from typing import Any
 
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
@@ -34,7 +34,7 @@ class ContentModification(BaseModel):
     """
 
     op: str = Field(
-        description="操作類型，必須是 'add'（新增）、'replace'（取代）或 'delete'（刪除）中的一個。"
+        description="操作類型，必須是 'add'（新增）、'replace'（取代）或 'delete'（刪除）中的一個。",
     )
     context: str | None = Field(
         default=None,
@@ -62,12 +62,12 @@ class ContentModifications(BaseModel):
             derived from diff analysis.
     """
 
-    operations: List[ContentModification] = Field(
+    operations: list[ContentModification] = Field(
         default_factory=list,
         description="從 diff 分析出的操作指令列表。",
     )
 
-    def to_dict_list(self) -> List[dict[str, Any]]:
+    def to_dict_list(self) -> list[dict[str, Any]]:
         """Convert ContentModifications to a list of dictionaries for JSON-RPC transmission.
 
         Returns:
@@ -222,7 +222,7 @@ class ModificationAnalyzer(BaseService):
                 [
                     ("system", SYSTEM_PROMPT_TEMPLATE),
                     ("human", HUMAN_PROMPT_TEMPLATE),
-                ]
+                ],
             )
 
             self.__generator = prompt_chain | structured_llm
@@ -231,7 +231,7 @@ class ModificationAnalyzer(BaseService):
 
         except Exception as e:
             self.logger.error(
-                "Failed to initialize ModificationAnalyzer: %s", str(e), exc_info=True
+                "Failed to initialize ModificationAnalyzer: %s", str(e), exc_info=True,
             )
             raise
 
@@ -262,7 +262,7 @@ class ModificationAnalyzer(BaseService):
 
             if not extracted_content:
                 self.logger.info(
-                    "No diff blocks found in content, returning empty operations"
+                    "No diff blocks found in content, returning empty operations",
                 )
                 return ContentModifications(operations=[])
 
@@ -304,7 +304,7 @@ class ModificationAnalyzer(BaseService):
 
         except Exception as e:
             self.logger.error(
-                "Failed to analyze modifications for content: %s", str(e), exc_info=True
+                "Failed to analyze modifications for content: %s", str(e), exc_info=True,
             )
             # Return empty operations instead of raising to maintain service stability
             return ContentModifications(operations=[])
@@ -350,14 +350,14 @@ class ModificationAnalyzer(BaseService):
                 return ""
 
             self.logger.debug(
-                "Extracted %d non-empty diff blocks", len(non_empty_matches)
+                "Extracted %d non-empty diff blocks", len(non_empty_matches),
             )
 
             # Join multiple diff blocks with separator
             result = "\n\n---\n\n".join(non_empty_matches)
 
             self.logger.debug(
-                "Combined diff blocks into content of length: %d", len(result)
+                "Combined diff blocks into content of length: %d", len(result),
             )
 
             return result
@@ -372,7 +372,7 @@ class ModificationAnalyzer(BaseService):
             return content
         except Exception as e:
             self.logger.error(
-                "Unexpected error during diff extraction: %s", str(e), exc_info=True
+                "Unexpected error during diff extraction: %s", str(e), exc_info=True,
             )
             # Fallback: return original content for any other errors
             return content

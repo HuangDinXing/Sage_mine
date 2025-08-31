@@ -126,7 +126,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Slef RAG Agent
     self_rag_retriever = providers.Factory(
-        SelfRagRetriever, thesis_vector=thesis_vector
+        SelfRagRetriever, thesis_vector=thesis_vector,
     )
     self_rag_retrieval_grader = providers.Factory(SelfRagRetrievalGrader)
     self_rag_question_rewriter = providers.Factory(SelfRagQuestionRewriter)

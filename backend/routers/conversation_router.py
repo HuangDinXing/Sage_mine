@@ -1,4 +1,3 @@
-from typing import List, Optional
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
@@ -24,7 +23,7 @@ class ChatRequest(BaseModel):
 
 
 class ConversationCreateRequest(BaseModel):
-    name: Optional[str] = None
+    name: str | None = None
     thesis_id: UUID = Field(..., description="關聯的論文ID")
 
 
@@ -33,27 +32,27 @@ class ConversationCreateRequest(BaseModel):
 async def create_conversation(
     request: ConversationCreateRequest,
     conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service]
+        Provide[ApplicationContainer.conversation_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """創建新的對話"""
     conversation = await conversation_service.create_conversation(
-        db_session=db_session, thesis_id=request.thesis_id, name=request.name
+        db_session=db_session, thesis_id=request.thesis_id, name=request.name,
     )
 
     return APIResponse.success(message="對話創建成功", data=conversation)
 
 
 @router.get(
-    "/{conversation_id}/history", response_model=APIResponse[List[PydanticMessage]]
+    "/{conversation_id}/history", response_model=APIResponse[list[PydanticMessage]],
 )
 @inject
 async def get_conversation_history(
     conversation_id: UUID,
     chatbot_agent: Chatbot = Depends(Provide[ApplicationContainer.chatbot_agent]),
     conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service]
+        Provide[ApplicationContainer.conversation_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -71,7 +70,7 @@ async def delete_conversation(
     conversation_id: UUID,
     chatbot_agent: Chatbot = Depends(Provide[ApplicationContainer.chatbot_agent]),
     conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service]
+        Provide[ApplicationContainer.conversation_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -87,18 +86,18 @@ async def delete_conversation(
 
 
 @router.get(
-    "/thesis/{thesis_id}", response_model=APIResponse[List[PydanticConversation]]
+    "/thesis/{thesis_id}", response_model=APIResponse[list[PydanticConversation]],
 )
 @inject
 async def get_conversations_by_thesis(
     thesis_id: UUID,
     conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service]
+        Provide[ApplicationContainer.conversation_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """取得特定論文的所有對話"""
     conversations = await conversation_service.get_conversations_by_thesis_id(
-        thesis_id=thesis_id, db_session=db_session
+        thesis_id=thesis_id, db_session=db_session,
     )
     return APIResponse.success(message="對話列表取得成功", data=conversations)

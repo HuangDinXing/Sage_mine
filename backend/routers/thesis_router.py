@@ -1,5 +1,4 @@
 import logging
-from typing import List
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
@@ -27,14 +26,14 @@ async def create_thesis(
     thesis_data: ThesisCreate,
     current_user: CurrentUser,
     thesis_service: ThesisService = Depends(
-        Provide[ApplicationContainer.thesis_service]
+        Provide[ApplicationContainer.thesis_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Creates a new thesis."""
     try:
         thesis = await thesis_service.create_thesis(
-            db_session, thesis_data, current_user.id
+            db_session, thesis_data, current_user.id,
         )
         return APIResponse.success(message="論文創建成功", data=thesis)
     except ValueError as e:
@@ -44,12 +43,12 @@ async def create_thesis(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/", response_model=APIResponse[List[PydanticThesis]])
+@router.get("/", response_model=APIResponse[list[PydanticThesis]])
 @inject
 async def get_theses(
     current_user: CurrentUser,
     thesis_service: ThesisService = Depends(
-        Provide[ApplicationContainer.thesis_service]
+        Provide[ApplicationContainer.thesis_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -68,20 +67,20 @@ async def get_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
     thesis_service: ThesisService = Depends(
-        Provide[ApplicationContainer.thesis_service]
+        Provide[ApplicationContainer.thesis_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Retrieves a specific thesis by ID for the current user."""
     try:
         thesis = await thesis_service.get_user_thesis_by_id(
-            thesis_id, current_user.id, db_session
+            thesis_id, current_user.id, db_session,
         )
         if thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
         return APIResponse.success(message="論文獲取成功", data=thesis)
     except HTTPException as http_exc:
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error getting thesis: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -94,14 +93,14 @@ async def update_thesis(
     thesis_data: ThesisUpdate,
     current_user: CurrentUser,
     thesis_service: ThesisService = Depends(
-        Provide[ApplicationContainer.thesis_service]
+        Provide[ApplicationContainer.thesis_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Updates a thesis for the current user."""
     try:
         updated_thesis = await thesis_service.update_user_thesis(
-            thesis_id, thesis_data, current_user.id, db_session
+            thesis_id, thesis_data, current_user.id, db_session,
         )
         if updated_thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -109,7 +108,7 @@ async def update_thesis(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except HTTPException as http_exc:
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error updating thesis: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -122,20 +121,20 @@ async def update_thesis_format(
     format_data: ThesisFormatUpdate,
     current_user: CurrentUser,
     thesis_service: ThesisService = Depends(
-        Provide[ApplicationContainer.thesis_service]
+        Provide[ApplicationContainer.thesis_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Updates format settings for a thesis."""
     try:
         updated_format = await thesis_service.update_user_thesis_format(
-            thesis_id, format_data.model_dump(), current_user.id, db_session
+            thesis_id, format_data.model_dump(), current_user.id, db_session,
         )
         if updated_format is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
         return APIResponse.success(message="論文格式設定更新成功", data=updated_format)
     except HTTPException as http_exc:
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error updating thesis format: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -147,20 +146,20 @@ async def delete_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
     thesis_service: ThesisService = Depends(
-        Provide[ApplicationContainer.thesis_service]
+        Provide[ApplicationContainer.thesis_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """Deletes a thesis for the current user."""
     try:
         deleted = await thesis_service.delete_user_thesis(
-            thesis_id, current_user.id, db_session
+            thesis_id, current_user.id, db_session,
         )
         if not deleted:
             raise HTTPException(status_code=404, detail="Thesis not found")
         return APIResponse.success(message="論文刪除成功")
     except HTTPException as http_exc:
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error deleting thesis: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -172,7 +171,7 @@ async def generate_thesis_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
     thesis_pdf_service: ThesisPdfService = Depends(
-        Provide[ApplicationContainer.thesis_pdf_service]
+        Provide[ApplicationContainer.thesis_pdf_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -191,7 +190,7 @@ async def generate_thesis_pdf(
         )
 
     except HTTPException as http_exc:
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error generating thesis PDF: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -203,7 +202,7 @@ async def download_thesis_docx(
     thesis_id: UUID,
     current_user: CurrentUser,
     thesis_service: ThesisService = Depends(
-        Provide[ApplicationContainer.thesis_service]
+        Provide[ApplicationContainer.thesis_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -211,7 +210,7 @@ async def download_thesis_docx(
     try:
         # 檢查論文是否存在且屬於當前用戶
         thesis = await thesis_service.get_user_thesis_by_id(
-            thesis_id, current_user.id, db_session
+            thesis_id, current_user.id, db_session,
         )
         if thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -219,7 +218,7 @@ async def download_thesis_docx(
         # 檢查論文是否有內容
         if not thesis.content:
             raise HTTPException(
-                status_code=400, detail="論文內容為空，無法生成DOCX檔案"
+                status_code=400, detail="論文內容為空，無法生成DOCX檔案",
             )
 
         # 使用 DOCX 轉換器
@@ -252,11 +251,11 @@ async def download_thesis_docx(
             )
 
         except Exception as e:
-            raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {e!s}")
 
     except HTTPException as http_exc:
         print(f"Error downloading thesis DOCX: {http_exc.detail}")
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error downloading thesis DOCX: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -269,7 +268,7 @@ async def upload_thesis_file(
     current_user: CurrentUser,
     file: UploadFile = File(...),
     upload_thesis_service: UploadThesisService = Depends(
-        Provide[ApplicationContainer.upload_thesis_service]
+        Provide[ApplicationContainer.upload_thesis_service],
     ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
@@ -281,7 +280,7 @@ async def upload_thesis_file(
     await upload_thesis_service.validate_file(file, file_content)
 
     thesis = await upload_thesis_service.create_initial_thesis(
-        filename, current_user.id, db_session
+        filename, current_user.id, db_session,
     )
 
     background_tasks.add_task(
@@ -294,5 +293,5 @@ async def upload_thesis_file(
     )
 
     return APIResponse.success(
-        message=f"論文檔案上傳成功，正在背景處理內容提取：{thesis.title}", data=thesis
+        message=f"論文檔案上傳成功，正在背景處理內容提取：{thesis.title}", data=thesis,
     )

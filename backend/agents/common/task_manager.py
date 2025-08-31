@@ -1,6 +1,5 @@
 import time
 from enum import Enum
-from typing import Dict, Optional
 
 from pydantic import BaseModel, Field
 
@@ -21,8 +20,8 @@ class TaskInfo(BaseModel):
 
     status: TaskStatus = Field(default=TaskStatus.PENDING)
     created_at: float = Field(default_factory=time.time)
-    started_at: Optional[float] = None
-    completed_at: Optional[float] = None
+    started_at: float | None = None
+    completed_at: float | None = None
 
 
 class TaskManager(BaseService):
@@ -31,7 +30,7 @@ class TaskManager(BaseService):
     def __init__(self):
         super().__init__()
 
-        self._tasks: Dict[str, TaskInfo] = {}
+        self._tasks: dict[str, TaskInfo] = {}
 
     def create_task(self, client_id: str) -> TaskInfo:
         """Create a new task."""
@@ -42,7 +41,8 @@ class TaskManager(BaseService):
             TaskStatus.PENDING,
             TaskStatus.RUNNING,
         ]:
-            raise Exception(f"Client {client_id} already has an active task.")
+            msg = f"Client {client_id} already has an active task."
+            raise Exception(msg)
 
         task = TaskInfo()
 
@@ -50,7 +50,7 @@ class TaskManager(BaseService):
 
         return task
 
-    def get_task(self, client_id: str) -> Optional[TaskInfo]:
+    def get_task(self, client_id: str) -> TaskInfo | None:
         """Get current task for client."""
 
         return self._tasks.get(client_id)

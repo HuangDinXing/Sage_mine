@@ -60,7 +60,7 @@ class GradeRetrieval(BaseModel):
     """檢索內容相關性評估結果"""
 
     binary_score: str = Field(
-        description="內容是否與查詢相關，'yes' 表示相關，'no' 表示不相關"
+        description="內容是否與查詢相關，'yes' 表示相關，'no' 表示不相關",
     )
 
     @property
@@ -88,7 +88,7 @@ class SelfRagRetrievalGrader(BaseService):
                     "請評估以下檢索內容是否與用戶查詢相關。請仔細分析內容與查詢的關係，並根據評估標準給出判斷。",
                 ),
                 ("human", "## 用戶查詢\n{query}\n\n## 檢索內容\n{retrieval}"),
-            ]
+            ],
         )
 
         self._grader = prompt | structured_llm
