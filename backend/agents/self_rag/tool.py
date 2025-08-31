@@ -29,7 +29,7 @@ TOOL_PROMPT = """論文內容的智能問答工具
     description=TOOL_PROMPT,
 )
 async def self_rag_tool(
-    query: str, state: Annotated[ChatbotState, InjectedState]
+    query: str, state: Annotated[ChatbotState, InjectedState],
 ) -> str:
     container = ApplicationContainer()
 

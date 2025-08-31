@@ -19,7 +19,7 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
 
     # Relationships for multi-tenant isolation
@@ -37,7 +37,7 @@ class Conversation(Base):
     thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)  # 必須關聯到論文
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
 
     # Relationships
@@ -57,25 +57,25 @@ class Thesis(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
 
     # Relationships
     user = relationship("User", back_populates="theses")
     conversations = relationship(
-        "Conversation", back_populates="thesis", cascade="all, delete-orphan"
+        "Conversation", back_populates="thesis", cascade="all, delete-orphan",
     )
     authors = relationship(
-        "Author", back_populates="thesis", cascade="all, delete-orphan"
+        "Author", back_populates="thesis", cascade="all, delete-orphan",
     )
     keywords = relationship(
-        "Keyword", back_populates="thesis", cascade="all, delete-orphan"
+        "Keyword", back_populates="thesis", cascade="all, delete-orphan",
     )
     references = relationship(
-        "Reference", back_populates="thesis", cascade="all, delete-orphan"
+        "Reference", back_populates="thesis", cascade="all, delete-orphan",
     )
     images = relationship(
-        "Image", back_populates="thesis", cascade="all, delete-orphan"
+        "Image", back_populates="thesis", cascade="all, delete-orphan",
     )
     format_settings = relationship(
         "ThesisFormat",
@@ -97,7 +97,7 @@ class Author(Base):
     thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
 
     # Relationships
@@ -115,7 +115,7 @@ class Keyword(Base):
     thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
 
     # Relationships
@@ -154,7 +154,7 @@ class Reference(Base):
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
 
     # Relationships
@@ -173,7 +173,7 @@ class Image(Base):
     thesis_id = Column(UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
 
     # Relationships
@@ -188,17 +188,17 @@ class ThesisFormat(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     thesis_id = Column(
-        UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False, unique=True
+        UUID(as_uuid=True), ForeignKey("theses.id", ondelete="CASCADE"), nullable=False, unique=True,
     )
 
     # === 模板設定 ===
     template_name = Column(
-        String, nullable=False, default="thesis"
+        String, nullable=False, default="thesis",
     )  # thesis, conference
 
     # === 引用與參考文獻設定 ===
     csl_style = Column(
-        String, nullable=False, default="ieee"
+        String, nullable=False, default="ieee",
     )  # CSL樣式 (ieee, nature, apa-numeric)
 
     # === 圖表設定 ===
@@ -208,7 +208,7 @@ class ThesisFormat(Base):
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(),
     )
 
     # Relationships

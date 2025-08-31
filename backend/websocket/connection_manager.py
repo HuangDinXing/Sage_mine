@@ -7,7 +7,7 @@ and client session handling for WebSocket RPC connections.
 
 import asyncio
 import json
-from typing import Any, Dict, Optional
+from typing import Any
 from uuid import uuid4
 
 from fastapi import WebSocket
@@ -25,7 +25,7 @@ class WebSocketConnection:
         self.websocket = websocket
         self.client_id = client_id
         self.connected_at = asyncio.get_event_loop().time()
-        self.metadata: Dict[str, Any] = {}
+        self.metadata: dict[str, Any] = {}
         self._closed = False
         self.__logger = logger
 
@@ -44,12 +44,12 @@ class WebSocketConnection:
             return True
         except Exception as e:
             self.__logger.warning(
-                f"Failed to send data to client {self.client_id}: {e}"
+                f"Failed to send data to client {self.client_id}: {e}",
             )
             self._closed = True
             return False
 
-    async def send_json(self, data: Dict[str, Any]) -> bool:
+    async def send_json(self, data: dict[str, Any]) -> bool:
         """Send JSON data to the WebSocket."""
         return await self.send_text(json.dumps(data))
 
@@ -74,16 +74,16 @@ class ConnectionManager(BaseService):
     """
 
     def __init__(
-        self, jsonrpc_handler: JSONRPCHandler, method_registry: MethodRegistry
+        self, jsonrpc_handler: JSONRPCHandler, method_registry: MethodRegistry,
     ):
         super().__init__()
 
-        self.connections: Dict[str, WebSocketConnection] = {}
+        self.connections: dict[str, WebSocketConnection] = {}
         self.jsonrpc_handler = jsonrpc_handler
         self.method_registry = method_registry
 
     async def connect(
-        self, websocket: WebSocket, client_id: Optional[str] = None
+        self, websocket: WebSocket, client_id: str | None = None,
     ) -> str:
         """
         Accept a new WebSocket connection.
@@ -104,7 +104,7 @@ class ConnectionManager(BaseService):
         self.connections[client_id] = connection
 
         self.logger.info(
-            f"Client {client_id} connected. Total connections: {len(self.connections)}"
+            f"Client {client_id} connected. Total connections: {len(self.connections)}",
         )
 
         await self._notify_connection_event("client_connected", client_id)
@@ -125,18 +125,18 @@ class ConnectionManager(BaseService):
             del self.connections[client_id]
 
             self.logger.info(
-                f"Client {client_id} disconnected. Total connections: {len(self.connections)}"
+                f"Client {client_id} disconnected. Total connections: {len(self.connections)}",
             )
 
             asyncio.create_task(
-                self._notify_connection_event("client_disconnected", client_id)
+                self._notify_connection_event("client_disconnected", client_id),
             )
 
-    def get_connection(self, client_id: str) -> Optional[WebSocketConnection]:
+    def get_connection(self, client_id: str) -> WebSocketConnection | None:
         """Get connection by client ID."""
         return self.connections.get(client_id)
 
-    async def handle_message(self, client_id: str, message: str) -> Optional[str]:
+    async def handle_message(self, client_id: str, message: str) -> str | None:
         """
         Handle incoming JSON-RPC message from client.
 
@@ -158,7 +158,7 @@ class ConnectionManager(BaseService):
                 responses = []
                 for request in requests:
                     response = await self._handle_single_request(
-                        client_id, request, connection
+                        client_id, request, connection,
                     )
                     if response is not None:
                         responses.append(response)
@@ -168,22 +168,22 @@ class ConnectionManager(BaseService):
                 return None
 
             response = await self._handle_single_request(
-                client_id, requests, connection
+                client_id, requests, connection,
             )
             if response is not None:
                 return self.jsonrpc_handler.serialize_response(response)
             return None
 
         except Exception as e:
-            self.logger.error(f"Error handling message from client {client_id}: {e}")
+            self.logger.exception(f"Error handling message from client {client_id}: {e}")
             error_response = self.jsonrpc_handler.create_error_response(
-                code=-32700, message="Parse error", data=str(e)
+                code=-32700, message="Parse error", data=str(e),
             )
             return self.jsonrpc_handler.serialize_response(error_response)
 
     async def _handle_single_request(
-        self, client_id: str, request: JSONRPCRequest, connection: WebSocketConnection
-    ) -> Optional[JSONRPCResponse]:
+        self, client_id: str, request: JSONRPCRequest, connection: WebSocketConnection,
+    ) -> JSONRPCResponse | None:
         """Handle a single JSON-RPC request."""
         context = {
             "client_id": client_id,
@@ -194,30 +194,27 @@ class ConnectionManager(BaseService):
 
         try:
             result = await self.method_registry.call_method(
-                name=request.method, params=request.params, context=context
+                name=request.method, params=request.params, context=context,
             )
 
             if not request.is_notification:
                 return self.jsonrpc_handler.create_response(
-                    result=result, request_id=request.id
+                    result=result, request_id=request.id,
                 )
             return None
 
         except Exception as e:
-            self.logger.error(
-                f"Error calling method '{request.method}' for client {client_id}: {e}"
+            self.logger.exception(
+                f"Error calling method '{request.method}' for client {client_id}: {e}",
             )
 
             if request.is_notification:
                 return None
 
-            if hasattr(e, "code"):
-                code = e.code
-            else:
-                code = -32603
+            code = e.code if hasattr(e, "code") else -32603
 
             return self.jsonrpc_handler.create_error_response(
-                code=code, message=str(e), request_id=request.id
+                code=code, message=str(e), request_id=request.id,
             )
 
     async def send_message(self, client_id: str, message: JSONRPCRequest) -> bool:
@@ -229,7 +226,7 @@ class ConnectionManager(BaseService):
             if connection:
                 return await connection.send_text(message)
         except Exception as e:
-            self.logger.error(f"Error sending message to client {client_id}: {e}")
+            self.logger.exception(f"Error sending message to client {client_id}: {e}")
             return False
 
     async def _notify_connection_event(self, event_type: str, client_id: str):

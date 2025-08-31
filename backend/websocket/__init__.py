@@ -14,10 +14,10 @@ from .method_registry import MethodRegistry
 
 __all__ = [
     "ConnectionManager",
+    "JSONRPCError",
     "JSONRPCHandler",
     "JSONRPCRequest",
     "JSONRPCResponse",
     "MethodRegistry",
-    "JSONRPCError",
     "WebSocketRPCException",
 ]

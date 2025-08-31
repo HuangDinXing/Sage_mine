@@ -11,7 +11,7 @@ from models.base import ChatbotState
 @tool(parse_docstring=True)
 @inject
 async def generate_diagram_tool(
-    query: str, state: Annotated[ChatbotState, InjectedState]
+    query: str, state: Annotated[ChatbotState, InjectedState],
 ) -> str:
     """Diagram生成工具
 

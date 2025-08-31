@@ -1,7 +1,7 @@
 import subprocess
 import sys
+from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import AsyncGenerator
 
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -57,7 +57,7 @@ AsyncSessionFactory = sessionmaker(
 )
 
 
-async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
+async def get_db_session() -> AsyncGenerator[AsyncSession]:
     """
     Dependency to get database session with proper cleanup.
     Ensures all connections are properly returned to the pool.
@@ -68,7 +68,7 @@ async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     except Exception as e:
         # Rollback on any exception
         await session.rollback()
-        raise e
+        raise
     finally:
         # Always close the session to return connection to pool
         try:

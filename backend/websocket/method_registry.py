@@ -8,8 +8,9 @@ Uses dependency-injector's standard wiring mechanism.
 
 import asyncio
 import inspect
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Dict, List, Optional, Type, Union, get_type_hints
+from typing import Any, get_type_hints
 
 from pydantic import BaseModel, ValidationError
 
@@ -25,10 +26,10 @@ class RPCMethodInfo:
         self,
         name: str,
         func: Callable,
-        description: Optional[str] = None,
-        tags: Optional[List[str]] = None,
-        response_model: Optional[Type[BaseModel]] = None,
-        params_schema: Optional[Dict[str, Any]] = None,
+        description: str | None = None,
+        tags: list[str] | None = None,
+        response_model: type[BaseModel] | None = None,
+        params_schema: dict[str, Any] | None = None,
     ):
         self.name = name
         self.func = func
@@ -64,17 +65,17 @@ class MethodRegistry(BaseService):
             return
 
         super().__init__()
-        self._methods: Dict[str, Callable] = {}
-        self._method_info: Dict[str, RPCMethodInfo] = {}
+        self._methods: dict[str, Callable] = {}
+        self._method_info: dict[str, RPCMethodInfo] = {}
         self._initialized = True
 
     def register(
         self,
-        name: Optional[str] = None,
-        description: Optional[str] = None,
-        params_schema: Optional[Dict[str, Any]] = None,
-        tags: Optional[List[str]] = None,
-        response_model: Optional[Type[BaseModel]] = None,
+        name: str | None = None,
+        description: str | None = None,
+        params_schema: dict[str, Any] | None = None,
+        tags: list[str] | None = None,
+        response_model: type[BaseModel] | None = None,
         include_context: bool = True,
         prefix: str = "",
     ):
@@ -96,8 +97,9 @@ class MethodRegistry(BaseService):
             full_name = f"{prefix}.{method_name}" if prefix else method_name
 
             if full_name.startswith("rpc."):
+                msg = f"Method name '{full_name}' is reserved (starts with 'rpc.')"
                 raise ValueError(
-                    f"Method name '{full_name}' is reserved (starts with 'rpc.')"
+                    msg,
                 )
 
             method_info = RPCMethodInfo(
@@ -131,34 +133,38 @@ class MethodRegistry(BaseService):
                             elif not isinstance(result, response_model):
                                 if hasattr(result, "__dict__"):
                                     result = response_model(
-                                        **result.__dict__
+                                        **result.__dict__,
                                     ).model_dump()
                         except ValidationError as e:
-                            self.logger.error(
-                                f"Response validation error in {full_name}: {e}"
+                            self.logger.exception(
+                                f"Response validation error in {full_name}: {e}",
                             )
+                            msg = f"Response validation failed: {e}"
                             raise InvalidJSONRPCException(
-                                f"Response validation failed: {e}",
+                                msg,
                                 code=JSONRPCError.INTERNAL_ERROR,
                             )
 
                     return result
 
                 except ValidationError as e:
-                    self.logger.error(f"Parameter validation error in {full_name}: {e}")
+                    self.logger.exception(
+                        f"Parameter validation error in {full_name}: {e}",
+                    )
+                    msg = f"Parameter validation failed: {e}"
                     raise InvalidJSONRPCException(
-                        f"Parameter validation failed: {e}",
+                        msg,
                         code=JSONRPCError.INVALID_PARAMS,
                     )
                 except Exception as e:
-                    self.logger.error(f"Error in RPC method {full_name}: {e}")
+                    self.logger.exception(f"Error in RPC method {full_name}: {e}")
                     raise
 
             self._methods[full_name] = wrapper
             self._method_info[full_name] = method_info
 
             self.logger.info(
-                f"Registered RPC method: {full_name} with tags: {tags or []}"
+                f"Registered RPC method: {full_name} with tags: {tags or []}",
             )
             return func
 
@@ -171,8 +177,8 @@ class MethodRegistry(BaseService):
     async def call_method(
         self,
         name: str,
-        params: Optional[Union[List[Any], Dict[str, Any]]] = None,
-        context: Optional[Dict[str, Any]] = None,
+        params: list[Any] | dict[str, Any] | None = None,
+        context: dict[str, Any] | None = None,
     ) -> Any:
         """
         Call a registered method.
@@ -190,8 +196,10 @@ class MethodRegistry(BaseService):
             InvalidJSONRPCException: If parameters are invalid
         """
         if not self.has_method(name):
+            msg = f"Method '{name}' not found"
             raise MethodNotFoundException(
-                f"Method '{name}' not found", code=JSONRPCError.METHOD_NOT_FOUND
+                msg,
+                code=JSONRPCError.METHOD_NOT_FOUND,
             )
 
         method = self._methods[name]
@@ -206,8 +214,9 @@ class MethodRegistry(BaseService):
             elif isinstance(params, dict):
                 args, kwargs = [], params
             else:
+                msg = "Parameters must be an array or object"
                 raise InvalidJSONRPCException(
-                    "Parameters must be an array or object",
+                    msg,
                     code=JSONRPCError.INVALID_PARAMS,
                 )
 
@@ -222,12 +231,15 @@ class MethodRegistry(BaseService):
             return result
 
         except TypeError as e:
+            msg = f"Invalid parameters: {e!s}"
             raise InvalidJSONRPCException(
-                f"Invalid parameters: {str(e)}", code=JSONRPCError.INVALID_PARAMS
+                msg,
+                code=JSONRPCError.INVALID_PARAMS,
             )
         except Exception as e:
+            msg = f"Method execution failed: {e!s}"
             raise InvalidJSONRPCException(
-                f"Method execution failed: {str(e)}",
+                msg,
                 code=JSONRPCError.INTERNAL_ERROR,
                 data={"exception": str(e), "type": type(e).__name__},
             )

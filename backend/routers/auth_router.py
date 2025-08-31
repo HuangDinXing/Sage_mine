@@ -95,6 +95,6 @@ async def confirm_password_reset(
 ):
     """確認密碼重置"""
     result = await auth_service.reset_password_confirm(
-        reset_data.token, reset_data.new_password, db
+        reset_data.token, reset_data.new_password, db,
     )
     return APIResponse.success(message="密碼重置成功", data=result)

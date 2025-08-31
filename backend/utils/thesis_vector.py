@@ -1,4 +1,3 @@
-from typing import List
 from uuid import UUID
 
 from chromadb import HttpClient
@@ -23,7 +22,7 @@ class ThesisVector(BaseService):
     def __init__(self):
         super().__init__()
         embeddings = GoogleGenerativeAIEmbeddings(
-            model="models/gemini-embedding-001", google_api_key=self.config.API_KEY
+            model="models/gemini-embedding-001", google_api_key=self.config.API_KEY,
         )
 
         self.__vector_store = Chroma(
@@ -32,9 +31,9 @@ class ThesisVector(BaseService):
             client=HttpClient(host=self.config.CHROMA_HOST),
         )
 
-    def __split_thesis(self, thesis: Thesis) -> List[Document]:
+    def __split_thesis(self, thesis: Thesis) -> list[Document]:
         markdown_splitter = MarkdownHeaderTextSplitter(
-            headers_to_split_on=self.HEADERS_TO_SPLIT_ON, strip_headers=False
+            headers_to_split_on=self.HEADERS_TO_SPLIT_ON, strip_headers=False,
         )
 
         splited_thesis = markdown_splitter.split_text(thesis.content)
@@ -49,7 +48,7 @@ class ThesisVector(BaseService):
         chunks = self.__split_thesis(thesis)
 
         self.logger.info(
-            f"Adding thesis {thesis.id} with {len(chunks)} chunks to vector store"
+            f"Adding thesis {thesis.id} with {len(chunks)} chunks to vector store",
         )
 
         if not chunks:
@@ -60,23 +59,23 @@ class ThesisVector(BaseService):
         await self.__vector_store.aadd_documents(chunks)
 
     async def delete_thesis(self, thesis_id: UUID) -> None:
-        ids: List[str] = self.__vector_store.get(
-            where={"thesis_id": str(thesis_id)}
+        ids: list[str] = self.__vector_store.get(
+            where={"thesis_id": str(thesis_id)},
         ).get("ids", [])
 
         self.logger.info(
-            f"Deleting thesis {thesis_id} with {len(ids)} chunks from vector store"
+            f"Deleting thesis {thesis_id} with {len(ids)} chunks from vector store",
         )
 
         if ids:
             await self.__vector_store.adelete(ids=ids)
 
-    async def search(self, query: str, thesis_id: str, k: int = 4) -> List[Document]:
+    async def search(self, query: str, thesis_id: str, k: int = 4) -> list[Document]:
         return await self.__vector_store.asimilarity_search(
-            query, k=k, filter={"thesis_id": thesis_id}
+            query, k=k, filter={"thesis_id": thesis_id},
         )
 
     def as_retriever(self, thesis_id: str, k: int = 4) -> VectorStoreRetriever:
         return self.__vector_store.as_retriever(
-            search_kwargs={"k": k, "filter": {"thesis_id": thesis_id}}
+            search_kwargs={"k": k, "filter": {"thesis_id": thesis_id}},
         )

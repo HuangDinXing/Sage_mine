@@ -1,6 +1,5 @@
 import re
 from dataclasses import dataclass
-from typing import List
 
 import mistune
 from mistune.renderers.markdown import MarkdownRenderer
@@ -173,11 +172,10 @@ class ThesisMarkdownRenderer(MarkdownRenderer):
 
         # 使用 pandoc-crossref 標準格式：Table: Caption {#label}
         # 這樣 Pandoc 會自動處理表格的 caption 格式和編號
-        table_with_caption = (
+        return (
             f"{table_content}\n\nTable: {table_description} {{#{label}}}\n\n"
         )
 
-        return table_with_caption
 
     def paragraph(self, token, state):
         """處理段落"""
@@ -227,7 +225,7 @@ class ThesisMarkdownRenderer(MarkdownRenderer):
         if hasattr(state, "_table_cell_index"):
             state._table_cell_index += 1
             if state._table_cell_index < len(
-                token.get("parent", {}).get("children", [])
+                token.get("parent", {}).get("children", []),
             ):
                 return f"{content} |"
         return content
@@ -286,7 +284,7 @@ class ThesisMarkdownRenderer(MarkdownRenderer):
             extra_indent_level = leading_fullwidth_spaces // 2
             indent_command = "\\hspace{" + f"{extra_indent_level * 2}em" + "}"
             return f"{indent_command}{clean_text}"
-        elif leading_spaces >= 8:  # 8個以上普通空格視為特殊縮排（超過正常的4個空格）
+        if leading_spaces >= 8:  # 8個以上普通空格視為特殊縮排（超過正常的4個空格）
             # 每4個空格作為一個額外縮排單位，但扣除第一個正常縮排
             extra_indent_level = (leading_spaces - 4) // 4
             if extra_indent_level > 0:
@@ -332,9 +330,9 @@ class MarkdownFormatter:
         self.figure_counter = 0
         self.table_counter = 0
         self.equation_counter = 0  # 註解掉公式計數器
-        self.figures: List[FigureInfo] = []
-        self.tables: List[TableInfo] = []
-        self.equations: List[EquationInfo] = []  # 註解掉公式列表
+        self.figures: list[FigureInfo] = []
+        self.tables: list[TableInfo] = []
+        self.equations: list[EquationInfo] = []  # 註解掉公式列表
         self.debug_mode = debug_mode
 
         # 初始化自定義渲染器
@@ -358,8 +356,7 @@ class MarkdownFormatter:
     def _post_process(self, content: str) -> str:
         """後處理：處理交叉引用和其他格式化"""
         content = self._process_table_captions(content)
-        content = self._process_cross_references(content)
-        return content
+        return self._process_cross_references(content)
 
     def _process_table_captions(self, content: str) -> str:
         """
@@ -376,7 +373,7 @@ class MarkdownFormatter:
 
             # 檢查是否為用戶手寫的 Table: 語法（不包含標籤）
             if re.match(r"^Table:\s*(.+)$", line.strip()) and not re.search(
-                r"\{#[^}]+\}", line
+                r"\{#[^}]+\}", line,
             ):
                 # 暫存用戶的 caption，等待下一個自動生成的 caption
                 pending_user_caption = (
@@ -387,7 +384,7 @@ class MarkdownFormatter:
                 continue
 
             # 檢查是否為自動生成的表格 caption（包含標籤）
-            elif re.match(r"^Table:\s*(.+)\s*\{#[^}]+\}$", line.strip()):
+            if re.match(r"^Table:\s*(.+)\s*\{#[^}]+\}$", line.strip()):
                 if pending_user_caption:
                     # 有用戶提供的說明文字，替換自動生成的描述
                     label_match = re.search(r"\{#[^}]+\}", line)
@@ -416,9 +413,8 @@ class MarkdownFormatter:
         # 使用更精確的正則表達式，只匹配英文字母、數字和連字符的標籤
         # [a-zA-Z0-9\-]+ 確保只匹配英文字母數字，不包含中文
         content = re.sub(r"@fig:([a-zA-Z0-9\-]+)", r"[@fig:\1]", content)
-        content = re.sub(r"@tbl:([a-zA-Z0-9\-]+)", r"[@tbl:\1]", content)
+        return re.sub(r"@tbl:([a-zA-Z0-9\-]+)", r"[@tbl:\1]", content)
         # content = re.sub(r"@eq:([a-zA-Z0-9\-]+)", r"[@eq:\1]", content)  # 註解掉公式交叉引用
-        return content
 
     def generate_toc(self, content: str) -> str:
         """生成目錄"""
@@ -470,7 +466,7 @@ class MarkdownFormatter:
         title: str = "",
         author: str = "",
         date: str = "",
-        keywords: List[str] = None,
+        keywords: list[str] | None = None,
     ) -> str:
         """添加 YAML front matter 元數據"""
         metadata_lines = ["---"]
@@ -492,7 +488,7 @@ class MarkdownFormatter:
                 "linestretch: 1.5",
                 "---",
                 "",
-            ]
+            ],
         )
 
         return "\n".join(metadata_lines) + content
@@ -521,13 +517,12 @@ class MarkdownFormatter:
 
         # 還原數學公式並添加編號
         formatted_content = self._restore_math_formulas(
-            formatted_content, math_placeholders
+            formatted_content, math_placeholders,
         )
 
         # 後處理：處理交叉引用
-        formatted_content = self._post_process(formatted_content)
+        return self._post_process(formatted_content)
 
-        return formatted_content
 
     def _preprocess_indentation_syntax(self, content: str) -> str:
         """
@@ -584,7 +579,7 @@ class MarkdownFormatter:
 
             math_placeholders[placeholder_id] = original_formula
             protected_content = protected_content.replace(
-                original_formula, placeholder, 1
+                original_formula, placeholder, 1,
             )
 
         # 2. 再匹配行內數學公式 $...$
@@ -599,7 +594,7 @@ class MarkdownFormatter:
 
             math_placeholders[placeholder_id] = original_formula
             protected_content = protected_content.replace(
-                original_formula, placeholder, 1
+                original_formula, placeholder, 1,
             )
 
         return protected_content, math_placeholders
@@ -641,13 +636,13 @@ class MarkdownFormatter:
 
                 # 替換佔位符
                 restored_content = restored_content.replace(
-                    placeholder, numbered_formula
+                    placeholder, numbered_formula,
                 )
 
             elif placeholder_id.startswith("MATH_INLINE_"):
                 # 行內數學公式：直接還原，不添加編號
                 restored_content = restored_content.replace(
-                    placeholder, original_formula
+                    placeholder, original_formula,
                 )
 
         return restored_content

@@ -14,10 +14,10 @@ from . import (
 )
 
 __all__ = [
+    "agent_router",
     "auth_router",
     "conversation_router",
     "image_router",
     "system_router",
     "thesis_router",
-    "agent_router",
 ]

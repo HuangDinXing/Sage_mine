@@ -6,7 +6,7 @@ import os
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any
 
 from models.thesis import Reference
 
@@ -26,8 +26,8 @@ class BibTeXGenerator:
 
     def generate_bibtex_file(
         self,
-        references: List[Reference],
-        output_path: Optional[str] = None,
+        references: list[Reference],
+        output_path: str | None = None,
         debug: bool = False,
     ) -> str:
         """生成 BibTeX 檔案"""
@@ -48,7 +48,7 @@ class BibTeXGenerator:
         return output_path
 
     def _generate_bibtex_content(
-        self, references: List[Reference], debug: bool = False
+        self, references: list[Reference], debug: bool = False,
     ) -> str:
         """生成 BibTeX 格式內容"""
         entries = []
@@ -59,7 +59,7 @@ class BibTeXGenerator:
                 entries.append(entry)
                 if debug:
                     print(
-                        f"✓ 參考文獻 {i+1} 處理成功: {getattr(ref, 'cite_key', 'unknown')}"
+                        f"✓ 參考文獻 {i+1} 處理成功: {getattr(ref, 'cite_key', 'unknown')}",
                     )
             except Exception as e:
                 if debug:
@@ -109,8 +109,7 @@ class BibTeXGenerator:
             entry_lines.append("  note = {Incomplete reference data},")
 
         # 移除最後一個逗號並結束
-        if entry_lines[-1].endswith(","):
-            entry_lines[-1] = entry_lines[-1][:-1]
+        entry_lines[-1] = entry_lines[-1].removesuffix(",")
 
         entry_lines.extend(["}", ""])
         return "\n".join(entry_lines)
@@ -122,7 +121,8 @@ class BibTeXGenerator:
             or not reference.cite_key
             or not reference.cite_key.strip()
         ):
-            raise ValueError("參考文獻缺少有效的 cite_key")
+            msg = "參考文獻缺少有效的 cite_key"
+            raise ValueError(msg)
         return reference.cite_key.strip()
 
     def _validate_and_clean_entry_type(self, reference: Reference) -> str:
@@ -132,7 +132,8 @@ class BibTeXGenerator:
             or not reference.entry_type
             or not reference.entry_type.strip()
         ):
-            raise ValueError(f"參考文獻 {reference.cite_key} 缺少有效的 entry_type")
+            msg = f"參考文獻 {reference.cite_key} 缺少有效的 entry_type"
+            raise ValueError(msg)
         return reference.entry_type.strip().lower()
 
     def _is_empty_value(self, value: Any) -> bool:
@@ -195,12 +196,12 @@ class BibTeXGenerator:
             return self._create_empty_bibtex_file()
         return self.generate_bibtex_file(thesis.references, debug=debug)
 
-    def cleanup_temp_files(self, file_paths: List[str]) -> None:
+    def cleanup_temp_files(self, file_paths: list[str]) -> None:
         """清理臨時檔案"""
         for file_path in file_paths:
             try:
                 if os.path.exists(file_path) and file_path.startswith(
-                    str(self.temp_dir)
+                    str(self.temp_dir),
                 ):
                     os.remove(file_path)
             except Exception:
@@ -253,10 +254,11 @@ class DatabaseBibTeXService:
             self._temp_files.append(bibtex_path)
             return bibtex_path
         except Exception as e:
-            raise Exception(f"生成 BibTeX 檔案失敗: {e}")
+            msg = f"生成 BibTeX 檔案失敗: {e}"
+            raise Exception(msg)
 
     def create_bibliography_from_references(
-        self, references: List[Reference], debug: bool = False
+        self, references: list[Reference], debug: bool = False,
     ) -> str:
         """從參考文獻列表創建 BibTeX 檔案"""
         try:
@@ -264,7 +266,8 @@ class DatabaseBibTeXService:
             self._temp_files.append(bibtex_path)
             return bibtex_path
         except Exception as e:
-            raise Exception(f"從參考文獻列表生成 BibTeX 檔案失敗: {e}")
+            msg = f"從參考文獻列表生成 BibTeX 檔案失敗: {e}"
+            raise Exception(msg)
 
     def cleanup(self):
         """清理所有臨時檔案"""

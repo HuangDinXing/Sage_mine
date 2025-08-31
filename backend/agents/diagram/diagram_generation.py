@@ -1,4 +1,4 @@
-from typing import List, TypedDict
+from typing import TypedDict
 
 from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
@@ -14,7 +14,7 @@ from services.base_service import BaseService
 class DiagramGenerationState(TypedDict):
     query: str
     thesis: PydanticThesis
-    context: List[Document]
+    context: list[Document]
     result: str
 
 
@@ -44,9 +44,8 @@ class DiagramGeneration(BaseService):
         workflow_builder.add_edge("retrieve", "generate")
         workflow_builder.add_edge("generate", END)
 
-        compiled_workflow = workflow_builder.compile()
+        return workflow_builder.compile()
 
-        return compiled_workflow
 
     async def ainvoke(self, query: str, thesis: PydanticThesis) -> str:
         try:
@@ -58,15 +57,14 @@ class DiagramGeneration(BaseService):
             }
 
             final_state: DiagramGenerationState = await self.__workflow.ainvoke(
-                initial_state
+                initial_state,
             )
 
-            result = final_state.get("result", "")
+            return final_state.get("result", "")
 
-            return result
 
         except Exception as e:
-            error_msg = f"Thesis diagram generation failed: {str(e)}"
+            error_msg = f"Thesis diagram generation failed: {e!s}"
 
             self.logger.error(error_msg, exc_info=True)
 
@@ -76,7 +74,7 @@ class DiagramGeneration(BaseService):
 
     async def __retrieve(self, state: DiagramGenerationState) -> DiagramGenerationState:
         context = await self.__thesis_retriever.retrieve(
-            state.get("query"), thesis=state.get("thesis")
+            state.get("query"), thesis=state.get("thesis"),
         )
 
         state.update({"context": context})

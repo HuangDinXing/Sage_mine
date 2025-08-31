@@ -1,6 +1,5 @@
 import uuid
 from pathlib import Path
-from typing import Optional, Union
 
 import aiofiles
 from fastapi import UploadFile
@@ -23,31 +22,33 @@ class FileService(BaseService):
     def validate_image_file(self, file: UploadFile) -> None:
         """Validate uploaded image file."""
         if not file.filename:
-            raise ValueError("檔案名稱不能為空")
+            msg = "檔案名稱不能為空"
+            raise ValueError(msg)
 
         # Check file extension
         file_extension = Path(file.filename).suffix.lower()
         if file_extension not in self.allowed_extensions:
+            msg = f"不支援的檔案格式。僅支援: {', '.join(self.allowed_extensions)}"
             raise ValueError(
-                f"不支援的檔案格式。僅支援: {', '.join(self.allowed_extensions)}"
+                msg,
             )
 
         # Check file size
         if hasattr(file, "size") and file.size and file.size > self.max_file_size:
+            msg = f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
             raise ValueError(
-                f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                msg,
             )
 
     def generate_filename(self, original_filename: str) -> str:
         """Generate a unique filename with UUID."""
         file_extension = Path(original_filename).suffix.lower()
-        unique_filename = f"{uuid.uuid4()}{file_extension}"
-        return unique_filename
+        return f"{uuid.uuid4()}{file_extension}"
 
     async def save_image(
         self,
-        file: Union[UploadFile, bytes],
-        filename: Optional[str] = None,
+        file: UploadFile | bytes,
+        filename: str | None = None,
         skip_size_check: bool = False,
     ) -> str:
         """Save uploaded image and return the file path.
@@ -60,20 +61,23 @@ class FileService(BaseService):
         if isinstance(file, bytes):
             # Handle raw bytes data
             if not filename:
-                raise ValueError("處理 bytes 資料時必須提供檔案名稱")
+                msg = "處理 bytes 資料時必須提供檔案名稱"
+                raise ValueError(msg)
 
             if not skip_size_check:
                 # Check file size for bytes data
                 if len(file) > self.max_file_size:
+                    msg = f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
                     raise ValueError(
-                        f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                        msg,
                     )
 
                 # Validate filename extension
                 file_extension = Path(filename).suffix.lower()
                 if file_extension not in self.allowed_extensions:
+                    msg = f"不支援的檔案格式。僅支援: {', '.join(self.allowed_extensions)}"
                     raise ValueError(
-                        f"不支援的檔案格式。僅支援: {', '.join(self.allowed_extensions)}"
+                        msg,
                     )
 
             generated_filename = self.generate_filename(filename)
@@ -94,8 +98,9 @@ class FileService(BaseService):
             async with aiofiles.open(file_path, "wb") as f:
                 content = await file.read()
                 if not skip_size_check and len(content) > self.max_file_size:
+                    msg = f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
                     raise ValueError(
-                        f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                        msg,
                     )
                 await f.write(content)
 

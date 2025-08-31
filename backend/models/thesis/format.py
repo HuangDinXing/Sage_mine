@@ -1,7 +1,6 @@
 """Thesis format-related models."""
 
 import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -9,16 +8,20 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ThesisFormatBase(BaseModel):
     template_name: str = Field(
-        default="thesis", description="Template name (thesis/conference)"
+        default="thesis",
+        description="Template name (thesis/conference)",
     )
     csl_style: str = Field(
-        default="ieee", description="CSL style (ieee/nature/apa-numeric)"
+        default="ieee",
+        description="CSL style (ieee/nature/apa-numeric)",
     )
     figure_caption_prefix: str = Field(
-        default="Figure", description="Figure caption prefix"
+        default="Figure",
+        description="Figure caption prefix",
     )
     table_caption_prefix: str = Field(
-        default="Table", description="Table caption prefix"
+        default="Table",
+        description="Table caption prefix",
     )
     equation_prefix: str = Field(default="Equation", description="Equation prefix")
 
@@ -28,19 +31,23 @@ class ThesisFormatCreate(ThesisFormatBase):
 
 
 class ThesisFormatUpdate(BaseModel):
-    template_name: Optional[str] = Field(
-        None, description="Template name (thesis/conference)"
+    template_name: str | None = Field(
+        None,
+        description="Template name (thesis/conference)",
     )
-    csl_style: Optional[str] = Field(
-        None, description="CSL style (ieee/nature/apa-numeric)"
+    csl_style: str | None = Field(
+        None,
+        description="CSL style (ieee/nature/apa-numeric)",
     )
-    figure_caption_prefix: Optional[str] = Field(
-        None, description="Figure caption prefix"
+    figure_caption_prefix: str | None = Field(
+        None,
+        description="Figure caption prefix",
     )
-    table_caption_prefix: Optional[str] = Field(
-        None, description="Table caption prefix"
+    table_caption_prefix: str | None = Field(
+        None,
+        description="Table caption prefix",
     )
-    equation_prefix: Optional[str] = Field(None, description="Equation prefix")
+    equation_prefix: str | None = Field(None, description="Equation prefix")
 
 
 class ThesisFormat(ThesisFormatBase):
@@ -48,5 +55,5 @@ class ThesisFormat(ThesisFormatBase):
 
     id: UUID
     thesis_id: UUID
-    created_at: Optional[datetime.datetime] = None
-    updated_at: Optional[datetime.datetime] = None
+    created_at: datetime.datetime | None = None
+    updated_at: datetime.datetime | None = None

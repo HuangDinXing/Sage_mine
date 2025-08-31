@@ -56,7 +56,7 @@ class ThesisPdfService(BaseService):
                           or PDF generation fails.
         """
         self.logger.info(
-            f"Starting PDF generation for thesis {thesis_id} by user {user_id}"
+            f"Starting PDF generation for thesis {thesis_id} by user {user_id}",
         )
 
         try:
@@ -72,22 +72,22 @@ class ThesisPdfService(BaseService):
             self.logger.info(f"PDF file generated successfully at {pdf_path}")
 
             updated_thesis = await self._update_pdf_path(
-                thesis_id, pdf_path, db_session
+                thesis_id, pdf_path, db_session,
             )
             self.logger.info(f"PDF generation completed for thesis {thesis_id}")
 
             return updated_thesis
         except HTTPException:
-            self.logger.error(f"PDF generation failed for thesis {thesis_id}")
+            self.logger.exception(f"PDF generation failed for thesis {thesis_id}")
             raise
         except Exception as e:
-            self.logger.error(
-                f"Unexpected error during PDF generation for thesis {thesis_id}: {str(e)}"
+            self.logger.exception(
+                f"Unexpected error during PDF generation for thesis {thesis_id}: {e!s}",
             )
             raise HTTPException(status_code=500, detail="Failed to generate PDF file")
 
     async def _validate_thesis_access(
-        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession
+        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession,
     ) -> PydanticThesis:
         """Validate thesis access permissions and existence.
 
@@ -105,7 +105,7 @@ class ThesisPdfService(BaseService):
         self.logger.debug(f"Validating access for thesis {thesis_id} by user {user_id}")
 
         thesis = await self.thesis_service.get_user_thesis_by_id(
-            thesis_id, user_id, db_session
+            thesis_id, user_id, db_session,
         )
         if thesis is None:
             self.logger.warning(f"Thesis {thesis_id} not found for user {user_id}")
@@ -146,19 +146,19 @@ class ThesisPdfService(BaseService):
                 success = self.pdf_converter.delete_pdf_file(thesis.pdf_path)
                 if success:
                     self.logger.info(
-                        f"Successfully deleted old PDF file: {thesis.pdf_path}"
+                        f"Successfully deleted old PDF file: {thesis.pdf_path}",
                     )
                 else:
                     self.logger.warning(
-                        f"Old PDF file not found or already deleted: {thesis.pdf_path}"
+                        f"Old PDF file not found or already deleted: {thesis.pdf_path}",
                     )
             except Exception as e:
                 self.logger.warning(
-                    f"Failed to delete old PDF file {thesis.pdf_path}: {e}"
+                    f"Failed to delete old PDF file {thesis.pdf_path}: {e}",
                 )
         else:
             self.logger.debug(
-                f"No existing PDF file to clean up for thesis {thesis.id}"
+                f"No existing PDF file to clean up for thesis {thesis.id}",
             )
 
     async def _generate_new_pdf(self, thesis: PydanticThesis, debug: bool) -> str:
@@ -179,14 +179,14 @@ class ThesisPdfService(BaseService):
         self.logger.debug(f"PDF will be generated at: {absolute_pdf_path}")
 
         self.pdf_converter.convert_to_pdf(
-            thesis, output_path=absolute_pdf_path, debug=debug, lenient_mode=True
+            thesis, output_path=absolute_pdf_path, debug=debug, lenient_mode=True,
         )
 
         self.logger.info(f"PDF conversion completed for thesis {thesis.id}")
         return relative_pdf_path
 
     async def _update_pdf_path(
-        self, thesis_id: UUID, pdf_path: str, db_session: AsyncSession
+        self, thesis_id: UUID, pdf_path: str, db_session: AsyncSession,
     ) -> PydanticThesis:
         """Update the PDF path in the database.
 
@@ -211,6 +211,6 @@ class ThesisPdfService(BaseService):
             raise HTTPException(status_code=500, detail="Failed to update PDF path")
 
         self.logger.info(
-            f"Successfully updated PDF path for thesis {thesis_id}: {pdf_path}"
+            f"Successfully updated PDF path for thesis {thesis_id}: {pdf_path}",
         )
         return PydanticThesis.from_orm(updated_thesis)

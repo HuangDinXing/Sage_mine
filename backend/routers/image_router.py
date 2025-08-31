@@ -1,4 +1,3 @@
-from typing import List
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
@@ -8,9 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from containers import ApplicationContainer
 from db_config import get_db_session
 from dependencies.auth import CurrentUser, get_current_user
-from models.base import APIResponse
+from models.base import APIResponse, ImageCreate, ImageUpdate
 from models.base import Image as PydanticImage
-from models.base import ImageCreate, ImageUpdate
 from models.db import User
 from services.image_service import ImageService
 
@@ -31,7 +29,7 @@ async def upload_image(
     try:
         image_data = ImageCreate(thesis_id=thesis_id, alt=alt)
         image = await image_service.create_image(
-            db_session, image_data, file, current_user.id
+            db_session, image_data, file, current_user.id,
         )
         return APIResponse.success(message="圖片上傳成功", data=image)
     except ValueError as e:
@@ -41,7 +39,7 @@ async def upload_image(
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@router.get("/thesis/{thesis_id}", response_model=APIResponse[List[PydanticImage]])
+@router.get("/thesis/{thesis_id}", response_model=APIResponse[list[PydanticImage]])
 @inject
 async def get_images_by_thesis(
     thesis_id: UUID,
@@ -52,7 +50,7 @@ async def get_images_by_thesis(
     """Get all images for a specific thesis."""
     try:
         images = await image_service.get_images_by_thesis(
-            db_session, thesis_id, current_user.id
+            db_session, thesis_id, current_user.id,
         )
         return APIResponse.success(message="圖片列表獲取成功", data=images)
     except ValueError as e:
@@ -73,13 +71,13 @@ async def get_image(
     """Get a specific image by ID."""
     try:
         image = await image_service.get_image_by_id(
-            image_id, current_user.id, db_session
+            image_id, current_user.id, db_session,
         )
         if image is None:
             raise HTTPException(status_code=404, detail="Image not found")
         return APIResponse.success(message="圖片獲取成功", data=image)
     except HTTPException as http_exc:
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error getting image: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -97,7 +95,7 @@ async def update_image(
     """Update an image's metadata."""
     try:
         updated_image = await image_service.update_image(
-            image_id, image_data, current_user.id, db_session
+            image_id, image_data, current_user.id, db_session,
         )
         if updated_image is None:
             raise HTTPException(status_code=404, detail="Image not found")
@@ -105,7 +103,7 @@ async def update_image(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except HTTPException as http_exc:
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error updating image: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -122,13 +120,13 @@ async def delete_image(
     """Delete an image."""
     try:
         deleted = await image_service.delete_image(
-            image_id, current_user.id, db_session
+            image_id, current_user.id, db_session,
         )
         if not deleted:
             raise HTTPException(status_code=404, detail="Image not found")
         return APIResponse.success(message="圖片刪除成功")
     except HTTPException as http_exc:
-        raise http_exc
+        raise
     except Exception as e:
         print(f"Error deleting image: {e}")
         raise HTTPException(status_code=500, detail=str(e))

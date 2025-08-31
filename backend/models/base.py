@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import datetime
-from typing import Generic, List, Optional, TypeVar
+from typing import TypeVar
 from uuid import UUID
 
 from langgraph.graph import MessagesState
@@ -12,22 +12,26 @@ from .thesis import Thesis
 DataT = TypeVar("DataT")
 
 
-class APIResponse(BaseModel, Generic[DataT]):
+class APIResponse[DataT](BaseModel):
     """Standard API response format."""
 
     message: str = Field(..., description="Response message")
-    data: Optional[DataT] = Field(None, description="Response data")
+    data: DataT | None = Field(None, description="Response data")
 
     @classmethod
     def success(
-        cls, message: str = "Success", data: Optional[DataT] = None
-    ) -> "APIResponse[DataT]":
+        cls,
+        message: str = "Success",
+        data: DataT | None = None,
+    ) -> APIResponse[DataT]:
         return cls(message=message, data=data)
 
     @classmethod
     def error(
-        cls, message: str = "Error", data: Optional[DataT] = None
-    ) -> "APIResponse[DataT]":
+        cls,
+        message: str = "Error",
+        data: DataT | None = None,
+    ) -> APIResponse[DataT]:
         return cls(message=message, data=data)
 
 
@@ -55,7 +59,7 @@ class Token(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
-    user: Optional[UserResponse] = None
+    user: UserResponse | None = None
 
 
 class TokenRefresh(BaseModel):
@@ -82,17 +86,17 @@ class Conversation(BaseModel):
     id: UUID
     name: str
     thesis_id: UUID = Field(..., description="Associated thesis ID")
-    created_at: Optional[datetime.datetime] = None
-    updated_at: Optional[datetime.datetime] = None
+    created_at: datetime.datetime | None = None
+    updated_at: datetime.datetime | None = None
 
 
 class ConversationUpdate(BaseModel):
-    name: Optional[str] = None
+    name: str | None = None
     thesis_id: UUID = Field(..., description="Associated thesis ID")
 
 
 class ConversationDetail(Conversation):
-    messages: List[Message] = Field(default_factory=list)
+    messages: list[Message] = Field(default_factory=list)
 
 
 class Response(BaseModel):
@@ -109,7 +113,7 @@ class ImageCreate(ImageBase):
 
 
 class ImageUpdate(BaseModel):
-    alt: Optional[str] = Field(None, min_length=1, max_length=255)
+    alt: str | None = Field(None, min_length=1, max_length=255)
 
 
 class Image(ImageBase):
@@ -118,8 +122,8 @@ class Image(ImageBase):
     id: UUID
     url: str
     thesis_id: UUID
-    created_at: Optional[datetime.datetime] = None
-    updated_at: Optional[datetime.datetime] = None
+    created_at: datetime.datetime | None = None
+    updated_at: datetime.datetime | None = None
 
 
 class ChatbotState(MessagesState):

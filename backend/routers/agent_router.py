@@ -1,5 +1,5 @@
 import asyncio
-from typing import Any, Dict, Optional
+from typing import Any
 
 from dependency_injector.wiring import Provide, inject
 from pydantic import BaseModel
@@ -20,7 +20,7 @@ class ChatRequest(BaseModel):
     message: str
     conversation_id: str
     thesis_id: str
-    client_id: Optional[str] = None
+    client_id: str | None = None
 
 
 class Response(BaseModel):
@@ -40,7 +40,7 @@ async def _execute_chat_task(
 ):
     try:
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.RUNNING
+            client_id=request.client_id, status=TaskStatus.RUNNING,
         )
         async with AsyncSession(async_engine) as db_session:
             await conversation_service.chat(
@@ -54,13 +54,13 @@ async def _execute_chat_task(
             )
 
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.COMPLETED
+            client_id=request.client_id, status=TaskStatus.COMPLETED,
         )
     except Exception as e:
         print(f"Error in chat task: {e}")
 
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.FAILED
+            client_id=request.client_id, status=TaskStatus.FAILED,
         )
 
 
@@ -76,15 +76,16 @@ async def chat(
     message: str,
     conversation_id: str,
     thesis_id: str,
-    context: Optional[Dict] = None,
+    context: dict | None = None,
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Initiate async chat with the agent."""
     try:
         client_id = context.get("client_id") if context else None
 
         if not client_id:
-            raise Exception("Missing client_id in context")
+            msg = "Missing client_id in context"
+            raise Exception(msg)
 
         task_manager.create_task(client_id)
 
@@ -95,8 +96,8 @@ async def chat(
                     message=message,
                     conversation_id=conversation_id,
                     thesis_id=thesis_id,
-                )
-            )
+                ),
+            ),
         )
 
         return Response(
@@ -119,19 +120,21 @@ async def chat(
 )
 @inject
 async def get_task_status(
-    context: Optional[Dict] = None,
+    context: dict | None = None,
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Get task status."""
 
     client_id = context.get("client_id") if context else None
 
     if not client_id:
-        raise Exception("Missing client_id in context")
+        msg = "Missing client_id in context"
+        raise Exception(msg)
 
     task = task_manager.get_task(client_id)
 
     if not task:
-        raise Exception(f"Task not found")
+        msg = "Task not found"
+        raise Exception(msg)
 
     return task.status

@@ -89,7 +89,7 @@ class SelfRagQuestionRewriter(BaseService):
                     "human",
                     "## 論文：\n\n{context}\n\n## 原始查詢：\n{question}\n\n",
                 ),
-            ]
+            ],
         )
 
         self._rewriter = prompt | llm | StrOutputParser()
@@ -112,9 +112,9 @@ class SelfRagQuestionRewriter(BaseService):
 
     def _get_thesis_context(self, thesis: PydanticThesis) -> str:
         return f"""
-        **標題**: 
+        **標題**:
         {thesis.title}
-        
+
         **關鍵字**:
         {", ".join(keyword.name for keyword in thesis.keywords )}
         """

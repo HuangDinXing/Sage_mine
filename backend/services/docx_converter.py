@@ -1,9 +1,9 @@
+import contextlib
 import os
 import re
 import tempfile
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
 
 import pypandoc
 
@@ -29,8 +29,8 @@ class DocxPandocArgsBuilder:
         self,
         thesis: Thesis,
         template_name: str,
-        bibliography_file: Optional[str] = None,
-    ) -> List[str]:
+        bibliography_file: str | None = None,
+    ) -> list[str]:
         return (
             PandocArgsChain()
             .add_base_args()
@@ -51,7 +51,7 @@ class DocxPandocArgsBuilder:
             else None
         )
         return self.config_manager.get_csl_file(
-            csl_style or self.config_manager.default_csl_style
+            csl_style or self.config_manager.default_csl_style,
         )
 
 
@@ -71,7 +71,7 @@ class PandocArgsChain:
         # self.args.extend(["-t", "docx"])
         return self
 
-    def add_bibliography(self, bibliography_file: Optional[str], csl_file: str):
+    def add_bibliography(self, bibliography_file: str | None, csl_file: str):
         if bibliography_file:
             # 確保書目文件使用絕對路徑
             bib_path = (
@@ -105,10 +105,10 @@ class PandocArgsChain:
             self.args.append("--number-sections")
         return self
 
-    def build(self) -> List[str]:
+    def build(self) -> list[str]:
         return self.args
 
-    def _get_caption_prefixes(self, thesis: Thesis) -> Dict[str, str]:
+    def _get_caption_prefixes(self, thesis: Thesis) -> dict[str, str]:
         defaults = {
             "figure_prefix": DefaultCaptionPrefixes.FIGURE,
             "table_prefix": DefaultCaptionPrefixes.TABLE,
@@ -139,18 +139,18 @@ class DocxMetadataBuilder:
         metadata_lines.extend(["---", ""])
         return "\n".join(metadata_lines)
 
-    def _add_basic_metadata(self, metadata_lines: List[str], thesis: Thesis) -> None:
+    def _add_basic_metadata(self, metadata_lines: list[str], thesis: Thesis) -> None:
         self._add_title_if_exists(metadata_lines, thesis)
         self._add_authors_if_exists(metadata_lines, thesis)
         self._add_current_date(metadata_lines)
 
-    def _add_title_if_exists(self, metadata_lines: List[str], thesis: Thesis) -> None:
+    def _add_title_if_exists(self, metadata_lines: list[str], thesis: Thesis) -> None:
         if not thesis.title:
             return
         safe_title = thesis.title.replace('"', '\\"')
         metadata_lines.append(f'title: "{safe_title}"')
 
-    def _add_authors_if_exists(self, metadata_lines: List[str], thesis: Thesis) -> None:
+    def _add_authors_if_exists(self, metadata_lines: list[str], thesis: Thesis) -> None:
         if not hasattr(thesis, "authors") or not thesis.authors:
             return
 
@@ -165,12 +165,12 @@ class DocxMetadataBuilder:
             author_list = ", ".join(safe_authors)
             metadata_lines.append(f"author: [{author_list}]")
 
-    def _add_current_date(self, metadata_lines: List[str]) -> None:
+    def _add_current_date(self, metadata_lines: list[str]) -> None:
         current_date = datetime.now().strftime("%Y-%m-%d")
         metadata_lines.append(f'date: "{current_date}"')
 
     def _add_toc_metadata_if_enabled(
-        self, metadata_lines: List[str], template_name: str
+        self, metadata_lines: list[str], template_name: str,
     ) -> None:
         template_config = TemplateFactory.create_template(template_name)
         if not template_config.enable_toc:
@@ -180,12 +180,12 @@ class DocxMetadataBuilder:
         metadata_lines.append('toc-title: "目錄"')
 
     def _add_references_metadata_if_exists(
-        self, metadata_lines: List[str], thesis: Thesis
+        self, metadata_lines: list[str], thesis: Thesis,
     ) -> None:
         if hasattr(thesis, "references") and thesis.references:
             metadata_lines.append('nocite: "@*"')
 
-    def _resolve_caption_prefixes(self, thesis: Thesis) -> Dict[str, str]:
+    def _resolve_caption_prefixes(self, thesis: Thesis) -> dict[str, str]:
         defaults = {
             "figure_prefix": DefaultCaptionPrefixes.FIGURE,
             "table_prefix": DefaultCaptionPrefixes.TABLE,
@@ -213,9 +213,9 @@ class DocxConverter(BaseService):
         self.args_builder = DocxPandocArgsBuilder(self.config_manager)
         self.metadata_builder = DocxMetadataBuilder()
         self.bibtex_generator = BibTeXGenerator()
-        self._temp_bibtex_files: List[str] = []
+        self._temp_bibtex_files: list[str] = []
 
-    def convert_to_docx(self, thesis: Thesis, debug: bool = False) -> Tuple[bytes, str]:
+    def convert_to_docx(self, thesis: Thesis, debug: bool = False) -> tuple[bytes, str]:
         self._validate_thesis_content(thesis)
         template_name = self._resolve_template_name(thesis)
 
@@ -225,19 +225,21 @@ class DocxConverter(BaseService):
             complete_content = self._prepare_complete_content(thesis, template_name)
 
             return self._convert_via_pandoc(
-                complete_content, thesis, template_name, bibliography_file, debug
+                complete_content, thesis, template_name, bibliography_file, debug,
             )
         finally:
             self._cleanup_temp_bibtex_files()
 
     def _validate_thesis_content(self, thesis: Thesis) -> None:
         if not thesis.content:
-            raise ValueError("論文內容不能為空")
+            msg = "論文內容不能為空"
+            raise ValueError(msg)
 
     def _validate_docx_template(self, template_name: str) -> None:
         template_path = self.args_builder._get_docx_template_path(template_name)
         if not template_path.exists():
-            raise FileNotFoundError(f"DOCX 模板檔案不存在: {template_path}")
+            msg = f"DOCX 模板檔案不存在: {template_path}"
+            raise FileNotFoundError(msg)
 
     def _prepare_complete_content(self, thesis: Thesis, template_name: str) -> str:
         formatted_content = self.formatter.format_thesis_content(thesis.content)
@@ -250,15 +252,15 @@ class DocxConverter(BaseService):
         content: str,
         thesis: Thesis,
         template_name: str,
-        bibliography_file: Optional[str] = None,
+        bibliography_file: str | None = None,
         debug: bool = False,
-    ) -> Tuple[bytes, str]:
+    ) -> tuple[bytes, str]:
         temp_output_path = None
 
         try:
             self._setup_debug_settings(thesis, debug)
             args = self.args_builder.build_args(
-                thesis, template_name, bibliography_file
+                thesis, template_name, bibliography_file,
             )
 
             if debug:
@@ -291,11 +293,12 @@ class DocxConverter(BaseService):
             return file_content, filename
 
         except Exception as e:
-            raise Exception(f"pypandoc DOCX 轉換失敗: {e}")
+            msg = f"pypandoc DOCX 轉換失敗: {e}"
+            raise Exception(msg)
         finally:
             self._cleanup_temp_file(temp_output_path)
 
-    def _split_pandoc_args(self, args: List[str]) -> Tuple[List[str], List[str]]:
+    def _split_pandoc_args(self, args: list[str]) -> tuple[list[str], list[str]]:
         extra_args = []
         filters = []
         i = 0
@@ -316,18 +319,17 @@ class DocxConverter(BaseService):
 
     def _validate_output_file_exists(self, temp_output_path: str) -> None:
         if not os.path.exists(temp_output_path):
-            raise Exception(f"轉換失敗：輸出檔案 {temp_output_path} 未生成")
+            msg = f"轉換失敗：輸出檔案 {temp_output_path} 未生成"
+            raise Exception(msg)
 
     def _read_file_content(self, temp_output_path: str) -> bytes:
         with open(temp_output_path, "rb") as f:
             return f.read()
 
-    def _cleanup_temp_file(self, temp_output_path: Optional[str]) -> None:
+    def _cleanup_temp_file(self, temp_output_path: str | None) -> None:
         if temp_output_path and os.path.exists(temp_output_path):
-            try:
+            with contextlib.suppress(Exception):
                 os.unlink(temp_output_path)
-            except Exception:
-                pass
 
     def _generate_temp_docx_path(self, thesis: Thesis) -> str:
         temp_dir = tempfile.gettempdir()
@@ -345,7 +347,7 @@ class DocxConverter(BaseService):
         self.config_manager.pandoc_config.verbose = debug
         self.config_manager.pandoc_config.fail_if_warnings = debug
 
-    def _debug_output(self, args: List[str], content: str, template_name: str) -> None:
+    def _debug_output(self, args: list[str], content: str, template_name: str) -> None:
         template_path = self.args_builder._get_docx_template_path(template_name)
         print(f"DOCX 模板: {template_path}")
         print(f"模板存在: {template_path.exists()}")
@@ -385,8 +387,8 @@ class DocxConverter(BaseService):
         return f"{safe_title}.docx" if safe_title else f"thesis_{thesis.id}.docx"
 
     def _setup_bibliography_from_database(
-        self, thesis: Thesis, debug: bool = False
-    ) -> Optional[str]:
+        self, thesis: Thesis, debug: bool = False,
+    ) -> str | None:
         try:
             if not hasattr(thesis, "references") or not thesis.references:
                 if debug:
@@ -394,7 +396,7 @@ class DocxConverter(BaseService):
                 return None
 
             bibtex_path = self.bibtex_generator.generate_bibtex_from_thesis(
-                thesis, debug
+                thesis, debug,
             )
             self._temp_bibtex_files.append(bibtex_path)
 

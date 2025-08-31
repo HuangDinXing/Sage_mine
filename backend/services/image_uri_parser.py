@@ -80,7 +80,7 @@ class ImageUriParser(BaseService):
 
             new_image_tag = f"![{alt_text}]({image_url})"
             self.logger.debug(
-                f"Image processed successfully: {alt_text} -> {image_url}"
+                f"Image processed successfully: {alt_text} -> {image_url}",
             )
 
             return (
@@ -90,13 +90,13 @@ class ImageUriParser(BaseService):
             )
         except ValueError as e:
             # 圖片處理相關的錯誤
-            self.logger.error(f"Image processing failed ({alt_text}): {str(e)}")
+            self.logger.exception(f"Image processing failed ({alt_text}): {e!s}")
             # 保留原始的 base64 圖片，但添加錯誤標記
             return processed_content
         except Exception as e:
             # 其他未預期的錯誤
-            self.logger.error(
-                f"Unexpected error occurred while processing image ({alt_text}): {str(e)}"
+            self.logger.exception(
+                f"Unexpected error occurred while processing image ({alt_text}): {e!s}",
             )
             return processed_content
 
@@ -122,8 +122,9 @@ class ImageUriParser(BaseService):
             image_data = base64.b64decode(base64_data)
             return self._normalize_image(image_data)
         except Exception as e:
-            self.logger.error(f"Base64 image decoding failed: {str(e)}")
-            raise ValueError(f"Unable to decode base64 image data: {str(e)}")
+            self.logger.exception(f"Base64 image decoding failed: {e!s}")
+            msg = f"Unable to decode base64 image data: {e!s}"
+            raise ValueError(msg)
 
     def _normalize_image(self, image_data: bytes) -> bytes:
         try:
@@ -155,8 +156,9 @@ class ImageUriParser(BaseService):
             return output_buffer.getvalue()
 
         except Exception as e:
-            self.logger.error(f"Image normalization failed: {str(e)}")
-            raise ValueError(f"Unable to process image: {str(e)}")
+            self.logger.exception(f"Image normalization failed: {e!s}")
+            msg = f"Unable to process image: {e!s}"
+            raise ValueError(msg)
 
     def _resize_if_too_large(self, image: Image.Image) -> Image.Image:
         width, height = image.size
@@ -164,7 +166,7 @@ class ImageUriParser(BaseService):
 
         # 記錄原始圖片資訊
         self.logger.info(
-            f"Processing image: {width}x{height} ({total_pixels:,} pixels)"
+            f"Processing image: {width}x{height} ({total_pixels:,} pixels)",
         )
 
         # 如果圖片像素數超過限制，進行縮放
@@ -176,7 +178,7 @@ class ImageUriParser(BaseService):
 
             self.logger.warning(
                 f"Image pixels ({total_pixels:,}) exceed limit ({self.MAX_IMAGE_PIXELS:,}), "
-                f"resizing to {new_width}x{new_height}"
+                f"resizing to {new_width}x{new_height}",
             )
 
             image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)
@@ -192,7 +194,7 @@ class ImageUriParser(BaseService):
 
             self.logger.warning(
                 f"Image dimensions ({width}x{height}) exceed single dimension limit ({self.MAX_DIMENSION}), "
-                f"resizing to {new_width}x{new_height}"
+                f"resizing to {new_width}x{new_height}",
             )
 
             image = image.resize((new_width, new_height), Image.Resampling.LANCZOS)

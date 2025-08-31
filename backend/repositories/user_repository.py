@@ -1,4 +1,3 @@
-from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -8,19 +7,19 @@ from models.db import User
 
 
 class UserRepository:
-    async def get_user_by_id(self, user_id: UUID, db: AsyncSession) -> Optional[User]:
+    async def get_user_by_id(self, user_id: UUID, db: AsyncSession) -> User | None:
         """根據 ID 獲取用戶"""
         result = await db.execute(select(User).where(User.id == user_id))
         return result.scalar_one_or_none()
 
-    async def get_user_by_email(self, email: str, db: AsyncSession) -> Optional[User]:
+    async def get_user_by_email(self, email: str, db: AsyncSession) -> User | None:
         """根據 email 獲取用戶"""
         result = await db.execute(select(User).where(User.email == email))
         return result.scalar_one_or_none()
 
     async def get_user_by_username(
-        self, username: str, db: AsyncSession
-    ) -> Optional[User]:
+        self, username: str, db: AsyncSession,
+    ) -> User | None:
         """根據 username 獲取用戶"""
         result = await db.execute(select(User).where(User.username == username))
         return result.scalar_one_or_none()
@@ -34,12 +33,12 @@ class UserRepository:
         return user
 
     async def update_user_password(
-        self, user_id: UUID, hashed_password: str, db: AsyncSession
+        self, user_id: UUID, hashed_password: str, db: AsyncSession,
     ) -> None:
         """更新用戶密碼"""
         await db.execute(
             update(User)
             .where(User.id == user_id)
-            .values(hashed_password=hashed_password)
+            .values(hashed_password=hashed_password),
         )
         await db.commit()

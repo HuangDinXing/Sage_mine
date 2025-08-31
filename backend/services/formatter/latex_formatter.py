@@ -27,9 +27,8 @@ class LaTeXFormatter(BaseService):
         # 先處理 block 公式，再處理 inline 公式
         # 這樣可以避免 block 公式被誤認為 inline 公式
         content = self._format_formulas(content, self.block_pattern, "$$")
-        content = self._format_formulas(content, self.inline_pattern, "$")
+        return self._format_formulas(content, self.inline_pattern, "$")
 
-        return content
 
     def _format_formulas(
         self,

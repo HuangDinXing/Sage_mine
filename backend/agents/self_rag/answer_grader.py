@@ -60,7 +60,7 @@ SYSTEM_PROMPT = """你是一個專業的答案質量評估專家，負責評估 
 
 class GradeAnswer(BaseModel):
     binary_score: str = Field(
-        description="LLM產生內容是否對查詢有用，'yes' 表示有用，'no' 表示無用"
+        description="LLM產生內容是否對查詢有用，'yes' 表示有用，'no' 表示無用",
     )
 
     @property
@@ -88,7 +88,7 @@ class SelfRagAnswerGrader(BaseService):
                 ),
                 ("human", "## 用戶問題\n{question}\n\n## LLM 生成的回答\n{generation}"),
                 ("human", "請根據上述標準，評估回答的有用性。"),
-            ]
+            ],
         )
 
         self._grader = prompt | structured_llm

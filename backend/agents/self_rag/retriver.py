@@ -1,5 +1,3 @@
-from typing import List
-
 from langchain_core.documents import Document
 
 from models.thesis import Thesis as PydanticThesis
@@ -13,5 +11,5 @@ class SelfRagRetriever(BaseService):
 
         self.__thesis_vector = thesis_vector
 
-    async def retrieve(self, query: str, thesis: PydanticThesis) -> List[Document]:
+    async def retrieve(self, query: str, thesis: PydanticThesis) -> list[Document]:
         return await self.__thesis_vector.search(query=query, thesis_id=str(thesis.id))

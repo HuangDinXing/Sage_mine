@@ -2,14 +2,14 @@
 WebSocket specific exceptions for JSON-RPC 2.0 implementation.
 """
 
-from typing import Any, Dict, Optional
+from typing import Any
 
 
 class WebSocketRPCException(Exception):
     """Base exception for WebSocket RPC operations."""
 
     def __init__(
-        self, message: str, code: Optional[int] = None, data: Optional[Any] = None
+        self, message: str, code: int | None = None, data: Any | None = None,
     ):
         super().__init__(message)
         self.message = message
@@ -43,10 +43,10 @@ class JSONRPCError:
     def create_error_response(
         cls,
         code: int,
-        message: Optional[str] = None,
-        data: Optional[Any] = None,
-        request_id: Optional[Any] = None,
-    ) -> Dict[str, Any]:
+        message: str | None = None,
+        data: Any | None = None,
+        request_id: Any | None = None,
+    ) -> dict[str, Any]:
         """Create a JSON-RPC 2.0 error response."""
         error_message = message or cls.ERROR_MESSAGES.get(code, "Server error")
 
@@ -60,16 +60,13 @@ class JSONRPCError:
 class ConnectionClosedException(WebSocketRPCException):
     """Raised when trying to use a closed WebSocket connection."""
 
-    pass
 
 
 class InvalidJSONRPCException(WebSocketRPCException):
     """Raised when JSON-RPC request format is invalid."""
 
-    pass
 
 
 class MethodNotFoundException(WebSocketRPCException):
     """Raised when requested method is not found in registry."""
 
-    pass

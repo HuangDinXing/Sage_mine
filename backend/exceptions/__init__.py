@@ -8,7 +8,7 @@ from .handlers import (
 __all__ = [
     "DocumentNotFoundError",
     "DocumentUploadError",
+    "general_exception_handler",
     "http_exception_handler",
     "validation_exception_handler",
-    "general_exception_handler",
 ]

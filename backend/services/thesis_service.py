@@ -1,15 +1,16 @@
-from typing import List, Optional
 from uuid import UUID
 
-from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import AuthorCreate, KeywordCreate, ReferenceCreate
+from models import (
+    AuthorCreate,
+    KeywordCreate,
+    ReferenceCreate,
+    ThesisCreate,
+    ThesisUpdate,
+)
 from models import Thesis as PydanticThesis
-from models import ThesisCreate
 from models import ThesisFormat as PydanticThesisFormat
-from models import ThesisUpdate
-from models.db import Thesis
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
@@ -25,7 +26,7 @@ class ThesisService(BaseService):
         self.file_service = FileService()
         self.thesis_vector = thesis_vector
 
-    def _deduplicate_authors(self, authors: List[AuthorCreate]) -> None:
+    def _deduplicate_authors(self, authors: list[AuthorCreate]) -> None:
         """去除重複作者"""
         seen_names = set()
         unique_authors = []
@@ -38,7 +39,7 @@ class ThesisService(BaseService):
 
         authors[:] = unique_authors
 
-    def _deduplicate_keywords(self, keywords: List[KeywordCreate]) -> None:
+    def _deduplicate_keywords(self, keywords: list[KeywordCreate]) -> None:
         """去除重複關鍵字"""
         seen_names = set()
         unique_keywords = []
@@ -51,7 +52,7 @@ class ThesisService(BaseService):
 
         keywords[:] = unique_keywords
 
-    def _deduplicate_references(self, references: List[ReferenceCreate]) -> None:
+    def _deduplicate_references(self, references: list[ReferenceCreate]) -> None:
         """去除重複參考文獻"""
         seen_keys = set()
         unique_references = []
@@ -75,7 +76,7 @@ class ThesisService(BaseService):
         self._deduplicate_references(thesis_data.references)
 
     async def create_thesis(
-        self, db_session: AsyncSession, thesis_data: ThesisCreate, user_id: UUID
+        self, db_session: AsyncSession, thesis_data: ThesisCreate, user_id: UUID,
     ) -> PydanticThesis:
         """Creates a new thesis with validation."""
         repo = ThesisRepository(db_session)
@@ -95,12 +96,13 @@ class ThesisService(BaseService):
         validation_errors.extend(author_errors)
 
         reference_errors = await repo.validate_references_uniqueness(
-            None, references_data
+            None, references_data,
         )
         validation_errors.extend(reference_errors)
 
         if validation_errors:
-            raise ValueError(f"Validation errors: {'; '.join(validation_errors)}")
+            msg = f"Validation errors: {'; '.join(validation_errors)}"
+            raise ValueError(msg)
 
         db_thesis = await repo.create(
             title=thesis_data.title,
@@ -114,23 +116,23 @@ class ThesisService(BaseService):
         await self.thesis_vector.add_thesis(db_thesis)
         return PydanticThesis.from_orm(db_thesis)
 
-    async def get_all_theses(self, db_session: AsyncSession) -> List[PydanticThesis]:
+    async def get_all_theses(self, db_session: AsyncSession) -> list[PydanticThesis]:
         """Retrieves all theses."""
         repo = ThesisRepository(db_session)
         db_theses = await repo.get_all()
         return [PydanticThesis.from_orm(thesis) for thesis in db_theses]
 
     async def get_thesis_by_id(
-        self, thesis_id: UUID, db_session: AsyncSession
-    ) -> Optional[PydanticThesis]:
+        self, thesis_id: UUID, db_session: AsyncSession,
+    ) -> PydanticThesis | None:
         """Retrieves a single thesis by ID."""
         repo = ThesisRepository(db_session)
         db_thesis = await repo.get_by_id(thesis_id)
         return PydanticThesis.from_orm(db_thesis) if db_thesis else None
 
     async def update_thesis(
-        self, thesis_id: UUID, thesis_data: ThesisUpdate, db_session: AsyncSession
-    ) -> Optional[PydanticThesis]:
+        self, thesis_id: UUID, thesis_data: ThesisUpdate, db_session: AsyncSession,
+    ) -> PydanticThesis | None:
         """Updates a thesis with validation."""
         repo = ThesisRepository(db_session)
 
@@ -148,7 +150,7 @@ class ThesisService(BaseService):
         if thesis_data.authors is not None:
             authors_data = [author.dict() for author in thesis_data.authors]
             author_errors = await repo.validate_authors_uniqueness(
-                thesis_id, authors_data
+                thesis_id, authors_data,
             )
             validation_errors.extend(author_errors)
             update_kwargs["authors_data"] = authors_data
@@ -160,13 +162,14 @@ class ThesisService(BaseService):
         if thesis_data.references is not None:
             references_data = [reference.dict() for reference in thesis_data.references]
             reference_errors = await repo.validate_references_uniqueness(
-                thesis_id, references_data
+                thesis_id, references_data,
             )
             validation_errors.extend(reference_errors)
             update_kwargs["references_data"] = references_data
 
         if validation_errors:
-            raise ValueError(f"Validation errors: {'; '.join(validation_errors)}")
+            msg = f"Validation errors: {'; '.join(validation_errors)}"
+            raise ValueError(msg)
 
         updated_db_thesis = await repo.update(thesis_id, **update_kwargs)
         return PydanticThesis.from_orm(updated_db_thesis) if updated_db_thesis else None
@@ -209,16 +212,16 @@ class ThesisService(BaseService):
         return await repo.delete(thesis_id)
 
     async def get_user_theses(
-        self, db_session: AsyncSession, user_id: UUID
-    ) -> List[PydanticThesis]:
+        self, db_session: AsyncSession, user_id: UUID,
+    ) -> list[PydanticThesis]:
         """Retrieves all theses for a specific user."""
         repo = ThesisRepository(db_session)
         db_theses = await repo.get_by_user_id(user_id)
         return [PydanticThesis.from_orm(thesis) for thesis in db_theses]
 
     async def get_user_thesis_by_id(
-        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession
-    ) -> Optional[PydanticThesis]:
+        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession,
+    ) -> PydanticThesis | None:
         """Retrieves a single thesis by ID for a specific user."""
         repo = ThesisRepository(db_session)
         db_thesis = await repo.get_by_id_and_user(thesis_id, user_id)
@@ -230,7 +233,7 @@ class ThesisService(BaseService):
         thesis_data: ThesisUpdate,
         user_id: UUID,
         db_session: AsyncSession,
-    ) -> Optional[PydanticThesis]:
+    ) -> PydanticThesis | None:
         """Updates a thesis for a specific user with validation."""
         repo = ThesisRepository(db_session)
 
@@ -253,7 +256,7 @@ class ThesisService(BaseService):
         if thesis_data.authors is not None:
             authors_data = [author.dict() for author in thesis_data.authors]
             author_errors = await repo.validate_authors_uniqueness(
-                thesis_id, authors_data
+                thesis_id, authors_data,
             )
             validation_errors.extend(author_errors)
             update_kwargs["authors_data"] = authors_data
@@ -265,13 +268,14 @@ class ThesisService(BaseService):
         if thesis_data.references is not None:
             references_data = [reference.dict() for reference in thesis_data.references]
             reference_errors = await repo.validate_references_uniqueness(
-                thesis_id, references_data
+                thesis_id, references_data,
             )
             validation_errors.extend(reference_errors)
             update_kwargs["references_data"] = references_data
 
         if validation_errors:
-            raise ValueError(f"Validation errors: {'; '.join(validation_errors)}")
+            msg = f"Validation errors: {'; '.join(validation_errors)}"
+            raise ValueError(msg)
 
         # 更新論文資料
         updated_db_thesis = await repo.update(thesis_id, **update_kwargs)
@@ -283,7 +287,7 @@ class ThesisService(BaseService):
         return PydanticThesis.from_orm(updated_db_thesis)
 
     async def delete_user_thesis(
-        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession
+        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession,
     ) -> bool:
         """Deletes a thesis for a specific user."""
         repo = ThesisRepository(db_session)
@@ -325,7 +329,7 @@ class ThesisService(BaseService):
         format_data: dict,
         user_id: UUID,
         db_session: AsyncSession,
-    ) -> Optional[PydanticThesisFormat]:
+    ) -> PydanticThesisFormat | None:
         """Updates format settings for a specific user's thesis."""
         repo = ThesisRepository(db_session)
 

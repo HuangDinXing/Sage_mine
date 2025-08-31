@@ -1,7 +1,6 @@
 """Reference-related models."""
 
 import datetime
-from typing import Optional
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -14,17 +13,17 @@ class ReferenceBase(BaseModel):
         description="Reference type (article, book, inproceedings, etc.)",
     )
     cite_key: str = Field(..., min_length=1, description="Citation key for referencing")
-    title: Optional[str] = Field(None, description="Reference title")
-    author: Optional[str] = Field(None, description="Author names, comma-separated")
-    year: Optional[int] = Field(None, description="Publication year")
-    journal: Optional[str] = Field(None, description="Journal or conference name")
-    volume: Optional[str] = Field(None, description="Journal volume")
-    number: Optional[str] = Field(None, description="Journal issue number")
-    pages: Optional[str] = Field(None, description="Page range")
-    publisher: Optional[str] = Field(None, description="Publisher name")
-    booktitle: Optional[str] = Field(None, description="Book or conference title")
-    url: Optional[str] = Field(None, description="URL link")
-    note: Optional[str] = Field(None, description="Additional notes")
+    title: str | None = Field(None, description="Reference title")
+    author: str | None = Field(None, description="Author names, comma-separated")
+    year: int | None = Field(None, description="Publication year")
+    journal: str | None = Field(None, description="Journal or conference name")
+    volume: str | None = Field(None, description="Journal volume")
+    number: str | None = Field(None, description="Journal issue number")
+    pages: str | None = Field(None, description="Page range")
+    publisher: str | None = Field(None, description="Publisher name")
+    booktitle: str | None = Field(None, description="Book or conference title")
+    url: str | None = Field(None, description="URL link")
+    note: str | None = Field(None, description="Additional notes")
 
 
 class ReferenceCreate(ReferenceBase):
@@ -40,5 +39,5 @@ class Reference(ReferenceBase):
 
     id: UUID
     thesis_id: UUID
-    created_at: Optional[datetime.datetime] = None
-    updated_at: Optional[datetime.datetime] = None
+    created_at: datetime.datetime | None = None
+    updated_at: datetime.datetime | None = None
