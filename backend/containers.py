@@ -10,6 +10,8 @@ from dependency_injector import containers, providers
 from agents.agent import Chatbot
 from agents.common.notification import Notification
 from agents.common.task_manager import TaskManager
+from agents.diagram.diagram_generation import DiagramGeneration
+from agents.diagram.mermaid_generation import MermaidGeneration
 from agents.extractor.thesis_extractor import ThesisExtractor
 from agents.optimization.modification_analyzer import ModificationAnalyzer
 from agents.optimization.optimize_thesis import OptimizeThesis
@@ -67,8 +69,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
     auth_service = providers.Singleton(AuthService)
     conversation_service = providers.Singleton(ConversationService)
     thesis_service = providers.Singleton(ThesisService, thesis_vector=thesis_vector)
-    image_service = providers.Singleton(ImageService)
     file_service = providers.Singleton(FileService)
+    image_service = providers.Singleton(ImageService, file_service=file_service)
 
     # Formatters
     markdown_formatter = providers.Singleton(MarkdownFormatter)
@@ -139,6 +141,15 @@ class ApplicationContainer(containers.DeclarativeContainer):
         self_rag_hallucination_grader=self_rag_hallucination_grader,
         self_rag_generator=self_rag_generator,
         self_rag_answer_grader=self_rag_answer_grader,
+    )
+
+    # Diagram Agent
+    mermaid_generation = providers.Factory(MermaidGeneration)
+    diagram_generation = providers.Factory(
+        DiagramGeneration,
+        thesis_retriever=self_rag_retriever,
+        mermaid_generation=mermaid_generation,
+        notification=notification,
     )
 
     upload_thesis_service = providers.Singleton(

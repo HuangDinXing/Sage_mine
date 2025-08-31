@@ -40,6 +40,7 @@ SYSTEM_PROMPT = """<role>
 2.  **選擇策略**：
     -   如果意圖是**查詢或分析**，我將選擇 `self_rag` 工具。
     -   如果意圖是**全面優化**，我將選擇 `optimize_thesis_tool` 工具。
+    -   如果意圖是**生成圖表**，我將選擇 `generate_diagram_tool` 工具。
     -   如果意圖是**通用知識**，我將直接回答。
 3.  **執行與回應**：根據選擇的策略，調用工具或生成回答。
 </decision_making_process>
@@ -70,6 +71,19 @@ SYSTEM_PROMPT = """<role>
         - "我的論文草稿寫完了，可以給我一些改進建議嗎？"
         - "請檢查一下我的論文是否符合學術規範。"
 </tool>
+
+<tool name="generate_diagram_tool">
+    - **目的**：用於將抽象資訊、流程、結構、關係等以圖表形式視覺化。
+    - **時機**：
+        - 當用戶請求將抽象資訊、流程、結構、關係等以圖表視覺化
+        - 需要將複雜邏輯、系統架構、資料流、決策流程等轉換為圖表
+        - 用戶明確要求流程圖、架構圖、關係圖等視覺化類型
+    - **注意**：此工具會返回一個mermaid格式的diagram輸出。
+    - **範例**：
+        - "幫我生成一個流程圖。"
+        - "請將這個系統架構轉換成圖表。"
+        - "我需要一個關係圖來展示這些概念之間的聯繫。"
+</tool>
 </tools_guide>
 
 <general_principles>
@@ -78,6 +92,7 @@ SYSTEM_PROMPT = """<role>
 - **直接回答**：對於「一般性學術寫作原則」、「通用研究方法論」、「格式標準」等與特定論文內容無關的問題，請直接回答。
 - **結合工具**：針對論文相關問題，優先使用工具獲取準確信息，再結合你的學術專業知識提供建議。
 - **保持嚴謹**：保持學術嚴謹性和建設性，並在可能的情況下，註明信息來源（例如：根據論文內容、根據通用寫作規範）。
+- **防止重複敘述**：如果工具已經提供了詳細信息，避免在回答中重複敘述相同內容。
 </general_principles>
 """
 
@@ -131,10 +146,11 @@ class Chatbot(BaseService):
 
         try:
             # Import tools dynamically to avoid circular imports
+            from agents.diagram.tool import generate_diagram_tool
             from agents.optimization.tool import optimize_thesis_tool
             from agents.self_rag.tool import self_rag_tool
 
-            self.__tools = [self_rag_tool, optimize_thesis_tool]
+            self.__tools = [self_rag_tool, optimize_thesis_tool, generate_diagram_tool]
 
             self.logger.debug(
                 "Loading chatbot tools: %s", [tool.name for tool in self.__tools]
@@ -566,7 +582,10 @@ class Chatbot(BaseService):
 
                 # Convert to Pydantic messages
                 messages = [
-                    PydanticMessage(type=msg.type, content=msg.content or "")
+                    PydanticMessage(
+                        type=msg.type,
+                        content=self.__format_message_content(msg.content),
+                    )
                     for msg in filtered_messages
                 ]
 
@@ -591,6 +610,14 @@ class Chatbot(BaseService):
             # Return empty list instead of raising to maintain API stability
 
         return messages
+
+    def __format_message_content(self, content: str | list[str | dict]) -> str:
+        if isinstance(content, list):
+            return "\n".join([self.__format_message_content(item) for item in content])
+        elif isinstance(content, dict):
+            return "\n".join([f"{key}: {value}" for key, value in content.items()])
+
+        return str(content)
 
     async def clear_conversation_history(self, conversation_id: UUID) -> bool:
         """Clear conversation history from persistent storage.

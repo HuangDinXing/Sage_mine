@@ -1,9 +1,15 @@
 import type React from "react"
 
 import "@/app/globals.css"
+import "@/app/markdown.css"
+import mermaid from "mermaid"
 import NextTopLoader from "nextjs-toploader"
 
+import "highlight.js/styles/github.css"
+import "katex/dist/katex.min.css"
 import { Inter } from "next/font/google"
+
+import "react-medium-image-zoom/dist/styles.css"
 
 import { AuthProvider } from "@/components/auth/auth-provider"
 import { ThemeProvider } from "@/components/theme/theme-provider"
@@ -29,6 +35,8 @@ export const viewport: Viewport = {
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  mermaid.initialize({ suppressErrorRendering: true })
+
   return (
     <html suppressHydrationWarning lang="en">
       <body className={inter.className}>

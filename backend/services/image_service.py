@@ -15,8 +15,8 @@ from services.file_service import FileService
 class ImageService(BaseService):
     """Service layer for managing image data."""
 
-    def __init__(self):
-        self.file_service = FileService()
+    def __init__(self, file_service: Optional[FileService] = None):
+        self.file_service = file_service or FileService()
 
     async def create_image(
         self,

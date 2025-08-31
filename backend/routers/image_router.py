@@ -1,16 +1,17 @@
 from typing import List
 from uuid import UUID
 
-from dependency_injector.wiring import inject, Provide
+from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
 from db_config import get_db_session
-from dependencies.auth import CurrentUser
+from dependencies.auth import CurrentUser, get_current_user
 from models.base import APIResponse
 from models.base import Image as PydanticImage
 from models.base import ImageCreate, ImageUpdate
+from models.db import User
 from services.image_service import ImageService
 
 router = APIRouter(prefix="/images", tags=["image"])
@@ -19,10 +20,10 @@ router = APIRouter(prefix="/images", tags=["image"])
 @router.post("/", response_model=APIResponse[PydanticImage], status_code=201)
 @inject
 async def upload_image(
-    current_user: CurrentUser,
+    file: UploadFile = File(...),
     thesis_id: UUID = Form(...),
     alt: str = Form(...),
-    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
     image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
     db_session: AsyncSession = Depends(get_db_session),
 ):

@@ -1,8 +1,5 @@
 import katex from "katex"
 
-// Import KaTeX CSS in a way that works with Next.js
-import "katex/dist/katex.min.css"
-
 /**
  * Renders LaTeX to HTML
  * @param latex The LaTeX string to render

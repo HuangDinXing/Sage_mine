@@ -1,4 +1,3 @@
-import os
 import uuid
 from pathlib import Path
 from typing import Optional, Union
@@ -58,24 +57,7 @@ class FileService(BaseService):
             filename: Optional filename for bytes data
             skip_size_check: Skip file size validation (useful for base64 images)
         """
-        if isinstance(file, UploadFile):
-            # Handle UploadFile object
-            if not skip_size_check:
-                self.validate_image_file(file)
-
-            generated_filename = self.generate_filename(file.filename)
-            file_path = self.image_dir / generated_filename
-
-            # Save file
-            async with aiofiles.open(file_path, "wb") as f:
-                content = await file.read()
-                if not skip_size_check and len(content) > self.max_file_size:
-                    raise ValueError(
-                        f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
-                    )
-                await f.write(content)
-
-        elif isinstance(file, bytes):
+        if isinstance(file, bytes):
             # Handle raw bytes data
             if not filename:
                 raise ValueError("處理 bytes 資料時必須提供檔案名稱")
@@ -100,9 +82,22 @@ class FileService(BaseService):
             # Save bytes data
             async with aiofiles.open(file_path, "wb") as f:
                 await f.write(file)
-
         else:
-            raise ValueError("file 參數必須是 UploadFile 或 bytes 類型")
+            # Handle UploadFile object
+            if not skip_size_check:
+                self.validate_image_file(file)
+
+            generated_filename = self.generate_filename(file.filename)
+            file_path = self.image_dir / generated_filename
+
+            # Save file
+            async with aiofiles.open(file_path, "wb") as f:
+                content = await file.read()
+                if not skip_size_check and len(content) > self.max_file_size:
+                    raise ValueError(
+                        f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                    )
+                await f.write(content)
 
         # Return relative path for storage in database
         return f"images/{generated_filename}"
