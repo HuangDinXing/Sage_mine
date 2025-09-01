@@ -1,5 +1,3 @@
-import asyncio
-import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -9,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from containers import ApplicationContainer
 from db_config import cleanup_database_connections, run_alembic_migrations
+from utils import logger
 
 
 class APIApplication:
@@ -30,7 +29,6 @@ class APIApplication:
         self.cors_origins = cors_origins or ["*"]
         self.static_files_directory = static_files_directory
 
-        self.logger = logging.getLogger("uvicorn")
         self.container: ApplicationContainer | None = None
         self.app = self._create_app()
 
@@ -57,15 +55,15 @@ class APIApplication:
 
     async def _startup(self):
         """Application startup logic."""
-        self.logger.info("Running database migrations...")
+        logger.info("Running database migrations...")
         if not run_alembic_migrations():
-            self.logger.error(
+            logger.error(
                 "Database migration failed! Application may not work correctly.",
             )
         else:
-            self.logger.info("Database migrations completed successfully.")
+            logger.info("Database migrations completed successfully.")
 
-        self.logger.info("Initializing dependency injection container...")
+        logger.info("Initializing dependency injection container...")
 
         self.container = ApplicationContainer()
         self.app.container = self.container
@@ -83,25 +81,25 @@ class APIApplication:
 
         self._register_rpc_methods()
 
-        self.logger.info("Dependency injection container initialized successfully.")
+        logger.info("Dependency injection container initialized successfully.")
 
     async def _shutdown(self):
         """Application shutdown logic."""
-        self.logger.info("Shutting down...")
+        logger.info("Shutting down...")
 
         if not await cleanup_database_connections():
-            self.logger.warning("Warning: Database cleanup encountered errors.")
+            logger.warning("Warning: Database cleanup encountered errors.")
 
-        self.logger.info("Shutdown completed.")
+        logger.info("Shutdown completed.")
 
     def _register_rpc_methods(self):
         """Register all RPC method modules."""
         try:
             import routers.agent_router
 
-            self.logger.info("All RPC methods registered successfully.")
+            logger.info("All RPC methods registered successfully.")
         except Exception as e:
-            self.logger.exception(f"Error registering RPC methods: {e}")
+            logger.exception("Error registering RPC methods")
 
     def _setup_exception_handlers(self):
         """Setup exception handlers."""
@@ -170,4 +168,4 @@ if __name__ == "__main__":
     api_app = APIApplication()
     app = api_app.get_app()
 
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="debug")
+    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
