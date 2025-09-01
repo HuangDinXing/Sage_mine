@@ -47,3 +47,6 @@ bandit==1.8.0
 
 # Logging
 rich==14.1.0
+
+# Config
+pydantic-settings==2.10.1

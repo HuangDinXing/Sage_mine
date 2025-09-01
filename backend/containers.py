@@ -34,6 +34,7 @@ from services.pdf_converter import PdfConverter
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
+from utils.config import Config
 from utils.thesis_vector import ThesisVector
 from websocket.connection_manager import ConnectionManager
 from websocket.jsonrpc import JSONRPCHandler
@@ -65,6 +66,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         self.__class__._initialized = True
 
     # Core services
+    config = providers.Singleton(Config)
     thesis_vector = providers.Singleton(ThesisVector)
     auth_service = providers.Singleton(AuthService)
     conversation_service = providers.Singleton(ConversationService)
@@ -126,7 +128,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Slef RAG Agent
     self_rag_retriever = providers.Factory(
-        SelfRagRetriever, thesis_vector=thesis_vector,
+        SelfRagRetriever,
+        thesis_vector=thesis_vector,
     )
     self_rag_retrieval_grader = providers.Factory(SelfRagRetrievalGrader)
     self_rag_question_rewriter = providers.Factory(SelfRagQuestionRewriter)
