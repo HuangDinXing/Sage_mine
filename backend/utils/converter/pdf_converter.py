@@ -96,7 +96,7 @@ class PdfConverter:
             "documentclass": template_config.document_class,
             "classoption": template_config.class_options,
             "secnumdepth": template_config.section_numbering_depth,
-            "numbersections": "true",
+            "numbersections": template_config.enable_section_numbering,
             # Cross-reference
             "figureTitle": format_settings.figure_caption_prefix,
             "tableTitle": format_settings.table_caption_prefix,
@@ -114,9 +114,10 @@ class PdfConverter:
                 {
                     "bibliography": bibliography_file,
                     "csl": CSL_STYLES.get(
-                        thesis.format_settings.csl_style, CSL_STYLES["ieee"]
+                        thesis.format_settings.csl_style,
+                        CSL_STYLES["ieee"],
                     ),
-                }
+                },
             )
 
         # Add conditional metadata
