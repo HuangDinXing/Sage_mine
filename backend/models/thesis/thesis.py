@@ -1,22 +1,22 @@
 """Main thesis models."""
 
 import datetime
+from pathlib import Path
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from utils.file_util import FileUtil
+
 from .author import Author, AuthorBase
-from .format import ThesisFormat
+from .format import ThesisFormat, ThesisFormatBase
 from .keyword import Keyword, KeywordBase
 from .reference import Reference, ReferenceBase
 
 
 class ThesisBase(BaseModel):
     title: str = Field(..., min_length=1, description="Thesis title")
-    content: str | None = Field(
-        None,
-        description="Thesis content in Markdown format",
-    )
+    content: str = Field("", description="Thesis content in Markdown format")
     authors: list[AuthorBase] = Field(
         default_factory=list,
         description="List of authors",
@@ -57,4 +57,10 @@ class Thesis(ThesisBase):
         default_factory=list,
         description="List of references",
     )
-    format_settings: ThesisFormat | None = Field(None, description="Format settings")
+    format_settings: ThesisFormat = Field(description="Format settings")
+
+    @property
+    def absolute_pdf_path(self) -> str | None:
+        """Get the absolute path to the PDF file."""
+
+        return FileUtil.get_absolute_path(self.pdf_path) if self.pdf_path else None

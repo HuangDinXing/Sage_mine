@@ -15,6 +15,7 @@ from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
 from services.file_service import FileService
+from utils.file_util import FileUtil
 from utils.thesis_vector import ThesisVector
 
 
@@ -76,7 +77,10 @@ class ThesisService(BaseService):
         self._deduplicate_references(thesis_data.references)
 
     async def create_thesis(
-        self, db_session: AsyncSession, thesis_data: ThesisCreate, user_id: UUID,
+        self,
+        db_session: AsyncSession,
+        thesis_data: ThesisCreate,
+        user_id: UUID,
     ) -> PydanticThesis:
         """Creates a new thesis with validation."""
         repo = ThesisRepository(db_session)
@@ -96,7 +100,8 @@ class ThesisService(BaseService):
         validation_errors.extend(author_errors)
 
         reference_errors = await repo.validate_references_uniqueness(
-            None, references_data,
+            None,
+            references_data,
         )
         validation_errors.extend(reference_errors)
 
@@ -123,7 +128,9 @@ class ThesisService(BaseService):
         return [PydanticThesis.from_orm(thesis) for thesis in db_theses]
 
     async def get_thesis_by_id(
-        self, thesis_id: UUID, db_session: AsyncSession,
+        self,
+        thesis_id: UUID,
+        db_session: AsyncSession,
     ) -> PydanticThesis | None:
         """Retrieves a single thesis by ID."""
         repo = ThesisRepository(db_session)
@@ -131,7 +138,10 @@ class ThesisService(BaseService):
         return PydanticThesis.from_orm(db_thesis) if db_thesis else None
 
     async def update_thesis(
-        self, thesis_id: UUID, thesis_data: ThesisUpdate, db_session: AsyncSession,
+        self,
+        thesis_id: UUID,
+        thesis_data: ThesisUpdate,
+        db_session: AsyncSession,
     ) -> PydanticThesis | None:
         """Updates a thesis with validation."""
         repo = ThesisRepository(db_session)
@@ -150,7 +160,8 @@ class ThesisService(BaseService):
         if thesis_data.authors is not None:
             authors_data = [author.dict() for author in thesis_data.authors]
             author_errors = await repo.validate_authors_uniqueness(
-                thesis_id, authors_data,
+                thesis_id,
+                authors_data,
             )
             validation_errors.extend(author_errors)
             update_kwargs["authors_data"] = authors_data
@@ -162,7 +173,8 @@ class ThesisService(BaseService):
         if thesis_data.references is not None:
             references_data = [reference.dict() for reference in thesis_data.references]
             reference_errors = await repo.validate_references_uniqueness(
-                thesis_id, references_data,
+                thesis_id,
+                references_data,
             )
             validation_errors.extend(reference_errors)
             update_kwargs["references_data"] = references_data
@@ -198,10 +210,7 @@ class ThesisService(BaseService):
         # 刪除相關的PDF檔案
         if existing_thesis.pdf_path:
             try:
-                from services.pdf_converter import PdfConverter
-
-                pdf_converter = PdfConverter()
-                pdf_converter.delete_pdf_file(existing_thesis.pdf_path)
+                FileUtil.delete_file(existing_thesis.absolute_pdf_path)
             except Exception as e:
                 # 記錄錯誤但不中斷刪除流程
                 print(f"Failed to delete PDF file {existing_thesis.pdf_path}: {e}")
@@ -212,7 +221,9 @@ class ThesisService(BaseService):
         return await repo.delete(thesis_id)
 
     async def get_user_theses(
-        self, db_session: AsyncSession, user_id: UUID,
+        self,
+        db_session: AsyncSession,
+        user_id: UUID,
     ) -> list[PydanticThesis]:
         """Retrieves all theses for a specific user."""
         repo = ThesisRepository(db_session)
@@ -220,7 +231,10 @@ class ThesisService(BaseService):
         return [PydanticThesis.from_orm(thesis) for thesis in db_theses]
 
     async def get_user_thesis_by_id(
-        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession,
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
+        db_session: AsyncSession,
     ) -> PydanticThesis | None:
         """Retrieves a single thesis by ID for a specific user."""
         repo = ThesisRepository(db_session)
@@ -256,7 +270,8 @@ class ThesisService(BaseService):
         if thesis_data.authors is not None:
             authors_data = [author.dict() for author in thesis_data.authors]
             author_errors = await repo.validate_authors_uniqueness(
-                thesis_id, authors_data,
+                thesis_id,
+                authors_data,
             )
             validation_errors.extend(author_errors)
             update_kwargs["authors_data"] = authors_data
@@ -268,7 +283,8 @@ class ThesisService(BaseService):
         if thesis_data.references is not None:
             references_data = [reference.dict() for reference in thesis_data.references]
             reference_errors = await repo.validate_references_uniqueness(
-                thesis_id, references_data,
+                thesis_id,
+                references_data,
             )
             validation_errors.extend(reference_errors)
             update_kwargs["references_data"] = references_data
@@ -287,7 +303,10 @@ class ThesisService(BaseService):
         return PydanticThesis.from_orm(updated_db_thesis)
 
     async def delete_user_thesis(
-        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession,
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
+        db_session: AsyncSession,
     ) -> bool:
         """Deletes a thesis for a specific user."""
         repo = ThesisRepository(db_session)
@@ -312,10 +331,7 @@ class ThesisService(BaseService):
         # 刪除相關的PDF檔案
         if existing_thesis.pdf_path:
             try:
-                from services.pdf_converter import PdfConverter
-
-                pdf_converter = PdfConverter()
-                pdf_converter.delete_pdf_file(existing_thesis.pdf_path)
+                FileUtil.delete_file(existing_thesis.absolute_pdf_path)
             except Exception as e:
                 # 記錄錯誤但不中斷刪除流程
                 print(f"Failed to delete PDF file {existing_thesis.pdf_path}: {e}")

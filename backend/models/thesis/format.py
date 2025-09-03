@@ -1,13 +1,14 @@
 """Thesis format-related models."""
 
 import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class ThesisFormatBase(BaseModel):
-    template_name: str = Field(
+    template_name: Literal["thesis", "conference"] = Field(
         default="thesis",
         description="Template name (thesis/conference)",
     )
