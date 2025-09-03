@@ -30,7 +30,7 @@ from services.formatter.latex_formatter import LaTeXFormatter
 from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_service import ImageService
 from services.image_uri_parser import ImageUriParser
-from services.pdf_converter import PdfConverter
+from utils.converter.pdf_converter import PdfConverter
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -79,7 +79,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     latex_formatter = providers.Singleton(LaTeXFormatter)
 
     # Converters
-    pdf_converter = providers.Singleton(PdfConverter)
+    pdf_converter = providers.Factory(PdfConverter)
 
     # URI parser
     image_uri_parser = providers.Singleton(
