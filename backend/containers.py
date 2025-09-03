@@ -30,11 +30,12 @@ from services.formatter.latex_formatter import LaTeXFormatter
 from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_service import ImageService
 from services.image_uri_parser import ImageUriParser
-from utils.converter.pdf_converter import PdfConverter
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
 from utils.config import Config
+from utils.converter.docx_converter import DocxConverter
+from utils.converter.pdf_converter import PdfConverter
 from utils.thesis_vector import ThesisVector
 from websocket.connection_manager import ConnectionManager
 from websocket.jsonrpc import JSONRPCHandler
@@ -80,6 +81,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Converters
     pdf_converter = providers.Factory(PdfConverter)
+    docx_converter = providers.Factory(DocxConverter)
 
     # URI parser
     image_uri_parser = providers.Singleton(

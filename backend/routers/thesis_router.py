@@ -3,6 +3,7 @@ from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
@@ -11,10 +12,10 @@ from dependencies.auth import CurrentUser
 from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
 from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
-from services.docx_converter import DocxConverter
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
+from utils.converter.docx_converter import DocxConverter
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
 logger = logging.getLogger(__name__)
@@ -33,7 +34,9 @@ async def create_thesis(
     """Creates a new thesis."""
     try:
         thesis = await thesis_service.create_thesis(
-            db_session, thesis_data, current_user.id,
+            db_session,
+            thesis_data,
+            current_user.id,
         )
         return APIResponse.success(message="論文創建成功", data=thesis)
     except ValueError as e:
@@ -74,7 +77,9 @@ async def get_thesis(
     """Retrieves a specific thesis by ID for the current user."""
     try:
         thesis = await thesis_service.get_user_thesis_by_id(
-            thesis_id, current_user.id, db_session,
+            thesis_id,
+            current_user.id,
+            db_session,
         )
         if thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -100,7 +105,10 @@ async def update_thesis(
     """Updates a thesis for the current user."""
     try:
         updated_thesis = await thesis_service.update_user_thesis(
-            thesis_id, thesis_data, current_user.id, db_session,
+            thesis_id,
+            thesis_data,
+            current_user.id,
+            db_session,
         )
         if updated_thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -128,7 +136,10 @@ async def update_thesis_format(
     """Updates format settings for a thesis."""
     try:
         updated_format = await thesis_service.update_user_thesis_format(
-            thesis_id, format_data.model_dump(), current_user.id, db_session,
+            thesis_id,
+            format_data.model_dump(),
+            current_user.id,
+            db_session,
         )
         if updated_format is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -153,7 +164,9 @@ async def delete_thesis(
     """Deletes a thesis for the current user."""
     try:
         deleted = await thesis_service.delete_user_thesis(
-            thesis_id, current_user.id, db_session,
+            thesis_id,
+            current_user.id,
+            db_session,
         )
         if not deleted:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -181,7 +194,6 @@ async def generate_thesis_pdf(
             thesis_id=thesis_id,
             user_id=current_user.id,
             db_session=db_session,
-            debug=True,
         )
 
         return APIResponse.success(
@@ -204,13 +216,18 @@ async def download_thesis_docx(
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
+    docx_converter: DocxConverter = Depends(
+        Provide[ApplicationContainer.docx_converter],
+    ),
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """下載論文的DOCX格式檔案"""
     try:
         # 檢查論文是否存在且屬於當前用戶
         thesis = await thesis_service.get_user_thesis_by_id(
-            thesis_id, current_user.id, db_session,
+            thesis_id,
+            current_user.id,
+            db_session,
         )
         if thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -218,38 +235,14 @@ async def download_thesis_docx(
         # 檢查論文是否有內容
         if not thesis.content:
             raise HTTPException(
-                status_code=400, detail="論文內容為空，無法生成DOCX檔案",
+                status_code=400,
+                detail="論文內容為空，無法生成DOCX檔案",
             )
-
-        # 使用 DOCX 轉換器
-        docx_converter = DocxConverter()
 
         try:
-            # 轉換並獲取檔案內容和檔名
-            file_content, filename = docx_converter.convert_to_docx(thesis, debug=True)
+            path = docx_converter.convert_to_docx(thesis)
 
-            # 處理中文檔名的 HTTP 響應頭編碼問題
-            import urllib.parse
-
-            # 使用 RFC 5987 格式處理國際化檔名，並提供備用 ASCII 檔名
-            # 這樣可以避免 latin-1 編碼錯誤並保持更好的兼容性
-            encoded_filename = urllib.parse.quote(filename)
-
-            # 創建安全的 ASCII 備用檔名
-            safe_filename = "thesis_output.docx"
-
-            # 同時提供兩種格式以確保兼容性
-            content_disposition = f"attachment; filename={safe_filename}; filename*=UTF-8''{encoded_filename}"
-
-            # 返回檔案響應
-            from fastapi.responses import Response
-
-            return Response(
-                content=file_content,
-                media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                headers={"Content-Disposition": content_disposition},
-            )
-
+            return FileResponse(path)
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {e!s}")
 
@@ -280,7 +273,9 @@ async def upload_thesis_file(
     await upload_thesis_service.validate_file(file, file_content)
 
     thesis = await upload_thesis_service.create_initial_thesis(
-        filename, current_user.id, db_session,
+        filename,
+        current_user.id,
+        db_session,
     )
 
     background_tasks.add_task(
@@ -293,5 +288,6 @@ async def upload_thesis_file(
     )
 
     return APIResponse.success(
-        message=f"論文檔案上傳成功，正在背景處理內容提取：{thesis.title}", data=thesis,
+        message=f"論文檔案上傳成功，正在背景處理內容提取：{thesis.title}",
+        data=thesis,
     )
