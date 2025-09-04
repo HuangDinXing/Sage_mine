@@ -4,10 +4,8 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langsmith import traceable
 
+from agents.extractor.data_extractor import ThesisExtraction
 from services.base_service import BaseService
-
-if TYPE_CHECKING:
-    from agents.extractor.data_extractor import ThesisExtraction
 
 
 class ThesisExtractionState(MessagesState):
@@ -49,13 +47,15 @@ class ThesisExtractor(BaseService):
             return final_state["extracted_data"]
         except Exception as e:
             self.logger.error(
-                f"Error occurred while extracting thesis data: {e}", exc_info=True,
+                f"Error occurred while extracting thesis data: {e}",
+                exc_info=True,
             )
             msg = f"Thesis data extraction failed: {e!s}"
             raise Exception(msg) from e
 
     async def _extract_data_node(
-        self, state: ThesisExtractionState,
+        self,
+        state: ThesisExtractionState,
     ) -> ThesisExtractionState:
         self.logger.info("---EXTRACT DATA---")
 
