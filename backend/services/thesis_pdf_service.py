@@ -174,7 +174,7 @@ class ThesisPdfService(BaseService):
         Returns:
             The relative path of the generated PDF file.
         """
-        return self.pdf_converter.convert_to_pdf(thesis)
+        return await self.pdf_converter.convert_to_pdf_async(thesis)
 
     async def _update_pdf_path(
         self,

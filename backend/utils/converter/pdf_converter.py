@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import asyncio
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,9 @@ class PdfConverter:
     def __append_references_section(self, content: str) -> str:
         # TODO: add multi language support
         return content.rstrip() + "\n\n# 參考文獻\n\n"
+
+    async def convert_to_pdf_async(self, thesis: Thesis) -> str:
+        return await asyncio.to_thread(self.convert_to_pdf, thesis)
 
     def convert_to_pdf(self, thesis: Thesis) -> str:
         logger.info(f"Thesis {thesis.id} PDF conversion starting")

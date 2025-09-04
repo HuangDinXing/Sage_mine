@@ -189,23 +189,16 @@ async def generate_thesis_pdf(
     db_session: AsyncSession = Depends(get_db_session),
 ):
     """生成論文的PDF檔案"""
-    try:
-        updated_thesis = await thesis_pdf_service.generate_pdf(
-            thesis_id=thesis_id,
-            user_id=current_user.id,
-            db_session=db_session,
-        )
+    updated_thesis = await thesis_pdf_service.generate_pdf(
+        thesis_id=thesis_id,
+        user_id=current_user.id,
+        db_session=db_session,
+    )
 
-        return APIResponse.success(
-            message="PDF生成成功",
-            data=updated_thesis,
-        )
-
-    except HTTPException as http_exc:
-        raise
-    except Exception as e:
-        print(f"Error generating thesis PDF: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    return APIResponse.success(
+        message="PDF生成成功",
+        data=updated_thesis,
+    )
 
 
 @router.get("/{thesis_id}/download-docx")
@@ -240,7 +233,7 @@ async def download_thesis_docx(
             )
 
         try:
-            path = docx_converter.convert_to_docx(thesis)
+            path = await docx_converter.convert_to_docx_async(thesis)
 
             return FileResponse(path)
         except Exception as e:
