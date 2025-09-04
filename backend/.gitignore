@@ -56,7 +56,9 @@ settings.pyc
 # Ignore all files in files/images/ directory
 files/images/*
 files/pdfs/*
+files/docx/*
 
 # But keep the .gitkeep file
 !files/images/.gitkeep
 !files/pdfs/.gitkeep
+!files/docx/.gitkeep
