@@ -34,6 +34,7 @@ from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
 from utils.config import Config
+from utils.converter.bibtex_generator import BibTeXGenerator
 from utils.converter.docx_converter import DocxConverter
 from utils.converter.pdf_converter import PdfConverter
 from utils.converter.thesis_formatter import ThesisFormatter
@@ -82,8 +83,17 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Converters
     thesis_formatter = providers.Factory(ThesisFormatter)
-    pdf_converter = providers.Factory(PdfConverter, thesis_formatter=thesis_formatter)
-    docx_converter = providers.Factory(DocxConverter, thesis_formatter=thesis_formatter)
+    bibtex_generator = providers.Factory(BibTeXGenerator)
+    pdf_converter = providers.Factory(
+        PdfConverter,
+        thesis_formatter=thesis_formatter,
+        bibtex_generator=bibtex_generator,
+    )
+    docx_converter = providers.Factory(
+        DocxConverter,
+        thesis_formatter=thesis_formatter,
+        bibtex_generator=bibtex_generator,
+    )
 
     # URI parser
     image_uri_parser = providers.Singleton(

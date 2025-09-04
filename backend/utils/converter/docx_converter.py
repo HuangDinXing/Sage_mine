@@ -4,8 +4,8 @@ from typing import Any
 from pypandoc import convert_text  # type: ignore  # noqa: PGH003
 
 from models import Thesis
-from services.bibtex_generator import BibTeXGenerator
 from utils import logger
+from utils.converter.bibtex_generator import BibTeXGenerator
 from utils.converter.config import CSL_STYLES, TemplateConfigFactory
 from utils.converter.thesis_formatter import ThesisFormatter
 from utils.file_util import FileUtil
@@ -16,8 +16,13 @@ class DocxConversionError(Exception):
 
 
 class DocxConverter:
-    def __init__(self, thesis_formatter: ThesisFormatter) -> None:
+    def __init__(
+        self,
+        thesis_formatter: ThesisFormatter,
+        bibtex_generator: BibTeXGenerator,
+    ) -> None:
         self.__thesis_formatter = thesis_formatter
+        self.__bibtex_generator = bibtex_generator
         Path("/app/files/docx").mkdir(parents=True, exist_ok=True)
         Path("/app/pandoc_log").mkdir(parents=True, exist_ok=True)
 
@@ -37,7 +42,7 @@ class DocxConverter:
     def convert_to_docx(self, thesis: Thesis) -> str:
         logger.info(f"Thesis {thesis.id} DOCX conversion starting")
 
-        bibtex_path = BibTeXGenerator().generate_bibtex_from_thesis(thesis)
+        bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
         absolute_path = self.__create_docx_file_path()
         content = self.__thesis_formatter.format_content(
             self.__append_references_section(thesis.content),
