@@ -7,8 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models import Thesis as PydanticThesis
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
-from services.pdf_converter import PdfConverter
 from services.thesis_service import ThesisService
+from utils.converter.pdf_converter import PdfConverter
+from utils.file_util import FileUtil
 
 
 class ThesisPdfService(BaseService):
@@ -35,7 +36,6 @@ class ThesisPdfService(BaseService):
         thesis_id: UUID,
         user_id: UUID,
         db_session: AsyncSession,
-        debug: bool = True,
     ) -> PydanticThesis:
         """Generate PDF file for a thesis.
 
@@ -68,11 +68,13 @@ class ThesisPdfService(BaseService):
 
             await self._cleanup_old_pdf(thesis)
 
-            pdf_path = await self._generate_new_pdf(thesis, debug)
+            pdf_path = await self._generate_new_pdf(thesis)
             self.logger.info(f"PDF file generated successfully at {pdf_path}")
 
             updated_thesis = await self._update_pdf_path(
-                thesis_id, pdf_path, db_session,
+                thesis_id,
+                pdf_path,
+                db_session,
             )
             self.logger.info(f"PDF generation completed for thesis {thesis_id}")
 
@@ -87,7 +89,10 @@ class ThesisPdfService(BaseService):
             raise HTTPException(status_code=500, detail="Failed to generate PDF file")
 
     async def _validate_thesis_access(
-        self, thesis_id: UUID, user_id: UUID, db_session: AsyncSession,
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
+        db_session: AsyncSession,
     ) -> PydanticThesis:
         """Validate thesis access permissions and existence.
 
@@ -105,7 +110,9 @@ class ThesisPdfService(BaseService):
         self.logger.debug(f"Validating access for thesis {thesis_id} by user {user_id}")
 
         thesis = await self.thesis_service.get_user_thesis_by_id(
-            thesis_id, user_id, db_session,
+            thesis_id,
+            user_id,
+            db_session,
         )
         if thesis is None:
             self.logger.warning(f"Thesis {thesis_id} not found for user {user_id}")
@@ -140,28 +147,24 @@ class ThesisPdfService(BaseService):
         Args:
             thesis: The thesis object containing the PDF path to clean up.
         """
-        if thesis.pdf_path:
-            self.logger.info(f"Cleaning up old PDF file: {thesis.pdf_path}")
+        if thesis.absolute_pdf_path:
+            self.logger.info(f"Cleaning up old PDF file: {thesis.absolute_pdf_path}")
             try:
-                success = self.pdf_converter.delete_pdf_file(thesis.pdf_path)
-                if success:
-                    self.logger.info(
-                        f"Successfully deleted old PDF file: {thesis.pdf_path}",
-                    )
-                else:
-                    self.logger.warning(
-                        f"Old PDF file not found or already deleted: {thesis.pdf_path}",
-                    )
+                FileUtil.delete_file(thesis.absolute_pdf_path)
+
+                self.logger.info(
+                    f"Successfully deleted old PDF file: {thesis.absolute_pdf_path}",
+                )
             except Exception as e:
                 self.logger.warning(
-                    f"Failed to delete old PDF file {thesis.pdf_path}: {e}",
+                    f"Failed to delete old PDF file {thesis.absolute_pdf_path}: {e}",
                 )
         else:
             self.logger.debug(
                 f"No existing PDF file to clean up for thesis {thesis.id}",
             )
 
-    async def _generate_new_pdf(self, thesis: PydanticThesis, debug: bool) -> str:
+    async def _generate_new_pdf(self, thesis: PydanticThesis) -> str:
         """Generate a new PDF file and return the relative path.
 
         Args:
@@ -171,22 +174,13 @@ class ThesisPdfService(BaseService):
         Returns:
             The relative path of the generated PDF file.
         """
-        self.logger.info(f"Starting PDF conversion for thesis {thesis.id}")
-
-        relative_pdf_path = self.pdf_converter.generate_relative_pdf_path(thesis)
-        absolute_pdf_path = self.pdf_converter.get_absolute_path(relative_pdf_path)
-
-        self.logger.debug(f"PDF will be generated at: {absolute_pdf_path}")
-
-        self.pdf_converter.convert_to_pdf(
-            thesis, output_path=absolute_pdf_path, debug=debug, lenient_mode=True,
-        )
-
-        self.logger.info(f"PDF conversion completed for thesis {thesis.id}")
-        return relative_pdf_path
+        return await self.pdf_converter.convert_to_pdf_async(thesis)
 
     async def _update_pdf_path(
-        self, thesis_id: UUID, pdf_path: str, db_session: AsyncSession,
+        self,
+        thesis_id: UUID,
+        pdf_path: str,
+        db_session: AsyncSession,
     ) -> PydanticThesis:
         """Update the PDF path in the database.
 
