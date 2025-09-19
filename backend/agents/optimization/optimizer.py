@@ -7,10 +7,10 @@ academic writing best practices and guidelines.
 
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers.string import StrOutputParser
-from langchain_google_genai import ChatGoogleGenerativeAI
 
+from agents.common.models import AgentModel
 from models.thesis import Thesis as PydanticThesis
-from services.base_service import BaseService
+from utils import logger
 
 OPTIMIZE_RULES_PATH = "/app/agents/optimization/prompts/optimize-guide.md"
 
@@ -107,7 +107,7 @@ HUMAN_PROMPT_TEMPLATE = """請根據系統提示中定義的角色與指南，�
 """
 
 
-class Optimizer(BaseService):
+class Optimizer:
     """Thesis content optimizer for academic writing improvement.
 
     This class analyzes thesis content against academic writing guidelines
@@ -123,7 +123,7 @@ class Optimizer(BaseService):
         __optimizer: LangChain pipeline for optimization analysis.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, model: AgentModel) -> None:
         """Initialize the Optimizer with LLM and optimization rules.
 
         Sets up the LangChain pipeline with Google Generative AI model
@@ -132,21 +132,15 @@ class Optimizer(BaseService):
         Raises:
             Exception: If LLM initialization or rules loading fails.
         """
-        super().__init__()
-
-        self.logger.info(
-            "Initializing Optimizer with LLM model: %s", self.config.LLM_MODEL,
+        logger.info(
+            "Initializing Optimizer with LLM model: %s",
+            self.config.LLM_MODEL,
         )
 
         try:
-            llm = ChatGoogleGenerativeAI(
-                temperature=0,
-                model=self.config.LLM_MODEL,
-                api_key=self.config.API_KEY,
-            )
-
-            self.logger.debug(
-                "Loading optimization rules from: %s", OPTIMIZE_RULES_PATH,
+            logger.debug(
+                "Loading optimization rules from: %s",
+                OPTIMIZE_RULES_PATH,
             )
 
             prompt_chain = ChatPromptTemplate.from_messages(
@@ -156,13 +150,15 @@ class Optimizer(BaseService):
                 ],
             )
 
-            self.__optimizer = prompt_chain | llm | StrOutputParser()
+            self.__optimizer = prompt_chain | model | StrOutputParser()
 
-            self.logger.info("Optimizer initialized successfully")
+            logger.info("Optimizer initialized successfully")
 
         except Exception as e:
-            self.logger.error(
-                "Failed to initialize Optimizer: %s", str(e), exc_info=True,
+            logger.error(
+                "Failed to initialize Optimizer: %s",
+                str(e),
+                exc_info=True,
             )
             raise
 
@@ -176,20 +172,22 @@ class Optimizer(BaseService):
             str: Optimization rules content or fallback message.
         """
         try:
-            self.logger.debug(
-                "Loading optimization rules from file: %s", OPTIMIZE_RULES_PATH,
+            logger.debug(
+                "Loading optimization rules from file: %s",
+                OPTIMIZE_RULES_PATH,
             )
 
             with open(OPTIMIZE_RULES_PATH, encoding="utf-8") as file:
                 rules_content = file.read()
 
             if not rules_content or not rules_content.strip():
-                self.logger.warning(
-                    "Optimization rules file is empty: %s", OPTIMIZE_RULES_PATH,
+                logger.warning(
+                    "Optimization rules file is empty: %s",
+                    OPTIMIZE_RULES_PATH,
                 )
                 return "使用一般的學術寫作優化原則。"
 
-            self.logger.info(
+            logger.info(
                 "Successfully loaded optimization rules, content length: %d",
                 len(rules_content),
             )
@@ -197,15 +195,16 @@ class Optimizer(BaseService):
             return rules_content
 
         except FileNotFoundError:
-            self.logger.warning(
-                "Optimization rules file not found at: %s", OPTIMIZE_RULES_PATH,
+            logger.warning(
+                "Optimization rules file not found at: %s",
+                OPTIMIZE_RULES_PATH,
             )
             return "使用一般的學術寫作優化原則。"
         except OSError as e:
-            self.logger.exception("IO error reading optimization rules file: %s", str(e))
+            logger.exception("IO error reading optimization rules file: %s", str(e))
             return "使用一般的學術寫作優化原則。"
         except Exception as e:
-            self.logger.exception("Unexpected error loading optimization rules: %s", str(e))
+            logger.exception("Unexpected error loading optimization rules: %s", str(e))
             return "使用一般的學術寫作優化原則。"
 
     async def ainvoke(self, thesis: PydanticThesis) -> str:
@@ -226,8 +225,9 @@ class Optimizer(BaseService):
         """
         thesis_info = f"ID: {getattr(thesis, 'id', 'unknown')}, Title: '{getattr(thesis, 'title', 'unknown')}'"
 
-        self.logger.info(
-            "Starting thesis optimization analysis for thesis - %s", thesis_info,
+        logger.info(
+            "Starting thesis optimization analysis for thesis - %s",
+            thesis_info,
         )
 
         try:
@@ -248,7 +248,7 @@ class Optimizer(BaseService):
                 msg = "論文內容為空，無法進行優化分析"
                 raise ValueError(msg)
 
-            self.logger.debug(
+            logger.debug(
                 "Thesis data prepared - Title: '%s', Keywords: '%s', Content length: %d",
                 thesis_data["title"],
                 thesis_data["keywords"],
@@ -262,7 +262,7 @@ class Optimizer(BaseService):
                 msg = "優化分析返回無效結果"
                 raise ValueError(msg)
 
-            self.logger.info(
+            logger.info(
                 "Thesis optimization analysis completed successfully for thesis - %s, result length: %d",
                 thesis_info,
                 len(result),
@@ -272,7 +272,7 @@ class Optimizer(BaseService):
 
         except Exception as e:
             error_msg = f"論文優化分析失敗 - {thesis_info}: {e!s}"
-            self.logger.error(
+            logger.error(
                 "Thesis optimization failed for %s: %s",
                 thesis_info,
                 str(e),
@@ -310,6 +310,6 @@ class Optimizer(BaseService):
             return str(keywords) if keywords else "無關鍵字"
 
         except Exception as e:
-            self.logger.warning("Error formatting keywords: %s", str(e))
+            logger.warning("Error formatting keywords: %s", str(e))
             return "無關鍵字"
             return "無關鍵字"

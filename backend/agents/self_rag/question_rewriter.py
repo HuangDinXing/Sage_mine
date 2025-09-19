@@ -1,10 +1,9 @@
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers.string import StrOutputParser
 from langchain_core.runnables.config import RunnableConfig
-from langchain_google_genai import ChatGoogleGenerativeAI
 
+from agents.common.models import AgentModel
 from models.thesis import Thesis as PydanticThesis
-from services.base_service import BaseService
 
 SYSTEM_PROMPT = """你是一個專業的查詢優化專家，專門將用戶的原始問題重寫為更適合向量搜索和語義檢索的優化版本。
 
@@ -69,15 +68,8 @@ SYSTEM_PROMPT = """你是一個專業的查詢優化專家，專門將用戶的�
 記住：你的目標是提高檢索的準確性和召回率，同時保持查詢的原始意圖不變。"""
 
 
-class SelfRagQuestionRewriter(BaseService):
-    def __init__(self):
-        super().__init__()
-        llm = ChatGoogleGenerativeAI(
-            temperature=0,
-            model=self.config.LLM_MODEL,
-            api_key=self.config.API_KEY,
-        )
-
+class SelfRagQuestionRewriter:
+    def __init__(self, model: AgentModel):
         prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", SYSTEM_PROMPT),
@@ -92,7 +84,7 @@ class SelfRagQuestionRewriter(BaseService):
             ],
         )
 
-        self._rewriter = prompt | llm | StrOutputParser()
+        self._rewriter = prompt | model | StrOutputParser()
 
     def rewrite(self, question: str, thesis: PydanticThesis) -> str:
         context = self._get_thesis_context(thesis)
@@ -116,5 +108,5 @@ class SelfRagQuestionRewriter(BaseService):
         {thesis.title}
 
         **關鍵字**:
-        {", ".join(keyword.name for keyword in thesis.keywords )}
+        {", ".join(keyword.name for keyword in thesis.keywords)}
         """

@@ -1,9 +1,8 @@
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
-from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
-from services.base_service import BaseService
+from agents.common.models import AgentModel
 
 SYSTEM_PROMPT = """你是一個專業的幻覺檢測專家，負責評估 LLM 生成的回答是否基於提供的檢索事實，還是包含了幻覺內容。
 
@@ -95,16 +94,9 @@ class GradeHallucination(BaseModel):
         return self.binary_score == "no"
 
 
-class SelfRagHallucinationGrader(BaseService):
-    def __init__(self):
-        super().__init__()
-        llm = ChatGoogleGenerativeAI(
-            temperature=0,
-            model=self.config.LLM_MODEL,
-            api_key=self.config.API_KEY,
-        )
-
-        structured_llm = llm.with_structured_output(GradeHallucination)
+class SelfRagHallucinationGrader:
+    def __init__(self, model: AgentModel):
+        structured_llm = model.with_structured_output(GradeHallucination)
 
         prompt = ChatPromptTemplate.from_messages(
             [

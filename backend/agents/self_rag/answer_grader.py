@@ -1,9 +1,8 @@
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
-from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
-from services.base_service import BaseService
+from agents.common.models import AgentModel
 
 SYSTEM_PROMPT = """你是一個專業的答案質量評估專家，負責評估 LLM 生成的回答是否對用戶問題有用並能解決問題。
 
@@ -68,16 +67,9 @@ class GradeAnswer(BaseModel):
         return self.binary_score == "yes"
 
 
-class SelfRagAnswerGrader(BaseService):
-    def __init__(self):
-        super().__init__()
-        llm = ChatGoogleGenerativeAI(
-            temperature=0,
-            model=self.config.LLM_MODEL,
-            api_key=self.config.API_KEY,
-        )
-
-        structured_llm = llm.with_structured_output(GradeAnswer)
+class SelfRagAnswerGrader:
+    def __init__(self, model: AgentModel):
+        structured_llm = model.with_structured_output(GradeAnswer)
 
         prompt = ChatPromptTemplate.from_messages(
             [

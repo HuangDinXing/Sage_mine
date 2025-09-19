@@ -8,6 +8,7 @@ using the dependency-injector framework.
 from dependency_injector import containers, providers
 
 from agents.agent import Chatbot
+from agents.common.models import LargeModel, MediumModel, SmallModel
 from agents.common.notification import Notification
 from agents.common.task_manager import TaskManager
 from agents.diagram.diagram_generation import DiagramGeneration
@@ -118,6 +119,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # Agents and extractors
+    small_model = providers.Singleton(SmallModel)
+    medium_model = providers.Singleton(MediumModel)
+    large_model = providers.Singleton(LargeModel)
     notification = providers.Singleton(
         Notification,
         connection_manager=connection_manager,
@@ -128,12 +132,13 @@ class ApplicationContainer(containers.DeclarativeContainer):
         Chatbot,
         notification=notification,
         config=config,
+        model=large_model,
     )
     thesis_extractor = providers.Singleton(ThesisExtractor)
 
     # Optimization Agent
-    modification_analyzer = providers.Factory(ModificationAnalyzer)
-    optimizer = providers.Factory(Optimizer)
+    modification_analyzer = providers.Factory(ModificationAnalyzer, model=medium_model)
+    optimizer = providers.Factory(Optimizer, model=large_model)
     optimize_thesis = providers.Factory(
         OptimizeThesis,
         optimizer=optimizer,
@@ -146,11 +151,20 @@ class ApplicationContainer(containers.DeclarativeContainer):
         SelfRagRetriever,
         thesis_vector=thesis_vector,
     )
-    self_rag_retrieval_grader = providers.Factory(SelfRagRetrievalGrader)
-    self_rag_question_rewriter = providers.Factory(SelfRagQuestionRewriter)
-    self_rag_hallucination_grader = providers.Factory(SelfRagHallucinationGrader)
-    self_rag_generator = providers.Factory(SelfRagGenerator)
-    self_rag_answer_grader = providers.Factory(SelfRagAnswerGrader)
+    self_rag_retrieval_grader = providers.Factory(
+        SelfRagRetrievalGrader,
+        model=small_model,
+    )
+    self_rag_question_rewriter = providers.Factory(
+        SelfRagQuestionRewriter,
+        model=medium_model,
+    )
+    self_rag_hallucination_grader = providers.Factory(
+        SelfRagHallucinationGrader,
+        model=small_model,
+    )
+    self_rag_generator = providers.Factory(SelfRagGenerator, model=large_model)
+    self_rag_answer_grader = providers.Factory(SelfRagAnswerGrader, model=small_model)
     self_rag = providers.Factory(
         SelfRag,
         self_rag_retriever=self_rag_retriever,
@@ -162,7 +176,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # Diagram Agent
-    mermaid_generation = providers.Factory(MermaidGeneration)
+    mermaid_generation = providers.Factory(MermaidGeneration, model=medium_model)
     diagram_generation = providers.Factory(
         DiagramGeneration,
         thesis_retriever=self_rag_retriever,

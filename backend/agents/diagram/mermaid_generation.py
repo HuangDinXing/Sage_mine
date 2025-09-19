@@ -1,8 +1,7 @@
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers.string import StrOutputParser
-from langchain_google_genai import ChatGoogleGenerativeAI
 
-from services.base_service import BaseService
+from agents.common.models import AgentModel
 
 SYSTEM_PROMPT_TEMPLATE = """<role>
 # 角色：Mermaid 圖表生成專家 AI
@@ -28,16 +27,8 @@ HUMAN_PROMPT_TEMPLATE = """
 """
 
 
-class MermaidGeneration(BaseService):
-    def __init__(self) -> None:
-        super().__init__()
-
-        llm = ChatGoogleGenerativeAI(
-            temperature=0,
-            model=self.config.LLM_MODEL,
-            api_key=self.config.API_KEY,
-        )
-
+class MermaidGeneration:
+    def __init__(self, model: AgentModel) -> None:
         prompt_chain = ChatPromptTemplate.from_messages(
             [
                 ("system", SYSTEM_PROMPT_TEMPLATE),
@@ -45,7 +36,7 @@ class MermaidGeneration(BaseService):
             ],
         )
 
-        self.__generator = prompt_chain | llm | StrOutputParser()
+        self.__generator = prompt_chain | model | StrOutputParser()
 
     async def ainvoke(self, query: str, context: str) -> str:
         return await self.__generator.ainvoke({"query": query, "context": context})

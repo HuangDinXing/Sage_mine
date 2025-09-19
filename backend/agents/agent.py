@@ -9,28 +9,24 @@ import asyncio
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from langchain_core.language_models import LanguageModelInput
 from langchain_core.messages import (
     AIMessage,
     AnyMessage,
-    BaseMessage,
     HumanMessage,
     SystemMessage,
 )
-from langchain_core.runnables import Runnable
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 from langsmith import traceable
 from psycopg_pool import AsyncConnectionPool
 
+from agents.common.models import AgentModel
 from agents.common.notification import Notification
 from db_config import CONNECT_ARGS, DATABASE_DSN
 from models import Thesis as PydanticThesis
 from models.base import ChatbotState
 from models.base import Message as PydanticMessage
-from services.base_service import BaseService
 from utils import logger
 from utils.config import Config
 
@@ -132,7 +128,12 @@ class Chatbot:
         __pool (ConnectionPool): Database connection pool for checkpoints.
     """
 
-    def __init__(self, notification: Notification, config: Config) -> None:
+    def __init__(
+        self,
+        notification: Notification,
+        config: Config,
+        model: AgentModel,
+    ) -> None:
         """Initialize the Chatbot with tools, LLM, and workflow.
 
         Sets up the complete chatbot system including tools, language model,
@@ -148,6 +149,7 @@ class Chatbot:
         self.__notification = notification
         self.config = config
         self.__is_initialized = asyncio.Event()
+        self.model = model
 
         asyncio.create_task(self.__setup())
 
@@ -170,8 +172,7 @@ class Chatbot:
                 [tool.name for tool in self.__tools],
             )
 
-            # Initialize LLM with tools
-            self.__llm_with_tools = self.__create_llm_with_tools()
+            self.__llm_with_tools = self.model.bind_tools(self.__tools)
             logger.debug("LLM with tools initialized successfully")
 
             # Initialize checkpointer for conversation memory
@@ -187,40 +188,6 @@ class Chatbot:
             self.__is_initialized.set()
         except Exception as e:
             logger.error("Failed to initialize Chatbot: %s", str(e), exc_info=True)
-            raise
-
-    def __create_llm_with_tools(self) -> Runnable[LanguageModelInput, BaseMessage]:
-        """Create and configure the LLM with available tools.
-
-        Sets up the Google Generative AI model with the chatbot's available tools
-        for thesis writing consultation.
-
-        Returns:
-            ChatGoogleGenerativeAI: Configured LLM instance with bound tools.
-
-        Raises:
-            Exception: If LLM initialization or tool binding fails.
-        """
-        try:
-            logger.debug("Creating LLM instance with temperature=0.7")
-
-            llm = ChatGoogleGenerativeAI(
-                temperature=0,
-                model=self.config.large_llm_model,
-                api_key=self.config.api_key,
-            )
-
-            llm_with_tools = llm.bind_tools(self.__tools)
-
-            logger.debug("Successfully bound %d tools to LLM", len(self.__tools))
-
-            return llm_with_tools
-        except Exception as e:
-            logger.error(
-                "Failed to create LLM with tools: %s",
-                str(e),
-                exc_info=True,
-            )
             raise
 
     async def __create_checkpointer(self):

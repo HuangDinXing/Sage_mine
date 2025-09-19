@@ -10,10 +10,10 @@ from typing import Any
 
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
-from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
-from services.base_service import BaseService
+from agents.common.models import AgentModel
+from utils import logger
 
 
 class ContentModification(BaseModel):
@@ -184,7 +184,7 @@ HUMAN_PROMPT_TEMPLATE = """請根據以下分析報告內容，生成一個結�
 """
 
 
-class ModificationAnalyzer(BaseService):
+class ModificationAnalyzer:
     """Analyzes thesis optimization reports and generates structured modification operations.
 
     This class processes analysis reports containing Markdown diff blocks and converts
@@ -196,27 +196,19 @@ class ModificationAnalyzer(BaseService):
         __generator: LangChain pipeline for generating structured operations from text.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, model: AgentModel) -> None:
         """Initialize the ModificationAnalyzer with LLM and prompt chain.
 
         Sets up the LangChain pipeline with Google Generative AI model
         and structured output parsing for ContentModifications.
         """
-        super().__init__()
-
-        self.logger.info(
+        logger.info(
             "Initializing ModificationAnalyzer with LLM model: %s",
-            self.config.LLM_MODEL,
+            model,
         )
 
         try:
-            llm = ChatGoogleGenerativeAI(
-                temperature=0,
-                model=self.config.LLM_MODEL,
-                api_key=self.config.API_KEY,
-            )
-
-            structured_llm = llm.with_structured_output(ContentModifications)
+            structured_llm = model.with_structured_output(ContentModifications)
 
             prompt_chain = ChatPromptTemplate.from_messages(
                 [
@@ -227,11 +219,13 @@ class ModificationAnalyzer(BaseService):
 
             self.__generator = prompt_chain | structured_llm
 
-            self.logger.info("ModificationAnalyzer initialized successfully")
+            logger.info("ModificationAnalyzer initialized successfully")
 
         except Exception as e:
-            self.logger.error(
-                "Failed to initialize ModificationAnalyzer: %s", str(e), exc_info=True,
+            logger.error(
+                "Failed to initialize ModificationAnalyzer: %s",
+                str(e),
+                exc_info=True,
             )
             raise
 
@@ -251,7 +245,7 @@ class ModificationAnalyzer(BaseService):
         Raises:
             Exception: If content processing or LLM invocation fails.
         """
-        self.logger.info(
+        logger.info(
             "Starting modification analysis for content length: %d",
             len(content) if content else 0,
         )
@@ -261,12 +255,12 @@ class ModificationAnalyzer(BaseService):
             extracted_content = self.__extract_diff_block(content)
 
             if not extracted_content:
-                self.logger.info(
+                logger.info(
                     "No diff blocks found in content, returning empty operations",
                 )
                 return ContentModifications(operations=[])
 
-            self.logger.debug(
+            logger.debug(
                 "Extracted diff content: %s",
                 (
                     extracted_content[:200] + "..."
@@ -291,20 +285,22 @@ class ModificationAnalyzer(BaseService):
                 ),
             )
 
-            self.logger.info(
+            logger.info(
                 "Generated %d modification operations successfully",
                 len(result.operations),
             )
 
             # Log operation types for debugging
             op_types = [op.op for op in result.operations]
-            self.logger.debug("Operation types generated: %s", op_types)
+            logger.debug("Operation types generated: %s", op_types)
 
             return result
 
         except Exception as e:
-            self.logger.error(
-                "Failed to analyze modifications for content: %s", str(e), exc_info=True,
+            logger.error(
+                "Failed to analyze modifications for content: %s",
+                str(e),
+                exc_info=True,
             )
             # Return empty operations instead of raising to maintain service stability
             return ContentModifications(operations=[])
@@ -322,7 +318,7 @@ class ModificationAnalyzer(BaseService):
             str: Extracted diff content, or empty string if no valid diff blocks found.
         """
         if not content or not isinstance(content, str):
-            self.logger.warning(
+            logger.warning(
                 "Invalid content provided for diff extraction: %s",
                 type(content).__name__,
             )
@@ -338,7 +334,7 @@ class ModificationAnalyzer(BaseService):
         try:
             matches = re.findall(pattern, content, re.DOTALL | re.MULTILINE)
 
-            self.logger.debug("Found %d diff blocks in content", len(matches))
+            logger.debug("Found %d diff blocks in content", len(matches))
 
             # Filter out empty diff blocks and strip whitespace
             non_empty_matches = [
@@ -346,24 +342,26 @@ class ModificationAnalyzer(BaseService):
             ]
 
             if not non_empty_matches:
-                self.logger.info("No non-empty diff blocks found in content")
+                logger.info("No non-empty diff blocks found in content")
                 return ""
 
-            self.logger.debug(
-                "Extracted %d non-empty diff blocks", len(non_empty_matches),
+            logger.debug(
+                "Extracted %d non-empty diff blocks",
+                len(non_empty_matches),
             )
 
             # Join multiple diff blocks with separator
             result = "\n\n---\n\n".join(non_empty_matches)
 
-            self.logger.debug(
-                "Combined diff blocks into content of length: %d", len(result),
+            logger.debug(
+                "Combined diff blocks into content of length: %d",
+                len(result),
             )
 
             return result
 
         except re.error as regex_error:
-            self.logger.error(
+            logger.error(
                 "Regex error during diff extraction: %s",
                 str(regex_error),
                 exc_info=True,
@@ -371,8 +369,10 @@ class ModificationAnalyzer(BaseService):
             # Fallback: return original content if regex fails
             return content
         except Exception as e:
-            self.logger.error(
-                "Unexpected error during diff extraction: %s", str(e), exc_info=True,
+            logger.error(
+                "Unexpected error during diff extraction: %s",
+                str(e),
+                exc_info=True,
             )
             # Fallback: return original content for any other errors
             return content

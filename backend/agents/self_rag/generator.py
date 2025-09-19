@@ -1,9 +1,8 @@
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.output_parsers.string import StrOutputParser
 from langchain_core.runnables.config import RunnableConfig
-from langchain_google_genai import ChatGoogleGenerativeAI
 
-from services.base_service import BaseService
+from agents.common.models import AgentModel
 
 SYSTEM_PROMPT = """你是一個專業的學術問答助手，專門基於檢索到的論文內容回答用戶問題。你的核心職責是確保所有回答都嚴格基於檢索上下文，避免任何形式的幻覺或不當推測。
 
@@ -88,16 +87,8 @@ SYSTEM_PROMPT = """你是一個專業的學術問答助手，專門基於檢索�
 記住：你的使命是成為一個值得信賴的學術問答助手，提供準確、專業、有價值的回答。"""
 
 
-class SelfRagGenerator(BaseService):
-    def __init__(self):
-        super().__init__()
-        llm = ChatGoogleGenerativeAI(
-            temperature=0,
-            model=self.config.LLM_MODEL,
-            api_key=self.config.API_KEY,
-        )
-
-        # 基本問答 prompt
+class SelfRagGenerator:
+    def __init__(self, model: AgentModel):
         prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", SYSTEM_PROMPT),
@@ -112,7 +103,7 @@ class SelfRagGenerator(BaseService):
             ],
         )
 
-        self._generator = prompt | llm | StrOutputParser()
+        self._generator = prompt | model | StrOutputParser()
 
     def generate(self, question: str, context: str) -> str:
         """基於檢索內容生成回答

@@ -1,9 +1,8 @@
 from langchain.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
-from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
-from services.base_service import BaseService
+from agents.common.models import AgentModel
 
 SYSTEM_PROMPT = """你是一個專業的檢索質量評估專家，負責評估檢索到的內容是否與用戶查詢相關。
 
@@ -69,16 +68,9 @@ class GradeRetrieval(BaseModel):
         return self.binary_score == "yes"
 
 
-class SelfRagRetrievalGrader(BaseService):
-    def __init__(self):
-        super().__init__()
-        llm = ChatGoogleGenerativeAI(
-            temperature=0,
-            model=self.config.LLM_MODEL,
-            api_key=self.config.API_KEY,
-        )
-
-        structured_llm = llm.with_structured_output(GradeRetrieval)
+class SelfRagRetrievalGrader:
+    def __init__(self, model: AgentModel):
+        structured_llm = model.with_structured_output(GradeRetrieval)
 
         prompt = ChatPromptTemplate.from_messages(
             [
