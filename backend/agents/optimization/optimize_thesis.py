@@ -14,7 +14,7 @@ from agents.common.notification import Notification
 from agents.optimization.modification_analyzer import ModificationAnalyzer
 from agents.optimization.optimizer import Optimizer
 from models.thesis import Thesis as PydanticThesis
-from services.base_service import BaseService
+from utils import logger
 
 
 class OptimizeThesisState(TypedDict):
@@ -29,7 +29,7 @@ class OptimizeThesisState(TypedDict):
     result: str
 
 
-class OptimizeThesis(BaseService):
+class OptimizeThesis:
     """Orchestrates the complete thesis optimization workflow.
 
     This class manages a multi-step optimization process that analyzes thesis content,
@@ -65,10 +65,9 @@ class OptimizeThesis(BaseService):
                 structured modification operations.
             notification (Notification): Service for sending notifications to clients.
         """
-        super().__init__()
-
-        self.logger.info(
-            "Initializing OptimizeThesis workflow for client: %s", client_id,
+        logger.info(
+            "Initializing OptimizeThesis workflow for client: %s",
+            client_id,
         )
 
         self.__client_id = client_id
@@ -78,12 +77,12 @@ class OptimizeThesis(BaseService):
 
         try:
             self.__workflow = self.__create_workflow()
-            self.logger.info(
+            logger.info(
                 "OptimizeThesis workflow initialized successfully for client: %s",
                 client_id,
             )
         except Exception as e:
-            self.logger.error(
+            logger.error(
                 "Failed to initialize OptimizeThesis workflow for client %s: %s",
                 client_id,
                 str(e),
@@ -103,7 +102,7 @@ class OptimizeThesis(BaseService):
         Raises:
             Exception: If workflow compilation fails.
         """
-        self.logger.debug("Creating optimization workflow graph")
+        logger.debug("Creating optimization workflow graph")
 
         try:
             workflow_builder = StateGraph(OptimizeThesisState)
@@ -111,7 +110,8 @@ class OptimizeThesis(BaseService):
             # Add workflow nodes
             workflow_builder.add_node("optimize", self.__optimize)
             workflow_builder.add_node(
-                "create_modification_operations", self.__create_modification_operations,
+                "create_modification_operations",
+                self.__create_modification_operations,
             )
 
             # Define workflow edges
@@ -120,13 +120,15 @@ class OptimizeThesis(BaseService):
             workflow_builder.add_edge("create_modification_operations", END)
 
             compiled_workflow = workflow_builder.compile()
-            self.logger.debug("Optimization workflow compiled successfully")
+            logger.debug("Optimization workflow compiled successfully")
 
             return compiled_workflow
 
         except Exception as e:
-            self.logger.error(
-                "Failed to create optimization workflow: %s", str(e), exc_info=True,
+            logger.error(
+                "Failed to create optimization workflow: %s",
+                str(e),
+                exc_info=True,
             )
             raise
 
@@ -142,7 +144,7 @@ class OptimizeThesis(BaseService):
         Returns:
             str: Optimization analysis result or error message.
         """
-        self.logger.info(
+        logger.info(
             "Starting thesis optimization for thesis ID: %s, title: '%s'",
             getattr(thesis, "id", "unknown"),
             getattr(thesis, "title", "unknown"),
@@ -152,7 +154,7 @@ class OptimizeThesis(BaseService):
             # Validate thesis content before processing
             self.__validate_thesis_content(thesis)
 
-            self.logger.debug(
+            logger.debug(
                 "Thesis validation passed, content length: %d",
                 len(thesis.content) if thesis.content else 0,
             )
@@ -162,13 +164,13 @@ class OptimizeThesis(BaseService):
                 "result": "",
             }
 
-            self.logger.debug("Invoking optimization workflow")
+            logger.debug("Invoking optimization workflow")
             final_state: OptimizeThesisState = await self.__workflow.ainvoke(
                 initial_state,
             )
 
             result = final_state.get("result", "")
-            self.logger.info(
+            logger.info(
                 "Thesis optimization completed successfully, result length: %d",
                 len(result),
             )
@@ -177,8 +179,10 @@ class OptimizeThesis(BaseService):
 
         except Exception as e:
             error_msg = f"優化過程中發生錯誤 - 論文ID: {getattr(thesis, 'id', 'unknown')}, 錯誤: {e!s}"
-            self.logger.error(
-                "Thesis optimization failed: %s", error_msg, exc_info=True,
+            logger.error(
+                "Thesis optimization failed: %s",
+                error_msg,
+                exc_info=True,
             )
             return error_msg
 
@@ -206,8 +210,9 @@ class OptimizeThesis(BaseService):
             msg = "論文內容格式無效或為空白，無法進行優化分析"
             raise ValueError(msg)
 
-        self.logger.debug(
-            "Thesis content validation passed: %d characters", len(thesis.content),
+        logger.debug(
+            "Thesis content validation passed: %d characters",
+            len(thesis.content),
         )
 
     async def __optimize(self, state: OptimizeThesisState) -> OptimizeThesisState:
@@ -225,7 +230,7 @@ class OptimizeThesis(BaseService):
         thesis = state.get("thesis")
         thesis_info = f"ID: {getattr(thesis, 'id', 'unknown')}, Title: '{getattr(thesis, 'title', 'unknown')}'"
 
-        self.logger.info("Starting optimization analysis for thesis - %s", thesis_info)
+        logger.info("Starting optimization analysis for thesis - %s", thesis_info)
 
         try:
             # Run optimization analysis
@@ -237,7 +242,7 @@ class OptimizeThesis(BaseService):
 
             state["result"] = optimization_result
 
-            self.logger.info(
+            logger.info(
                 "Optimization analysis completed successfully for thesis - %s, result length: %d",
                 thesis_info,
                 len(optimization_result),
@@ -245,18 +250,20 @@ class OptimizeThesis(BaseService):
 
             # Send results to client
             await self.__notification.send_message(
-                self.__client_id, optimization_result,
+                self.__client_id,
+                optimization_result,
             )
 
-            self.logger.debug(
-                "Optimization results sent to client: %s", self.__client_id,
+            logger.debug(
+                "Optimization results sent to client: %s",
+                self.__client_id,
             )
 
         except Exception as e:
             error_msg = f"論文優化分析失敗 - {thesis_info}: {e!s}"
             state["result"] = error_msg
 
-            self.logger.error(
+            logger.error(
                 "Optimization analysis failed for thesis - %s: %s",
                 thesis_info,
                 str(e),
@@ -269,7 +276,8 @@ class OptimizeThesis(BaseService):
         return state
 
     async def __create_modification_operations(
-        self, state: OptimizeThesisState,
+        self,
+        state: OptimizeThesisState,
     ) -> OptimizeThesisState:
         """Generate structured modification operations from optimization results.
 
@@ -285,7 +293,7 @@ class OptimizeThesis(BaseService):
         """
         optimization_result = state.get("result", "")
 
-        self.logger.info(
+        logger.info(
             "Starting modification operation generation for client: %s, result length: %d",
             self.__client_id,
             len(optimization_result),
@@ -293,7 +301,7 @@ class OptimizeThesis(BaseService):
 
         try:
             if not optimization_result:
-                self.logger.warning(
+                logger.warning(
                     "No optimization result available for operation generation",
                 )
                 await self.__notification.send_operations(self.__client_id, [])
@@ -305,12 +313,12 @@ class OptimizeThesis(BaseService):
             )
 
             if not modifications or not hasattr(modifications, "operations"):
-                self.logger.warning("ModificationAnalyzer returned invalid result")
+                logger.warning("ModificationAnalyzer returned invalid result")
                 await self.__notification.send_operations(self.__client_id, [])
                 return state
 
             operation_count = len(modifications.operations)
-            self.logger.info(
+            logger.info(
                 "Generated %d modification operations for client: %s",
                 operation_count,
                 self.__client_id,
@@ -322,14 +330,15 @@ class OptimizeThesis(BaseService):
             # Send operations to client
             await self.__notification.send_operations(self.__client_id, operations_dict)
 
-            self.logger.debug(
-                "Modification operations sent to client: %s", self.__client_id,
+            logger.debug(
+                "Modification operations sent to client: %s",
+                self.__client_id,
             )
 
         except Exception as e:
             error_msg = f"修改操作生成失敗 - 客戶端: {self.__client_id}: {e!s}"
 
-            self.logger.error(
+            logger.error(
                 "Failed to generate modification operations for client %s: %s",
                 self.__client_id,
                 str(e),

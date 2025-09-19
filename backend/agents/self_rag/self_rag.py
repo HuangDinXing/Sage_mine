@@ -11,7 +11,6 @@ from agents.self_rag.question_rewriter import SelfRagQuestionRewriter
 from agents.self_rag.retrieval_grader import SelfRagRetrievalGrader
 from agents.self_rag.retriver import SelfRagRetriever
 from models.thesis import Thesis as PydanticThesis
-from services.base_service import BaseService
 
 
 class SelfRagState(TypedDict):
@@ -22,7 +21,7 @@ class SelfRagState(TypedDict):
     attempts_count: int
 
 
-class SelfRag(BaseService):
+class SelfRag:
     MAX_ATTEMPTS = 2
 
     def __init__(
@@ -34,7 +33,6 @@ class SelfRag(BaseService):
         self_rag_generator: SelfRagGenerator,
         self_rag_answer_grader: SelfRagAnswerGrader,
     ):
-        super().__init__()
         self.__retriever = self_rag_retriever
         self.__retrieval_grader = self_rag_retrieval_grader
         self.__question_rewriter = self_rag_question_rewriter
@@ -99,7 +97,8 @@ class SelfRag(BaseService):
             return state
 
         result = await self.__retriever.retrieve(
-            query=state["question"], thesis=state["thesis"],
+            query=state["question"],
+            thesis=state["thesis"],
         )
 
         state["retrieval"] = result
@@ -111,7 +110,8 @@ class SelfRag(BaseService):
         print("---REWRITE QUESTION---")
 
         rewritten_question = self.__question_rewriter.rewrite(
-            question=state["question"], thesis=state["thesis"],
+            question=state["question"],
+            thesis=state["thesis"],
         )
 
         state["question"] = rewritten_question
@@ -127,7 +127,8 @@ class SelfRag(BaseService):
         for doc in state["retrieval"]:
             print(f"Grading document: {doc.page_content[:100]}...")
             if self.__retrieval_grader.grade(
-                query=state["question"], retrieval=doc.page_content,
+                query=state["question"],
+                retrieval=doc.page_content,
             ):
                 print("Document is relevant.")
                 result.append(doc)
@@ -172,7 +173,8 @@ class SelfRag(BaseService):
 
         print("---CHECK ANSWER USEFULNESS---")
         result = self.__answer_grader.grade(
-            question=state["question"], generation=state["generation"],
+            question=state["question"],
+            generation=state["generation"],
         ).is_useful
 
         if result is False:
