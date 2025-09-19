@@ -19,7 +19,6 @@ class Config:
         self.CHROMA_HOST = self._get_env_var("CHROMA_HOST")
         self.EMBEDDING_MODEL = self._get_env_var("EMBEDDING_MODEL")
         self.LLM_MODEL = self._get_env_var("LLM_MODEL")
-        self.IMAGE_MODEL = self._get_env_var("IMAGE_MODEL")
 
         self.MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
         self.ALLOWED_EXTENSIONS = [".pdf"]
@@ -32,7 +31,8 @@ class Config:
 
         # JWT settings
         self.JWT_SECRET_KEY = getenv(
-            "JWT_SECRET_KEY", "your-secret-key-change-in-production",
+            "JWT_SECRET_KEY",
+            "your-secret-key-change-in-production",
         )
         self.JWT_ALGORITHM = "HS256"
         self.ACCESS_TOKEN_EXPIRE_MINUTES = 300
