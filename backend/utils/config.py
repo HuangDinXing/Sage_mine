@@ -9,8 +9,9 @@ class Config(BaseSettings):
     api_key: str = Field(env="API_KEY")  # type: ignore[call-overload]
     chroma_host: str = Field(env="CHROMA_HOST")  # type: ignore[call-overload]
     embedding_model: str = Field(env="EMBEDDING_MODEL")  # type: ignore[call-overload]
-    llm_model: str = Field(env="LLM_MODEL")  # type: ignore[call-overload]
-    image_model: str = Field(env="IMAGE_MODEL")  # type: ignore[call-overload]
+    small_llm_model: str = Field(env="SMALL_LLM_MODEL")  # type: ignore[call-overload]
+    medium_llm_model: str = Field(env="MEDIUM_LLM_MODEL")  # type: ignore[call-overload]
+    large_llm_model: str = Field(env="LARGE_LLM_MODEL")  # type: ignore[call-overload]
 
     # Database settings
     db_host: str = Field(env="DB_HOST")  # type: ignore[call-overload]
