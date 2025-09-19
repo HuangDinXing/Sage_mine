@@ -127,6 +127,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     chatbot_agent = providers.Singleton(
         Chatbot,
         notification=notification,
+        config=config,
     )
     thesis_extractor = providers.Singleton(ThesisExtractor)
 
