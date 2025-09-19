@@ -8,7 +8,7 @@ from agents.common.notification import Notification
 from agents.diagram.mermaid_generation import MermaidGeneration
 from agents.self_rag.retriver import SelfRagRetriever
 from models.thesis import Thesis as PydanticThesis
-from services.base_service import BaseService
+from utils import logger
 
 
 class DiagramGenerationState(TypedDict):
@@ -18,7 +18,7 @@ class DiagramGenerationState(TypedDict):
     result: str
 
 
-class DiagramGeneration(BaseService):
+class DiagramGeneration:
     def __init__(
         self,
         client_id: str,
@@ -46,7 +46,6 @@ class DiagramGeneration(BaseService):
 
         return workflow_builder.compile()
 
-
     async def ainvoke(self, query: str, thesis: PydanticThesis) -> str:
         try:
             initial_state: DiagramGenerationState = {
@@ -62,11 +61,10 @@ class DiagramGeneration(BaseService):
 
             return final_state.get("result", "")
 
-
         except Exception as e:
             error_msg = f"Thesis diagram generation failed: {e!s}"
 
-            self.logger.error(error_msg, exc_info=True)
+            logger.error(error_msg, exc_info=True)
 
             await self.__notification.send_error(self.__client_id, error_msg)
 
@@ -74,7 +72,8 @@ class DiagramGeneration(BaseService):
 
     async def __retrieve(self, state: DiagramGenerationState) -> DiagramGenerationState:
         context = await self.__thesis_retriever.retrieve(
-            state.get("query"), thesis=state.get("thesis"),
+            state.get("query"),
+            thesis=state.get("thesis"),
         )
 
         state.update({"context": context})

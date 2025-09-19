@@ -3,8 +3,6 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
-from services.base_service import BaseService
-
 
 class TaskStatus(str, Enum):
     """Task execution status."""
@@ -24,12 +22,10 @@ class TaskInfo(BaseModel):
     completed_at: float | None = None
 
 
-class TaskManager(BaseService):
+class TaskManager:
     """Manages async task execution and status tracking."""
 
     def __init__(self):
-        super().__init__()
-
         self._tasks: dict[str, TaskInfo] = {}
 
     def create_task(self, client_id: str) -> TaskInfo:

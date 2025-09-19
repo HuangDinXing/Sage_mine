@@ -12,6 +12,7 @@ from services.formatter.latex_formatter import LaTeXFormatter
 from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_uri_parser import ImageUriParser
 from services.thesis_service import ThesisService
+from utils import logger
 
 MAX_FILE_SIZE_MB = 50 * 1024 * 1024  # max file size limit of 50MB
 VALID_EXTENSIONS = (".docx", ".pdf")
@@ -83,14 +84,15 @@ class UploadThesisService(BaseService):
         thesis_id: UUID,
         db_session: AsyncSession,
     ) -> None:
-        self.logger.info(f"Starting background extraction for thesis: {thesis_id}")
+        logger.info(f"Starting background extraction for thesis: {thesis_id}")
 
         extracted_thesis = None
         markdown_content = None
 
         try:
             markdown_content = await self._convert_file_to_markdown(
-                filename, file_content,
+                filename,
+                file_content,
             )
 
             markdown_content = await self._image_uri_parser.convert(
@@ -111,7 +113,7 @@ class UploadThesisService(BaseService):
                 references=extracted_thesis.references,
             )
         except Exception as e:
-            self.logger.exception(f"Extraction error for thesis {thesis_id}: {e!s}")
+            logger.exception(f"Extraction error for thesis {thesis_id}: {e!s}")
             extracted_thesis = ThesisUpdate(
                 title=f"{filename} - 提取失敗",
                 content=f"內容提取過程中發生錯誤：{e!s}",
@@ -127,10 +129,12 @@ class UploadThesisService(BaseService):
             db_session,
         )
 
-        self.logger.info(f"Background extraction completed for thesis: {thesis_id}")
+        logger.info(f"Background extraction completed for thesis: {thesis_id}")
 
     async def _convert_file_to_markdown(
-        self, filename: str, file_content: bytes,
+        self,
+        filename: str,
+        file_content: bytes,
     ) -> str:
         md = MarkItDown()
         file_stream = BytesIO(file_content)
@@ -143,4 +147,3 @@ class UploadThesisService(BaseService):
     def _normalize_markdown_content(self, markdown_content: str) -> str:
         markdown_content = self._latex_formatter.format_latex(markdown_content)
         return self._markdown_formatter.format_markdown(markdown_content)
-

@@ -1,11 +1,11 @@
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langsmith import traceable
 
 from agents.extractor.data_extractor import ThesisExtraction
-from services.base_service import BaseService
+from utils import logger
 
 
 class ThesisExtractionState(MessagesState):
@@ -13,9 +13,8 @@ class ThesisExtractionState(MessagesState):
     extracted_data: Optional["ThesisExtraction"] = None
 
 
-class ThesisExtractor(BaseService):
+class ThesisExtractor:
     def __init__(self):
-        super().__init__()
         # 延遲導入避免循環依賴
         from .data_extractor import data_extractor
 
@@ -46,7 +45,7 @@ class ThesisExtractor(BaseService):
             )
             return final_state["extracted_data"]
         except Exception as e:
-            self.logger.error(
+            logger.error(
                 f"Error occurred while extracting thesis data: {e}",
                 exc_info=True,
             )
@@ -57,7 +56,7 @@ class ThesisExtractor(BaseService):
         self,
         state: ThesisExtractionState,
     ) -> ThesisExtractionState:
-        self.logger.info("---EXTRACT DATA---")
+        logger.info("---EXTRACT DATA---")
 
         try:
             state["extracted_data"] = await self._data_extractor.extract(
@@ -65,7 +64,7 @@ class ThesisExtractor(BaseService):
             )
             return state
         except Exception as e:
-            self.logger.error(f"Data extraction failed: {e}", exc_info=True)
+            logger.error(f"Data extraction failed: {e}", exc_info=True)
             msg = f"Data extraction stage failed: {e!s}"
             raise Exception(msg) from e
 
