@@ -4,7 +4,7 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langsmith import traceable
 
-from agents.extractor.data_extractor import ThesisExtraction
+from agents.extractor.data_extractor import DataExtractor, ThesisExtraction
 from utils import logger
 
 
@@ -14,10 +14,7 @@ class ThesisExtractionState(MessagesState):
 
 
 class ThesisExtractor:
-    def __init__(self):
-        # 延遲導入避免循環依賴
-        from .data_extractor import data_extractor
-
+    def __init__(self, data_extractor: DataExtractor):
         self._data_extractor = data_extractor
         self._workflow = self._create_workflow()
 

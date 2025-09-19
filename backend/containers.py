@@ -13,6 +13,7 @@ from agents.common.notification import Notification
 from agents.common.task_manager import TaskManager
 from agents.diagram.diagram_generation import DiagramGeneration
 from agents.diagram.mermaid_generation import MermaidGeneration
+from agents.extractor.data_extractor import DataExtractor
 from agents.extractor.thesis_extractor import ThesisExtractor
 from agents.optimization.modification_analyzer import ModificationAnalyzer
 from agents.optimization.optimize_thesis import OptimizeThesis
@@ -134,7 +135,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
         config=config,
         model=large_model,
     )
-    thesis_extractor = providers.Singleton(ThesisExtractor)
+    data_extractor = providers.Singleton(DataExtractor, model=large_model)
+    thesis_extractor = providers.Singleton(
+        ThesisExtractor,
+        data_extractor=data_extractor,
+    )
 
     # Optimization Agent
     modification_analyzer = providers.Factory(ModificationAnalyzer, model=medium_model)
