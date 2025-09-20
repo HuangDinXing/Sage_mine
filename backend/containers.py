@@ -13,11 +13,10 @@ from agents.common.notification import Notification
 from agents.common.task_manager import TaskManager
 from agents.diagram.diagram_generation import DiagramGeneration
 from agents.diagram.mermaid_generation import MermaidGeneration
+from agents.diff_to_operation.diff_to_operation import DiffToOperation
 from agents.extractor.data_extractor import DataExtractor
 from agents.extractor.thesis_extractor import ThesisExtractor
-from agents.optimization.modification_analyzer import ModificationAnalyzer
-from agents.optimization.optimize_thesis import OptimizeThesis
-from agents.optimization.optimizer import Optimizer
+from agents.mistakes_analysis import MistakesAnalyzer
 from agents.self_rag.answer_grader import SelfRagAnswerGrader
 from agents.self_rag.generator import SelfRagGenerator
 from agents.self_rag.hallucination_grader import SelfRagHallucinationGrader
@@ -120,9 +119,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # Agents and extractors
-    small_model = providers.Singleton(SmallModel)
-    medium_model = providers.Singleton(MediumModel)
-    large_model = providers.Singleton(LargeModel)
+    small_model = providers.Singleton(SmallModel, config=config)
+    medium_model = providers.Singleton(MediumModel, config=config)
+    large_model = providers.Singleton(LargeModel, config=config)
     notification = providers.Singleton(
         Notification,
         connection_manager=connection_manager,
@@ -141,15 +140,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
         data_extractor=data_extractor,
     )
 
-    # Optimization Agent
-    modification_analyzer = providers.Factory(ModificationAnalyzer, model=medium_model)
-    optimizer = providers.Factory(Optimizer, model=large_model)
-    optimize_thesis = providers.Factory(
-        OptimizeThesis,
-        optimizer=optimizer,
-        modification_analyzer=modification_analyzer,
-        notification=notification,
-    )
+    # Operations agent
+    diff_to_operation = providers.Factory(DiffToOperation, model=medium_model)
+
+    # Mistakes Analysis Agent
+    mistakes_analyzer = providers.Factory(MistakesAnalyzer, model=large_model)
 
     # Slef RAG Agent
     self_rag_retriever = providers.Factory(
