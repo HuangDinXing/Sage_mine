@@ -18,7 +18,6 @@ class Config:
         self.API_KEY = self._get_env_var("API_KEY")
         self.CHROMA_HOST = self._get_env_var("CHROMA_HOST")
         self.EMBEDDING_MODEL = self._get_env_var("EMBEDDING_MODEL")
-        self.LLM_MODEL = self._get_env_var("LLM_MODEL")
 
         self.MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
         self.ALLOWED_EXTENSIONS = [".pdf"]
