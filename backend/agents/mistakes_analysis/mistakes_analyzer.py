@@ -67,15 +67,15 @@ class ModificationSuggestion(BaseModel):
     """修改建議
 
     Attributes:
-        original_content (str): 修改前的原始內容, **請輸出完整的句子或段落內容, 禁止省略上下文**
-        modified_content (str): 修改後的內容, **請輸出完整的句子或段落內容, 禁止省略上下文**
+        original_content (str): 修改前的原始內容
+        modified_content (str): 修改後的內容
     """
 
     original_content: str = Field(
-        description="修改前的原始內容, **請輸出完整的句子或段落內容, 禁止省略上下文**",
+        description="修改前的原始內容",
     )
     modified_content: str = Field(
-        description="修改後的內容, **請輸出完整的句子或段落內容, 禁止省略上下文**",
+        description="修改後的內容",
     )
 
 
@@ -84,7 +84,7 @@ class AnalysisResult(BaseModel):
 
     Attributes:
         rule_type (str): 錯誤類型, 規則的名字或描述
-        location (str): 錯誤位置, 指出具體的章節或段落位置
+        location (str): 錯誤位置, 錯誤位置對應的完整章節
         explanation (str): 錯誤解釋, 詳細說明符合或者是不符合的原因
         modification_suggestion (ModificationSuggestion | None): 修改建議, 若符合規則則為 None, 否則提供修改建議
     """
@@ -95,7 +95,7 @@ class AnalysisResult(BaseModel):
     )
     location: str = Field(
         title="錯誤位置",
-        description="指出具體的章節或段落位置",
+        description="錯誤位置對應的完整章節",
     )
     explanation: str = Field(
         title="錯誤解釋",
