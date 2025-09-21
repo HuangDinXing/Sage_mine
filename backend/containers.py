@@ -17,6 +17,7 @@ from agents.diff_to_operation.diff_to_operation import DiffToOperation
 from agents.extractor.data_extractor import DataExtractor
 from agents.extractor.thesis_extractor import ThesisExtractor
 from agents.mistakes_analysis import MistakesAnalyzer
+from agents.retrieval import ThesisRetriever
 from agents.self_rag.answer_grader import SelfRagAnswerGrader
 from agents.self_rag.generator import SelfRagGenerator
 from agents.self_rag.hallucination_grader import SelfRagHallucinationGrader
@@ -145,6 +146,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Mistakes Analysis Agent
     mistakes_analyzer = providers.Factory(MistakesAnalyzer, model=large_model)
+
+    # Thesis Retrieval Agent
+    thesis_retriever = providers.Factory(ThesisRetriever, thesis_vector=thesis_vector)
 
     # Slef RAG Agent
     self_rag_retriever = providers.Factory(

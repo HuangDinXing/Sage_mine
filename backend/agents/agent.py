@@ -97,6 +97,7 @@ class Chatbot:
             from agents.diagram.tool import generate_diagram_tool
             from agents.diff_to_operation import diff_to_operation_tool
             from agents.mistakes_analysis import mistakes_analysis_tool
+            from agents.retrieval import thesis_retrieval_tool
             from agents.self_rag.tool import self_rag_tool
 
             self.__tools = [
@@ -104,6 +105,7 @@ class Chatbot:
                 mistakes_analysis_tool,
                 generate_diagram_tool,
                 diff_to_operation_tool,
+                thesis_retrieval_tool,
             ]
 
             logger.debug(
