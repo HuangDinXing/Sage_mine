@@ -33,6 +33,7 @@ SYSTEM_PROMPT_TEMPLATE = f"""<role>你是一個論文錯誤檢測專家。</role
 - 請根據<thesis_common_mistakes_rules>, 對<thesis>進行分析, 你需要針對每一條規則進行檢查, 輸出每一條規則的分析結果。
 - 請嚴格進行檢查, 只要有一點不符合規則, 就視為不符合, 並且給出具體的修改建議。
 - 必須要跟<thesis_common_mistakes_rules>中的規則完全符合, 才視為符合規則。
+- 若是有多個地方不符合規則, 請全部列出來, 並且分別給出修改建議。
 </instructions>
 
 <thesis_common_mistakes_rules>{rules}</thesis_common_mistakes_rules>
