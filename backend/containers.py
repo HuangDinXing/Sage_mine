@@ -16,7 +16,10 @@ from agents.diagram.mermaid_generation import MermaidGeneration
 from agents.diff_to_operation.diff_to_operation import DiffToOperation
 from agents.extractor.data_extractor import DataExtractor
 from agents.extractor.thesis_extractor import ThesisExtractor
+from agents.image_reader.image_reader import ImageReader
 from agents.mistakes_analysis import MistakesAnalyzer
+from agents.paragraph_checker.paragraph_checker import ParagraphChecker
+from agents.reference_fetcher.reference_fetcher import ReferenceFetcher
 from agents.retrieval import ThesisRetriever
 from agents.self_rag.answer_grader import SelfRagAnswerGrader
 from agents.self_rag.generator import SelfRagGenerator
@@ -149,6 +152,15 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Thesis Retrieval Agent
     thesis_retriever = providers.Factory(ThesisRetriever, thesis_vector=thesis_vector)
+
+    # Reference Fetcher Agent
+    reference_fetcher = providers.Factory(ReferenceFetcher)
+
+    # Image Reader Agent
+    image_reader = providers.Factory(ImageReader, file_service=file_service)
+
+    # Paragraph Checker Agent
+    paragraph_checker = providers.Factory(ParagraphChecker)
 
     # Slef RAG Agent
     self_rag_retriever = providers.Factory(

@@ -98,6 +98,7 @@ class Chatbot:
             from agents.diff_to_operation import diff_to_operation_tool
             from agents.image_reader.tool import read_image_tool
             from agents.mistakes_analysis import mistakes_analysis_tool
+            from agents.paragraph_checker import check_paragraph_tool
             from agents.retrieval import thesis_retrieval_tool
             from agents.self_rag.tool import self_rag_tool
 
@@ -108,6 +109,7 @@ class Chatbot:
                 diff_to_operation_tool,
                 thesis_retrieval_tool,
                 read_image_tool,
+                check_paragraph_tool,
             ]
 
             logger.debug(
