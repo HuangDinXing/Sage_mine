@@ -96,6 +96,7 @@ class Chatbot:
             # Import tools dynamically to avoid circular imports
             from agents.diagram.tool import generate_diagram_tool
             from agents.diff_to_operation import diff_to_operation_tool
+            from agents.image_reader.tool import read_image_tool
             from agents.mistakes_analysis import mistakes_analysis_tool
             from agents.retrieval import thesis_retrieval_tool
             from agents.self_rag.tool import self_rag_tool
@@ -106,6 +107,7 @@ class Chatbot:
                 generate_diagram_tool,
                 diff_to_operation_tool,
                 thesis_retrieval_tool,
+                read_image_tool,
             ]
 
             logger.debug(
