@@ -7,7 +7,8 @@ using the dependency-injector framework.
 
 from dependency_injector import containers, providers
 
-from agents.agent import Chatbot
+from agents.agent import Agent
+from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.models import LargeModel, MediumModel, SmallModel
 from agents.common.notification import Notification
 from agents.common.task_manager import TaskManager
@@ -77,7 +78,14 @@ class ApplicationContainer(containers.DeclarativeContainer):
     config = providers.Singleton(Config)
     thesis_vector = providers.Singleton(ThesisVector)
     auth_service = providers.Singleton(AuthService)
-    conversation_service = providers.Singleton(ConversationService)
+
+    # CheckpointManager needs async initialization, set manually in main.py
+    checkpoint_manager = providers.Singleton(CheckpointManager)
+
+    conversation_service = providers.Singleton(
+        ConversationService,
+        checkpoint_manager=checkpoint_manager,
+    )
     thesis_service = providers.Singleton(ThesisService, thesis_vector=thesis_vector)
     file_service = providers.Singleton(FileService)
     image_service = providers.Singleton(ImageService, file_service=file_service)
@@ -132,11 +140,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
         jsonrpc_handler=jsonrpc_handler,
     )
     task_manager = providers.Singleton(TaskManager)
-    chatbot_agent = providers.Singleton(
-        Chatbot,
+    agent = providers.Singleton(
+        Agent,
         notification=notification,
-        config=config,
         model=large_model,
+        checkpoint_manager=checkpoint_manager,
     )
     data_extractor = providers.Singleton(DataExtractor, model=large_model)
     thesis_extractor = providers.Singleton(
