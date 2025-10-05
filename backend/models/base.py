@@ -4,10 +4,7 @@ import datetime
 from typing import TypeVar
 from uuid import UUID
 
-from langgraph.graph import MessagesState
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-
-from .thesis import Thesis
 
 DataT = TypeVar("DataT")
 
@@ -124,8 +121,3 @@ class Image(ImageBase):
     thesis_id: UUID
     created_at: datetime.datetime | None = None
     updated_at: datetime.datetime | None = None
-
-
-class ChatbotState(MessagesState):
-    thesis: Thesis
-    client_id: str
