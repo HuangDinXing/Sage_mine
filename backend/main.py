@@ -67,6 +67,12 @@ class APIApplication:
 
         self.container = ApplicationContainer()
         self.app.container = self.container
+
+        checkpoint_manager = self.container.checkpoint_manager()
+        await checkpoint_manager.setup()
+
+        logger.info("CheckpointManager initialized successfully.")
+
         self.container.wire(
             modules=[
                 "routers.thesis_router",
@@ -86,6 +92,14 @@ class APIApplication:
     async def _shutdown(self):
         """Application shutdown logic."""
         logger.info("Shutting down...")
+
+        if self.container:
+            try:
+                checkpoint_manager = self.container.checkpoint_manager()
+                if checkpoint_manager:
+                    await checkpoint_manager.release()
+            except Exception as e:
+                logger.error("Error closing CheckpointManager: %s", str(e))
 
         if not await cleanup_database_connections():
             logger.warning("Warning: Database cleanup encountered errors.")
