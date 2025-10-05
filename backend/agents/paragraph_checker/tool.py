@@ -6,20 +6,20 @@ from dependency_injector.wiring import inject
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 
-from models.base import ChatbotState
+from agents import AgentState
 
 
 @tool(parse_docstring=True)
 @inject
 async def check_paragraph_tool(
     paragraph: str,
-    state: Annotated[ChatbotState, InjectedState],
+    state: Annotated[AgentState, InjectedState],
 ) -> bool:
     """檢查指定的段落是否存在於論文中。
 
     Args:
-        paragraph (str): 要檢查的段落文字內容。
-        state (ChatbotState): 注入的狀態物件, 包含論文和其他上下文資訊。
+        paragraph: 要檢查的段落文字內容。
+        state (AgentState): 注入的狀態物件, 包含論文和其他上下文資訊。
 
     Returns:
         bool: True 表示段落存在於論文中, False 表示不存在。

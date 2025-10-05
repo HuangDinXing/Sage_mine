@@ -4,21 +4,21 @@ from dependency_injector.wiring import inject
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 
+from agents import AgentState
 from containers import ApplicationContainer
-from models.base import ChatbotState
 
 
 @tool(parse_docstring=True)
 @inject
 async def self_rag_tool(
     query: str,
-    state: Annotated[ChatbotState, InjectedState],
+    state: Annotated[AgentState, InjectedState],
 ) -> str:
     """用於基於論文內容進行問答的工具
 
     Args:
         query: 用戶關於論文的問題
-        state (ChatbotState): 注入的狀態物件，包含論文和其他上下文資訊。
+        state (AgentState): 注入的狀態物件，包含論文和其他上下文資訊。
 
     Returns:
         str: 基於論文內容的回答

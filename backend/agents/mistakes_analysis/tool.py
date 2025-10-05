@@ -6,16 +6,16 @@ from dependency_injector.wiring import inject
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 
-from models.base import ChatbotState
+from agents import AgentState
 
 
 @tool(parse_docstring=True)
 @inject
-async def mistakes_analysis_tool(state: Annotated[ChatbotState, InjectedState]) -> str:
+async def mistakes_analysis_tool(state: Annotated[AgentState, InjectedState]) -> str:
     """用於尋找論文錯誤的工具
 
     Args:
-        state (ChatbotState): 注入的狀態物件, 包含論文和其他上下文資訊。
+        state (AgentState): 注入的狀態物件, 包含論文和其他上下文資訊。
 
     Returns:
         str: 論文的錯誤分析報告
