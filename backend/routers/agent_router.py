@@ -5,10 +5,10 @@ from dependency_injector.wiring import Provide, inject
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.agent import Chatbot
+from agents.agent import Agent
 from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
-from db_config import async_engine, get_db_session
+from db_config import async_engine
 from services.conversation_service import ConversationService
 from services.thesis_service import ThesisService
 
@@ -31,16 +31,17 @@ class Response(BaseModel):
 @inject
 async def _execute_chat_task(
     request: ChatRequest,
-    chatbot_agent: Chatbot = Provide[ApplicationContainer.chatbot_agent],
+    agent: Agent = Provide[ApplicationContainer.agent],
     conversation_service: ConversationService = Provide[
         ApplicationContainer.conversation_service
     ],
     thesis_service: ThesisService = Provide[ApplicationContainer.thesis_service],
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
-):
+) -> None:
     try:
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.RUNNING,
+            client_id=request.client_id,
+            status=TaskStatus.RUNNING,
         )
         async with AsyncSession(async_engine) as db_session:
             await conversation_service.chat(
@@ -48,19 +49,21 @@ async def _execute_chat_task(
                 client_id=request.client_id,
                 message=request.message,
                 thesis_id=request.thesis_id,
-                chatbot_agent=chatbot_agent,
+                agent=agent,
                 thesis_service=thesis_service,
                 db_session=db_session,
             )
 
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.COMPLETED,
+            client_id=request.client_id,
+            status=TaskStatus.COMPLETED,
         )
     except Exception as e:
         print(f"Error in chat task: {e}")
 
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.FAILED,
+            client_id=request.client_id,
+            status=TaskStatus.FAILED,
         )
 
 
