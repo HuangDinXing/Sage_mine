@@ -30,11 +30,11 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 @inject
 async def register(
     user_create: UserCreate,
-    db: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """註冊新用戶"""
-    user = await auth_service.register_user(user_create, db)
+    user = await auth_service.register_user(user_create, session)
     return APIResponse.success(message="用戶註冊成功", data=user)
 
 
@@ -42,11 +42,11 @@ async def register(
 @inject
 async def login(
     user_login: UserLogin,
-    db: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """用戶登入"""
-    result = await auth_service.login_user(user_login, db)
+    result = await auth_service.login_user(user_login, session)
     token_data = Token(
         access_token=result["access_token"],
         refresh_token=result["refresh_token"],
@@ -59,11 +59,13 @@ async def login(
 @inject
 async def refresh_token(
     token_refresh: TokenRefresh,
-    db: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """刷新 access token"""
-    result = await auth_service.refresh_access_token(token_refresh.refresh_token, db)
+    result = await auth_service.refresh_access_token(
+        token_refresh.refresh_token, session
+    )
     return APIResponse.success(message="Token 刷新成功", data=result)
 
 
@@ -78,11 +80,11 @@ async def get_current_user_info(current_user: CurrentUser):
 @inject
 async def request_password_reset(
     password_reset: PasswordReset,
-    db: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """請求密碼重置"""
-    result = await auth_service.reset_password_request(password_reset.email, db)
+    result = await auth_service.reset_password_request(password_reset.email, session)
     return APIResponse.success(message="密碼重置請求已處理", data=result)
 
 
@@ -90,11 +92,13 @@ async def request_password_reset(
 @inject
 async def confirm_password_reset(
     reset_data: PasswordResetConfirm,
-    db: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """確認密碼重置"""
     result = await auth_service.reset_password_confirm(
-        reset_data.token, reset_data.new_password, db,
+        reset_data.token,
+        reset_data.new_password,
+        session,
     )
     return APIResponse.success(message="密碼重置成功", data=result)
