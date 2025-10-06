@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -7,44 +8,45 @@ from models.db import Image
 
 
 class ImageRepository:
-    """Repository for Image database operations."""
-
-    def __init__(self, db_session: AsyncSession):
-        self.db_session = db_session
+    def __init__(self, session: AsyncSession):
+        self.session = session
 
     async def create(self, alt: str, path: str, thesis_id: UUID) -> Image:
-        """Create a new image record."""
         db_image = Image(alt=alt, path=path, thesis_id=thesis_id)
-        self.db_session.add(db_image)
-        await self.db_session.commit()
-        await self.db_session.refresh(db_image)
+        self.session.add(db_image)
+        await self.session.flush()
+        await self.session.refresh(db_image)
         return db_image
 
     async def get_by_id(self, image_id: UUID) -> Image | None:
-        """Get image by ID."""
         stmt = select(Image).where(Image.id == image_id)
-        result = await self.db_session.execute(stmt)
+        result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
     async def get_by_thesis_id(self, thesis_id: UUID) -> list[Image]:
-        """Get all images for a specific thesis."""
         stmt = (
             select(Image).where(Image.thesis_id == thesis_id).order_by(Image.created_at)
         )
-        result = await self.db_session.execute(stmt)
-        return result.scalars().all()
+        result = await self.session.execute(stmt)
+        return list(result.scalars().all())
 
     async def get_by_id_and_thesis(
-        self, image_id: UUID, thesis_id: UUID,
+        self,
+        image_id: UUID,
+        thesis_id: UUID,
     ) -> Image | None:
-        """Get image by ID and thesis ID for permission checking."""
-        stmt = select(Image).where(Image.id == image_id, Image.thesis_id == thesis_id)
-        result = await self.db_session.execute(stmt)
+        stmt = select(Image).where(
+            Image.id == image_id,
+            Image.thesis_id == thesis_id,
+        )
+        result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def update(self, image_id: UUID, **kwargs) -> Image | None:
-        """Update image fields."""
-        db_image = await self.get_by_id(image_id)
+    async def update(self, image_id: UUID, **kwargs: Any) -> Image | None:
+        stmt = select(Image).where(Image.id == image_id)
+        result = await self.session.execute(stmt)
+        db_image = result.scalar_one_or_none()
+
         if not db_image:
             return None
 
@@ -52,16 +54,17 @@ class ImageRepository:
             if hasattr(db_image, key):
                 setattr(db_image, key, value)
 
-        await self.db_session.commit()
-        await self.db_session.refresh(db_image)
+        await self.session.flush()
+        await self.session.refresh(db_image)
         return db_image
 
     async def delete(self, image_id: UUID) -> bool:
-        """Delete image by ID."""
-        db_image = await self.get_by_id(image_id)
+        stmt = select(Image).where(Image.id == image_id)
+        result = await self.session.execute(stmt)
+        db_image = result.scalar_one_or_none()
+
         if not db_image:
             return False
 
-        await self.db_session.delete(db_image)
-        await self.db_session.commit()
+        await self.session.delete(db_image)
         return True

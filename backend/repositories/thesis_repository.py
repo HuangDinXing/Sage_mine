@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete as sqlalchemy_delete
@@ -14,27 +15,23 @@ from models.db import ThesisFormat as DBThesisFormat
 
 
 class ThesisRepository:
-    """Handles database operations for the Thesis model."""
-
-    def __init__(self, db_session: AsyncSession):
-        self.db_session = db_session
+    def __init__(self, session: AsyncSession):
+        self.session = session
 
     async def create(
         self,
         title: str,
         user_id: UUID,
         content: str | None = None,
-        authors_data: list[dict] | None = None,
-        keywords_data: list[dict] | None = None,
-        references_data: list[dict] | None = None,
-        format_settings_data: dict | None = None,
+        authors_data: list[dict[str, Any]] | None = None,
+        keywords_data: list[dict[str, Any]] | None = None,
+        references_data: list[dict[str, Any]] | None = None,
+        format_settings_data: dict[str, Any] | None = None,
     ) -> DBThesis:
-        """Creates a new thesis record with related entities."""
         new_thesis = DBThesis(title=title, content=content, user_id=user_id)
-        self.db_session.add(new_thesis)
-        await self.db_session.flush()  # Get the thesis ID
+        self.session.add(new_thesis)
+        await self.session.flush()
 
-        # Add authors
         if authors_data:
             for author_data in authors_data:
                 author = DBAuthor(
@@ -42,28 +39,27 @@ class ThesisRepository:
                     email=author_data.get("email"),
                     thesis_id=new_thesis.id,
                 )
-                self.db_session.add(author)
+                self.session.add(author)
 
-        # Add keywords
         if keywords_data:
             for keyword_data in keywords_data:
-                keyword = DBKeyword(name=keyword_data["name"], thesis_id=new_thesis.id)
-                self.db_session.add(keyword)
+                keyword = DBKeyword(
+                    name=keyword_data["name"],
+                    thesis_id=new_thesis.id,
+                )
+                self.session.add(keyword)
 
-        # Add references
         if references_data:
             for reference_data in references_data:
                 reference = DBReference(thesis_id=new_thesis.id, **reference_data)
-                self.db_session.add(reference)
+                self.session.add(reference)
 
-        # Add format settings (always add, either custom or default)
         if format_settings_data:
-            # Use custom format settings
             format_settings = DBThesisFormat(
-                thesis_id=new_thesis.id, **format_settings_data,
+                thesis_id=new_thesis.id,
+                **format_settings_data,
             )
         else:
-            # Use default format settings
             format_settings = DBThesisFormat(
                 thesis_id=new_thesis.id,
                 template_name="thesis",
@@ -72,15 +68,26 @@ class ThesisRepository:
                 table_caption_prefix="Table",
                 equation_prefix="Equation",
             )
-        self.db_session.add(format_settings)
+        self.session.add(format_settings)
 
-        await self.db_session.commit()
+        # Flush to database to get IDs
+        await self.session.flush()
 
-        return await self.get_by_id(new_thesis.id)
+        # Refresh to load relationships
+        await self.session.refresh(
+            new_thesis,
+            attribute_names=[
+                "authors",
+                "keywords",
+                "references",
+                "format_settings",
+            ],
+        )
+
+        return new_thesis
 
     async def get_all(self) -> list[DBThesis]:
-        """Retrieves all theses with their related entities."""
-        result = await self.db_session.execute(
+        result = await self.session.execute(
             select(DBThesis)
             .options(
                 selectinload(DBThesis.authors),
@@ -91,11 +98,10 @@ class ThesisRepository:
             )
             .order_by(DBThesis.created_at.desc()),
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def get_by_id(self, thesis_id: UUID) -> DBThesis | None:
-        """Retrieves a single thesis by its ID with related entities."""
-        result = await self.db_session.execute(
+        result = await self.session.execute(
             select(DBThesis)
             .options(
                 selectinload(DBThesis.authors),
@@ -109,8 +115,7 @@ class ThesisRepository:
         return result.scalars().first()
 
     async def get_by_user_id(self, user_id: UUID) -> list[DBThesis]:
-        """Retrieves all theses for a specific user with their related entities."""
-        result = await self.db_session.execute(
+        result = await self.session.execute(
             select(DBThesis)
             .options(
                 selectinload(DBThesis.authors),
@@ -122,13 +127,14 @@ class ThesisRepository:
             .filter(DBThesis.user_id == user_id)
             .order_by(DBThesis.created_at.desc()),
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     async def get_by_id_and_user(
-        self, thesis_id: UUID, user_id: UUID,
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
     ) -> DBThesis | None:
-        """Retrieves a single thesis by its ID and user ID with related entities."""
-        result = await self.db_session.execute(
+        result = await self.session.execute(
             select(DBThesis)
             .options(
                 selectinload(DBThesis.authors),
@@ -147,13 +153,10 @@ class ThesisRepository:
         title: str | None = None,
         content: str | None = None,
         pdf_path: str | None = None,
-        authors_data: list[dict] | None = None,
-        keywords_data: list[dict] | None = None,
-        references_data: list[dict] | None = None,
+        authors_data: list[dict[str, Any]] | None = None,
+        keywords_data: list[dict[str, Any]] | None = None,
+        references_data: list[dict[str, Any]] | None = None,
     ) -> DBThesis | None:
-        """Updates a thesis and optionally replaces its related entities."""
-
-        # Update the thesis itself
         update_data = {}
         if title is not None:
             update_data["title"] = title
@@ -169,142 +172,119 @@ class ThesisRepository:
                 .values(**update_data)
                 .returning(DBThesis)
             )
-            result = await self.db_session.execute(stmt)
+            result = await self.session.execute(stmt)
             thesis = result.scalars().first()
             if not thesis:
-                await self.db_session.rollback()
+                await self.session.rollback()
                 return None
         else:
-            # Get the thesis even if we're not updating the base fields
-            thesis = await self.get_by_id(thesis_id)
+            result = await self.session.execute(
+                select(DBThesis).where(DBThesis.id == thesis_id),
+            )
+            thesis = result.scalars().first()
             if not thesis:
                 return None
 
-        # Update related entities if provided
         if authors_data is not None:
-            await self._replace_authors(thesis_id, authors_data)
+            await self._replace_authors(self.session, thesis_id, authors_data)
 
         if keywords_data is not None:
-            await self._replace_keywords(thesis_id, keywords_data)
+            await self._replace_keywords(self.session, thesis_id, keywords_data)
 
         if references_data is not None:
-            await self._replace_references(thesis_id, references_data)
+            await self._replace_references(self.session, thesis_id, references_data)
 
-        await self.db_session.commit()
-        return await self.get_by_id(thesis_id)
+        # Flush changes to database
+        await self.session.flush()
 
-    async def _replace_authors(self, thesis_id: UUID, authors_data: list[dict]):
-        """Replace all authors for a thesis."""
-        # Delete existing authors
-        await self.db_session.execute(
+        # Refresh to load updated relationships
+        await self.session.refresh(
+            thesis,
+            attribute_names=[
+                "authors",
+                "keywords",
+                "references",
+                "format_settings",
+                "conversations",
+            ],
+        )
+
+        return thesis
+
+    async def _replace_authors(
+        self,
+        db_session: AsyncSession,
+        thesis_id: UUID,
+        authors_data: list[dict[str, Any]],
+    ) -> None:
+        await db_session.execute(
             sqlalchemy_delete(DBAuthor).where(DBAuthor.thesis_id == thesis_id),
         )
 
-        # Add new authors
         for author_data in authors_data:
             author = DBAuthor(
                 name=author_data["name"],
                 email=author_data.get("email"),
                 thesis_id=thesis_id,
             )
-            self.db_session.add(author)
+            db_session.add(author)
 
-    async def _replace_keywords(self, thesis_id: UUID, keywords_data: list[dict]):
-        """Replace all keywords for a thesis."""
-        # Delete existing keywords
-        await self.db_session.execute(
+    async def _replace_keywords(
+        self,
+        db_session: AsyncSession,
+        thesis_id: UUID,
+        keywords_data: list[dict[str, Any]],
+    ) -> None:
+        await db_session.execute(
             sqlalchemy_delete(DBKeyword).where(DBKeyword.thesis_id == thesis_id),
         )
 
-        # Add new keywords
         for keyword_data in keywords_data:
             keyword = DBKeyword(name=keyword_data["name"], thesis_id=thesis_id)
-            self.db_session.add(keyword)
+            db_session.add(keyword)
 
-    async def _replace_references(self, thesis_id: UUID, references_data: list[dict]):
-        """Replace all references for a thesis."""
-        # Delete existing references
-        await self.db_session.execute(
+    async def _replace_references(
+        self,
+        db_session: AsyncSession,
+        thesis_id: UUID,
+        references_data: list[dict[str, Any]],
+    ) -> None:
+        await db_session.execute(
             sqlalchemy_delete(DBReference).where(DBReference.thesis_id == thesis_id),
         )
 
-        # Add new references
         for reference_data in references_data:
             reference = DBReference(thesis_id=thesis_id, **reference_data)
-            self.db_session.add(reference)
+            db_session.add(reference)
 
     async def delete(self, thesis_id: UUID) -> bool:
-        """Deletes a thesis and all its related entities (cascade delete)."""
         stmt = sqlalchemy_delete(DBThesis).where(DBThesis.id == thesis_id)
-        result = await self.db_session.execute(stmt)
-        await self.db_session.commit()
+        result = await self.session.execute(stmt)
         return result.rowcount > 0
 
-    async def validate_authors_uniqueness(
-        self, thesis_id: UUID, authors_data: list[dict],
-    ) -> list[str]:
-        """Validates that authors have unique name and email within the thesis."""
-        errors = []
-        seen_names = set()
-        seen_emails = set()
-
-        for _i, author_data in enumerate(authors_data):
-            name = author_data["name"]
-            email = author_data.get("email")
-
-            if name in seen_names:
-                errors.append(f"Author name '{name}' is duplicated")
-            seen_names.add(name)
-
-            if email and email in seen_emails:
-                errors.append(f"Author email '{email}' is duplicated")
-            if email:
-                seen_emails.add(email)
-
-        return errors
-
-    async def validate_references_uniqueness(
-        self, thesis_id: UUID, references_data: list[dict],
-    ) -> list[str]:
-        """Validates that references have unique cite_key within the thesis."""
-        errors = []
-        seen_cite_keys = set()
-
-        for reference_data in references_data:
-            cite_key = reference_data["cite_key"]
-
-            if cite_key in seen_cite_keys:
-                errors.append(f"Reference cite_key '{cite_key}' is duplicated")
-            seen_cite_keys.add(cite_key)
-
-        return errors
-
     async def update_format_settings(
-        self, thesis_id: UUID, format_data: dict,
+        self,
+        thesis_id: UUID,
+        format_data: dict[str, Any],
     ) -> DBThesisFormat | None:
-        """Updates or creates format settings for a thesis."""
-        # First check if format settings exist
-        result = await self.db_session.execute(
+        result = await self.session.execute(
             select(DBThesisFormat).filter(DBThesisFormat.thesis_id == thesis_id),
         )
         existing_format = result.scalars().first()
 
         if existing_format:
-            # Update existing format settings
             stmt = (
                 sqlalchemy_update(DBThesisFormat)
                 .where(DBThesisFormat.thesis_id == thesis_id)
                 .values(**format_data)
                 .returning(DBThesisFormat)
             )
-            result = await self.db_session.execute(stmt)
+            result = await self.session.execute(stmt)
             updated_format = result.scalars().first()
         else:
-            # Create new format settings
             new_format = DBThesisFormat(thesis_id=thesis_id, **format_data)
-            self.db_session.add(new_format)
-            await self.db_session.flush()
+            self.session.add(new_format)
+            await self.session.flush()
             updated_format = new_format
 
-        await self.db_session.commit()
         return updated_format
