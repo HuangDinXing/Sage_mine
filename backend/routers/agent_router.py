@@ -2,15 +2,14 @@ import asyncio
 from typing import Any
 
 from dependency_injector.wiring import Provide, inject
+from fastapi import Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.agent import Agent
 from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
-from db_config import async_engine
+from db_config import get_db_session
 from services.conversation_service import ConversationService
-from services.thesis_service import ThesisService
 
 container = ApplicationContainer()
 method_registry = container.method_registry()
@@ -31,28 +30,24 @@ class Response(BaseModel):
 @inject
 async def _execute_chat_task(
     request: ChatRequest,
-    agent: Agent = Provide[ApplicationContainer.agent],
     conversation_service: ConversationService = Provide[
         ApplicationContainer.conversation_service
     ],
-    thesis_service: ThesisService = Provide[ApplicationContainer.thesis_service],
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
+    session: AsyncSession = Depends(get_db_session),
 ) -> None:
     try:
         task_manager.update_task_status(
             client_id=request.client_id,
             status=TaskStatus.RUNNING,
         )
-        async with AsyncSession(async_engine) as db_session:
-            await conversation_service.chat(
-                conversation_id=request.conversation_id,
-                client_id=request.client_id,
-                message=request.message,
-                thesis_id=request.thesis_id,
-                agent=agent,
-                thesis_service=thesis_service,
-                db_session=db_session,
-            )
+        await conversation_service.chat(
+            conversation_id=request.conversation_id,
+            client_id=request.client_id,
+            message=request.message,
+            thesis_id=request.thesis_id,
+            session=session,
+        )
 
         task_manager.update_task_status(
             client_id=request.client_id,

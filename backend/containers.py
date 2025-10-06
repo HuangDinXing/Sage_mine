@@ -1,10 +1,3 @@
-"""
-Dependency Injection Container for Ask My Thesis Application.
-
-This module defines the main container that manages all application dependencies
-using the dependency-injector framework.
-"""
-
 from dependency_injector import containers, providers
 
 from agents.agent import Agent
@@ -79,14 +72,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
     thesis_vector = providers.Singleton(ThesisVector)
     auth_service = providers.Singleton(AuthService)
 
-    # CheckpointManager needs async initialization, set manually in main.py
     checkpoint_manager = providers.Singleton(CheckpointManager)
 
-    conversation_service = providers.Singleton(
-        ConversationService,
-        checkpoint_manager=checkpoint_manager,
+    thesis_service = providers.Singleton(
+        ThesisService,
+        thesis_vector=thesis_vector,
     )
-    thesis_service = providers.Singleton(ThesisService, thesis_vector=thesis_vector)
     file_service = providers.Singleton(FileService)
     image_service = providers.Singleton(ImageService, file_service=file_service)
 
@@ -146,6 +137,13 @@ class ApplicationContainer(containers.DeclarativeContainer):
         model=large_model,
         checkpoint_manager=checkpoint_manager,
     )
+
+    conversation_service = providers.Singleton(
+        ConversationService,
+        checkpoint_manager=checkpoint_manager,
+        agent=agent,
+    )
+
     data_extractor = providers.Singleton(DataExtractor, model=large_model)
     thesis_extractor = providers.Singleton(
         ThesisExtractor,
