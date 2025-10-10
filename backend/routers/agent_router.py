@@ -2,9 +2,7 @@ import asyncio
 from typing import Any
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import Depends
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
@@ -34,27 +32,30 @@ async def _execute_chat_task(
         ApplicationContainer.conversation_service
     ],
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
-    session: AsyncSession = Depends(get_db_session),
 ) -> None:
     try:
+        task_manager.create_task(request.client_id)
+
         task_manager.update_task_status(
             client_id=request.client_id,
             status=TaskStatus.RUNNING,
         )
-        await conversation_service.chat(
-            conversation_id=request.conversation_id,
-            client_id=request.client_id,
-            message=request.message,
-            thesis_id=request.thesis_id,
-            session=session,
-        )
+
+        async for session in get_db_session():
+            await conversation_service.chat(
+                conversation_id=request.conversation_id,
+                client_id=request.client_id,
+                message=request.message,
+                thesis_id=request.thesis_id,
+                session=session,
+            )
 
         task_manager.update_task_status(
             client_id=request.client_id,
             status=TaskStatus.COMPLETED,
         )
     except Exception as e:
-        print(f"Error in chat task: {e}")
+        print(f"Error in chat task: {e.with_traceback()}")
 
         task_manager.update_task_status(
             client_id=request.client_id,
@@ -75,7 +76,6 @@ async def chat(
     conversation_id: str,
     thesis_id: str,
     context: dict | None = None,
-    task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
 ) -> dict[str, Any]:
     """Initiate async chat with the agent."""
     try:
@@ -84,8 +84,6 @@ async def chat(
         if not client_id:
             msg = "Missing client_id in context"
             raise Exception(msg)
-
-        task_manager.create_task(client_id)
 
         asyncio.create_task(
             _execute_chat_task(
