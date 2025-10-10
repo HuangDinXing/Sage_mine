@@ -25,18 +25,6 @@ class AgentState(MessagesState):
     client_id: str
 
 
-class AgentError(Exception):
-    pass
-
-
-class AgentInitializationError(AgentError):
-    pass
-
-
-class InvalidInputError(AgentError):
-    pass
-
-
 SYSTEM_PROMPT = """<role>你是一位專門協助學術論文寫作的AI Agent, 幫助使用者撰寫論文、解答論文相關問題, 並提供專業建議。</role>
 
 <instructions>
