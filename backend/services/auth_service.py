@@ -6,12 +6,10 @@ from fastapi import HTTPException, status
 from jose import JWTError, jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config.config import get_config
 from models.base import UserCreate, UserLogin, UserResponse
 from models.db import User
 from repositories.user_repository import UserRepository
-
-config = get_config()
+from utils.config import Config
 
 
 # Direct bcrypt usage instead of passlib
@@ -28,15 +26,11 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     )
 
 
-from repositories.user_repository import UserRepository
-
-
 class AuthService:
     """用戶認證和管理服務"""
 
     def __init__(self, config: Config):
         self.config = config
-        self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
     def verify_password(self, plain_password: str, hashed_password: str) -> bool:
         """驗證密碼"""
@@ -50,26 +44,26 @@ class AuthService:
         """創建 access token"""
         to_encode = data.copy()
         expire = datetime.datetime.utcnow() + datetime.timedelta(
-            minutes=self.config.ACCESS_TOKEN_EXPIRE_MINUTES,
+            minutes=self.config.access_token_expire_minutes,
         )
         to_encode.update({"exp": expire, "type": "access"})
         return jwt.encode(
             to_encode,
-            self.config.JWT_SECRET_KEY,
-            algorithm=self.config.JWT_ALGORITHM,
+            self.config.jwt_secret_key,
+            algorithm=self.config.jwt_algorithm,
         )
 
     def create_refresh_token(self, data: dict) -> str:
         """創建 refresh token"""
         to_encode = data.copy()
         expire = datetime.datetime.utcnow() + datetime.timedelta(
-            days=self.config.REFRESH_TOKEN_EXPIRE_DAYS,
+            days=self.config.refresh_token_expire_days,
         )
         to_encode.update({"exp": expire, "type": "refresh"})
         return jwt.encode(
             to_encode,
-            self.config.JWT_SECRET_KEY,
-            algorithm=self.config.JWT_ALGORITHM,
+            self.config.jwt_secret_key,
+            algorithm=self.config.jwt_algorithm,
         )
 
     def verify_token(self, token: str, token_type: str = "access") -> dict:
@@ -77,8 +71,8 @@ class AuthService:
         try:
             payload = jwt.decode(
                 token,
-                self.config.JWT_SECRET_KEY,
-                algorithms=[self.config.JWT_ALGORITHM],
+                self.config.jwt_secret_key,
+                algorithms=[self.config.jwt_algorithm],
             )
 
             # 檢查 token 類型
@@ -231,8 +225,8 @@ class AuthService:
                 "exp": datetime.datetime.utcnow()
                 + datetime.timedelta(hours=1),  # 1小時過期
             },
-            self.config.JWT_SECRET_KEY,
-            algorithm=self.config.JWT_ALGORITHM,
+            self.config.jwt_secret_key,
+            algorithm=self.config.jwt_algorithm,
         )
 
         # 在實際應用中，這裡應該發送郵件包含重置連結
@@ -252,8 +246,8 @@ class AuthService:
         try:
             payload = jwt.decode(
                 token,
-                self.config.JWT_SECRET_KEY,
-                algorithms=[self.config.JWT_ALGORITHM],
+                self.config.jwt_secret_key,
+                algorithms=[self.config.jwt_algorithm],
             )
 
             if payload.get("type") != "password_reset":

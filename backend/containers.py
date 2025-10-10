@@ -70,7 +70,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # Core services
     config = providers.Singleton(Config)
     thesis_vector = providers.Singleton(ThesisVector)
-    auth_service = providers.Singleton(AuthService)
+    auth_service = providers.Singleton(AuthService, config=config)
 
     checkpoint_manager = providers.Singleton(CheckpointManager)
 

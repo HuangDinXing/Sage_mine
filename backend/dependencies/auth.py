@@ -1,9 +1,11 @@
 from typing import Annotated
 
+from dependency_injector.wiring import Provide, inject
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from containers import ApplicationContainer
 from db_config import get_db_session
 from models.db import User
 from services.auth_service import AuthService
@@ -11,12 +13,12 @@ from services.auth_service import AuthService
 # HTTP Bearer token scheme
 security = HTTPBearer()
 
-auth_service = AuthService()
 
-
+@inject
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)],
     db: Annotated[AsyncSession, Depends(get_db_session)],
+    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ) -> User:
     """獲取當前登入用戶的依賴注入函數"""
     if not credentials:
