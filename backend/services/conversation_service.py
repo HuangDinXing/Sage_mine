@@ -2,7 +2,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.agent import Agent
@@ -108,8 +108,7 @@ class ConversationService:
         filtered_messages = [
             msg
             for msg in history_messages
-            if isinstance(msg, HumanMessage | AIMessage)
-            and not is_tool_call_message(msg)
+            if not is_tool_call_message(msg) and not isinstance(msg, SystemMessage)
         ]
 
         return [

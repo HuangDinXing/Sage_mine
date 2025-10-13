@@ -2,14 +2,16 @@ from typing import Any
 from uuid import UUID
 
 from langchain_core.messages import (
-    AnyMessage,
     HumanMessage,
     SystemMessage,
+    ToolMessage,
 )
 from langchain_core.tools.base import BaseTool
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.graph import CompiledGraph
 from langgraph.prebuilt import ToolNode
+from langgraph.types import Send
+from langgraph.utils.runnable import RunnableCallable
 from langsmith import traceable
 
 from agents.common.agent_utils import build_workflow_config, is_tool_call_message
@@ -29,8 +31,7 @@ SYSTEM_PROMPT = """<role>你是一位專門協助學術論文寫作的AI Agent, 
 
 <instructions>
 1. 請勿向使用者要求提供論文內容, 請使用工具取得所需資訊。
-2. 如果是從工具取得的資訊, 請直接引用, 維持縮排等完整內容, 不要進行改寫。
-3. 請在最後的回答中進行總結, 並且詢問使用者需要什麼其他協助。
+2. 請在最後的回答中總結目前執行的動作, 並且詢問使用者需要什麼其他協助。
 </instructions>
 """
 
@@ -45,7 +46,8 @@ class Agent:
         self.__notification = notification
         self.__checkpoint_manager = checkpoint_manager
         self.__tools = self.__load_tools()
-        self.__llm_with_tools = model.bind_tools(self.__tools)
+        self.__tool_node = ToolNode(self.__tools)
+        self.__agent_model = self.__build_agent_model(model)
         self.__workflow = self.__create_workflow()
 
     def __load_tools(self) -> list[BaseTool]:
@@ -67,11 +69,24 @@ class Agent:
             check_paragraph_tool,
         ]
 
+    def __build_agent_model(self, model: AgentModel):
+        prompt_runnable = RunnableCallable(
+            lambda state: [
+                SystemMessage(content=SYSTEM_PROMPT),
+                *state.get("messages", []),
+            ],
+            name="Prompt",
+        )
+
+        llm_with_tools = model.bind_tools(self.__tools)
+
+        return prompt_runnable | llm_with_tools
+
     def __create_workflow(self) -> CompiledGraph:
         workflow_builder = StateGraph(AgentState)
 
         workflow_builder.add_node("agent", self.__agent_node)
-        workflow_builder.add_node("tools", ToolNode(self.__tools))
+        workflow_builder.add_node("tools", self.__tool_node)
 
         workflow_builder.add_edge(START, "agent")
         workflow_builder.add_conditional_edges(
@@ -90,18 +105,24 @@ class Agent:
 
     @traceable
     async def __agent_node(self, state: AgentState) -> dict[str, Any]:
-        messages = state.get("messages", [])
-        client_id = state.get("client_id", "")
+        messages = state.get("messages")
+        client_id = state.get("client_id")
 
-        response = await self.__llm_with_tools.ainvoke(messages)
+        current_message = messages[-1]
+        if isinstance(current_message, ToolMessage):
+            await self.__notification.send_message(
+                client_id,
+                str(current_message.content),
+            )
 
-        if response.content:
-            await self.__notification.send_message(client_id, str(response.content))
+        response = await self.__agent_model.ainvoke(state)
 
-        return {"messages": [*messages, response]}
+        await self.__notification.send_message(client_id, str(response.content))
 
-    def __check_tool_usage(self, state: AgentState) -> str:
-        messages = state.get("messages", [])
+        return {"messages": [response]}
+
+    def __check_tool_usage(self, state: AgentState) -> str | list[Send]:
+        messages = state.get("messages")
 
         if not messages:
             return END
@@ -109,26 +130,13 @@ class Agent:
         latest_message = messages[-1]
 
         if is_tool_call_message(latest_message):
-            return "tools"
+            tool_calls = [
+                self.__tool_node.inject_tool_args(call, state, None)
+                for call in latest_message.tool_calls
+            ]
+            return [Send("tools", [tool_call]) for tool_call in tool_calls]
 
         return END
-
-    async def __build_messages(
-        self,
-        message: str,
-        conversation_id: UUID,
-    ) -> list[AnyMessage]:
-        history_messages = await self.__checkpoint_manager.get_messages(
-            conversation_id,
-        )
-
-        if history_messages:
-            return [*history_messages, HumanMessage(content=message)]
-
-        return [
-            SystemMessage(content=SYSTEM_PROMPT),
-            HumanMessage(content=message),
-        ]
 
     async def chat(
         self,
@@ -138,10 +146,8 @@ class Agent:
         thesis: Thesis,
     ) -> None:
         try:
-            messages = await self.__build_messages(message, conversation_id)
-
             initial_state: AgentState = {
-                "messages": messages,
+                "messages": [HumanMessage(content=message)],
                 "thesis": thesis,
                 "client_id": client_id,
             }
