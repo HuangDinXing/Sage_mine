@@ -1,0 +1,134 @@
+from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
+from langgraph.errors import GraphRecursionError
+from langgraph.graph import END, START, MessagesState, StateGraph
+from langgraph.graph.graph import CompiledGraph
+from langgraph.prebuilt import ToolNode
+from langgraph.types import Send
+
+from agents.common.agent_utils import is_tool_call_message
+from agents.common.models import AgentModel
+from agents.image_reader.tool import read_image_tool
+from agents.retrieval.tool import thesis_retrieval_tool
+from utils import logger
+
+TASK_AGENT_PROMPT = """<role>你是一位論文AI Agent助手，你的工作是負責完成<task>標籤中被指派的任務，<context>標籤中描述了整個計畫的背景資訊。</role>
+
+<instructions>
+- 如果需要, 可以多次使用工具來取得更多資訊。
+- 請勿重複使用相同的工具來取得相同的資訊。
+- 當你認為你已經有足夠的資訊來完成任務, 請回覆最終結果。
+- 最終結果請保留從工具取得的完整資訊。
+- 禁止回傳空結果。
+</instructions>"""
+
+
+class TaskAgentState(MessagesState):
+    thesis_id: str
+
+
+class TaskAgent:
+    def __init__(self, model: AgentModel) -> None:
+        self.__tools = [thesis_retrieval_tool, read_image_tool]
+        self.__tool_node = ToolNode(self.__tools)
+        self.__llm_with_tools = model.bind_tools(self.__tools)
+        self.__workflow = self.__create_workflow()
+
+    def __create_workflow(self) -> CompiledGraph:
+        workflow_builder = StateGraph(TaskAgentState)
+
+        workflow_builder.add_node("agent", self.__agent_node)
+        workflow_builder.add_node("tools", self.__tool_node)
+
+        workflow_builder.add_edge(START, "agent")
+        workflow_builder.add_conditional_edges(
+            "agent",
+            self.__should_continue,
+            {
+                "tools": "tools",
+                END: END,
+            },
+        )
+        workflow_builder.add_edge("tools", "agent")
+
+        return workflow_builder.compile()
+
+    async def __agent_node(self, state: TaskAgentState) -> TaskAgentState:
+        messages = state.get("messages", [])
+
+        response = await self.__llm_with_tools.ainvoke(messages)
+
+        return {"messages": [response]}
+
+    def __should_continue(self, state: TaskAgentState) -> str | list[Send]:
+        messages = state.get("messages", [])
+
+        if not messages:
+            return END
+
+        latest_message = messages[-1]
+
+        if is_tool_call_message(latest_message):
+            tool_calls = [
+                self.__tool_node.inject_tool_args(call, state, None)
+                for call in latest_message.tool_calls
+            ]
+            return [Send("tools", [tool_call]) for tool_call in tool_calls]
+
+        return END
+
+    async def ainvoke(
+        self,
+        task: str,
+        thesis_id: str,
+        context: str = "",
+    ) -> str:
+        try:
+            logger.info(f"Task Agent executing: {task[:10]}...")
+
+            initial_state: TaskAgentState = {
+                "thesis_id": thesis_id,
+                "messages": [
+                    SystemMessage(TASK_AGENT_PROMPT),
+                    HumanMessage(
+                        [f"<task>{task}</task>", f"<context>{context}</context>"],
+                    ),
+                ],
+            }
+
+            response: TaskAgentState = await self.__workflow.ainvoke(
+                input=initial_state,
+                config={
+                    "recursion_limit": 10,
+                },
+            )
+
+            return self.__extract_result(response)
+        except GraphRecursionError as e:
+            logger.warning(
+                f"Task Agent reached recursion limit for task: {task[:10]}...",
+            )
+            return "Reached recursion limit, cannot complete the task."
+        except Exception as e:
+            logger.error(
+                f"Task Agent failed for task: {task[:10]}... Error: {e!s}",
+                exc_info=True,
+            )
+
+            return f"Task Agent failed due to error: {e!s}"
+        finally:
+            logger.info(f"Task Agent finished execution for task: {task[:10]}...")
+
+    def __extract_result(self, response: TaskAgentState) -> str:
+        final_messages: list[AnyMessage] = response.get("messages")
+
+        if not final_messages:
+            return "No response generated."
+
+        last_message = final_messages[-1]
+
+        result = str(last_message.content)
+
+        if result.strip() == "":
+            return "No response generated."
+
+        return result

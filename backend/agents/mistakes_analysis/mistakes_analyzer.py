@@ -1,200 +1,191 @@
-#!/usr/bin/env python3
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.graph import CompiledGraph
+from langgraph.types import Send
 
-from pathlib import Path
-from typing import cast
-
-from langchain.prompts import ChatPromptTemplate
-from pydantic import BaseModel, Field
-
-from agents.common.models import AgentModel
+from agents.mistakes_analysis.rule_agent import RuleAgent
+from agents.mistakes_analysis.rule_parser import parse_rules
+from agents.mistakes_analysis.state import MistakesAnalysisState, Rule, ThesisMistake
 from models.thesis import Thesis
 from utils import logger
 
-COMMON_MISTAKES_RULES_PATH = "/app/agents/mistakes_analysis/common-mistakes.md"
+PARALLEL_BATCH_SIZE = 20
 
+ANALYSIS_REPORT_TEMPLATE = """
+### **錯誤類型:**
+{rule_type}
 
-def load_common_mistakes_rules() -> str:
-    with Path(COMMON_MISTAKES_RULES_PATH).open(encoding="utf-8") as file:
-        rules_content = file.read()
+### **錯誤位置:**
+{location}
 
-        assert rules_content, "Common mistakes rules file is empty"
-        assert rules_content.strip(), (
-            "Common mistakes rules file contains only whitespace"
-        )
+### **錯誤解釋:**
+{explanation}
 
-        return rules_content
+### **修改建議:**
+#### **修改前:**
+```markdown
+{original_content}
+```
 
-
-rules = load_common_mistakes_rules()
-
-SYSTEM_PROMPT_TEMPLATE = f"""<role>你是一個論文錯誤檢測專家。</role>
-
-<instructions>
-- 請根據<thesis_common_mistakes_rules>, 對<thesis>進行分析, 你需要針對每一條規則進行檢查, 輸出每一條規則的分析結果。
-- 請嚴格進行檢查, 只要有一點不符合規則, 就視為不符合, 並且給出具體的修改建議。
-- 必須要跟<thesis_common_mistakes_rules>中的規則完全符合, 才視為符合規則。
-- 若是有多個地方不符合規則, 請全部列出來, 並且分別給出修改建議。
-</instructions>
-
-<thesis_common_mistakes_rules>{rules}</thesis_common_mistakes_rules>
-"""
-
-HUMAN_PROMPT_TEMPLATE = """<thesis>
-<title>{title}</title>
-
-<keywords>{keywords}</keywords>
-
-<content>{content}</content>
-</thesis>
-"""
-
-ANALYSIS_REPORT_TEMPLATE = """- **錯誤類型:** {rule_type}
-
-- **錯誤位置:** {location}
-
-- **錯誤解釋:** {explanation}
-
-- **修改建議:**
-    - **修改前:**
-    {original_content}
-    - **修改後:**
-    {modified_content}
+#### **修改後:**
+```markdown
+{modified_content}
+```
 
 ---
 """
 
 
-class ModificationSuggestion(BaseModel):
-    """修改建議
-
-    Attributes:
-        original_content (str): 修改前的原始內容
-        modified_content (str): 修改後的內容
-    """
-
-    original_content: str = Field(
-        description="修改前的原始內容",
-    )
-    modified_content: str = Field(
-        description="修改後的內容",
-    )
-
-
-class AnalysisResult(BaseModel):
-    """分析結果
-
-    Attributes:
-        rule_type (str): 錯誤類型, 規則的名字或描述
-        location (str): 錯誤位置, 錯誤位置對應的完整章節
-        explanation (str): 錯誤解釋, 詳細說明符合或者是不符合的原因
-        modification_suggestion (ModificationSuggestion | None): 修改建議, 若符合規則則為 None, 否則提供修改建議
-    """
-
-    rule_type: str = Field(
-        title="錯誤類型",
-        description="規則的名字或描述",
-    )
-    location: str = Field(
-        title="錯誤位置",
-        description="錯誤位置對應的完整章節",
-    )
-    explanation: str = Field(
-        title="錯誤解釋",
-        description="詳細說明符合或者是不符合的原因",
-    )
-    modification_suggestion: ModificationSuggestion | None = Field(
-        title="修改建議",
-        description="修改建議, 若符合規則則為 None, 否則提供修改建議",
-    )
-
-
-class AnalysisResults(BaseModel):
-    """分析結果列表
-
-    Attributes:
-        analysis_results (list[AnalysisResult]): 分析結果列表
-    """
-
-    analysis_results: list[AnalysisResult] = Field(description="分析結果列表")
-
-
 class MistakesAnalyzer:
-    def __init__(self, model: AgentModel) -> None:
-        prompt_chain = ChatPromptTemplate.from_messages(
-            [
-                ("system", SYSTEM_PROMPT_TEMPLATE),
-                ("human", HUMAN_PROMPT_TEMPLATE),
-            ],
+    def __init__(
+        self,
+        rule_agent: RuleAgent,
+    ) -> None:
+        self.__rule_agent = rule_agent
+        self.__workflow = self.__create_workflow()
+
+    def __create_workflow(self) -> CompiledGraph:
+        workflow_builder = StateGraph(MistakesAnalysisState)
+
+        workflow_builder.add_node("parse_rules", self.__parse_rules_node)
+        workflow_builder.add_node("process_rule", self.__process_rule_node)
+        workflow_builder.add_node("aggregate", self.__aggregate_node)
+
+        workflow_builder.add_edge(START, "parse_rules")
+        workflow_builder.add_conditional_edges(
+            "parse_rules",
+            self.__distribute_rules,
+            ["process_rule"],
         )
+        workflow_builder.add_edge("process_rule", "aggregate")
+        workflow_builder.add_edge("aggregate", END)
 
-        structured_llm = model.with_structured_output(AnalysisResults)
+        return workflow_builder.compile()
 
-        self.__analyzer = prompt_chain | structured_llm
+    def __parse_rules_node(self, state: MistakesAnalysisState) -> MistakesAnalysisState:
+        try:
+            rules = parse_rules()
+            logger.info(f"Parsed {len(rules)} rules for analysis")
+            return {"rules": rules}
+        except Exception as e:
+            logger.error(f"Failed to parse rules: {e!s}", exc_info=True)
+            return {"rules": [], "final_report": f"規則解析失敗: {e!s}"}
+
+    def __distribute_rules(self, state: MistakesAnalysisState) -> list[Send]:
+        rules = state.get("rules")
+        thesis_id = state.get("thesis_id")
+
+        if not rules:
+            logger.warning("No rules to distribute")
+            return []
+
+        send_commands = []
+
+        # Process rules in batches
+        for i in range(0, len(rules), PARALLEL_BATCH_SIZE):
+            batch = rules[i : i + PARALLEL_BATCH_SIZE]
+            batch_num = i // PARALLEL_BATCH_SIZE + 1
+            logger.info(
+                f"Distributing batch {batch_num}: {len(batch)} rules "
+                f"(rules {i + 1}-{min(i + PARALLEL_BATCH_SIZE, len(rules))})",
+            )
+
+            send_commands.extend(
+                [
+                    Send(
+                        "process_rule",
+                        {
+                            "rule": rule,
+                            "thesis_id": thesis_id,
+                        },
+                    )
+                    for rule in batch
+                ],
+            )
+
+        logger.info(f"Created {len(send_commands)} parallel rule processing tasks")
+
+        return send_commands
+
+    async def __process_rule_node(
+        self,
+        state: dict,
+    ) -> MistakesAnalysisState:
+        rule: Rule = state.get("rule")
+        thesis_id: str = state.get("thesis_id")
+
+        try:
+            logger.info(f"Processing rule: {rule.name}")
+
+            results = await self.__rule_agent.ainvoke(
+                rule=rule,
+                thesis_id=thesis_id,
+            )
+
+            logger.info(
+                f"Completed processing rule: {rule.name} with {len(results)} error(s)",
+            )
+
+            return {"rule_results": results}
+        except Exception as e:
+            logger.error(
+                f"Failed to process rule: {rule.name}. Error: {e!s}",
+                exc_info=True,
+            )
+            return {"rule_results": []}
+
+    def __aggregate_node(self, state: MistakesAnalysisState) -> dict:
+        rule_results = state.get("rule_results")
+
+        logger.info(f"Aggregating results from {len(rule_results)} rules")
+
+        report = self.__generate_report(rule_results)
+
+        logger.info("Final report generated")
+
+        return {"final_report": report}
+
+    def __generate_report(self, results: list[ThesisMistake]) -> str:
+        if not results:
+            return "在您的論文中沒有發現任何錯誤，沒有需要修改的地方。"
+
+        report_parts = ["# 論文錯誤分析報告\n"]
+
+        for i, result in enumerate(results, start=1):
+            report_parts.append(f"## 錯誤 {i}\n")
+
+            report_parts.append(
+                ANALYSIS_REPORT_TEMPLATE.format(
+                    rule_type=result.rule_type,
+                    location=result.location,
+                    explanation=result.explanation,
+                    original_content=result.original_content,
+                    modified_content=result.modified_content,
+                ),
+            )
+
+        return "\n".join(report_parts)
 
     async def ainvoke(self, thesis: Thesis) -> str:
         try:
-            logger.info(f"Starting analysis mistakes for thesis - {thesis.title}")
+            logger.info(f"Starting mistakes analysis for thesis: {thesis.title}")
 
-            raw_result = await self.__analyzer.ainvoke(
-                {
-                    "title": thesis.title,
-                    "keywords": self.__format_keywords(thesis),
-                    "content": thesis.content,
-                },
-            )
+            initial_state: MistakesAnalysisState = {
+                "thesis_id": str(thesis.id),
+                "rules": [],
+                "rule_results": [],
+                "final_report": "",
+            }
 
-            if isinstance(raw_result, dict):
-                result = AnalysisResults(**raw_result)
-            else:
-                result = cast("AnalysisResults", raw_result)
+            result = await self.__workflow.ainvoke(initial_state)
 
-            report = self.__generate_report(result.analysis_results)
+            final_report = result["final_report"]
+
+            logger.info(f"Completed mistakes analysis for thesis: {thesis.title}")
+
+            return final_report
         except Exception as e:
             error_msg = (
-                f"Failed analysis mistakes for thesis - {thesis.title}, error: {e!s}"
+                f"Mistakes analysis failed for thesis: {thesis.title}. Error: {e!s}"
             )
-            logger.error(
-                error_msg,
-                exc_info=True,
-            )
-
+            logger.error(error_msg, exc_info=True)
             return error_msg
-        else:
-            logger.info(f"Completed analysis mistakes for thesis - {thesis.title}")
-            return report
-
-    def __format_keywords(self, thesis: Thesis) -> str:
-        return (
-            "、".join([k.name for k in thesis.keywords])
-            if thesis.keywords
-            else "無關鍵字"
-        )
-
-    def __generate_report(self, result: list[AnalysisResult]) -> str:
-        errors = [r for r in result if r.modification_suggestion is not None]
-
-        if not errors:
-            return "在您的論文中沒有發現任何錯誤, 沒有需要修改的地方。"
-
-        return "# 論文錯誤分析報告\n\n" + "\n\n".join(
-            f"## 錯誤 {i + 1}\n\n"
-            + ANALYSIS_REPORT_TEMPLATE.format(
-                rule_type=error.rule_type,
-                location=error.location,
-                explanation=error.explanation,
-                original_content="\n".join(
-                    f"> {line}"
-                    for line in error.modification_suggestion.original_content.split(
-                        "\n",
-                    )
-                ),
-                modified_content="\n".join(
-                    f"> {line}"
-                    for line in error.modification_suggestion.modified_content.split(
-                        "\n",
-                    )
-                ),
-            )
-            for i, error in enumerate(errors)
-            if error.modification_suggestion is not None
-        )

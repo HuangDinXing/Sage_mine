@@ -12,6 +12,8 @@ from agents.extractor.data_extractor import DataExtractor
 from agents.extractor.thesis_extractor import ThesisExtractor
 from agents.image_reader.image_reader import ImageReader
 from agents.mistakes_analysis import MistakesAnalyzer
+from agents.mistakes_analysis.rule_agent import RuleAgent
+from agents.mistakes_analysis.task_agent import TaskAgent
 from agents.paragraph_checker.paragraph_checker import ParagraphChecker
 from agents.reference_fetcher.reference_fetcher import ReferenceFetcher
 from agents.retrieval import ThesisRetriever
@@ -134,7 +136,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     agent = providers.Singleton(
         Agent,
         notification=notification,
-        model=large_model,
+        model=small_model,
         checkpoint_manager=checkpoint_manager,
     )
 
@@ -154,7 +156,17 @@ class ApplicationContainer(containers.DeclarativeContainer):
     diff_to_operation = providers.Factory(DiffToOperation, model=medium_model)
 
     # Mistakes Analysis Agent
-    mistakes_analyzer = providers.Factory(MistakesAnalyzer, model=large_model)
+    task_agent = providers.Factory(TaskAgent, model=small_model)
+    rule_agent = providers.Factory(
+        RuleAgent,
+        plan_model=small_model,
+        response_model=medium_model,
+        task_agent=task_agent,
+    )
+    mistakes_analyzer = providers.Factory(
+        MistakesAnalyzer,
+        rule_agent=rule_agent,
+    )
 
     # Thesis Retrieval Agent
     thesis_retriever = providers.Factory(ThesisRetriever, thesis_vector=thesis_vector)

@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 from typing import Annotated
 
 from dependency_injector.wiring import inject
@@ -23,10 +21,8 @@ async def mistakes_analysis_tool(state: Annotated[AgentState, InjectedState]) ->
     from containers import ApplicationContainer  # noqa: PLC0415
 
     thesis = state.get("thesis")
-    assert thesis is not None, "Thesis is required in state"
 
     container = ApplicationContainer()
-
     mistakes_analyzer = container.mistakes_analyzer()
 
     return await mistakes_analyzer.ainvoke(thesis)
