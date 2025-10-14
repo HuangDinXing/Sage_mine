@@ -1,7 +1,7 @@
 from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage
 from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, MessagesState, StateGraph
-from langgraph.graph.graph import CompiledGraph
+from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 from langgraph.types import Send
 
@@ -33,7 +33,7 @@ class TaskAgent:
         self.__llm_with_tools = model.bind_tools(self.__tools)
         self.__workflow = self.__create_workflow()
 
-    def __create_workflow(self) -> CompiledGraph:
+    def __create_workflow(self) -> CompiledStateGraph:
         workflow_builder = StateGraph(TaskAgentState)
 
         workflow_builder.add_node("agent", self.__agent_node)

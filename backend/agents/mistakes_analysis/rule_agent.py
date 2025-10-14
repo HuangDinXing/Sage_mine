@@ -1,6 +1,6 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langgraph.graph import END, START, StateGraph
-from langgraph.graph.graph import CompiledGraph
+from langgraph.graph.state import CompiledStateGraph
 from pydantic import BaseModel, Field
 
 from agents.common.models import AgentModel
@@ -93,7 +93,7 @@ class RuleAgent:
             Response,
         )
 
-    def __create_workflow(self) -> CompiledGraph:
+    def __create_workflow(self) -> CompiledStateGraph:
         workflow_builder = StateGraph(RuleAgentState)
 
         workflow_builder.add_node("planner", self.__plan_step)

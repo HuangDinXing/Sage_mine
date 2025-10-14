@@ -1,5 +1,5 @@
 from langgraph.graph import END, START, StateGraph
-from langgraph.graph.graph import CompiledGraph
+from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Send
 
 from agents.mistakes_analysis.rule_agent import RuleAgent
@@ -43,7 +43,7 @@ class MistakesAnalyzer:
         self.__rule_agent = rule_agent
         self.__workflow = self.__create_workflow()
 
-    def __create_workflow(self) -> CompiledGraph:
+    def __create_workflow(self) -> CompiledStateGraph:
         workflow_builder = StateGraph(MistakesAnalysisState)
 
         workflow_builder.add_node("parse_rules", self.__parse_rules_node)

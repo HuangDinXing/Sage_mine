@@ -61,7 +61,7 @@ services:
       - ask-my-thesis-network
 
   chroma:
-    image: chromadb/chroma:0.6.3
+    image: chromadb/chroma:1.1.1
     volumes:
       - chroma-data:/chroma/chroma
     ports:
