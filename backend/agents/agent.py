@@ -2,16 +2,18 @@ from typing import Any
 from uuid import UUID
 
 from langchain_core.messages import (
+    AnyMessage,
     HumanMessage,
     SystemMessage,
     ToolMessage,
 )
 from langchain_core.tools.base import BaseTool
 from langgraph.graph import END, START, MessagesState, StateGraph
-from langgraph.graph.graph import CompiledGraph
+from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 from langgraph.types import Send
 from langgraph.utils.runnable import RunnableCallable
+from langmem.short_term import RunningSummary, SummarizationNode
 from langsmith import traceable
 
 from agents.common.agent_utils import build_workflow_config, is_tool_call_message
@@ -19,12 +21,14 @@ from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.models import AgentModel
 from agents.common.notification import Notification
 from models.thesis.thesis import Thesis
-from utils import logger
+from utils import Config, logger
 
 
 class AgentState(MessagesState):
     thesis: Thesis
     client_id: str
+    summarized_messages: list[AnyMessage]
+    context: dict[str, RunningSummary]
 
 
 SYSTEM_PROMPT = """<role>你是一位專門協助學術論文寫作的AI Agent, 幫助使用者撰寫論文、解答論文相關問題, 並提供專業建議。</role>
@@ -41,12 +45,19 @@ class Agent:
         self,
         notification: Notification,
         model: AgentModel,
+        summarization_model: AgentModel,
         checkpoint_manager: CheckpointManager,
+        config: Config,
     ) -> None:
         self.__notification = notification
         self.__checkpoint_manager = checkpoint_manager
         self.__tools = self.__load_tools()
         self.__tool_node = ToolNode(self.__tools)
+        self.__summarization_node = SummarizationNode(
+            model=summarization_model,
+            max_tokens=config.max_tokens,
+            max_summary_tokens=config.max_summary_tokens,
+        )
         self.__agent_model = self.__build_agent_model(model)
         self.__workflow = self.__create_workflow()
 
@@ -73,7 +84,7 @@ class Agent:
         prompt_runnable = RunnableCallable(
             lambda state: [
                 SystemMessage(content=SYSTEM_PROMPT),
-                *state.get("messages", []),
+                *state.get("summarized_messages", state.get("messages", [])),
             ],
             name="Prompt",
         )
@@ -82,13 +93,16 @@ class Agent:
 
         return prompt_runnable | llm_with_tools
 
-    def __create_workflow(self) -> CompiledGraph:
+    def __create_workflow(self) -> CompiledStateGraph:
         workflow_builder = StateGraph(AgentState)
 
+        workflow_builder.add_node("summarization", self.__summarization_node)
         workflow_builder.add_node("agent", self.__agent_node)
         workflow_builder.add_node("tools", self.__tool_node)
 
-        workflow_builder.add_edge(START, "agent")
+        workflow_builder.add_edge(START, "summarization")
+        workflow_builder.add_edge("summarization", "agent")
+
         workflow_builder.add_conditional_edges(
             "agent",
             self.__check_tool_usage,
@@ -97,7 +111,8 @@ class Agent:
                 END: END,
             },
         )
-        workflow_builder.add_edge("tools", "agent")
+
+        workflow_builder.add_edge("tools", "summarization")
 
         return workflow_builder.compile(
             checkpointer=self.__checkpoint_manager.get_checkpointer(),
@@ -150,6 +165,7 @@ class Agent:
                 "messages": [HumanMessage(content=message)],
                 "thesis": thesis,
                 "client_id": client_id,
+                "context": {},
             }
 
             await self.__workflow.ainvoke(

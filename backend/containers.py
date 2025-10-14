@@ -2,7 +2,12 @@ from dependency_injector import containers, providers
 
 from agents.agent import Agent
 from agents.common.checkpoint_manager import CheckpointManager
-from agents.common.models import LargeModel, MediumModel, SmallModel
+from agents.common.models import (
+    LargeModel,
+    MediumModel,
+    SmallModel,
+    SummarizationModel,
+)
 from agents.common.notification import Notification
 from agents.common.task_manager import TaskManager
 from agents.diagram.diagram_generation import DiagramGeneration
@@ -127,6 +132,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     small_model = providers.Singleton(SmallModel, config=config)
     medium_model = providers.Singleton(MediumModel, config=config)
     large_model = providers.Singleton(LargeModel, config=config)
+    summarization_model = providers.Singleton(SummarizationModel, config=config)
     notification = providers.Singleton(
         Notification,
         connection_manager=connection_manager,
@@ -137,7 +143,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
         Agent,
         notification=notification,
         model=small_model,
+        summarization_model=summarization_model,
         checkpoint_manager=checkpoint_manager,
+        config=config,
     )
 
     conversation_service = providers.Singleton(

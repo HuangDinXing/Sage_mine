@@ -27,3 +27,7 @@ class Config(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 300
     refresh_token_expire_days: int = 7
+
+    # Summarization settings
+    max_tokens: int = 3000  # Maximum tokens in conversation history before summarization
+    max_summary_tokens: int = 300  # Maximum tokens for the summary
