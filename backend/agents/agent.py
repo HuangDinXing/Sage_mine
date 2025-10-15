@@ -68,10 +68,8 @@ class Agent:
         from agents.mistakes_analysis import mistakes_analysis_tool  # noqa: PLC0415
         from agents.paragraph_checker import check_paragraph_tool  # noqa: PLC0415
         from agents.retrieval import thesis_retrieval_tool  # noqa: PLC0415
-        from agents.self_rag.tool import self_rag_tool  # noqa: PLC0415
 
         return [
-            self_rag_tool,
             mistakes_analysis_tool,
             generate_diagram_tool,
             diff_to_operation_tool,

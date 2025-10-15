@@ -6,7 +6,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from agents.common.notification import Notification
 from agents.diagram.mermaid_generation import MermaidGeneration
-from agents.self_rag.retriver import SelfRagRetriever
+from agents.retrieval import ThesisRetriever
 from models.thesis import Thesis as PydanticThesis
 from utils import logger
 
@@ -22,7 +22,7 @@ class DiagramGeneration:
     def __init__(
         self,
         client_id: str,
-        thesis_retriever: SelfRagRetriever,
+        thesis_retriever: ThesisRetriever,
         mermaid_generation: MermaidGeneration,
         notification: Notification,
     ) -> None:
@@ -71,9 +71,10 @@ class DiagramGeneration:
             return error_msg
 
     async def __retrieve(self, state: DiagramGenerationState) -> DiagramGenerationState:
-        context = await self.__thesis_retriever.retrieve(
+        thesis = state.get("thesis")
+        context = await self.__thesis_retriever.ainvoke(
             state.get("query"),
-            thesis=state.get("thesis"),
+            thesis_id=str(thesis.id),
         )
 
         state.update({"context": context})

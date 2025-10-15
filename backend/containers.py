@@ -22,13 +22,6 @@ from agents.mistakes_analysis.task_agent import TaskAgent
 from agents.paragraph_checker.paragraph_checker import ParagraphChecker
 from agents.reference_fetcher.reference_fetcher import ReferenceFetcher
 from agents.retrieval import ThesisRetriever
-from agents.self_rag.answer_grader import SelfRagAnswerGrader
-from agents.self_rag.generator import SelfRagGenerator
-from agents.self_rag.hallucination_grader import SelfRagHallucinationGrader
-from agents.self_rag.question_rewriter import SelfRagQuestionRewriter
-from agents.self_rag.retrieval_grader import SelfRagRetrievalGrader
-from agents.self_rag.retriver import SelfRagRetriever
-from agents.self_rag.self_rag import SelfRag
 from services.auth_service import AuthService
 from services.conversation_service import ConversationService
 from services.file_service import FileService
@@ -188,40 +181,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # Paragraph Checker Agent
     paragraph_checker = providers.Factory(ParagraphChecker)
 
-    # Slef RAG Agent
-    self_rag_retriever = providers.Factory(
-        SelfRagRetriever,
-        thesis_vector=thesis_vector,
-    )
-    self_rag_retrieval_grader = providers.Factory(
-        SelfRagRetrievalGrader,
-        model=small_model,
-    )
-    self_rag_question_rewriter = providers.Factory(
-        SelfRagQuestionRewriter,
-        model=medium_model,
-    )
-    self_rag_hallucination_grader = providers.Factory(
-        SelfRagHallucinationGrader,
-        model=small_model,
-    )
-    self_rag_generator = providers.Factory(SelfRagGenerator, model=large_model)
-    self_rag_answer_grader = providers.Factory(SelfRagAnswerGrader, model=small_model)
-    self_rag = providers.Factory(
-        SelfRag,
-        self_rag_retriever=self_rag_retriever,
-        self_rag_retrieval_grader=self_rag_retrieval_grader,
-        self_rag_question_rewriter=self_rag_question_rewriter,
-        self_rag_hallucination_grader=self_rag_hallucination_grader,
-        self_rag_generator=self_rag_generator,
-        self_rag_answer_grader=self_rag_answer_grader,
-    )
-
     # Diagram Agent
     mermaid_generation = providers.Factory(MermaidGeneration, model=medium_model)
     diagram_generation = providers.Factory(
         DiagramGeneration,
-        thesis_retriever=self_rag_retriever,
+        thesis_retriever=thesis_retriever,
         mermaid_generation=mermaid_generation,
         notification=notification,
     )
