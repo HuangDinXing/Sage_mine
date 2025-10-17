@@ -21,7 +21,6 @@ from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.task_agent import TaskAgent
 from agents.paragraph_checker.paragraph_checker import ParagraphChecker
 from agents.reference_fetcher.reference_fetcher import ReferenceFetcher
-from agents.retrieval import ThesisRetriever
 from services.auth_service import AuthService
 from services.conversation_service import ConversationService
 from services.file_service import FileService
@@ -69,7 +68,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Core services
     config = providers.Singleton(Config)
-    thesis_vector = providers.Singleton(ThesisVector)
+    thesis_vector = providers.Singleton(ThesisVector, config=config)
     auth_service = providers.Singleton(AuthService, config=config)
 
     checkpoint_manager = providers.Singleton(CheckpointManager)
@@ -169,9 +168,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         rule_agent=rule_agent,
     )
 
-    # Thesis Retrieval Agent
-    thesis_retriever = providers.Factory(ThesisRetriever, thesis_vector=thesis_vector)
-
     # Reference Fetcher Agent
     reference_fetcher = providers.Factory(ReferenceFetcher)
 
@@ -185,7 +181,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     mermaid_generation = providers.Factory(MermaidGeneration, model=medium_model)
     diagram_generation = providers.Factory(
         DiagramGeneration,
-        thesis_retriever=thesis_retriever,
+        thesis_vector=thesis_vector,
         mermaid_generation=mermaid_generation,
         notification=notification,
     )

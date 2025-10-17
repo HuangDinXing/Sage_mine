@@ -9,39 +9,49 @@ from langgraph.prebuilt import InjectedState
 @tool(parse_docstring=True)
 @inject
 async def thesis_retrieval_tool(
-    query: str,
+    query: str | list[str],
     state: Annotated[dict[str, Any], InjectedState],
     k: int = 4,
 ) -> list[Document]:
-    """用於取得論文內容的工具。
+    """根據語義檢索論文相關內容的工具。
 
-    這個工具可以根據查詢檢索論文的相關章節和內容。支援多種查詢方式:
-    - 章節名稱: 例如「緒論」、「研究方法」、「實驗結果」
-    - 關鍵詞: 例如「問題定義」、「公式」、「圖表」
-    - 具體內容: 例如「駕駛行為」、「資料集」
+    **何時使用此工具**:
+    - 當需要查找論文中特定章節、主題或概念的詳細內容時
+    - 當使用者詢問論文的具體內容、方法、結果或討論時
+    - 當需要確認論文中是否提及某個關鍵詞或概念時
+    - 當需要跨多個章節收集資訊以回答複雜問題時
+
+    **查詢模式**:
+
+    **單一查詢** (str):
+    使用單一關鍵字或短語進行檢索, 適合查找特定主題或章節。
+    - 章節名稱: "緒論"、"研究方法"、"結果與討論"
+    - 概念關鍵詞: "問題定義"、"研究假設"、"實驗設計"
+    - 專業術語: "深度學習"、"統計分析"、"資料前處理"
+
+    **多查詢** (list[str]):
+    同時檢索多個不同主題或章節, 適合需要綜合多方面資訊的場景。
+    - 跨章節查詢: ["緒論", "研究方法", "實驗結果"]
+    - 多概念查詢: ["研究動機", "研究目的", "研究問題"]
+    - 混合查詢: ["文獻回顧", "理論基礎", "相關研究"]
 
     Args:
-        query (str): 用於檢索的查詢字串, 通常是章節標題或關鍵詞。
-        state (dict): 注入的狀態物件, 自動從當前 workflow 的 state 獲取。
-        k (int, optional): 要檢索的相關片段數量。預設為 4, 可根據需要調整(1-10)。
+        query: 檢索的查詢內容。可以是單一查詢字串或多查詢列表。
+            單一查詢範例為 "研究方法"，
+            多查詢範例為 ["緒論", "研究動機", "文獻探討"]。
+        state: 狀態物件 (自動注入, 無需手動處理)。
+        k: 每個查詢返回的相關片段數量。預設為 4。
 
     Returns:
-        list[Document]: 返回與查詢相關的論文內容片段列表。每個 Document 包含:
-            - page_content: 論文片段內容
-            - metadata: 包含章節資訊、位置等元數據
+        list[Document]: 論文相關內容片段列表, 每個片段包含原始文字和元數據。
     """
     from containers import ApplicationContainer  # noqa: PLC0415
 
-    # Support multiple state types
-    # AgentState has 'thesis' (Thesis object)
-    # TaskAgentState, RuleAgentState, MistakesAnalysisState have 'thesis_id' (str)
     thesis_id = None
 
     if "thesis" in state and state["thesis"] is not None:
-        # AgentState
         thesis_id = str(state["thesis"].id)
     elif "thesis_id" in state:
-        # MistakesAnalysisState, RuleAgentState, TaskAgentState
         thesis_id = state["thesis_id"]
 
     if thesis_id is None:
@@ -49,6 +59,6 @@ async def thesis_retrieval_tool(
         raise ValueError(msg)
 
     container = ApplicationContainer()
-    thesis_retriever = container.thesis_retriever()
+    thesis_vector = container.thesis_vector()
 
-    return await thesis_retriever.ainvoke(query=query, thesis_id=thesis_id, k=k)
+    return await thesis_vector.search(query=query, thesis_id=thesis_id, k=k)

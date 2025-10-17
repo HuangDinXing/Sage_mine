@@ -6,9 +6,9 @@ from langgraph.graph.state import CompiledStateGraph
 
 from agents.common.notification import Notification
 from agents.diagram.mermaid_generation import MermaidGeneration
-from agents.retrieval import ThesisRetriever
 from models.thesis import Thesis as PydanticThesis
 from utils import logger
+from utils.thesis_vector import ThesisVector
 
 
 class DiagramGenerationState(TypedDict):
@@ -22,7 +22,7 @@ class DiagramGeneration:
     def __init__(
         self,
         client_id: str,
-        thesis_retriever: ThesisRetriever,
+        thesis_vector: ThesisVector,
         mermaid_generation: MermaidGeneration,
         notification: Notification,
     ) -> None:
@@ -30,7 +30,7 @@ class DiagramGeneration:
 
         self.__client_id = client_id
         self.__notification = notification
-        self.__thesis_retriever = thesis_retriever
+        self.__thesis_vector = thesis_vector
         self.__mermaid_generation = mermaid_generation
         self.__workflow = self.__create_workflow()
 
@@ -72,8 +72,8 @@ class DiagramGeneration:
 
     async def __retrieve(self, state: DiagramGenerationState) -> DiagramGenerationState:
         thesis = state.get("thesis")
-        context = await self.__thesis_retriever.ainvoke(
-            state.get("query"),
+        context = await self.__thesis_vector.search(
+            query=state.get("query"),
             thesis_id=str(thesis.id),
         )
 
