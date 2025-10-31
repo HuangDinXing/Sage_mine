@@ -10,7 +10,7 @@ from agents import AgentState
 @tool(parse_docstring=True)
 @inject
 async def mistakes_analysis_tool(state: Annotated[AgentState, InjectedState]) -> str:
-    """用於尋找論文錯誤的工具
+    """呼叫錯誤分析Agent, 分析論文中的錯誤並產生報告。
 
     Args:
         state (AgentState): 注入的狀態物件, 包含論文和其他上下文資訊。
