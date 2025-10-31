@@ -216,6 +216,7 @@ async def upload_thesis_file(
     background_tasks: BackgroundTasks,
     current_user: CurrentUser,
     file: UploadFile = File(...),
+    session: AsyncSession = Depends(get_db_session),
     upload_thesis_service: UploadThesisService = Depends(
         Provide[ApplicationContainer.upload_thesis_service],
     ),
@@ -230,11 +231,12 @@ async def upload_thesis_file(
     thesis = await upload_thesis_service.create_initial_thesis(
         filename,
         current_user.id,
+        session,
     )
 
     background_tasks.add_task(
         upload_thesis_service.process_thesis_extraction,
-        filename,
+        file.filename,
         file_content,
         current_user.id,
         thesis.id,

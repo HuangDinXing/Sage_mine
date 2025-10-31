@@ -19,6 +19,7 @@ class ThesisVector:
         ("#", "Header 1"),
         ("##", "Header 2"),
         ("###", "Header 3"),
+        ("####", "Header 4"),
     ]
 
     def __init__(self, config: Config):
