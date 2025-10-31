@@ -110,6 +110,25 @@ dict: 包含以下欄位:
 str: LLM 分析結果的字串描述。
 </returns>
 </tool>
+<tool>
+<name>thesis_formula_search_tool</name>
+<description>搜尋論文中所有數學公式的工具。</description>
+<usage>
+- 當你需要取得論文中所有數學公式的清單時使用。
+- 需要檢查公式內容或位置時使用。
+</usage>
+<example>
+- 取得論文中所有數學公式資訊, 直接呼叫此工具即可。
+</example>
+<args>
+- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+</args>
+<returns>
+list[dict]: 每個公式的資訊, list 內每個 dict 包含:
+    - formula (str): 公式內容 (不包含 $$ 符號)。
+    - line_number (int): 公式起始位置的行號 (1-based)。
+</returns>
+</tool>
 </tools>
 
 要判斷的規則:
