@@ -38,21 +38,14 @@ async def thesis_retrieval_tool(
     """
     from containers import ApplicationContainer  # noqa: PLC0415
 
-    thesis_id = None
-
-    if "thesis" in state and state["thesis"] is not None:
-        thesis_id = str(state["thesis"].id)
-    elif "thesis_id" in state:
-        thesis_id = state["thesis_id"]
-
-    if thesis_id is None:
-        msg = "Thesis ID not found in state"
-        raise ValueError(msg)
-
     container = ApplicationContainer()
     thesis_vector = container.thesis_vector()
 
-    return await thesis_vector.search(query=query, thesis_id=thesis_id, k=k)
+    return await thesis_vector.search(
+        query=query,
+        thesis_id=state.get("thesis_id"),
+        k=k,
+    )
 
 
 @tool(parse_docstring=True)
@@ -79,17 +72,12 @@ async def thesis_line_context_tool(
             'end_line': int      # 回傳內容的結束行號 (1-based)
         }
     """
-    thesis_id = state.get("thesis_id")
-
-    if thesis_id is None:
-        raise ValueError("Thesis id not found in state")
-
     async for session in get_db_session():
         repo = ThesisRepository(session)
-        thesis = await repo.get_by_id(thesis_id)
+        thesis = await repo.get_by_id(state.get("thesis_id"))
 
         if thesis is None:
-            raise ValueError(f"Thesis with id {thesis_id} not found")
+            raise ValueError(f"Thesis with id {state.get('thesis_id')} not found")
 
         thesis = Thesis.model_validate(thesis)
         lines = thesis.content.splitlines()
@@ -130,18 +118,13 @@ async def thesis_image_search_tool(
             - line_number (int): 圖片所在的行號 (1-based)。
         若論文中無圖片則回傳空 list。
     """
-    thesis_id = state.get("thesis_id")
-
-    if thesis_id is None:
-        msg = "Thesis id not found in state"
-        raise ValueError(msg)
 
     async for session in get_db_session():
         repo = ThesisRepository(session)
-        thesis = await repo.get_by_id(thesis_id)
+        thesis = await repo.get_by_id(state.get("thesis_id"))
 
         if thesis is None:
-            msg = f"Thesis with id {thesis_id} not found"
+            msg = f"Thesis with id {state.get('thesis_id')} not found"
             raise ValueError(msg)
 
         thesis = Thesis.model_validate(thesis)

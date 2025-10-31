@@ -25,7 +25,7 @@ from utils import Config, logger
 
 
 class AgentState(MessagesState):
-    thesis: Thesis
+    thesis_id: str
     client_id: str
     summarized_messages: list[AnyMessage]
     context: dict[str, RunningSummary]
@@ -165,7 +165,7 @@ class Agent:
         try:
             initial_state: AgentState = {
                 "messages": [HumanMessage(content=message)],
-                "thesis": thesis,
+                "thesis_id": str(thesis.id),
                 "client_id": client_id,
                 "context": {},
             }

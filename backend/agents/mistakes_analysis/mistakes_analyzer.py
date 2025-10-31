@@ -5,7 +5,6 @@ from langgraph.types import Send
 from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.rule_parser import parse_rules
 from agents.mistakes_analysis.state import MistakesAnalysisState, Rule, ThesisMistake
-from models.thesis import Thesis
 from utils import logger
 
 PARALLEL_BATCH_SIZE = 5
@@ -180,12 +179,12 @@ class MistakesAnalyzer:
 
         return "\n".join(report_parts)
 
-    async def ainvoke(self, thesis: Thesis) -> str:
+    async def ainvoke(self, thesis_id: str) -> str:
         try:
-            logger.info(f"Starting mistakes analysis for thesis: {thesis.title}")
+            logger.info(f"Starting mistakes analysis for thesis id: {thesis_id}")
 
             initial_state: MistakesAnalysisState = {
-                "thesis_id": str(thesis.id),
+                "thesis_id": thesis_id,
                 "rules": [],
                 "rule_results": [],
                 "final_report": "",
@@ -195,12 +194,12 @@ class MistakesAnalyzer:
 
             final_report = result["final_report"]
 
-            logger.info(f"Completed mistakes analysis for thesis: {thesis.title}")
+            logger.info(f"Completed mistakes analysis for thesis id: {thesis_id}")
 
             return final_report
         except Exception as e:
             error_msg = (
-                f"Mistakes analysis failed for thesis: {thesis.title}. Error: {e!s}"
+                f"Mistakes analysis failed for thesis id: {thesis_id}. Error: {e!s}"
             )
             logger.error(error_msg, exc_info=True)
             return error_msg
