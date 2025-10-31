@@ -17,7 +17,7 @@ T = TypeVar("T")
 
 
 def handle_errors(
-    error_mappings: dict[type[Exception], str],
+    error_mappings: dict[type[Exception], str] | None = None,
     *,
     default_message: str = "發生未預期的錯誤",
 ) -> (
@@ -66,6 +66,9 @@ def handle_errors(
     def decorator(
         func: Callable[P, T] | Callable[P, Coroutine[Any, Any, T]],
     ) -> Callable[P, T] | Callable[P, Coroutine[Any, Any, T]]:
+        # Use empty dict if no mappings provided
+        mappings = error_mappings or {}
+
         @functools.wraps(func)
         async def async_wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
             # Type narrowing: validate that func returns a Coroutine before entering try block
@@ -77,7 +80,7 @@ def handle_errors(
             try:
                 return await result
             except Exception as e:
-                error_message = _get_error_message(e, error_mappings, default_message)
+                error_message = _get_error_message(e, mappings, default_message)
                 logger.warning(
                     f"Error in {func.__qualname__}: {type(e).__name__}: {e}",
                 )
@@ -88,7 +91,7 @@ def handle_errors(
             try:
                 result = func(*args, **kwargs)
             except Exception as e:
-                error_message = _get_error_message(e, error_mappings, default_message)
+                error_message = _get_error_message(e, mappings, default_message)
                 logger.warning(
                     f"Error in {func.__qualname__}: {type(e).__name__}: {e}",
                 )
