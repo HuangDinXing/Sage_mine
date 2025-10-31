@@ -37,8 +37,9 @@ class ThesisMistake(BaseModel):
         rule_type (str): 規則的名字或描述，不得為空
         location (str): 錯誤位置對應的完整章節，不得為空
         explanation (str): 詳細說明不符合規則的原因，不得為空
-        original_content (str): 論文中出現錯誤的內容片段，前後文最多三行，如果沒有原始內容需要說明原因。
-        modified_content (str): 論文中修正錯誤後的內容片段，前後文最多三行，如果沒辦法修改需要說明原因。
+        suggestion (str): 針對錯誤提供的修改建議，幫助作者理解如何改進論文內容。
+        original_content (str): 論文中出現錯誤的內容片段，前後文最多三行，如果沒有則為空。
+        modified_content (str): 論文中修正錯誤後的內容片段，前後文最多三行，如果沒有則為空。
     """
 
     rule_type: str = Field(
@@ -53,13 +54,17 @@ class ThesisMistake(BaseModel):
         title="錯誤解釋",
         description="詳細說明不符合規則的原因，不得為空。",
     )
-    original_content: str = Field(
-        title="修正錯誤前的內容",
-        description="論文中出現錯誤的內容片段，前後文最多三行，如果沒有原始內容需要說明原因。",
+    suggestion: str = Field(
+        title="修改建議",
+        description="針對錯誤提供的修改建議，幫助作者理解如何改進論文內容。",
     )
-    modified_content: str = Field(
+    original_content: str | None = Field(
+        title="修正錯誤前的內容",
+        description="論文中出現錯誤的內容片段，前後文最多三行，如果沒有則為空。",
+    )
+    modified_content: str | None = Field(
         title="修正錯誤後的內容",
-        description="論文中修正錯誤後的內容片段，前後文最多三行，如果沒辦法修改需要說明原因。",
+        description="論文中修正錯誤後的內容片段，前後文最多三行，如果沒有則為空。",
     )
 
 
@@ -70,9 +75,19 @@ class MistakesAnalysisState(TypedDict):
     final_report: str
 
 
+class Step(BaseModel):
+    description: str = Field(
+        description="具體的任務描述。",
+    )
+
+    return_description: str = Field(
+        description="預期的回傳資訊描述, 說明收集到的資訊應該包含哪些內容。蒐集的資訊需確保有上下文，幫助產生詳細的論文修改建議。",
+    )
+
+
 class RuleAgentState(TypedDict):
     rule: Rule
     thesis_id: str
-    plan: list[str]
-    past_steps: Annotated[list[tuple[str, str]], operator.add]
+    plan: list[Step]
+    past_steps: Annotated[list[tuple[Step, str]], operator.add]
     result: list[ThesisMistake]

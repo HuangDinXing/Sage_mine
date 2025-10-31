@@ -8,7 +8,7 @@ from agents.mistakes_analysis.state import MistakesAnalysisState, Rule, ThesisMi
 from models.thesis import Thesis
 from utils import logger
 
-PARALLEL_BATCH_SIZE = 20
+PARALLEL_BATCH_SIZE = 5
 
 ANALYSIS_REPORT_TEMPLATE = """
 ### **錯誤類型:**
@@ -21,15 +21,11 @@ ANALYSIS_REPORT_TEMPLATE = """
 {explanation}
 
 ### **修改建議:**
-#### **修改前:**
-```markdown
-{original_content}
-```
+{suggestion}
 
-#### **修改後:**
-```markdown
+{original_content}
+
 {modified_content}
-```
 
 ---
 """
@@ -153,13 +149,32 @@ class MistakesAnalyzer:
         for i, result in enumerate(results, start=1):
             report_parts.append(f"## 錯誤 {i}\n")
 
+            original_content = (
+                f"""#### **修改前:**
+```markdown
+{result.original_content}
+```"""
+                if result.original_content
+                else ""
+            )
+
+            modified_content = (
+                f"""#### **修改後:**
+```markdown
+{result.modified_content}
+```"""
+                if result.modified_content
+                else ""
+            )
+
             report_parts.append(
                 ANALYSIS_REPORT_TEMPLATE.format(
                     rule_type=result.rule_type,
                     location=result.location,
                     explanation=result.explanation,
-                    original_content=result.original_content,
-                    modified_content=result.modified_content,
+                    suggestion=result.suggestion,
+                    original_content=original_content,
+                    modified_content=modified_content,
                 ),
             )
 

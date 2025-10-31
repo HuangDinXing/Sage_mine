@@ -7,6 +7,7 @@ from agents.common.models import AgentModel
 from agents.mistakes_analysis.state import (
     Rule,
     RuleAgentState,
+    Step,
     ThesisMistake,
 )
 from agents.mistakes_analysis.task_agent import TaskAgent
@@ -14,8 +15,8 @@ from utils import logger
 
 
 class Plan(BaseModel):
-    steps: list[str] = Field(
-        description="計畫的步驟列表, 每個步驟都是一個具體的任務描述。",
+    steps: list[Step] = Field(
+        description="計畫的步驟列表。",
     )
 
 
@@ -25,16 +26,91 @@ class Response(BaseModel):
     )
 
 
-PLANNER_PROMPT = """<role>你是論文資訊收集專家，你的工作是為了幫助論文錯誤檢測更精準，依照論文規則去制定資訊收集計畫，確保收集到的資訊能夠有效支持錯誤檢測。</role>
+PLANNER_PROMPT = """<role>你是論文資訊收集專家, 你的工作是為了幫助論文錯誤檢測更精準, 依照規則去制定資訊收集計畫，確保收集到的資訊能夠有效支持錯誤檢測。</role>
+
+<thesis_format>
+- Markdown 格式的論文內容。
+<thesis_format>
 
 <guidelines>
-- 只規劃「收集」，不規劃「判斷」。
-- 說明收集什麼、在哪找、保留哪些資訊（原文、位置、上下文）。
-- 每個步驟獨立執行，可並行，不依賴其他步驟結果。
-- 相同類型任務合併成一個步驟。
-- 請勿偏離規則要求，嚴格按照規則內容制定計畫，不添加額外要求。
-- <additional>標籤中的<example>標籤包裹的內容為規則的範例，請勿將其視為論文內容的一部分。
+- 請確保計畫中的每個步驟都是具體且可執行的。
+- 蒐集的資訊需確保有上下文, 幫助產生詳細的論文修改建議。
+- <additional>中的<example>裡的內容為規則的範例, 請勿將其視為論文內容的一部分。
 </guidelines>
+
+<tools>
+<tool>
+<name>thesis_retrieval_tool</name>
+<description>根據語義檢索論文相關內容的工具。</description>
+<usage>
+- 搜尋論文中特定章節、段落或特定主題相關內容
+- 尋找與特定關鍵詞或主題相關的章節段落。
+</usage>
+<example>
+- 要搜尋與「問題定義」相關的內容, 可以傳入關鍵詞列表: `["緒論", "問題定義"]`
+- 要搜尋與「實驗」相關的內容, 可以傳入關鍵詞列表: `["實驗"]`
+</example>
+<args>
+- query (list[str]): 檢索的查詢內容, 如果有多個keywords, 請個別傳入每個keyword到列表中。
+- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+- k (int): 每個查詢返回的相關片段數量。預設為 4。
+</args>
+<returns>
+list[Document]: 論文相關內容片段列表, 每個片段包含原始文字和元數據。Document會是以章節為單位的內容。
+</returns>
+</tool>
+<tool>
+<name>thesis_image_search_tool</name>
+<description>讀取論文中的某個圖片。用於查看論文中的圖表和插圖內容。</description>
+<usage>
+- 當你需要查看論文中的圖表或插圖時使用。
+</usage>
+<args>
+- query: 圖片的路徑或 URL。
+</args>
+<returns>
+str: Base64 編碼的圖片資料。
+</returns>
+</tool>
+<tool>
+<name>thesis_line_context_tool</name>
+<description>根據行號取得論文內容, 並可指定上下 n 行作為 context。</description>
+<usage>
+- 當你需要查看論文中特定行號附近的內容時使用。
+- 幫助理解特定行號在全文中的上下文。
+</usage>
+<args>
+- line_number (int): 目標行號 (1-based)。
+- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+- context_lines (int): 上下文行數, 會額外包含上下各 n 行。
+</args>
+<returns>
+dict: 包含以下欄位:
+    - lines (list[str]): 取得的內容行
+    - start_line (int): 回傳內容的起始行號 (1-based)
+    - end_line (int): 回傳內容的結束行號 (1-based)
+</returns>
+</tool>
+<tool>
+<name>check_image_tool</name>
+<description>檢查論文中圖片是否符合要求。</description>
+<usage>
+- 當你需要確認圖片是否符合要求時使用。
+</usage>
+<example>
+- 取得論文中所有圖片資訊, 直接呼叫此工具即可。
+</example>
+<args>
+- image_url (str): 圖片的 URL 位址。
+- request (str): 對圖片的檢查要求。
+- return_description (str): 預期的回傳資訊描述, 說明你希望得到什麼樣的分析結果。
+- context (str): 檢查要求所需要的論文內容上下文資訊, 若無可不填。
+</args>
+<returns>
+str: LLM 分析結果的字串描述。
+</returns>
+</tool>
+</tools>
 
 要判斷的規則:
 <rule>
@@ -43,18 +119,18 @@ PLANNER_PROMPT = """<role>你是論文資訊收集專家，你的工作是為了
 <additional>{rule_additional}</additional>
 </rule>
 
-請為此規則制定一個詳細的資訊收集計畫，列出所有需要執行的步驟，每個步驟應該是具體且可操作的任務描述。
+請為此規則制定詳細的資訊收集計畫, 列出所有需要執行的步驟。
 """
 
-RESPONSE_PROMPT = """<role>你是一個論文錯誤分析專家，負責根據收集到的資訊判斷是否有論文錯誤。</role>
+RESPONSE_PROMPT = """<role>你是一個論文錯誤分析專家, 負責根據收集到的資訊判斷是否有論文錯誤。</role>
 
 <guidelines>
-- 基於收集到的證據判斷，不憑空推測。
+- 基於收集到的證據判斷, 不憑空推測。
 - 同一規則在不同位置的違反應分別記錄。
 - 規則模糊時一律判定為錯誤。
-- 若無錯誤，返回空列表。
-- 輸出時請保持原文格式，包含標點符號和換行。
-- <additional>標籤中的<example>標籤包裹的內容為規則的範例，請勿將其視為論文內容的一部分。
+- 若無錯誤, 返回空列表。
+- 輸出時請保持原文格式, 包含標點符號和換行。
+- <additional>標籤中的<example>標籤包裹的內容為規則的範例, 請勿將其視為論文內容的一部分。
 </guidelines>
 
 要判斷的規則:
@@ -134,10 +210,13 @@ class RuleAgent:
             return {"past_steps": [], "plan": []}
 
         task = plan[0]
+        task_str = (
+            f"任務描述: {task.description}\n預期回傳資訊: {task.return_description}"
+        )
 
         task_result = await self.__task_agent.ainvoke(
-            task=task,
-            context=self.__generate_task_context(rule, plan),
+            task=task_str,
+            context=self.__generate_task_context(rule, plan, state["past_steps"]),
             thesis_id=state["thesis_id"],
         )
 
@@ -190,6 +269,12 @@ class RuleAgent:
 
             result: RuleAgentState = await self.__workflow.ainvoke(initial_state)
 
+            if not result:
+                logger.info(
+                    f"Rule Agent not generated any result for rule: {rule.name}",
+                )
+                return []
+
             analysis_results = result.get("result", [])
 
             logger.info(
@@ -205,16 +290,30 @@ class RuleAgent:
             )
             raise
 
-    def __generate_task_context(self, rule: Rule, plan: Plan) -> str:
-        formatted_plan_steps = "\n".join(
-            f"{i + 1}. {step}" for i, step in enumerate(plan)
+    def __generate_task_context(
+        self,
+        rule: Rule,
+        plan: Plan,
+        past_steps: list[tuple[Step, str]],
+    ) -> str:
+        # formatted_plan_steps = "\n".join(
+        #     f"{i + 1}. {step}" for i, step in enumerate(plan)
+        # )
+
+        formatted_past_steps = "\n".join(
+            f"""<step>
+任務:
+{step.description}
+結果:
+{result}</step>"""
+            for step, result in past_steps
         )
 
         return f"""
 <objective>
 {rule.description}
 </objective>
-<plans>
-{formatted_plan_steps}
-</plans>
+<past_steps>
+{formatted_past_steps}
+</past_steps>
 """

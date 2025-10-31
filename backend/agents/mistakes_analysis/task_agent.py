@@ -7,19 +7,21 @@ from langgraph.types import Send
 
 from agents.common.agent_utils import is_tool_call_message
 from agents.common.models import AgentModel
-from agents.image_reader.tool import read_image_tool
-from agents.retrieval.tool import thesis_retrieval_tool
+from agents.image_reader.tool import check_image_tool
+from agents.retrieval import thesis_retrieval_tool
+from agents.retrieval.tool import (
+    thesis_image_search_tool,
+    thesis_line_context_tool,
+)
 from utils import logger
 
-TASK_AGENT_PROMPT = """<role>你是一位論文AI Agent助手，你的工作是負責完成<task>標籤中被指派的任務，<context>標籤中描述了整個計畫的背景資訊。</role>
+TASK_AGENT_PROMPT = """<role>你是一位助手，請完成<task>中的任務，並將得到的資訊輸出，如果沒辦法完成任務，請說明原因。</role>
 
 <instructions>
-- 如果需要, 可以多次使用工具來取得更多資訊。
-- 請勿重複使用相同的工具來取得相同的資訊。
-- 當你認為你已經有足夠的資訊來完成任務, 請回覆最終結果。
-- 最終結果請保留從工具取得的完整資訊。
-- 禁止回傳空結果。
-</instructions>"""
+- <context>標籤中描述了整個計畫的背景資訊。
+- 回傳的資訊需確保有上下文，幫助產生詳細的論文修改建議。
+</instructions>
+"""
 
 
 class TaskAgentState(MessagesState):
@@ -28,7 +30,12 @@ class TaskAgentState(MessagesState):
 
 class TaskAgent:
     def __init__(self, model: AgentModel) -> None:
-        self.__tools = [thesis_retrieval_tool, read_image_tool]
+        self.__tools = [
+            thesis_retrieval_tool,
+            thesis_image_search_tool,
+            thesis_line_context_tool,
+            check_image_tool,
+        ]
         self.__tool_node = ToolNode(self.__tools)
         self.__llm_with_tools = model.bind_tools(self.__tools)
         self.__workflow = self.__create_workflow()
