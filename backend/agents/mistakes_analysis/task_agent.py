@@ -10,6 +10,7 @@ from agents.common.models import AgentModel
 from agents.image_reader.tool import check_image_tool
 from agents.retrieval import thesis_retrieval_tool
 from agents.retrieval.tool import (
+    thesis_formula_search_tool,
     thesis_image_search_tool,
     thesis_line_context_tool,
 )
@@ -34,6 +35,7 @@ class TaskAgent:
             thesis_retrieval_tool,
             thesis_image_search_tool,
             thesis_line_context_tool,
+            thesis_formula_search_tool,
             check_image_tool,
         ]
         self.__tool_node = ToolNode(self.__tools)
