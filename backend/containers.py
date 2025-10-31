@@ -15,6 +15,7 @@ from agents.diagram.mermaid_generation import MermaidGeneration
 from agents.diff_to_operation.diff_to_operation import DiffToOperation
 from agents.extractor.data_extractor import DataExtractor
 from agents.extractor.thesis_extractor import ThesisExtractor
+from agents.image_reader.image_checker import ImageChecker
 from agents.image_reader.image_reader import ImageReader
 from agents.mistakes_analysis import MistakesAnalyzer
 from agents.mistakes_analysis.rule_agent import RuleAgent
@@ -134,7 +135,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     agent = providers.Singleton(
         Agent,
         notification=notification,
-        model=small_model,
+        model=medium_model,
         summarization_model=summarization_model,
         checkpoint_manager=checkpoint_manager,
         config=config,
@@ -156,11 +157,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
     diff_to_operation = providers.Factory(DiffToOperation, model=medium_model)
 
     # Mistakes Analysis Agent
-    task_agent = providers.Factory(TaskAgent, model=small_model)
+    task_agent = providers.Factory(TaskAgent, model=large_model)
     rule_agent = providers.Factory(
         RuleAgent,
-        plan_model=small_model,
-        response_model=medium_model,
+        plan_model=large_model,
+        response_model=large_model,
         task_agent=task_agent,
     )
     mistakes_analyzer = providers.Factory(
@@ -172,7 +173,14 @@ class ApplicationContainer(containers.DeclarativeContainer):
     reference_fetcher = providers.Factory(ReferenceFetcher)
 
     # Image Reader Agent
-    image_reader = providers.Factory(ImageReader, file_service=file_service)
+    image_reader = providers.Factory(ImageReader)
+
+    # Image Checker Agent
+    image_checker = providers.Factory(
+        ImageChecker,
+        model=large_model,
+        image_reader=image_reader,
+    )
 
     # Paragraph Checker Agent
     paragraph_checker = providers.Factory(ParagraphChecker)
@@ -193,4 +201,5 @@ class ApplicationContainer(containers.DeclarativeContainer):
         markdown_formatter=markdown_formatter,
         latex_formatter=latex_formatter,
         thesis_extractor=thesis_extractor,
+        file_service=file_service,
     )
