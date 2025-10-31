@@ -1,0 +1,319 @@
+from langchain_core.prompts import ChatPromptTemplate
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+from pydantic import BaseModel, Field
+
+from agents.common.models import AgentModel
+from agents.mistakes_analysis.state import (
+    Rule,
+    RuleAgentState,
+    Step,
+    ThesisMistake,
+)
+from agents.mistakes_analysis.task_agent import TaskAgent
+from utils import logger
+
+
+class Plan(BaseModel):
+    steps: list[Step] = Field(
+        description="計畫的步驟列表。",
+    )
+
+
+class Response(BaseModel):
+    results: list[ThesisMistake] = Field(
+        description="論文錯誤列表, 如果沒有發現錯誤則返回空列表。",
+    )
+
+
+PLANNER_PROMPT = """<role>你是論文資訊收集專家, 你的工作是為了幫助論文錯誤檢測更精準, 依照規則去制定資訊收集計畫，確保收集到的資訊能夠有效支持錯誤檢測。</role>
+
+<thesis_format>
+- Markdown 格式的論文內容。
+<thesis_format>
+
+<guidelines>
+- 請確保計畫中的每個步驟都是具體且可執行的。
+- 蒐集的資訊需確保有上下文, 幫助產生詳細的論文修改建議。
+- <additional>中的<example>裡的內容為規則的範例, 請勿將其視為論文內容的一部分。
+</guidelines>
+
+<tools>
+<tool>
+<name>thesis_retrieval_tool</name>
+<description>根據語義檢索論文相關內容的工具。</description>
+<usage>
+- 搜尋論文中特定章節、段落或特定主題相關內容
+- 尋找與特定關鍵詞或主題相關的章節段落。
+</usage>
+<example>
+- 要搜尋與「問題定義」相關的內容, 可以傳入關鍵詞列表: `["緒論", "問題定義"]`
+- 要搜尋與「實驗」相關的內容, 可以傳入關鍵詞列表: `["實驗"]`
+</example>
+<args>
+- query (list[str]): 檢索的查詢內容, 如果有多個keywords, 請個別傳入每個keyword到列表中。
+- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+- k (int): 每個查詢返回的相關片段數量。預設為 4。
+</args>
+<returns>
+list[Document]: 論文相關內容片段列表, 每個片段包含原始文字和元數據。Document會是以章節為單位的內容。
+</returns>
+</tool>
+<tool>
+<name>thesis_image_search_tool</name>
+<description>讀取論文中的某個圖片。用於查看論文中的圖表和插圖內容。</description>
+<usage>
+- 當你需要查看論文中的圖表或插圖時使用。
+</usage>
+<args>
+- query: 圖片的路徑或 URL。
+</args>
+<returns>
+str: Base64 編碼的圖片資料。
+</returns>
+</tool>
+<tool>
+<name>thesis_line_context_tool</name>
+<description>根據行號取得論文內容, 並可指定上下 n 行作為 context。</description>
+<usage>
+- 當你需要查看論文中特定行號附近的內容時使用。
+- 幫助理解特定行號在全文中的上下文。
+</usage>
+<args>
+- line_number (int): 目標行號 (1-based)。
+- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+- context_lines (int): 上下文行數, 會額外包含上下各 n 行。
+</args>
+<returns>
+dict: 包含以下欄位:
+    - lines (list[str]): 取得的內容行
+    - start_line (int): 回傳內容的起始行號 (1-based)
+    - end_line (int): 回傳內容的結束行號 (1-based)
+</returns>
+</tool>
+<tool>
+<name>check_image_tool</name>
+<description>檢查論文中圖片是否符合要求。</description>
+<usage>
+- 當你需要確認圖片是否符合要求時使用。
+</usage>
+<example>
+- 取得論文中所有圖片資訊, 直接呼叫此工具即可。
+</example>
+<args>
+- image_url (str): 圖片的 URL 位址。
+- request (str): 對圖片的檢查要求。
+- return_description (str): 預期的回傳資訊描述, 說明你希望得到什麼樣的分析結果。
+- context (str): 檢查要求所需要的論文內容上下文資訊, 若無可不填。
+</args>
+<returns>
+str: LLM 分析結果的字串描述。
+</returns>
+</tool>
+</tools>
+
+要判斷的規則:
+<rule>
+<name>{rule_name}</name>
+<description>{rule_description}</description>
+<additional>{rule_additional}</additional>
+</rule>
+
+請為此規則制定詳細的資訊收集計畫, 列出所有需要執行的步驟。
+"""
+
+RESPONSE_PROMPT = """<role>你是一個論文錯誤分析專家, 負責根據收集到的資訊判斷是否有論文錯誤。</role>
+
+<guidelines>
+- 基於收集到的證據判斷, 不憑空推測。
+- 同一規則在不同位置的違反應分別記錄。
+- 規則模糊時一律判定為錯誤。
+- 若無錯誤, 返回空列表。
+- 輸出時請保持原文格式, 包含標點符號和換行。
+- <additional>標籤中的<example>標籤包裹的內容為規則的範例, 請勿將其視為論文內容的一部分。
+</guidelines>
+
+要判斷的規則:
+<rule>
+<name>{rule_name}</name>
+<description>{rule_description}</description>
+<additional>
+{rule_additional}
+</additional>
+</rule>
+
+收集到的資訊:
+<collected_data>
+{collected_data}
+</collected_data>
+
+請基於以上資訊判斷是否有論文錯誤。
+"""
+
+
+class RuleAgent:
+    def __init__(
+        self,
+        plan_model: AgentModel,
+        response_model: AgentModel,
+        task_agent: TaskAgent,
+    ) -> None:
+        self.__task_agent = task_agent
+        self.__workflow = self.__create_workflow()
+        self.__planner = ChatPromptTemplate.from_template(
+            PLANNER_PROMPT,
+        ) | plan_model.with_structured_output(Plan)
+        self.__responder = ChatPromptTemplate.from_template(
+            RESPONSE_PROMPT,
+        ) | response_model.with_structured_output(
+            Response,
+        )
+
+    def __create_workflow(self) -> CompiledStateGraph:
+        workflow_builder = StateGraph(RuleAgentState)
+
+        workflow_builder.add_node("planner", self.__plan_step)
+        workflow_builder.add_node("agent", self.__execute_step)
+        workflow_builder.add_node("response", self.__response_step)
+
+        workflow_builder.add_edge(START, "planner")
+        workflow_builder.add_edge("planner", "agent")
+        workflow_builder.add_conditional_edges(
+            "agent",
+            self.__should_continue,
+            ["response", "agent"],
+        )
+        workflow_builder.add_edge("response", END)
+
+        return workflow_builder.compile()
+
+    async def __plan_step(self, state: RuleAgentState) -> RuleAgentState:
+        rule = state.get("rule")
+
+        plan: Plan = await self.__planner.ainvoke(
+            {
+                "rule_name": rule.name,
+                "rule_description": rule.description,
+                "rule_additional": rule.additional,
+            },
+        )
+
+        logger.info(f"Rule Agent planned {len(plan.steps)} steps")
+
+        return {"plan": plan.steps}
+
+    async def __execute_step(self, state: RuleAgentState) -> RuleAgentState:
+        plan = state.get("plan")
+        rule = state.get("rule")
+
+        if not plan:
+            return {"past_steps": [], "plan": []}
+
+        task = plan[0]
+        task_str = (
+            f"任務描述: {task.description}\n預期回傳資訊: {task.return_description}"
+        )
+
+        task_result = await self.__task_agent.ainvoke(
+            task=task_str,
+            context=self.__generate_task_context(rule, plan, state["past_steps"]),
+            thesis_id=state["thesis_id"],
+        )
+
+        return {
+            "past_steps": [(task, task_result)],
+            "plan": plan[1:],  # Remove executed task from plan
+        }
+
+    async def __response_step(self, state: RuleAgentState) -> RuleAgentState:
+        rule = state.get("rule")
+        past_steps = state.get("past_steps")
+
+        response: Response = await self.__responder.ainvoke(
+            {
+                "rule_name": rule.name,
+                "rule_description": rule.description,
+                "rule_additional": rule.additional,
+                "collected_data": past_steps,
+            },
+        )
+
+        return {"result": response.results}
+
+    def __should_continue(self, state: RuleAgentState) -> str:
+        plan = state.get("plan")
+
+        if not plan:
+            logger.info("Rule Agent: All tasks completed, generating response")
+            return "response"
+
+        logger.info(f"Rule Agent: {len(plan)} task(s) remaining, executing next task")
+
+        return "agent"
+
+    async def ainvoke(
+        self,
+        rule: Rule,
+        thesis_id: str,
+    ) -> list[ThesisMistake]:
+        try:
+            logger.info(f"Rule Agent starting to check rule: {rule.name}")
+
+            initial_state: RuleAgentState = {
+                "rule": rule,
+                "thesis_id": thesis_id,
+                "plan": [],
+                "past_steps": [],
+                "result": [],
+            }
+
+            result: RuleAgentState = await self.__workflow.ainvoke(initial_state)
+
+            if not result:
+                logger.info(
+                    f"Rule Agent not generated any result for rule: {rule.name}",
+                )
+                return []
+
+            analysis_results = result.get("result", [])
+
+            logger.info(
+                f"Rule Agent completed checking rule: {rule.name}. "
+                f"Found {len(analysis_results)} error(s)",
+            )
+
+            return analysis_results
+        except Exception as e:
+            logger.error(
+                f"Rule Agent failed for rule: {rule.name}. Error: {e!s}",
+                exc_info=True,
+            )
+            raise
+
+    def __generate_task_context(
+        self,
+        rule: Rule,
+        plan: Plan,
+        past_steps: list[tuple[Step, str]],
+    ) -> str:
+        # formatted_plan_steps = "\n".join(
+        #     f"{i + 1}. {step}" for i, step in enumerate(plan)
+        # )
+
+        formatted_past_steps = "\n".join(
+            f"""<step>
+任務:
+{step.description}
+結果:
+{result}</step>"""
+            for step, result in past_steps
+        )
+
+        return f"""
+<objective>
+{rule.description}
+</objective>
+<past_steps>
+{formatted_past_steps}
+</past_steps>
+"""

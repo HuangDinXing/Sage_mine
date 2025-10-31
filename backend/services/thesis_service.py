@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,14 +16,14 @@ from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
 from services.file_service import FileService
-from utils.file_util import FileUtil
-from utils.thesis_vector import ThesisVector
+from utils import FileUtil, ThesisVector, logger
 
 
 class ThesisService(BaseService):
-    """Service layer for managing thesis data."""
-
-    def __init__(self, thesis_vector: ThesisVector):
+    def __init__(
+        self,
+        thesis_vector: ThesisVector,
+    ):
         super().__init__()
         self.file_service = FileService()
         self.thesis_vector = thesis_vector
@@ -67,24 +68,124 @@ class ThesisService(BaseService):
 
         references[:] = unique_references
 
+    def _validate_authors_uniqueness(
+        self,
+        authors_data: list[dict[str, Any]],
+    ) -> list[str]:
+        """Validate authors uniqueness by checking duplicate names and emails."""
+        errors = []
+        seen_names = set()
+        seen_emails = set()
+
+        for author_data in authors_data:
+            name = author_data["name"]
+            email = author_data.get("email")
+
+            if name in seen_names:
+                errors.append(f"Author name '{name}' is duplicated")
+            seen_names.add(name)
+
+            if email and email in seen_emails:
+                errors.append(f"Author email '{email}' is duplicated")
+            if email:
+                seen_emails.add(email)
+
+        return errors
+
+    def _validate_references_uniqueness(
+        self,
+        references_data: list[dict[str, Any]],
+    ) -> list[str]:
+        """Validate references uniqueness by checking duplicate cite_key."""
+        errors = []
+        seen_cite_keys = set()
+
+        for reference_data in references_data:
+            cite_key = reference_data["cite_key"]
+
+            if cite_key in seen_cite_keys:
+                errors.append(f"Reference cite_key '{cite_key}' is duplicated")
+            seen_cite_keys.add(cite_key)
+
+        return errors
+
     def _cleanup_thesis_data(self, thesis_data: ThesisCreate) -> None:
-        """清理論文數據，去重和驗證"""
+        """Clean up thesis data by removing duplicates and validation."""
         if not thesis_data.title or not thesis_data.title.strip():
             thesis_data.title = "學術論文"
 
-        self._deduplicate_authors(thesis_data.authors)
-        self._deduplicate_keywords(thesis_data.keywords)
-        self._deduplicate_references(thesis_data.references)
+        self._deduplicate_authors(thesis_data.authors)  # type: ignore[arg-type]
+        self._deduplicate_keywords(thesis_data.keywords)  # type: ignore[arg-type]
+        self._deduplicate_references(thesis_data.references)  # type: ignore[arg-type]
+
+    async def _delete_thesis_files(
+        self,
+        session: AsyncSession,
+        thesis_id: UUID,
+        thesis: Any,
+    ) -> None:
+        """Delete all thesis-related files including images and PDF."""
+        image_repository = ImageRepository(session=session)
+        images = await image_repository.get_by_thesis_id(thesis_id)
+        for image in images:
+            try:
+                await self.file_service.delete_image(image.path)
+            except Exception as e:
+                logger.error(f"Failed to delete image file {image.path}: {e}")
+
+        # 刪除相關的 PDF 檔案
+        if thesis.pdf_path:
+            try:
+                FileUtil.delete_file(thesis.absolute_pdf_path)
+            except Exception as e:
+                logger.error(f"Failed to delete PDF file {thesis.pdf_path}: {e}")
+
+    async def _validate_and_prepare_update_data(
+        self,
+        thesis_id: UUID,  # noqa: ARG002
+        thesis_data: ThesisUpdate,
+    ) -> dict[str, Any]:
+        """Validate and prepare update data."""
+        update_kwargs: dict[str, Any] = {"title": thesis_data.title}
+
+        if thesis_data.content is not None:
+            update_kwargs["content"] = thesis_data.content
+
+        validation_errors = []
+
+        if thesis_data.authors is not None:
+            self._deduplicate_authors(thesis_data.authors)  # type: ignore[arg-type]
+            authors_data = [author.dict() for author in thesis_data.authors]
+            author_errors = self._validate_authors_uniqueness(authors_data)
+            validation_errors.extend(author_errors)
+            update_kwargs["authors_data"] = authors_data
+
+        if thesis_data.keywords is not None:
+            # 去重關鍵字
+            self._deduplicate_keywords(thesis_data.keywords)  # type: ignore[arg-type]
+            keywords_data = [keyword.dict() for keyword in thesis_data.keywords]
+            update_kwargs["keywords_data"] = keywords_data
+
+        if thesis_data.references is not None:
+            self._deduplicate_references(thesis_data.references)  # type: ignore[arg-type]
+            references_data = [reference.dict() for reference in thesis_data.references]
+            reference_errors = self._validate_references_uniqueness(references_data)
+            validation_errors.extend(reference_errors)
+            update_kwargs["references_data"] = references_data
+
+        if validation_errors:
+            msg = f"Validation errors: {'; '.join(validation_errors)}"
+            raise ValueError(msg)
+
+        return update_kwargs
 
     async def create_thesis(
         self,
-        db_session: AsyncSession,
+        session: AsyncSession,
         thesis_data: ThesisCreate,
         user_id: UUID,
     ) -> PydanticThesis:
         """Creates a new thesis with validation."""
-        repo = ThesisRepository(db_session)
-
         # 清理和去重論文數據
         self._cleanup_thesis_data(thesis_data)
 
@@ -96,20 +197,18 @@ class ThesisService(BaseService):
         # Validate uniqueness constraints
         validation_errors = []
 
-        author_errors = await repo.validate_authors_uniqueness(None, authors_data)
+        author_errors = self._validate_authors_uniqueness(authors_data)
         validation_errors.extend(author_errors)
 
-        reference_errors = await repo.validate_references_uniqueness(
-            None,
-            references_data,
-        )
+        reference_errors = self._validate_references_uniqueness(references_data)
         validation_errors.extend(reference_errors)
 
         if validation_errors:
             msg = f"Validation errors: {'; '.join(validation_errors)}"
             raise ValueError(msg)
 
-        db_thesis = await repo.create(
+        thesis_repository = ThesisRepository(session=session)
+        db_thesis = await thesis_repository.create(
             title=thesis_data.title,
             content=thesis_data.content,
             user_id=user_id,
@@ -119,244 +218,158 @@ class ThesisService(BaseService):
         )
 
         await self.thesis_vector.add_thesis(db_thesis)
-        return PydanticThesis.from_orm(db_thesis)
+        return PydanticThesis.model_validate(db_thesis)
 
-    async def get_all_theses(self, db_session: AsyncSession) -> list[PydanticThesis]:
+    async def get_all_theses(self, session: AsyncSession) -> list[PydanticThesis]:
         """Retrieves all theses."""
-        repo = ThesisRepository(db_session)
-        db_theses = await repo.get_all()
-        return [PydanticThesis.from_orm(thesis) for thesis in db_theses]
+        thesis_repository = ThesisRepository(session=session)
+        db_theses = await thesis_repository.get_all()
+        return [PydanticThesis.model_validate(thesis) for thesis in db_theses]
 
     async def get_thesis_by_id(
         self,
+        session: AsyncSession,
         thesis_id: UUID,
-        db_session: AsyncSession,
     ) -> PydanticThesis | None:
         """Retrieves a single thesis by ID."""
-        repo = ThesisRepository(db_session)
-        db_thesis = await repo.get_by_id(thesis_id)
-        return PydanticThesis.from_orm(db_thesis) if db_thesis else None
+        thesis_repository = ThesisRepository(session=session)
+        db_thesis = await thesis_repository.get_by_id(thesis_id)
+        return PydanticThesis.model_validate(db_thesis) if db_thesis else None
 
     async def update_thesis(
         self,
+        session: AsyncSession,
         thesis_id: UUID,
-        thesis_data: ThesisUpdate,
-        db_session: AsyncSession,
+        update_data: ThesisUpdate,
     ) -> PydanticThesis | None:
-        """Updates a thesis with validation."""
-        repo = ThesisRepository(db_session)
+        """Updates a thesis."""
+        thesis_repository = ThesisRepository(session=session)
+        db_thesis = await thesis_repository.get_by_id(thesis_id)
 
-        # Prepare update data - title is now required for PUT semantics
-        update_kwargs = {
-            "title": thesis_data.title,  # Required field
-        }
+        if not db_thesis:
+            return None
 
-        if thesis_data.content is not None:
-            update_kwargs["content"] = thesis_data.content
+        update_dict = update_data.model_dump(exclude_unset=True)
+        for field, value in update_dict.items():
+            setattr(db_thesis, field, value)
 
-        # Validate and prepare related entities if provided
-        validation_errors = []
+        return PydanticThesis.model_validate(db_thesis)
 
-        if thesis_data.authors is not None:
-            authors_data = [author.dict() for author in thesis_data.authors]
-            author_errors = await repo.validate_authors_uniqueness(
-                thesis_id,
-                authors_data,
-            )
-            validation_errors.extend(author_errors)
-            update_kwargs["authors_data"] = authors_data
-
-        if thesis_data.keywords is not None:
-            keywords_data = [keyword.dict() for keyword in thesis_data.keywords]
-            update_kwargs["keywords_data"] = keywords_data
-
-        if thesis_data.references is not None:
-            references_data = [reference.dict() for reference in thesis_data.references]
-            reference_errors = await repo.validate_references_uniqueness(
-                thesis_id,
-                references_data,
-            )
-            validation_errors.extend(reference_errors)
-            update_kwargs["references_data"] = references_data
-
-        if validation_errors:
-            msg = f"Validation errors: {'; '.join(validation_errors)}"
-            raise ValueError(msg)
-
-        updated_db_thesis = await repo.update(thesis_id, **update_kwargs)
-        return PydanticThesis.from_orm(updated_db_thesis) if updated_db_thesis else None
-
-    async def delete_thesis(self, thesis_id: UUID, db_session: AsyncSession) -> bool:
+    async def delete_thesis(
+        self,
+        session: AsyncSession,
+        thesis_id: UUID,
+    ) -> bool:
         """Deletes a thesis."""
-        repo = ThesisRepository(db_session)
-
+        thesis_repository = ThesisRepository(session=session)
         # 獲取論文以便刪除相關檔案
-        existing_thesis = await repo.get_by_id(thesis_id)
+        existing_thesis = await thesis_repository.get_by_id(thesis_id)
         if not existing_thesis:
             return False
 
-        # 獲取論文相關的所有圖片並刪除實體檔案
-        image_repo = ImageRepository(db_session)
-        images = await image_repo.get_by_thesis_id(thesis_id)
-
-        # 刪除所有相關圖片檔案
-        for image in images:
-            try:
-                await self.file_service.delete_image(image.path)
-            except Exception as e:
-                # 記錄錯誤但不中斷刪除流程
-                print(f"Failed to delete image file {image.path}: {e}")
-
-        # 刪除相關的PDF檔案
-        if existing_thesis.pdf_path:
-            try:
-                FileUtil.delete_file(existing_thesis.absolute_pdf_path)
-            except Exception as e:
-                # 記錄錯誤但不中斷刪除流程
-                print(f"Failed to delete PDF file {existing_thesis.pdf_path}: {e}")
+        # 刪除論文相關的所有檔案
+        await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
         await self.thesis_vector.delete_thesis(thesis_id)
 
-        # 刪除論文記錄（會自動級聯刪除相關的圖片、作者、關鍵字、參考文獻等記錄）
-        return await repo.delete(thesis_id)
+        return await thesis_repository.delete(thesis_id)
 
     async def get_user_theses(
         self,
-        db_session: AsyncSession,
+        session: AsyncSession,
         user_id: UUID,
     ) -> list[PydanticThesis]:
         """Retrieves all theses for a specific user."""
-        repo = ThesisRepository(db_session)
-        db_theses = await repo.get_by_user_id(user_id)
-        return [PydanticThesis.from_orm(thesis) for thesis in db_theses]
+        thesis_repository = ThesisRepository(session=session)
+        db_theses = await thesis_repository.get_by_user_id(user_id)
+        return [PydanticThesis.model_validate(thesis) for thesis in db_theses]
 
     async def get_user_thesis_by_id(
         self,
+        session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> PydanticThesis | None:
         """Retrieves a single thesis by ID for a specific user."""
-        repo = ThesisRepository(db_session)
-        db_thesis = await repo.get_by_id_and_user(thesis_id, user_id)
-        return PydanticThesis.from_orm(db_thesis) if db_thesis else None
+        thesis_repository = ThesisRepository(session=session)
+        db_thesis = await thesis_repository.get_by_id_and_user(thesis_id, user_id)
+        return PydanticThesis.model_validate(db_thesis) if db_thesis else None
 
     async def update_user_thesis(
         self,
+        session: AsyncSession,
         thesis_id: UUID,
         thesis_data: ThesisUpdate,
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> PydanticThesis | None:
         """Updates a thesis for a specific user with validation."""
-        repo = ThesisRepository(db_session)
-
-        # First check if the thesis belongs to the user
-        existing_thesis = await repo.get_by_id_and_user(thesis_id, user_id)
+        thesis_repository = ThesisRepository(session=session)
+        existing_thesis = await thesis_repository.get_by_id_and_user(
+            thesis_id,
+            user_id,
+        )
         if not existing_thesis:
             return None
 
-        # Prepare update data - title is now required for PUT semantics
-        update_kwargs = {
-            "title": thesis_data.title,  # Required field
-        }
+        update_kwargs = await self._validate_and_prepare_update_data(
+            thesis_id,
+            thesis_data,
+        )
 
-        if thesis_data.content is not None:
-            update_kwargs["content"] = thesis_data.content
-
-        # Validate and prepare related entities if provided
-        validation_errors = []
-
-        if thesis_data.authors is not None:
-            authors_data = [author.dict() for author in thesis_data.authors]
-            author_errors = await repo.validate_authors_uniqueness(
-                thesis_id,
-                authors_data,
-            )
-            validation_errors.extend(author_errors)
-            update_kwargs["authors_data"] = authors_data
-
-        if thesis_data.keywords is not None:
-            keywords_data = [keyword.dict() for keyword in thesis_data.keywords]
-            update_kwargs["keywords_data"] = keywords_data
-
-        if thesis_data.references is not None:
-            references_data = [reference.dict() for reference in thesis_data.references]
-            reference_errors = await repo.validate_references_uniqueness(
-                thesis_id,
-                references_data,
-            )
-            validation_errors.extend(reference_errors)
-            update_kwargs["references_data"] = references_data
-
-        if validation_errors:
-            msg = f"Validation errors: {'; '.join(validation_errors)}"
-            raise ValueError(msg)
-
-        # 更新論文資料
-        updated_db_thesis = await repo.update(thesis_id, **update_kwargs)
+        updated_db_thesis = await thesis_repository.update(
+            thesis_id,
+            **update_kwargs,
+        )
         if not updated_db_thesis:
             return None
 
+        # 更新向量資料庫
         await self.thesis_vector.add_thesis(updated_db_thesis)
 
-        return PydanticThesis.from_orm(updated_db_thesis)
+        return PydanticThesis.model_validate(updated_db_thesis)
 
     async def delete_user_thesis(
         self,
+        session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> bool:
         """Deletes a thesis for a specific user."""
-        repo = ThesisRepository(db_session)
-
-        # First check if the thesis belongs to the user
-        existing_thesis = await repo.get_by_id_and_user(thesis_id, user_id)
+        thesis_repository = ThesisRepository(session=session)
+        existing_thesis = await thesis_repository.get_by_id_and_user(
+            thesis_id,
+            user_id,
+        )
         if not existing_thesis:
             return False
 
-        # 獲取論文相關的所有圖片並刪除實體檔案
-        image_repo = ImageRepository(db_session)
-        images = await image_repo.get_by_thesis_id(thesis_id)
+        await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
-        # 刪除所有相關圖片檔案
-        for image in images:
-            try:
-                await self.file_service.delete_image(image.path)
-            except Exception as e:
-                # 記錄錯誤但不中斷刪除流程
-                print(f"Failed to delete image file {image.path}: {e}")
+        await self.thesis_vector.delete_thesis(thesis_id)
 
-        # 刪除相關的PDF檔案
-        if existing_thesis.pdf_path:
-            try:
-                FileUtil.delete_file(existing_thesis.absolute_pdf_path)
-            except Exception as e:
-                # 記錄錯誤但不中斷刪除流程
-                print(f"Failed to delete PDF file {existing_thesis.pdf_path}: {e}")
-
-        # 刪除論文記錄（會自動級聯刪除相關的圖片、作者、關鍵字、參考文獻等記錄）
-        return await repo.delete(thesis_id)
+        return await thesis_repository.delete(thesis_id)
 
     async def update_user_thesis_format(
         self,
+        session: AsyncSession,
         thesis_id: UUID,
-        format_data: dict,
+        format_data: dict[str, Any],
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> PydanticThesisFormat | None:
         """Updates format settings for a specific user's thesis."""
-        repo = ThesisRepository(db_session)
-
-        # First check if the thesis belongs to the user
-        existing_thesis = await repo.get_by_id_and_user(thesis_id, user_id)
+        thesis_repository = ThesisRepository(session=session)
+        existing_thesis = await thesis_repository.get_by_id_and_user(
+            thesis_id,
+            user_id,
+        )
         if not existing_thesis:
             return None
 
-        # Update format settings
-        updated_format = await repo.update_format_settings(thesis_id, format_data)
+        updated_format = await thesis_repository.update_format_settings(
+            thesis_id,
+            format_data,
+        )
         if not updated_format:
             return None
 
-        return PydanticThesisFormat.from_orm(updated_format)
+        return PydanticThesisFormat.model_validate(updated_format)

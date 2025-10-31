@@ -59,12 +59,15 @@ AsyncSessionFactory = sessionmaker(
 
 async def get_db_session() -> AsyncGenerator[AsyncSession]:
     """
-    Dependency to get database session with proper cleanup.
+    Dependency to get database session with proper cleanup and auto-commit.
+    Automatically commits on success and rolls back on exceptions.
     Ensures all connections are properly returned to the pool.
     """
     session: AsyncSession = AsyncSessionFactory()
     try:
         yield session
+        # Auto-commit on successful completion
+        await session.commit()
     except Exception as e:
         # Rollback on any exception
         await session.rollback()

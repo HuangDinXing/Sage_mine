@@ -1,0 +1,145 @@
+import re
+from typing import Annotated, Any
+
+from dependency_injector.wiring import inject
+from langchain_core.documents import Document
+from langchain_core.tools import tool
+from langgraph.prebuilt import InjectedState
+
+from db_config import get_db_session
+from models.thesis.thesis import Thesis
+from repositories.thesis_repository import ThesisRepository
+
+
+@tool(parse_docstring=True)
+@inject
+async def thesis_retrieval_tool(
+    query: list[str],
+    state: Annotated[dict[str, Any], InjectedState],
+    k: int = 4,
+) -> list[Document]:
+    """根據語義檢索論文相關內容的工具。
+
+    使用時機:
+        - 搜尋論文中特定章節、段落或特定主題相關內容
+        - 尋找與特定關鍵詞或主題相關的章節段落。
+
+    使用範例:
+        - 要搜尋與「問題定義」相關的內容, 可以傳入關鍵詞列表: `["緒論", "問題定義"]`
+        - 要搜尋與「實驗」相關的內容, 可以傳入關鍵詞列表: `["實驗"]`
+
+    Args:
+        query (list[str]): 檢索的查詢內容, 如果有多個keywords, 請個別傳入每個keyword到列表中。
+        state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+        k: 每個查詢返回的相關片段數量。預設為 4。
+
+    Returns:
+        list[Document]: 論文相關內容片段列表, 每個片段包含原始文字和元數據。Document會是以章節為單位的內容。
+    """
+    from containers import ApplicationContainer  # noqa: PLC0415
+
+    container = ApplicationContainer()
+    thesis_vector = container.thesis_vector()
+
+    return await thesis_vector.search(
+        query=query,
+        thesis_id=state.get("thesis_id"),
+        k=k,
+    )
+
+
+@tool(parse_docstring=True)
+async def thesis_line_context_tool(
+    line_number: int,
+    state: Annotated[dict[str, Any], InjectedState],
+    context_lines: int = 0,
+) -> dict:
+    """根據行號取得論文內容, 並可指定上下 n 行作為 context。
+
+    使用時機:
+        - 當你需要查看論文中特定行號附近的內容時使用。
+        - 幫助理解特定行號在全文中的上下文。
+
+    Args:
+        line_number (int): 目標行號 (1-based)。
+        state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+        context_lines (int): 上下文行數, 會額外包含上下各 n 行。
+
+    Returns:
+        dict: {
+            'lines': list[str],  # 取得的內容行
+            'start_line': int,   # 回傳內容的起始行號 (1-based)
+            'end_line': int      # 回傳內容的結束行號 (1-based)
+        }
+    """
+    async for session in get_db_session():
+        repo = ThesisRepository(session)
+        thesis = await repo.get_by_id(state.get("thesis_id"))
+
+        if thesis is None:
+            raise ValueError(f"Thesis with id {state.get('thesis_id')} not found")
+
+        thesis = Thesis.model_validate(thesis)
+        lines = thesis.content.splitlines()
+        total_lines = len(lines)
+        idx = max(0, line_number - 1)
+        start = max(0, idx - context_lines)
+        end = min(total_lines, idx + context_lines + 1)
+
+        return {
+            "lines": lines[start:end],
+            "start_line": start + 1,
+            "end_line": end,
+        }
+
+    raise RuntimeError("Can't retrieve thesis content")
+
+
+@tool(parse_docstring=True)
+async def thesis_image_search_tool(
+    state: Annotated[dict[str, Any], InjectedState],
+) -> list[dict]:
+    """搜尋論文中所有圖片的工具。
+
+    使用時機:
+        - 當你需要取得論文中所有圖片的清單時使用。
+        - 需要檢查圖片的標題、路徑或位置時使用。
+
+    使用範例:
+        - 取得論文中所有圖片資訊, 直接呼叫此工具即可。
+
+    Args:
+        state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+
+    Returns:
+        list[dict]: 每個圖片的資訊, list 內每個 dict 包含:
+            - title (str): 圖片標題 (即 alt text), 若無標題則為空字串。
+            - image_path (str): 圖片路徑。
+            - line_number (int): 圖片所在的行號 (1-based)。
+        若論文中無圖片則回傳空 list。
+    """
+
+    async for session in get_db_session():
+        repo = ThesisRepository(session)
+        thesis = await repo.get_by_id(state.get("thesis_id"))
+
+        if thesis is None:
+            msg = f"Thesis with id {state.get('thesis_id')} not found"
+            raise ValueError(msg)
+
+        thesis = Thesis.model_validate(thesis)
+
+        pattern = r"!\[(.*?)\]\((.*?)\)"
+        matches = re.finditer(pattern, thesis.content)
+
+        return [
+            {
+                "title": match.group(1),
+                "image_path": match.group(2),
+                "line_number": thesis.content.count("\n", 0, match.start()) + 1,
+            }
+            for match in matches
+        ]
+
+    msg = "Can't retrieve thesis content"
+    raise RuntimeError(msg)

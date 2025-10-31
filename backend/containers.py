@@ -1,28 +1,27 @@
-"""
-Dependency Injection Container for Ask My Thesis Application.
-
-This module defines the main container that manages all application dependencies
-using the dependency-injector framework.
-"""
-
 from dependency_injector import containers, providers
 
-from agents.agent import Chatbot
+from agents.agent import Agent
+from agents.common.checkpoint_manager import CheckpointManager
+from agents.common.models import (
+    LargeModel,
+    MediumModel,
+    SmallModel,
+    SummarizationModel,
+)
 from agents.common.notification import Notification
 from agents.common.task_manager import TaskManager
 from agents.diagram.diagram_generation import DiagramGeneration
 from agents.diagram.mermaid_generation import MermaidGeneration
+from agents.diff_to_operation.diff_to_operation import DiffToOperation
+from agents.extractor.data_extractor import DataExtractor
 from agents.extractor.thesis_extractor import ThesisExtractor
-from agents.optimization.modification_analyzer import ModificationAnalyzer
-from agents.optimization.optimize_thesis import OptimizeThesis
-from agents.optimization.optimizer import Optimizer
-from agents.self_rag.answer_grader import SelfRagAnswerGrader
-from agents.self_rag.generator import SelfRagGenerator
-from agents.self_rag.hallucination_grader import SelfRagHallucinationGrader
-from agents.self_rag.question_rewriter import SelfRagQuestionRewriter
-from agents.self_rag.retrieval_grader import SelfRagRetrievalGrader
-from agents.self_rag.retriver import SelfRagRetriever
-from agents.self_rag.self_rag import SelfRag
+from agents.image_reader.image_checker import ImageChecker
+from agents.image_reader.image_reader import ImageReader
+from agents.mistakes_analysis import MistakesAnalyzer
+from agents.mistakes_analysis.rule_agent import RuleAgent
+from agents.mistakes_analysis.task_agent import TaskAgent
+from agents.paragraph_checker.paragraph_checker import ParagraphChecker
+from agents.reference_fetcher.reference_fetcher import ReferenceFetcher
 from services.auth_service import AuthService
 from services.conversation_service import ConversationService
 from services.file_service import FileService
@@ -70,10 +69,15 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Core services
     config = providers.Singleton(Config)
-    thesis_vector = providers.Singleton(ThesisVector)
-    auth_service = providers.Singleton(AuthService)
-    conversation_service = providers.Singleton(ConversationService)
-    thesis_service = providers.Singleton(ThesisService, thesis_vector=thesis_vector)
+    thesis_vector = providers.Singleton(ThesisVector, config=config)
+    auth_service = providers.Singleton(AuthService, config=config)
+
+    checkpoint_manager = providers.Singleton(CheckpointManager)
+
+    thesis_service = providers.Singleton(
+        ThesisService,
+        thesis_vector=thesis_vector,
+    )
     file_service = providers.Singleton(FileService)
     image_service = providers.Singleton(ImageService, file_service=file_service)
 
@@ -118,53 +122,74 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # Agents and extractors
+    small_model = providers.Singleton(SmallModel, config=config)
+    medium_model = providers.Singleton(MediumModel, config=config)
+    large_model = providers.Singleton(LargeModel, config=config)
+    summarization_model = providers.Singleton(SummarizationModel, config=config)
     notification = providers.Singleton(
         Notification,
         connection_manager=connection_manager,
         jsonrpc_handler=jsonrpc_handler,
     )
     task_manager = providers.Singleton(TaskManager)
-    chatbot_agent = providers.Singleton(
-        Chatbot,
+    agent = providers.Singleton(
+        Agent,
         notification=notification,
-    )
-    thesis_extractor = providers.Singleton(ThesisExtractor)
-
-    # Optimization Agent
-    modification_analyzer = providers.Factory(ModificationAnalyzer)
-    optimizer = providers.Factory(Optimizer)
-    optimize_thesis = providers.Factory(
-        OptimizeThesis,
-        optimizer=optimizer,
-        modification_analyzer=modification_analyzer,
-        notification=notification,
+        model=medium_model,
+        summarization_model=summarization_model,
+        checkpoint_manager=checkpoint_manager,
+        config=config,
     )
 
-    # Slef RAG Agent
-    self_rag_retriever = providers.Factory(
-        SelfRagRetriever,
-        thesis_vector=thesis_vector,
+    conversation_service = providers.Singleton(
+        ConversationService,
+        checkpoint_manager=checkpoint_manager,
+        agent=agent,
     )
-    self_rag_retrieval_grader = providers.Factory(SelfRagRetrievalGrader)
-    self_rag_question_rewriter = providers.Factory(SelfRagQuestionRewriter)
-    self_rag_hallucination_grader = providers.Factory(SelfRagHallucinationGrader)
-    self_rag_generator = providers.Factory(SelfRagGenerator)
-    self_rag_answer_grader = providers.Factory(SelfRagAnswerGrader)
-    self_rag = providers.Factory(
-        SelfRag,
-        self_rag_retriever=self_rag_retriever,
-        self_rag_retrieval_grader=self_rag_retrieval_grader,
-        self_rag_question_rewriter=self_rag_question_rewriter,
-        self_rag_hallucination_grader=self_rag_hallucination_grader,
-        self_rag_generator=self_rag_generator,
-        self_rag_answer_grader=self_rag_answer_grader,
+
+    data_extractor = providers.Singleton(DataExtractor, model=large_model)
+    thesis_extractor = providers.Singleton(
+        ThesisExtractor,
+        data_extractor=data_extractor,
     )
+
+    # Operations agent
+    diff_to_operation = providers.Factory(DiffToOperation, model=medium_model)
+
+    # Mistakes Analysis Agent
+    task_agent = providers.Factory(TaskAgent, model=large_model)
+    rule_agent = providers.Factory(
+        RuleAgent,
+        plan_model=large_model,
+        response_model=large_model,
+        task_agent=task_agent,
+    )
+    mistakes_analyzer = providers.Factory(
+        MistakesAnalyzer,
+        rule_agent=rule_agent,
+    )
+
+    # Reference Fetcher Agent
+    reference_fetcher = providers.Factory(ReferenceFetcher)
+
+    # Image Reader Agent
+    image_reader = providers.Factory(ImageReader)
+
+    # Image Checker Agent
+    image_checker = providers.Factory(
+        ImageChecker,
+        model=large_model,
+        image_reader=image_reader,
+    )
+
+    # Paragraph Checker Agent
+    paragraph_checker = providers.Factory(ParagraphChecker)
 
     # Diagram Agent
-    mermaid_generation = providers.Factory(MermaidGeneration)
+    mermaid_generation = providers.Factory(MermaidGeneration, model=medium_model)
     diagram_generation = providers.Factory(
         DiagramGeneration,
-        thesis_retriever=self_rag_retriever,
+        thesis_vector=thesis_vector,
         mermaid_generation=mermaid_generation,
         notification=notification,
     )
@@ -176,4 +201,5 @@ class ApplicationContainer(containers.DeclarativeContainer):
         markdown_formatter=markdown_formatter,
         latex_formatter=latex_formatter,
         thesis_extractor=thesis_extractor,
+        file_service=file_service,
     )

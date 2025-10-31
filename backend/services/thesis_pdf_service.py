@@ -2,7 +2,6 @@ import logging
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import Thesis as PydanticThesis
 from repositories.thesis_repository import ThesisRepository
@@ -19,7 +18,11 @@ class ThesisPdfService(BaseService):
     including validation, file cleanup, PDF conversion, and database updates.
     """
 
-    def __init__(self, thesis_service: ThesisService, pdf_converter: PdfConverter):
+    def __init__(
+        self,
+        thesis_service: ThesisService,
+        pdf_converter: PdfConverter,
+    ):
         """Initialize the ThesisPdfService.
 
         Args:
@@ -33,9 +36,9 @@ class ThesisPdfService(BaseService):
 
     async def generate_pdf(
         self,
+        session,
         thesis_id: UUID,
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> PydanticThesis:
         """Generate PDF file for a thesis.
 
@@ -43,10 +46,9 @@ class ThesisPdfService(BaseService):
         validation, cleanup, conversion, and database updates.
 
         Args:
+            session: The database session to use.
             thesis_id: The unique identifier of the thesis.
             user_id: The unique identifier of the user.
-            db_session: The database session for operations.
-            debug: Whether to enable debug mode for PDF conversion.
 
         Returns:
             The updated thesis object with the new PDF path.
@@ -60,7 +62,7 @@ class ThesisPdfService(BaseService):
         )
 
         try:
-            thesis = await self._validate_thesis_access(thesis_id, user_id, db_session)
+            thesis = await self._validate_thesis_access(session, thesis_id, user_id)
             self.logger.debug(f"Thesis validation successful for {thesis_id}")
 
             self._validate_thesis_content(thesis)
@@ -72,9 +74,9 @@ class ThesisPdfService(BaseService):
             self.logger.info(f"PDF file generated successfully at {pdf_path}")
 
             updated_thesis = await self._update_pdf_path(
+                session,
                 thesis_id,
                 pdf_path,
-                db_session,
             )
             self.logger.info(f"PDF generation completed for thesis {thesis_id}")
 
@@ -90,16 +92,16 @@ class ThesisPdfService(BaseService):
 
     async def _validate_thesis_access(
         self,
+        session,
         thesis_id: UUID,
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> PydanticThesis:
         """Validate thesis access permissions and existence.
 
         Args:
+            session: The database session to use.
             thesis_id: The unique identifier of the thesis.
             user_id: The unique identifier of the user.
-            db_session: The database session for operations.
 
         Returns:
             The thesis object if validation passes.
@@ -110,9 +112,9 @@ class ThesisPdfService(BaseService):
         self.logger.debug(f"Validating access for thesis {thesis_id} by user {user_id}")
 
         thesis = await self.thesis_service.get_user_thesis_by_id(
+            session,
             thesis_id,
             user_id,
-            db_session,
         )
         if thesis is None:
             self.logger.warning(f"Thesis {thesis_id} not found for user {user_id}")
@@ -178,16 +180,16 @@ class ThesisPdfService(BaseService):
 
     async def _update_pdf_path(
         self,
+        session,
         thesis_id: UUID,
         pdf_path: str,
-        db_session: AsyncSession,
     ) -> PydanticThesis:
         """Update the PDF path in the database.
 
         Args:
+            session: The database session to use.
             thesis_id: The unique identifier of the thesis.
             pdf_path: The relative path of the generated PDF file.
-            db_session: The database session for operations.
 
         Returns:
             The updated thesis object.
@@ -197,14 +199,25 @@ class ThesisPdfService(BaseService):
         """
         self.logger.info(f"Updating PDF path in database for thesis {thesis_id}")
 
-        repo = ThesisRepository(db_session)
-        updated_thesis = await repo.update(thesis_id, pdf_path=pdf_path)
+        try:
+            thesis_repository = ThesisRepository(session=session)
+            updated_thesis = await thesis_repository.update(
+                thesis_id,
+                pdf_path=pdf_path,
+            )
 
-        if not updated_thesis:
-            self.logger.error(f"Failed to update PDF path for thesis {thesis_id}")
-            raise HTTPException(status_code=500, detail="Failed to update PDF path")
+            if not updated_thesis:
+                self.logger.error(f"Failed to update PDF path for thesis {thesis_id}")
+                raise HTTPException(status_code=500, detail="Failed to update PDF path")
 
-        self.logger.info(
-            f"Successfully updated PDF path for thesis {thesis_id}: {pdf_path}",
-        )
-        return PydanticThesis.from_orm(updated_thesis)
+            self.logger.info(
+                f"Successfully updated PDF path for thesis {thesis_id}: {pdf_path}",
+            )
+            return PydanticThesis.from_orm(updated_thesis)
+        except HTTPException:
+            raise
+        except Exception as e:
+            self.logger.exception(f"Database error updating PDF path: {e}")
+            raise HTTPException(
+                status_code=500, detail="Failed to update PDF path"
+            ) from e

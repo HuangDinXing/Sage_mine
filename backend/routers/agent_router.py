@@ -3,14 +3,11 @@ from typing import Any
 
 from dependency_injector.wiring import Provide, inject
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.agent import Chatbot
 from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
-from db_config import async_engine, get_db_session
+from db_config import get_db_session
 from services.conversation_service import ConversationService
-from services.thesis_service import ThesisService
 
 container = ApplicationContainer()
 method_registry = container.method_registry()
@@ -31,36 +28,38 @@ class Response(BaseModel):
 @inject
 async def _execute_chat_task(
     request: ChatRequest,
-    chatbot_agent: Chatbot = Provide[ApplicationContainer.chatbot_agent],
     conversation_service: ConversationService = Provide[
         ApplicationContainer.conversation_service
     ],
-    thesis_service: ThesisService = Provide[ApplicationContainer.thesis_service],
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
-):
+) -> None:
     try:
+        task_manager.create_task(request.client_id)
+
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.RUNNING,
+            client_id=request.client_id,
+            status=TaskStatus.RUNNING,
         )
-        async with AsyncSession(async_engine) as db_session:
+
+        async for session in get_db_session():
             await conversation_service.chat(
                 conversation_id=request.conversation_id,
                 client_id=request.client_id,
                 message=request.message,
                 thesis_id=request.thesis_id,
-                chatbot_agent=chatbot_agent,
-                thesis_service=thesis_service,
-                db_session=db_session,
+                session=session,
             )
 
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.COMPLETED,
+            client_id=request.client_id,
+            status=TaskStatus.COMPLETED,
         )
     except Exception as e:
-        print(f"Error in chat task: {e}")
+        print(f"Error in chat task: {e.with_traceback()}")
 
         task_manager.update_task_status(
-            client_id=request.client_id, status=TaskStatus.FAILED,
+            client_id=request.client_id,
+            status=TaskStatus.FAILED,
         )
 
 
@@ -77,7 +76,6 @@ async def chat(
     conversation_id: str,
     thesis_id: str,
     context: dict | None = None,
-    task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
 ) -> dict[str, Any]:
     """Initiate async chat with the agent."""
     try:
@@ -86,8 +84,6 @@ async def chat(
         if not client_id:
             msg = "Missing client_id in context"
             raise Exception(msg)
-
-        task_manager.create_task(client_id)
 
         asyncio.create_task(
             _execute_chat_task(

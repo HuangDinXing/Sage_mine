@@ -1,15 +1,12 @@
 """Main thesis models."""
 
 import datetime
-from pathlib import Path
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from utils.file_util import FileUtil
-
 from .author import Author, AuthorBase
-from .format import ThesisFormat, ThesisFormatBase
+from .format import ThesisFormat
 from .keyword import Keyword, KeywordBase
 from .reference import Reference, ReferenceBase
 
@@ -62,5 +59,7 @@ class Thesis(ThesisBase):
     @property
     def absolute_pdf_path(self) -> str | None:
         """Get the absolute path to the PDF file."""
+        # Import here to avoid circular import
+        from utils.file_util import FileUtil
 
         return FileUtil.get_absolute_path(self.pdf_path) if self.pdf_path else None

@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.agent import Chatbot
 from containers import ApplicationContainer
 from db_config import get_db_session
 from models.base import APIResponse
@@ -31,35 +30,37 @@ class ConversationCreateRequest(BaseModel):
 @inject
 async def create_conversation(
     request: ConversationCreateRequest,
+    session: AsyncSession = Depends(get_db_session),
     conversation_service: ConversationService = Depends(
         Provide[ApplicationContainer.conversation_service],
     ),
-    db_session: AsyncSession = Depends(get_db_session),
-):
+) -> APIResponse:
     """創建新的對話"""
     conversation = await conversation_service.create_conversation(
-        db_session=db_session, thesis_id=request.thesis_id, name=request.name,
+        thesis_id=request.thesis_id,
+        session=session,
+        name=request.name,
     )
 
     return APIResponse.success(message="對話創建成功", data=conversation)
 
 
 @router.get(
-    "/{conversation_id}/history", response_model=APIResponse[list[PydanticMessage]],
+    "/{conversation_id}/history",
+    response_model=APIResponse[list[PydanticMessage]],
 )
 @inject
 async def get_conversation_history(
     conversation_id: UUID,
-    chatbot_agent: Chatbot = Depends(Provide[ApplicationContainer.chatbot_agent]),
+    session: AsyncSession = Depends(get_db_session),
     conversation_service: ConversationService = Depends(
         Provide[ApplicationContainer.conversation_service],
     ),
-    db_session: AsyncSession = Depends(get_db_session),
-):
+) -> APIResponse:
+    """獲取對話歷史記錄"""
     history = await conversation_service.get_conversation_history(
         conversation_id=conversation_id,
-        chatbot_agent=chatbot_agent,
-        db_session=db_session,
+        session=session,
     )
     return APIResponse.success(message="對話歷史獲取成功", data=history)
 
@@ -68,16 +69,15 @@ async def get_conversation_history(
 @inject
 async def delete_conversation(
     conversation_id: UUID,
-    chatbot_agent: Chatbot = Depends(Provide[ApplicationContainer.chatbot_agent]),
+    session: AsyncSession = Depends(get_db_session),
     conversation_service: ConversationService = Depends(
         Provide[ApplicationContainer.conversation_service],
     ),
-    db_session: AsyncSession = Depends(get_db_session),
-):
-    success = await conversation_service.clear_conversation_history(
+) -> APIResponse:
+    """刪除對話及其歷史記錄"""
+    success = await conversation_service.delete_conversation(
         conversation_id=conversation_id,
-        chatbot_agent=chatbot_agent,
-        db_session=db_session,
+        session=session,
     )
     if not success:
         raise HTTPException(status_code=500, detail="刪除對話失敗")
@@ -86,18 +86,20 @@ async def delete_conversation(
 
 
 @router.get(
-    "/thesis/{thesis_id}", response_model=APIResponse[list[PydanticConversation]],
+    "/thesis/{thesis_id}",
+    response_model=APIResponse[list[PydanticConversation]],
 )
 @inject
 async def get_conversations_by_thesis(
     thesis_id: UUID,
+    session: AsyncSession = Depends(get_db_session),
     conversation_service: ConversationService = Depends(
         Provide[ApplicationContainer.conversation_service],
     ),
-    db_session: AsyncSession = Depends(get_db_session),
-):
+) -> APIResponse:
     """取得特定論文的所有對話"""
     conversations = await conversation_service.get_conversations_by_thesis_id(
-        thesis_id=thesis_id, db_session=db_session,
+        thesis_id=thesis_id,
+        session=session,
     )
     return APIResponse.success(message="對話列表取得成功", data=conversations)

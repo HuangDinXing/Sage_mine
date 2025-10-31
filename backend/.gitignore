@@ -62,3 +62,6 @@ files/docx/*
 !files/images/.gitkeep
 !files/pdfs/.gitkeep
 !files/docx/.gitkeep
+
+# Ignore testing files
+.coverage

@@ -1,39 +1,42 @@
+import asyncio
+from typing import ClassVar, overload
 from uuid import UUID
 
 from chromadb import HttpClient
+from langchain.retrievers import EnsembleRetriever
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
-from langchain_core.vectorstores import VectorStoreRetriever
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
 from models.thesis.thesis import Thesis
-from services.base_service import BaseService
+from utils import Config, logger
 
 
-class ThesisVector(BaseService):
-    COLLECTION_NAME = "thesis"
-    HEADERS_TO_SPLIT_ON = [
+class ThesisVector:
+    COLLECTION_NAME: ClassVar[str] = "thesis"
+    HEADERS_TO_SPLIT_ON: ClassVar[list[tuple[str, str]]] = [
         ("#", "Header 1"),
         ("##", "Header 2"),
         ("###", "Header 3"),
     ]
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, config: Config):
         embeddings = GoogleGenerativeAIEmbeddings(
-            model="models/gemini-embedding-001", google_api_key=self.config.API_KEY,
+            model="models/gemini-embedding-001",
+            google_api_key=config.api_key,
         )
 
         self.__vector_store = Chroma(
             collection_name=self.COLLECTION_NAME,
             embedding_function=embeddings,
-            client=HttpClient(host=self.config.CHROMA_HOST),
+            client=HttpClient(host=config.chroma_host),
         )
 
     def __split_thesis(self, thesis: Thesis) -> list[Document]:
         markdown_splitter = MarkdownHeaderTextSplitter(
-            headers_to_split_on=self.HEADERS_TO_SPLIT_ON, strip_headers=False,
+            headers_to_split_on=self.HEADERS_TO_SPLIT_ON,
+            strip_headers=False,
         )
 
         splited_thesis = markdown_splitter.split_text(thesis.content)
@@ -47,8 +50,10 @@ class ThesisVector(BaseService):
     async def add_thesis(self, thesis: Thesis) -> None:
         chunks = self.__split_thesis(thesis)
 
-        self.logger.info(
-            f"Adding thesis {thesis.id} with {len(chunks)} chunks to vector store",
+        logger.info(
+            "Adding thesis %s with %d chunks to vector store",
+            thesis.id,
+            len(chunks),
         )
 
         if not chunks:
@@ -63,19 +68,65 @@ class ThesisVector(BaseService):
             where={"thesis_id": str(thesis_id)},
         ).get("ids", [])
 
-        self.logger.info(
-            f"Deleting thesis {thesis_id} with {len(ids)} chunks from vector store",
+        logger.info(
+            "Deleting thesis %s with %d chunks from vector store",
+            thesis_id,
+            len(ids),
         )
 
         if ids:
             await self.__vector_store.adelete(ids=ids)
 
-    async def search(self, query: str, thesis_id: str, k: int = 4) -> list[Document]:
-        return await self.__vector_store.asimilarity_search(
-            query, k=k, filter={"thesis_id": thesis_id},
+    @overload
+    async def search(
+        self,
+        query: str,
+        thesis_id: str,
+        k: int = 4,
+    ) -> list[Document]: ...
+
+    @overload
+    async def search(
+        self,
+        query: list[str],
+        thesis_id: str,
+        k: int = 4,
+    ) -> list[Document]: ...
+
+    async def search(
+        self,
+        query: str | list[str],
+        thesis_id: str,
+        k: int = 4,
+    ) -> list[Document]:
+        queries = [query] if isinstance(query, str) else query
+
+        if not queries:
+            return []
+
+        if len(queries) == 1:
+            return await self.__vector_store.asimilarity_search(
+                queries[0],
+                k=k,
+                filter={"thesis_id": thesis_id},
+            )
+
+        search_tasks = [
+            self.__vector_store.asimilarity_search(
+                q,
+                k=k,
+                filter={"thesis_id": thesis_id},
+            )
+            for q in queries
+        ]
+        all_docs = await asyncio.gather(*search_tasks)
+
+        ensemble = EnsembleRetriever(
+            retrievers=[],  # Not used in weighted_reciprocal_rank
+            weights=[1.0 / len(queries)] * len(queries),
+            c=60,
         )
 
-    def as_retriever(self, thesis_id: str, k: int = 4) -> VectorStoreRetriever:
-        return self.__vector_store.as_retriever(
-            search_kwargs={"k": k, "filter": {"thesis_id": thesis_id}},
-        )
+        fused_docs = ensemble.weighted_reciprocal_rank(all_docs)
+
+        return fused_docs[:k]

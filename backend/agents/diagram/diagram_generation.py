@@ -6,9 +6,9 @@ from langgraph.graph.state import CompiledStateGraph
 
 from agents.common.notification import Notification
 from agents.diagram.mermaid_generation import MermaidGeneration
-from agents.self_rag.retriver import SelfRagRetriever
 from models.thesis import Thesis as PydanticThesis
-from services.base_service import BaseService
+from utils import logger
+from utils.thesis_vector import ThesisVector
 
 
 class DiagramGenerationState(TypedDict):
@@ -18,11 +18,11 @@ class DiagramGenerationState(TypedDict):
     result: str
 
 
-class DiagramGeneration(BaseService):
+class DiagramGeneration:
     def __init__(
         self,
         client_id: str,
-        thesis_retriever: SelfRagRetriever,
+        thesis_vector: ThesisVector,
         mermaid_generation: MermaidGeneration,
         notification: Notification,
     ) -> None:
@@ -30,7 +30,7 @@ class DiagramGeneration(BaseService):
 
         self.__client_id = client_id
         self.__notification = notification
-        self.__thesis_retriever = thesis_retriever
+        self.__thesis_vector = thesis_vector
         self.__mermaid_generation = mermaid_generation
         self.__workflow = self.__create_workflow()
 
@@ -45,7 +45,6 @@ class DiagramGeneration(BaseService):
         workflow_builder.add_edge("generate", END)
 
         return workflow_builder.compile()
-
 
     async def ainvoke(self, query: str, thesis: PydanticThesis) -> str:
         try:
@@ -62,19 +61,20 @@ class DiagramGeneration(BaseService):
 
             return final_state.get("result", "")
 
-
         except Exception as e:
             error_msg = f"Thesis diagram generation failed: {e!s}"
 
-            self.logger.error(error_msg, exc_info=True)
+            logger.error(error_msg, exc_info=True)
 
             await self.__notification.send_error(self.__client_id, error_msg)
 
             return error_msg
 
     async def __retrieve(self, state: DiagramGenerationState) -> DiagramGenerationState:
-        context = await self.__thesis_retriever.retrieve(
-            state.get("query"), thesis=state.get("thesis"),
+        thesis = state.get("thesis")
+        context = await self.__thesis_vector.search(
+            query=state.get("query"),
+            thesis_id=str(thesis.id),
         )
 
         state.update({"context": context})

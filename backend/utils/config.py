@@ -1,30 +1,33 @@
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Config(BaseSettings):
     """Application configuration using Pydantic for validation and environment variable loading."""
 
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False)
+
     # API and Model settings
-    api_key: str = Field(env="API_KEY")  # type: ignore[call-overload]
-    chroma_host: str = Field(env="CHROMA_HOST")  # type: ignore[call-overload]
-    embedding_model: str = Field(env="EMBEDDING_MODEL")  # type: ignore[call-overload]
-    llm_model: str = Field(env="LLM_MODEL")  # type: ignore[call-overload]
-    image_model: str = Field(env="IMAGE_MODEL")  # type: ignore[call-overload]
+    api_key: str = Field(validation_alias="API_KEY")
+    chroma_host: str = Field(validation_alias="CHROMA_HOST")
+    embedding_model: str = Field(validation_alias="EMBEDDING_MODEL")
+    small_llm_model: str = Field(validation_alias="SMALL_LLM_MODEL")
+    medium_llm_model: str = Field(validation_alias="MEDIUM_LLM_MODEL")
+    large_llm_model: str = Field(validation_alias="LARGE_LLM_MODEL")
 
     # Database settings
-    db_host: str = Field(env="DB_HOST")  # type: ignore[call-overload]
-    db_port: str = Field(env="DB_PORT")  # type: ignore[call-overload]
-    db_user: str = Field(env="DB_USER")  # type: ignore[call-overload]
-    db_password: str = Field(env="DB_PASSWORD")  # type: ignore[call-overload]
-    db_name: str = Field(env="DB_NAME")  # type: ignore[call-overload]
+    db_host: str = Field(validation_alias="DB_HOST")
+    db_port: str = Field(validation_alias="DB_PORT")
+    db_user: str = Field(validation_alias="DB_USER")
+    db_password: str = Field(validation_alias="DB_PASSWORD")
+    db_name: str = Field(validation_alias="DB_NAME")
 
     # JWT settings
-    jwt_secret_key: str = Field(env="JWT_SECRET_KEY")  # type: ignore[call-overload]
+    jwt_secret_key: str = Field(validation_alias="JWT_SECRET_KEY")
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 300
     refresh_token_expire_days: int = 7
 
-    class Config:
-        env_file = ".env"  # Optional: Load from .env file if present
-        case_sensitive = False  # Allow case-insensitive env vars
+    # Summarization settings
+    max_tokens: int = 3000  # Maximum tokens in conversation history before summarization
+    max_summary_tokens: int = 300  # Maximum tokens for the summary
