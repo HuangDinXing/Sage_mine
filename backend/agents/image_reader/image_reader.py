@@ -4,7 +4,6 @@ from urllib.parse import urlparse
 
 import httpx
 
-from utils import logger
 from utils.error_handler import handle_errors
 from utils.file_util import FileUtil, PathOutsideAppRootError
 
@@ -16,7 +15,9 @@ class ImageReader:
         if parsed_url.scheme in ("http", "https"):
             return await self.__fetch_image_from_url(path_or_url)
 
-        return self.__read_image_from_path(path_or_url)
+        base64_img = self.__read_image_from_path(path_or_url)
+
+        return f"data:image/png;base64,{base64_img}"
 
     @handle_errors(
         {
@@ -44,6 +45,11 @@ class ImageReader:
     )
     def __read_image_from_path(self, path: str) -> str:
         """Read image from local file path and return base64 encoded data."""
+
+        # Handle paths starting with /files/images by prepending /app
+        if path.startswith("/files/images"):
+            path = f"/app{path}"
+
         absolute_path = FileUtil.get_absolute_path(path)
         image_path = Path(absolute_path).resolve()
 

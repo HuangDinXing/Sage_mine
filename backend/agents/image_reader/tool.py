@@ -1,35 +1,35 @@
-"""Tool for reading images from thesis."""
-
-from typing import Annotated
-
-from dependency_injector.wiring import inject
 from langchain_core.tools import tool
-from langgraph.prebuilt import InjectedState
-
-from agents import AgentState
 
 
 @tool(parse_docstring=True)
-@inject
-async def read_image_tool(
-    query: str,
-    state: Annotated[AgentState, InjectedState],
+async def check_image_tool(
+    image_url: str,
+    request: str,
+    return_description: str,
+    context: str = "",
 ) -> str:
-    """讀取論文中的某個圖片。用於查看論文中的圖表和插圖內容。
+    """檢查論文中圖片是否符合要求。
+
+    使用時機:
+        - 當你需要確認圖片是否符合要求時使用。
 
     Args:
-        query: 圖片的路徑或 URL。
-        state (AgentState): 注入的狀態物件, 包含論文和其他上下文資訊。
+        image_url: 圖片的 URL 位址。
+        request: 對圖片的檢查要求。
+        return_description: 預期的回傳資訊描述, 說明你希望得到什麼樣的分析結果。
+        context: 與論文或檢查要求有關的上下文資訊, 幫助判斷, 若無可不填。
 
     Returns:
-        str: Base64 編碼的圖片資料。
+        str: LLM 分析結果的字串描述。
     """
     from containers import ApplicationContainer  # noqa: PLC0415
 
-    thesis = state.get("thesis")
-    assert thesis is not None, "Thesis is required in state"
-
     container = ApplicationContainer()
-    image_reader = container.image_reader()
+    image_checker = container.image_checker()
 
-    return await image_reader.get_image_by_path(path_or_url=query)
+    return await image_checker.check_image(
+        image_url=image_url,
+        request=request,
+        context=context,
+        return_description=return_description,
+    )
