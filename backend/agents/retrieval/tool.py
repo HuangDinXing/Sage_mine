@@ -143,3 +143,51 @@ async def thesis_image_search_tool(
 
     msg = "Can't retrieve thesis content"
     raise RuntimeError(msg)
+
+
+@tool(parse_docstring=True)
+async def thesis_formula_search_tool(
+    state: Annotated[dict[str, Any], InjectedState],
+) -> list[dict]:
+    """搜尋論文中所有數學公式的工具。
+
+    使用時機:
+        - 當你需要取得論文中所有數學公式的清單時使用。
+        - 需要檢查公式內容或位置時使用。
+
+    使用範例:
+        - 取得論文中所有數學公式資訊, 直接呼叫此工具即可。
+
+    Args:
+        state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+
+    Returns:
+        list[dict]: 每個公式的資訊, list 內每個 dict 包含:
+            - formula (str): 公式內容 (不包含 $$ 符號)。
+            - line_number (int): 公式起始位置的行號 (1-based)。
+        若論文中無公式則回傳空 list。
+    """
+
+    async for session in get_db_session():
+        repo = ThesisRepository(session)
+        thesis = await repo.get_by_id(state.get("thesis_id"))
+
+        if thesis is None:
+            msg = f"Thesis with id {state.get('thesis_id')} not found"
+            raise ValueError(msg)
+
+        thesis = Thesis.model_validate(thesis)
+
+        pattern = r"\$\$(.*?)\$\$"
+        matches = re.finditer(pattern, thesis.content, re.DOTALL)
+
+        return [
+            {
+                "formula": match.group(1).strip(),
+                "line_number": thesis.content.count("\n", 0, match.start()) + 1,
+            }
+            for match in matches
+        ]
+
+    msg = "Can't retrieve thesis content"
+    raise RuntimeError(msg)
