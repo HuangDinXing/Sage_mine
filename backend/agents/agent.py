@@ -62,30 +62,34 @@ class Agent:
         self.__workflow = self.__create_workflow()
 
     def __load_tools(self) -> list[BaseTool]:
-        from agents.diagram.tool import generate_diagram_tool  # noqa: PLC0415
-        from agents.diff_to_operation import diff_to_operation_tool  # noqa: PLC0415
-        from agents.image_reader.tool import read_image_tool  # noqa: PLC0415
         from agents.mistakes_analysis import mistakes_analysis_tool  # noqa: PLC0415
-        from agents.paragraph_checker import check_paragraph_tool  # noqa: PLC0415
-        from agents.retrieval import thesis_retrieval_tool  # noqa: PLC0415
 
         return [
             mistakes_analysis_tool,
-            generate_diagram_tool,
-            diff_to_operation_tool,
-            thesis_retrieval_tool,
-            read_image_tool,
-            check_paragraph_tool,
         ]
 
     def __build_agent_model(self, model: AgentModel):
-        prompt_runnable = RunnableCallable(
-            lambda state: [
-                SystemMessage(content=SYSTEM_PROMPT),
-                *state.get("summarized_messages", state.get("messages", [])),
-            ],
-            name="Prompt",
-        )
+        def _build_prompt(state):
+            """Build prompt messages.
+
+            If `summarized_messages` is present in the state and it contains no
+            `HumanMessage`, append an empty `HumanMessage` at the end.
+            """
+            summarized = state.get("summarized_messages")
+            base = summarized if summarized is not None else state.get("messages", [])
+
+            result = [SystemMessage(content=SYSTEM_PROMPT), *base]
+
+            # If summarized_messages exists and doesn't contain a HumanMessage,
+            # append an empty HumanMessage at the end.
+            if summarized is not None and not any(
+                isinstance(m, HumanMessage) for m in summarized
+            ):
+                result.append(HumanMessage(content="請依照上面的內容產生回覆。"))
+
+            return result
+
+        prompt_runnable = RunnableCallable(_build_prompt, name="Prompt")
 
         llm_with_tools = model.bind_tools(self.__tools)
 
