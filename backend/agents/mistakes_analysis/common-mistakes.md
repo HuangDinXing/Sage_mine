@@ -4,7 +4,9 @@
 
 <rule>
 <name>公式必須編號</name>
+<scope>整篇論文</scope>
 <description>在論文中出現的每一個公式，都必須進行編號，以便於引用和查找。</description>
+<example>
 <wrong-example>
 在本文中，我們將使用以下公式來計算：
 $$ E = mc^2 $$
@@ -13,26 +15,32 @@ $$ E = mc^2 $$
 在本文中，我們將使用以下公式來計算：
 $$ E = mc^2 \tag{{1}}$$
 </correct-example>
+</example>
 </rule>
 
 <rule>
 <name>多作者引用必須標示「等人」</name>
+<scope>整篇論文</scope>
 <description>在引用文獻時，如果有多位作者，必須在第一作者後加上「等人」。</description>
+<example>
 <wrong-example>
 在2021年，Ida Wahyuni提出了...
 </wrong-example>
 <correct-example>
 在2021年，"Ida Wahyuni 等人" 提出了...
 </correct-example>
+</example>
 </rule>
 
 <rule>
 <name>必須要有問題定義章節</name>
+<scope>緒論章節, abstract</scope>
 <description>在緒論章節中，必須包含「問題定義」子章節，並明確定義研究要解決的核心問題。</description>
 </rule>
 
 <rule>
 <name>背景章節必須明確說明挑戰是甚麼</name>
+<scope>背景章節, Background</scope>
 <description>在背景章節中，必須清楚說明當前存在的具體挑戰。</description>
 <example>
 <wrong-example>
@@ -49,6 +57,7 @@ $$ E = mc^2 \tag{{1}}$$
 
 <rule>
 <name>相關研究中必須指出缺點或對本研究的好處</name>
+<scope>相關研究章節, Related Work</scope>
 <description>在相關研究章節中，介紹每一篇相關研究後，必須補充說明其缺點、限制，或對本研究的好處。</description>
 <example>
 <wrong-example>
@@ -62,6 +71,7 @@ $$ E = mc^2 \tag{{1}}$$
 
 <rule>
 <name>研究方法章節開頭必須說明動機與章節綱要</name>
+<scope>研究方法章節, Proposed Method</scope>
 <description>在研究方法章節的開頭，必須先說明方法的核心動機、設計靈感與直覺 (Intuition)。</description>
 <example>
 <correct-example>
@@ -80,6 +90,7 @@ $$ E = mc^2 \tag{{1}}$$
 
 <rule>
 <name>研究方法中每一模組必須說明設計原因</name>
+<scope>研究方法章節, Proposed Method</scope>
 <description>在研究方法章節中，描述方法中的每一個步驟或模組時，都必須解釋其設計原因與預期達成的目的，避免只描述流程，而不解釋「為什麼這麼設計」。</description>
 <example>
 <wrong-example>
@@ -100,6 +111,7 @@ $$ E = mc^2 \tag{{1}}$$
 
 <rule>
 <name>不得保留嘗試過卻未採用的方法</name>
+<scope>研究方法章節, Proposed Method</scope>
 <description>在研究方法章節中，只保留最終採用且與結論直接相關的方法，省略所有在研究過程中嘗試過但最終未被採用的方法。</description>
 <example>
 <wrong-example>
@@ -124,6 +136,7 @@ $$ E = mc^2 \tag{{1}}$$
 
 <rule>
 <name>提及公式時必須列出完整公式</name>
+<scope>整篇論文</scope>
 <description>只要在文中提及公式，就必須將其完整數學式列出。</description>
 <example>
 <correct-example>
@@ -136,6 +149,7 @@ $$ ... $$
 
 <rule>
 <name>實驗章節開頭必須說明各實驗目的與差異</name>
+<scope>實驗章節, Experiments</scope>
 <description>在實驗章節的開頭，必須總覽所有實驗，並說明每一個實驗的具體目的與設計上的差異。</description>
 <example>
 <correct-example>
@@ -146,6 +160,7 @@ $$ ... $$
 
 <rule>
 <name>實驗內容必須對應問題定義</name>
+<scope>實驗章節, Experiments</scope>
 <description>實驗內容必須完整對應「問題定義」。</description>
 <example>
 <problem-definition>
@@ -166,11 +181,13 @@ $$ ... $$
 
 <rule>
 <name>必須說明資料集構成</name>
+<scope>實驗章節, Experiments</scope>
 <description>必須詳細說明所使用資料集的特性，例如訓練/測試資料量等。</description>
 </rule>
 
 <rule>
 <name>與他人結果比較時必須標示硬體環境</name>
+<scope>實驗章節, Experiments</scope>
 <description>如果是拿別人做的實驗結果來比較，必須明確列出本研究使用的硬體設備資訊（CPU、GPU 型號等），以確保比較公平性。如果是重現別人的實驗結果來比較則不用。</description>
 <example>
 <wrong-example>
@@ -179,16 +196,17 @@ $$ ... $$
 <correct-example>
 在表4.7中顯示了我們的方法檢測時間，在不同資料集的測試下大約可以達到每張影像花費4ms的速度，符合在工廠需要即時檢測的需求。表4.8為實驗硬體列表。
 表4-8：實驗硬體列表
-| 硬體 | 型號 |
-| --- | --- |
-| CPU | Intel i7-8700 |
-| GPU | NVIDIA GeForce RTX 2080 |
+| 硬體 | 型號                    |
+| ---- | ----------------------- |
+| CPU  | Intel i7-8700           |
+| GPU  | NVIDIA GeForce RTX 2080 |
 </correct-example>
 </example>
 </rule>
 
 <rule>
 <name>案例討論必須條列方法優缺點</name>
+<scope>案例討論章節</scope>
 <description>針對成功或失敗的案例進行討論時，需明確條列出本研究方法的優點與缺點/限制。</description>
 <example>
 <correct-example>
@@ -207,11 +225,13 @@ $$ ... $$
 
 <rule>
 <name>結論與展望必須交代方法限制與副作用</name>
+<scope>結論與未來展望章節, Conclusion and Future Work</scope>
 <description>在結論與未來展望章節中，除了總結貢獻外，必須補充說明本研究方法需要注意的限制與可能的副作用。</description>
 </rule>
 
 <rule>
 <name>複雜流程說明必須提供圖表輔助</name>
+<scope>整篇論文</scope>
 <description>優先使用圖表、流程圖來輔助解釋複雜的概念與流程，會比純文字更容易理解。</description>
 <example>
 <correct-example>
@@ -233,11 +253,13 @@ graph TD
 
 <rule>
 <name>研究方法必須完整</name>
+<scope>研究方法章節, Proposed Method</scope>
 <description>在研究方法章節中，流程圖或架構圖必須確保讀者能依此流程解決問題。不能只用章節描述，而不畫在流程圖裡。</description>
 </rule>
 
 <rule>
 <name>研究方法章節結構必須逐一對應流程圖步驟</name>
+<scope>研究方法章節, Proposed Method</scope>
 <description>在研究方法章節中，描述方法中的每一個步驟或模組時，都必須對應到流程圖中的每一個步驟，確保讀者能依此流程解決問題。</description>
 <example>
 <architecture-diagram>
@@ -277,6 +299,7 @@ graph TD
 
 <rule>
 <name>研究方法的結果必須跟問題定義的目標一致</name>
+<scope>研究方法章節, Proposed Method</scope>
 <description>在研究方法章節中，流程圖或架構圖必須對應到「問題定義」中所提到的問題，確保讀者能依此流程解決問題。</description>
 <example>
 <problem-definition>
@@ -325,6 +348,7 @@ graph TD
 
 <rule>
 <name>研究方法不得混入實驗設計</name>
+<scope>研究方法章節, Proposed Method</scope>
 <description>在研究方法章節中，流程圖或架構圖避免將實驗設計的部分納入其中。</description>
 <example>
 <problem-definition>
@@ -367,6 +391,18 @@ graph TD
 - 研究方法是拿到問題定義的結果，而實驗設計則是負責測試、驗證我結果的好壞。
 </explanation>
 </example>
+</rule>
+
+<rule>
+<name>圖片尺寸必須確保內容可辨識</name>
+<scope>整篇論文</scope>
+<description>所有圖片的大小必須足夠清晰，確保讀者能看清楚圖片中的內容與細節。</description>
+</rule>
+
+<rule>
+<name>圖片中文字必須保持清晰可讀</name>
+<scope>整篇論文</scope>
+<description>圖片內的字體大小必須足夠清晰，確保讀者能看清楚圖片中的文字內容。</description>
 </rule>
 
 </rules>
