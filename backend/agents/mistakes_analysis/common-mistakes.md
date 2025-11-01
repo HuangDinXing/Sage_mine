@@ -33,6 +33,31 @@ $$ E = mc^2 \tag{{1}}$$
 </rule>
 
 <rule>
+<name>提及公式時必須列出完整公式</name>
+<scope>整篇論文</scope>
+<description>只要在文中提及公式，就必須將其完整數學式列出。</description>
+<example>
+<correct-example>
+在介紹3-2-1 章節中，我們提到需要計算蒸餾損失（Distillation Loss）。然而，從細節來看，直接進行計算可能會遇到問題。這是因為舊模型和當前模型對於像素的背景機率分配並不共享相同的語意內容。
+因此我們調整機率值的計算，其公式如下：
+$$ ... $$
+</correct-example>
+</example>
+</rule>
+
+<rule>
+<name>圖片尺寸必須確保內容可辨識</name>
+<scope>整篇論文</scope>
+<description>所有圖片的大小必須足夠清晰，確保讀者能看清楚圖片中的內容與細節。</description>
+</rule>
+
+<rule>
+<name>圖片中文字必須保持清晰可讀</name>
+<scope>整篇論文</scope>
+<description>圖片內的字體大小必須足夠清晰，確保讀者能看清楚圖片中的文字內容。</description>
+</rule>
+
+<rule>
 <name>必須要有問題定義章節</name>
 <scope>緒論章節, abstract</scope>
 <description>在緒論章節中，必須包含「問題定義」子章節，並明確定義研究要解決的核心問題。</description>
@@ -135,19 +160,6 @@ $$ E = mc^2 \tag{{1}}$$
 </rule>
 
 <rule>
-<name>提及公式時必須列出完整公式</name>
-<scope>整篇論文</scope>
-<description>只要在文中提及公式，就必須將其完整數學式列出。</description>
-<example>
-<correct-example>
-在介紹3-2-1 章節中，我們提到需要計算蒸餾損失（Distillation Loss）。然而，從細節來看，直接進行計算可能會遇到問題。這是因為舊模型和當前模型對於像素的背景機率分配並不共享相同的語意內容。
-因此我們調整機率值的計算，其公式如下：
-$$ ... $$
-</correct-example>
-</example>
-</rule>
-
-<rule>
 <name>實驗章節開頭必須說明各實驗目的與差異</name>
 <scope>實驗章節, Experiments</scope>
 <description>在實驗章節的開頭，必須總覽所有實驗，並說明每一個實驗的具體目的與設計上的差異。</description>
@@ -160,7 +172,7 @@ $$ ... $$
 
 <rule>
 <name>實驗內容必須對應問題定義</name>
-<scope>實驗章節, Experiments</scope>
+<scope>實驗章節, Experiments, 問題定義</scope>
 <description>實驗內容必須完整對應「問題定義」。</description>
 <example>
 <problem-definition>
@@ -231,7 +243,7 @@ $$ ... $$
 
 <rule>
 <name>複雜流程說明必須提供圖表輔助</name>
-<scope>整篇論文</scope>
+<scope>研究方法章節, Proposed Method</scope>
 <description>優先使用圖表、流程圖來輔助解釋複雜的概念與流程，會比純文字更容易理解。</description>
 <example>
 <correct-example>
@@ -299,7 +311,7 @@ graph TD
 
 <rule>
 <name>研究方法的結果必須跟問題定義的目標一致</name>
-<scope>研究方法章節, Proposed Method</scope>
+<scope>研究方法章節, Proposed Method, 問題定義</scope>
 <description>在研究方法章節中，流程圖或架構圖必須對應到「問題定義」中所提到的問題，確保讀者能依此流程解決問題。</description>
 <example>
 <problem-definition>
@@ -348,7 +360,7 @@ graph TD
 
 <rule>
 <name>研究方法不得混入實驗設計</name>
-<scope>研究方法章節, Proposed Method</scope>
+<scope>研究方法章節, Proposed Method, 問題定義</scope>
 <description>在研究方法章節中，流程圖或架構圖避免將實驗設計的部分納入其中。</description>
 <example>
 <problem-definition>
@@ -391,18 +403,6 @@ graph TD
 - 研究方法是拿到問題定義的結果，而實驗設計則是負責測試、驗證我結果的好壞。
 </explanation>
 </example>
-</rule>
-
-<rule>
-<name>圖片尺寸必須確保內容可辨識</name>
-<scope>整篇論文</scope>
-<description>所有圖片的大小必須足夠清晰，確保讀者能看清楚圖片中的內容與細節。</description>
-</rule>
-
-<rule>
-<name>圖片中文字必須保持清晰可讀</name>
-<scope>整篇論文</scope>
-<description>圖片內的字體大小必須足夠清晰，確保讀者能看清楚圖片中的文字內容。</description>
 </rule>
 
 </rules>
