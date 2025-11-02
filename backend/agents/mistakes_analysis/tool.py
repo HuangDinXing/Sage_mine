@@ -20,9 +20,9 @@ async def mistakes_analysis_tool(state: Annotated[AgentState, InjectedState]) ->
     """
     from containers import ApplicationContainer  # noqa: PLC0415
 
-    thesis = state.get("thesis")
+    thesis_id = state.get("thesis_id")
 
     container = ApplicationContainer()
     mistakes_analyzer = container.mistakes_analyzer()
 
-    return await mistakes_analyzer.ainvoke(thesis)
+    return await mistakes_analyzer.ainvoke(thesis_id)
