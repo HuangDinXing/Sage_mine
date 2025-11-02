@@ -84,6 +84,7 @@ class ThesisVector:
         query: str,
         thesis_id: str,
         k: int = 4,
+        scope: list[str] | None = None,
     ) -> list[Document]: ...
 
     @overload
@@ -92,6 +93,7 @@ class ThesisVector:
         query: list[str],
         thesis_id: str,
         k: int = 4,
+        scope: list[str] | None = None,
     ) -> list[Document]: ...
 
     async def search(
@@ -99,24 +101,44 @@ class ThesisVector:
         query: str | list[str],
         thesis_id: str,
         k: int = 4,
+        scope: list[str] | None = None,
     ) -> list[Document]:
         queries = [query] if isinstance(query, str) else query
 
         if not queries:
             return []
 
+        # Build filter with scope if provided
+        filter_dict: dict[str, str | dict] = {"thesis_id": thesis_id}
+
+        if scope:
+            # Use Chroma's $or operator to match any of the scope values
+            # This will match documents where ANY of the header metadata contains the scope value
+            scope_conditions = [
+                {header_key: {"$eq": scope_value}}
+                for scope_value in scope
+                for header_key in ["Header 1", "Header 2", "Header 3", "Header 4"]
+            ]
+
+            filter_dict = {
+                "$and": [
+                    {"thesis_id": thesis_id},
+                    {"$or": scope_conditions},
+                ],
+            }
+
         if len(queries) == 1:
             return await self.__vector_store.asimilarity_search(
                 queries[0],
                 k=k,
-                filter={"thesis_id": thesis_id},
+                filter=filter_dict,
             )
 
         search_tasks = [
             self.__vector_store.asimilarity_search(
                 q,
                 k=k,
-                filter={"thesis_id": thesis_id},
+                filter=filter_dict,
             )
             for q in queries
         ]
