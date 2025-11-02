@@ -21,7 +21,6 @@ from agents.mistakes_analysis import MistakesAnalyzer
 from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.task_agent import TaskAgent
 from agents.paragraph_checker.paragraph_checker import ParagraphChecker
-from agents.reference_fetcher.reference_fetcher import ReferenceFetcher
 from services.auth_service import AuthService
 from services.conversation_service import ConversationService
 from services.file_service import FileService
@@ -168,9 +167,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         MistakesAnalyzer,
         rule_agent=rule_agent,
     )
-
-    # Reference Fetcher Agent
-    reference_fetcher = providers.Factory(ReferenceFetcher)
 
     # Image Reader Agent
     image_reader = providers.Factory(ImageReader)

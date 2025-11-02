@@ -1,7 +1,6 @@
 import re
 from typing import Annotated, Any
 
-from dependency_injector.wiring import inject
 from langchain_core.documents import Document
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
@@ -12,7 +11,6 @@ from repositories.thesis_repository import ThesisRepository
 
 
 @tool(parse_docstring=True)
-@inject
 async def thesis_retrieval_tool(
     query: list[str],
     state: Annotated[dict[str, Any], InjectedState],
@@ -34,8 +32,7 @@ async def thesis_retrieval_tool(
         query (list[str]): 檢索的查詢內容, 如果有多個keywords, 請個別傳入每個keyword到列表中。
         state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
         k: 每個查詢返回的相關片段數量。預設為 4。
-        scope: 限定搜尋範圍的章節標題列表。如果指定, 只會搜尋這些章節內的內容。
-               需要精確匹配章節標題 (例如: ["緒論", "研究方法"])。預設為 None (不限制範圍)。
+        scope: 限定搜尋範圍的章節標題列表。如果指定, 只會搜尋這些章節內的內容。需要精確匹配章節標題 (例如: ["緒論", "研究方法"])。預設為 None (不限制範圍)。
 
     Returns:
         list[Document]: 論文相關內容片段列表, 每個片段包含原始文字和元數據。Document會是以章節為單位的內容。
