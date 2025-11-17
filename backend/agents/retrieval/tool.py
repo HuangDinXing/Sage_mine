@@ -12,10 +12,9 @@ from repositories.thesis_repository import ThesisRepository
 
 @tool(parse_docstring=True)
 async def thesis_retrieval_tool(
-    query: list[str],
+    queries: list[str],
     state: Annotated[dict[str, Any], InjectedState],
     k: int = 4,
-    scope: list[str] | None = None,
 ) -> list[Document]:
     """根據語義檢索論文相關內容的工具。
 
@@ -26,13 +25,11 @@ async def thesis_retrieval_tool(
     使用範例:
         - 要搜尋與「問題定義」相關的內容, 可以傳入關鍵詞列表: `["緒論", "問題定義"]`
         - 要搜尋與「實驗」相關的內容, 可以傳入關鍵詞列表: `["實驗"]`
-        - 限定只在「緒論」章節搜尋問題定義: `query=["問題定義"], scope=["緒論"]`
 
     Args:
-        query (list[str]): 檢索的查詢內容, 如果有多個keywords, 請個別傳入每個keyword到列表中。
+        queries (list[str]): 檢索的查詢內容, 如果有多個keywords, 請個別傳入每個keyword到列表中。
         state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
         k: 每個查詢返回的相關片段數量。預設為 4。
-        scope: 限定搜尋範圍的章節標題列表。如果指定, 只會搜尋這些章節內的內容。需要精確匹配章節標題 (例如: ["緒論", "研究方法"])。預設為 None (不限制範圍)。
 
     Returns:
         list[Document]: 論文相關內容片段列表, 每個片段包含原始文字和元數據。Document會是以章節為單位的內容。
@@ -43,10 +40,9 @@ async def thesis_retrieval_tool(
     thesis_vector = container.thesis_vector()
 
     return await thesis_vector.search(
-        query=query,
+        queries=queries,
         thesis_id=state.get("thesis_id"),
         k=k,
-        scope=scope,
     )
 
 

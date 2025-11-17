@@ -1,5 +1,5 @@
 import asyncio
-from typing import ClassVar, overload
+from typing import ClassVar
 from uuid import UUID
 
 from chromadb import HttpClient
@@ -14,7 +14,6 @@ from utils import Config, logger
 
 
 class ThesisVector:
-    COLLECTION_NAME: ClassVar[str] = "thesis"
     HEADERS_TO_SPLIT_ON: ClassVar[list[tuple[str, str]]] = [
         ("#", "Header 1"),
         ("##", "Header 2"),
@@ -23,16 +22,33 @@ class ThesisVector:
     ]
 
     def __init__(self, config: Config):
+        self.config = config
         embeddings = GoogleGenerativeAIEmbeddings(
             model="models/gemini-embedding-001",
             google_api_key=config.api_key,
         )
 
+        # Determine collection name based on environment
+        collection_name = self._get_collection_name(config.environment)
+
+        logger.info(
+            f"Initializing ThesisVector with collection: {collection_name} (environment: {config.environment})",
+        )
+
         self.__vector_store = Chroma(
-            collection_name=self.COLLECTION_NAME,
+            collection_name=collection_name,
             embedding_function=embeddings,
             client=HttpClient(host=config.chroma_host),
         )
+
+    def _get_collection_name(self, environment: str) -> str:
+        """Get collection name based on environment."""
+        environment_collections = {
+            "dev": "thesis_dev",
+            "prod": "thesis",
+            "testing": "thesis_testing",
+        }
+        return environment_collections.get(environment, "thesis")
 
     def __split_thesis(self, thesis: Thesis) -> list[Document]:
         markdown_splitter = MarkdownHeaderTextSplitter(
@@ -51,16 +67,17 @@ class ThesisVector:
     async def add_thesis(self, thesis: Thesis) -> None:
         chunks = self.__split_thesis(thesis)
 
-        logger.info(
-            "Adding thesis %s with %d chunks to vector store",
-            thesis.id,
-            len(chunks),
-        )
-
         if not chunks:
             return
 
         await self.delete_thesis(thesis_id=thesis.id)
+
+        logger.info(
+            "Adding thesis %s with %d chunks to %s environment",
+            thesis.id,
+            len(chunks),
+            self.config.environment,
+        )
 
         await self.__vector_store.aadd_documents(chunks)
 
@@ -70,62 +87,34 @@ class ThesisVector:
         ).get("ids", [])
 
         logger.info(
-            "Deleting thesis %s with %d chunks from vector store",
+            "Deleting thesis %s with %d chunks from %s environment",
             thesis_id,
             len(ids),
+            self.config.environment,
         )
 
         if ids:
             await self.__vector_store.adelete(ids=ids)
 
-    @overload
     async def search(
         self,
-        query: str,
+        queries: list[str],
         thesis_id: str,
         k: int = 4,
-        scope: list[str] | None = None,
-    ) -> list[Document]: ...
-
-    @overload
-    async def search(
-        self,
-        query: list[str],
-        thesis_id: str,
-        k: int = 4,
-        scope: list[str] | None = None,
-    ) -> list[Document]: ...
-
-    async def search(
-        self,
-        query: str | list[str],
-        thesis_id: str,
-        k: int = 4,
-        scope: list[str] | None = None,
     ) -> list[Document]:
-        queries = [query] if isinstance(query, str) else query
-
         if not queries:
+            logger.warning("No queries provided for search.")
             return []
 
-        # Build filter with scope if provided
+        logger.info(
+            "Searching thesis %s in %s environment with %d queries",
+            thesis_id,
+            self.config.environment,
+            len(queries),
+        )
+
+        # Build filter - always filter by thesis_id
         filter_dict: dict[str, str | dict] = {"thesis_id": thesis_id}
-
-        if scope:
-            # Use Chroma's $or operator to match any of the scope values
-            # This will match documents where ANY of the header metadata contains the scope value
-            scope_conditions = [
-                {header_key: {"$eq": scope_value}}
-                for scope_value in scope
-                for header_key in ["Header 1", "Header 2", "Header 3", "Header 4"]
-            ]
-
-            filter_dict = {
-                "$and": [
-                    {"thesis_id": thesis_id},
-                    {"$or": scope_conditions},
-                ],
-            }
 
         if len(queries) == 1:
             return await self.__vector_store.asimilarity_search(
