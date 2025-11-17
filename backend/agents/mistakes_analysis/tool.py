@@ -24,5 +24,8 @@ async def mistakes_analysis_tool(state: Annotated[AgentState, InjectedState]) ->
 
     container = ApplicationContainer()
     mistakes_analyzer = container.mistakes_analyzer()
+    report_generator = container.report_generator()
 
-    return await mistakes_analyzer.ainvoke(thesis_id)
+    mistakes = await mistakes_analyzer.ainvoke(thesis_id)
+
+    return report_generator.generate_report(mistakes)

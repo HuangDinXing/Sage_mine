@@ -71,8 +71,7 @@ class ThesisMistake(BaseModel):
 class MistakesAnalysisState(TypedDict):
     thesis_id: str
     rules: list[Rule]
-    rule_results: Annotated[list[ThesisMistake], operator.add]
-    final_report: str
+    result: Annotated[list[ThesisMistake], operator.add]
 
 
 class Step(BaseModel):

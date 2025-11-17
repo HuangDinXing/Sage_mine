@@ -7,28 +7,6 @@ from agents.mistakes_analysis.rule_parser import parse_rules
 from agents.mistakes_analysis.state import MistakesAnalysisState, Rule, ThesisMistake
 from utils import logger
 
-PARALLEL_BATCH_SIZE = 5
-
-ANALYSIS_REPORT_TEMPLATE = """
-### **錯誤類型:**
-{rule_type}
-
-### **錯誤位置:**
-{location}
-
-### **錯誤解釋:**
-{explanation}
-
-### **修改建議:**
-{suggestion}
-
-{original_content}
-
-{modified_content}
-
----
-"""
-
 
 class MistakesAnalyzer:
     def __init__(
@@ -37,169 +15,115 @@ class MistakesAnalyzer:
     ) -> None:
         self.__rule_agent = rule_agent
         self.__workflow = self.__create_workflow()
+        self.__rules = self.__parse_rules()
 
     def __create_workflow(self) -> CompiledStateGraph:
         workflow_builder = StateGraph(MistakesAnalysisState)
 
-        workflow_builder.add_node("parse_rules", self.__parse_rules_node)
-        workflow_builder.add_node("process_rule", self.__process_rule_node)
-        workflow_builder.add_node("aggregate", self.__aggregate_node)
+        workflow_builder.add_node("check_rule", self.__check_rule)
 
-        workflow_builder.add_edge(START, "parse_rules")
         workflow_builder.add_conditional_edges(
-            "parse_rules",
-            self.__distribute_rules,
-            ["process_rule"],
+            START,
+            self.__map_rules,
+            ["check_rule"],
         )
-        workflow_builder.add_edge("process_rule", "aggregate")
-        workflow_builder.add_edge("aggregate", END)
+        workflow_builder.add_edge("check_rule", END)
 
         return workflow_builder.compile()
 
-    def __parse_rules_node(self, state: MistakesAnalysisState) -> MistakesAnalysisState:
+    def __parse_rules(self) -> list[Rule]:
         try:
             rules = parse_rules()
             logger.info(f"Parsed {len(rules)} rules for analysis")
-            return {"rules": rules}
+            return rules
         except Exception as e:
             logger.error(f"Failed to parse rules: {e!s}", exc_info=True)
-            return {"rules": [], "final_report": f"規則解析失敗: {e!s}"}
+            return []
 
-    def __distribute_rules(self, state: MistakesAnalysisState) -> list[Send]:
-        rules = state.get("rules")
+    def __map_rules(self, state: MistakesAnalysisState) -> list[Send]:
+        """Map rules to parallel execution using Send (Map phase of Map-Reduce)."""
+        rules = state.get("rules", [])
         thesis_id = state.get("thesis_id")
 
         if not rules:
-            logger.warning("No rules to distribute")
+            logger.warning("No rules to process")
             return []
 
-        send_commands = []
+        logger.info(f"Mapping {len(rules)} rules for parallel execution")
 
-        # Process rules in batches
-        for i in range(0, len(rules), PARALLEL_BATCH_SIZE):
-            batch = rules[i : i + PARALLEL_BATCH_SIZE]
-            batch_num = i // PARALLEL_BATCH_SIZE + 1
-            logger.info(
-                f"Distributing batch {batch_num}: {len(batch)} rules "
-                f"(rules {i + 1}-{min(i + PARALLEL_BATCH_SIZE, len(rules))})",
+        return [
+            Send(
+                "check_rule",
+                {
+                    "rule": rule,
+                    "thesis_id": thesis_id,
+                },
             )
+            for rule in rules
+        ]
 
-            send_commands.extend(
-                [
-                    Send(
-                        "process_rule",
-                        {
-                            "rule": rule,
-                            "thesis_id": thesis_id,
-                        },
-                    )
-                    for rule in batch
-                ],
-            )
-
-        logger.info(f"Created {len(send_commands)} parallel rule processing tasks")
-
-        return send_commands
-
-    async def __process_rule_node(
-        self,
-        state: dict,
-    ) -> MistakesAnalysisState:
+    async def __check_rule(self, state: dict) -> MistakesAnalysisState:
+        """Check thesis against a single rule."""
         rule: Rule = state.get("rule")
         thesis_id: str = state.get("thesis_id")
 
         try:
-            logger.info(f"Processing rule: {rule.name}")
+            logger.info(f"Checking rule: {rule.name}")
 
-            results = await self.__rule_agent.ainvoke(
+            result = await self.__rule_agent.ainvoke(
                 rule=rule,
                 thesis_id=thesis_id,
             )
 
             logger.info(
-                f"Completed processing rule: {rule.name} with {len(results)} error(s)",
+                f"Completed checking rule: {rule.name} with {len(result)} error(s)",
             )
 
-            return {"rule_results": results}
+            return {"result": result}
         except Exception as e:
             logger.error(
-                f"Failed to process rule: {rule.name}. Error: {e!s}",
+                f"Failed to check rule: {rule.name}. Error: {e!s}",
                 exc_info=True,
             )
-            return {"rule_results": []}
+            return {"result": []}
 
-    def __aggregate_node(self, state: MistakesAnalysisState) -> dict:
-        rule_results = state.get("rule_results")
+    async def ainvoke(self, thesis_id: str) -> list[ThesisMistake]:
+        """Analyze thesis and return list of detected mistakes.
 
-        logger.info(f"Aggregating results from {len(rule_results)} rules")
+        Args:
+            thesis_id: ID of the thesis to analyze
 
-        report = self.__generate_report(rule_results)
+        Returns:
+            List of detected thesis mistakes
 
-        logger.info("Final report generated")
-
-        return {"final_report": report}
-
-    def __generate_report(self, results: list[ThesisMistake]) -> str:
-        if not results:
-            return "在您的論文中沒有發現任何錯誤，沒有需要修改的地方。"
-
-        report_parts = ["# 論文錯誤分析報告\n"]
-
-        for i, result in enumerate(results, start=1):
-            report_parts.append(f"## 錯誤 {i}\n")
-
-            original_content = (
-                f"""#### **修改前:**
-```markdown
-{result.original_content}
-```"""
-                if result.original_content
-                else ""
-            )
-
-            modified_content = (
-                f"""#### **修改後:**
-```markdown
-{result.modified_content}
-```"""
-                if result.modified_content
-                else ""
-            )
-
-            report_parts.append(
-                ANALYSIS_REPORT_TEMPLATE.format(
-                    rule_type=result.rule_type,
-                    location=result.location,
-                    explanation=result.explanation,
-                    suggestion=result.suggestion,
-                    original_content=original_content,
-                    modified_content=modified_content,
-                ),
-            )
-
-        return "\n".join(report_parts)
-
-    async def ainvoke(self, thesis_id: str) -> str:
+        Raises:
+            Exception: If analysis fails
+        """
         try:
             logger.info(f"Starting mistakes analysis for thesis id: {thesis_id}")
 
             initial_state: MistakesAnalysisState = {
                 "thesis_id": thesis_id,
-                "rules": [],
-                "rule_results": [],
-                "final_report": "",
+                "rules": self.__rules,
+                "result": [],
             }
 
-            result = await self.__workflow.ainvoke(initial_state)
+            result = await self.__workflow.ainvoke(
+                input=initial_state,
+                config={"max_concurrency": 10},
+            )
 
-            final_report = result["final_report"]
+            mistakes = result.get("result", [])
 
-            logger.info(f"Completed mistakes analysis for thesis id: {thesis_id}")
+            logger.info(
+                f"Completed mistakes analysis for thesis id: {thesis_id}, "
+                f"found {len(mistakes)} error(s)",
+            )
 
-            return final_report
+            return mistakes
         except Exception as e:
             error_msg = (
                 f"Mistakes analysis failed for thesis id: {thesis_id}. Error: {e!s}"
             )
             logger.error(error_msg, exc_info=True)
-            return error_msg
+            raise
