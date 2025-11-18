@@ -1,0 +1,248 @@
+"""Unit tests for BenchmarkDataset."""
+
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import pytest
+
+from benchmark.dataset import BenchmarkDataset, BenchmarkSample, ErrorAnnotation
+
+
+class TestBenchmarkDataset:
+    """Test suite for BenchmarkDataset."""
+
+    @pytest.fixture
+    def sample_jsonl_content(self):
+        """Create sample JSONL content for testing."""
+        return [
+            {
+                "id": "sample_001",
+                "pdf_path": "papers/thesis_001.pdf",
+                "expected_errors": [
+                    {"rule_name": "字體格式"},
+                    {"rule_name": "圖片格式"},
+                ],
+                "metadata": {"title": "Test Thesis 1"},
+            },
+            {
+                "id": "sample_002",
+                "pdf_path": "papers/thesis_002.pdf",
+                "expected_errors": [{"rule_name": "數學公式格式"}],
+            },
+        ]
+
+    @pytest.fixture
+    def temp_dataset(self, sample_jsonl_content):
+        """Create a temporary dataset file."""
+        with TemporaryDirectory() as tmpdir:
+            dataset_path = Path(tmpdir) / "test_dataset.jsonl"
+
+            # Write JSONL file
+            with dataset_path.open("w", encoding="utf-8") as f:
+                for item in sample_jsonl_content:
+                    f.write(json.dumps(item, ensure_ascii=False) + "\n")
+
+            yield dataset_path
+
+    def test_load_dataset_success(self, temp_dataset):
+        """Test successful dataset loading."""
+        dataset = BenchmarkDataset(temp_dataset)
+
+        assert len(dataset) == 2
+        assert dataset.samples[0].id == "sample_001"
+        assert dataset.samples[1].id == "sample_002"
+
+    def test_load_dataset_with_empty_lines(self, sample_jsonl_content):
+        """Test loading dataset with empty lines."""
+        with TemporaryDirectory() as tmpdir:
+            dataset_path = Path(tmpdir) / "test_dataset.jsonl"
+
+            with dataset_path.open("w", encoding="utf-8") as f:
+                f.write(json.dumps(sample_jsonl_content[0], ensure_ascii=False) + "\n")
+                f.write("\n")  # Empty line
+                f.write(json.dumps(sample_jsonl_content[1], ensure_ascii=False) + "\n")
+
+            dataset = BenchmarkDataset(dataset_path)
+            assert len(dataset) == 2
+
+    def test_load_dataset_invalid_json(self):
+        """Test loading dataset with invalid JSON."""
+        with TemporaryDirectory() as tmpdir:
+            dataset_path = Path(tmpdir) / "invalid.jsonl"
+
+            with dataset_path.open("w", encoding="utf-8") as f:
+                f.write('{"id": "sample_001", "invalid json\n')
+
+            # Should skip invalid line and raise ValueError if no valid samples
+            with pytest.raises(ValueError, match="No valid samples found"):
+                BenchmarkDataset(dataset_path)
+
+    def test_load_dataset_file_not_found(self):
+        """Test loading non-existent dataset file."""
+        with pytest.raises(FileNotFoundError):
+            BenchmarkDataset("/nonexistent/path/dataset.jsonl")
+
+    def test_dataset_iteration(self, temp_dataset):
+        """Test iterating over dataset samples."""
+        dataset = BenchmarkDataset(temp_dataset)
+        samples = list(dataset)
+
+        assert len(samples) == 2
+        assert all(isinstance(s, BenchmarkSample) for s in samples)
+
+    def test_dataset_indexing(self, temp_dataset):
+        """Test accessing samples by index."""
+        dataset = BenchmarkDataset(temp_dataset)
+
+        assert dataset[0].id == "sample_001"
+        assert dataset[1].id == "sample_002"
+
+    def test_get_all_rule_names(self, temp_dataset):
+        """Test extracting all unique rule names."""
+        dataset = BenchmarkDataset(temp_dataset)
+        rule_names = dataset.get_all_rule_names()
+
+        assert rule_names == {"字體格式", "圖片格式", "數學公式格式"}
+
+    def test_get_samples_by_rule(self, temp_dataset):
+        """Test filtering samples by rule name."""
+        dataset = BenchmarkDataset(temp_dataset)
+
+        samples = dataset.get_samples_by_rule("字體格式")
+        assert len(samples) == 1
+        assert samples[0].id == "sample_001"
+
+        samples = dataset.get_samples_by_rule("數學公式格式")
+        assert len(samples) == 1
+        assert samples[0].id == "sample_002"
+
+    def test_get_statistics(self, temp_dataset):
+        """Test dataset statistics calculation."""
+        dataset = BenchmarkDataset(temp_dataset)
+        stats = dataset.get_statistics()
+
+        assert stats["total_samples"] == 2
+        assert stats["total_expected_errors"] == 3
+        assert stats["avg_errors_per_sample"] == 1.5
+        assert stats["unique_rules"] == 3
+        assert stats["rule_distribution"]["字體格式"] == 1
+        assert stats["rule_distribution"]["圖片格式"] == 1
+        assert stats["rule_distribution"]["數學公式格式"] == 1
+
+    def test_validate_rule_names_success(self, temp_dataset):
+        """Test successful rule name validation."""
+        dataset = BenchmarkDataset(temp_dataset)
+        valid_rules = {"字體格式", "圖片格式", "數學公式格式", "其他規則"}
+
+        # Should not raise exception
+        dataset.validate_rule_names(valid_rules)
+
+    def test_validate_rule_names_failure(self, temp_dataset):
+        """Test rule name validation with invalid rules."""
+        dataset = BenchmarkDataset(temp_dataset)
+        valid_rules = {"字體格式", "圖片格式"}  # Missing 數學公式格式
+
+        with pytest.raises(ValueError, match="Invalid rule names found"):
+            dataset.validate_rule_names(valid_rules)
+
+    def test_validate_rule_names_detailed_error(self, temp_dataset):
+        """Test detailed error message in validation."""
+        dataset = BenchmarkDataset(temp_dataset)
+        valid_rules = {"字體格式"}
+
+        try:
+            dataset.validate_rule_names(valid_rules)
+            pytest.fail("Should have raised ValueError")
+        except ValueError as e:
+            error_msg = str(e)
+            assert "圖片格式" in error_msg
+            assert "數學公式格式" in error_msg
+            assert "sample_001" in error_msg
+            assert "sample_002" in error_msg
+
+    def test_benchmark_sample_validation(self):
+        """Test BenchmarkSample field validation."""
+        # Valid sample
+        sample = BenchmarkSample(
+            id="test_001",
+            pdf_path="papers/test.pdf",
+            expected_errors=[ErrorAnnotation(rule_name="字體格式")],
+        )
+        assert sample.id == "test_001"
+
+        # Invalid PDF extension
+        with pytest.raises(ValueError, match="File must be a PDF"):
+            BenchmarkSample(
+                id="test_002",
+                pdf_path="papers/test.txt",
+                expected_errors=[],
+            )
+
+    def test_get_absolute_pdf_path_success(self, temp_dataset):
+        """Test resolving absolute PDF path."""
+        with TemporaryDirectory() as tmpdir:
+            dataset_root = Path(tmpdir)
+            pdf_dir = dataset_root / "papers"
+            pdf_dir.mkdir()
+
+            # Create actual PDF file
+            pdf_path = pdf_dir / "thesis_001.pdf"
+            pdf_path.write_bytes(b"PDF content")
+
+            dataset_path = dataset_root / "dataset.jsonl"
+            dataset_path.write_text(
+                json.dumps(
+                    {
+                        "id": "sample_001",
+                        "pdf_path": "papers/thesis_001.pdf",
+                        "expected_errors": [],
+                    }
+                )
+            )
+
+            dataset = BenchmarkDataset(dataset_path)
+            sample = dataset[0]
+
+            absolute_path = dataset.get_absolute_pdf_path(sample)
+            assert absolute_path.exists()
+            assert absolute_path.name == "thesis_001.pdf"
+
+    def test_get_absolute_pdf_path_not_found(self, temp_dataset):
+        """Test error when PDF file doesn't exist."""
+        dataset = BenchmarkDataset(temp_dataset)
+        sample = dataset[0]
+
+        with pytest.raises(FileNotFoundError, match="PDF file not found"):
+            dataset.get_absolute_pdf_path(sample)
+
+    def test_dataset_custom_root(self):
+        """Test dataset with custom root directory."""
+        with TemporaryDirectory() as tmpdir:
+            dataset_dir = Path(tmpdir) / "datasets"
+            dataset_dir.mkdir()
+            data_root = Path(tmpdir) / "data"
+            data_root.mkdir()
+
+            dataset_path = dataset_dir / "dataset.jsonl"
+            dataset_path.write_text(
+                json.dumps(
+                    {
+                        "id": "sample_001",
+                        "pdf_path": "test.pdf",
+                        "expected_errors": [],
+                    }
+                )
+            )
+
+            dataset = BenchmarkDataset(dataset_path, dataset_root=data_root)
+            assert dataset.dataset_root == data_root
+
+    def test_empty_dataset(self):
+        """Test handling of empty dataset file."""
+        with TemporaryDirectory() as tmpdir:
+            dataset_path = Path(tmpdir) / "empty.jsonl"
+            dataset_path.write_text("")
+
+            with pytest.raises(ValueError, match="No valid samples found"):
+                BenchmarkDataset(dataset_path)
