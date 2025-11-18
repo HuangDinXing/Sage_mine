@@ -28,6 +28,7 @@ from services.formatter.latex_formatter import LaTeXFormatter
 from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_service import ImageService
 from services.image_uri_parser import ImageUriParser
+from services.report_generator import ReportGenerator
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -168,6 +169,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
         rule_agent=rule_agent,
     )
 
+    # Report Generator Service
+    report_generator = providers.Factory(ReportGenerator)
+
     # Image Reader Agent
     image_reader = providers.Factory(ImageReader)
 
@@ -198,4 +202,13 @@ class ApplicationContainer(containers.DeclarativeContainer):
         latex_formatter=latex_formatter,
         thesis_extractor=thesis_extractor,
         file_service=file_service,
+        config=config,
+    )
+
+    # Benchmark services
+    benchmark_evaluator = providers.Factory(
+        lambda: None,  # Lazy import to avoid circular dependencies
+    )
+    benchmark_runner = providers.Factory(
+        lambda: None,  # Lazy import to avoid circular dependencies
     )
