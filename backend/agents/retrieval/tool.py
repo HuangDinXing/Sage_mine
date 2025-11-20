@@ -5,7 +5,6 @@ from langchain_core.documents import Document
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 
-from db_config import get_db_session
 from models.thesis.thesis import Thesis
 from repositories.thesis_repository import ThesisRepository
 
@@ -70,7 +69,11 @@ async def thesis_line_context_tool(
             'end_line': int      # 回傳內容的結束行號 (1-based)
         }
     """
-    async for session in get_db_session():
+    from containers import ApplicationContainer
+
+    container = ApplicationContainer()
+    database = container.database()
+    async for session in database.get_session():
         repo = ThesisRepository(session)
         thesis = await repo.get_by_id(state.get("thesis_id"))
 
@@ -116,8 +119,11 @@ async def thesis_image_search_tool(
             - line_number (int): 圖片所在的行號 (1-based)。
         若論文中無圖片則回傳空 list。
     """
+    from containers import ApplicationContainer
 
-    async for session in get_db_session():
+    container = ApplicationContainer()
+    database = container.database()
+    async for session in database.get_session():
         repo = ThesisRepository(session)
         thesis = await repo.get_by_id(state.get("thesis_id"))
 
@@ -165,8 +171,11 @@ async def thesis_formula_search_tool(
             - line_number (int): 公式起始位置的行號 (1-based)。
         若論文中無公式則回傳空 list。
     """
+    from containers import ApplicationContainer
 
-    async for session in get_db_session():
+    container = ApplicationContainer()
+    database = container.database()
+    async for session in database.get_session():
         repo = ThesisRepository(session)
         thesis = await repo.get_by_id(state.get("thesis_id"))
 
