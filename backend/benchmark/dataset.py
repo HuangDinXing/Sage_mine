@@ -93,7 +93,10 @@ class BenchmarkDataset:
             msg = f"Dataset file not found: {self.dataset_path}"
             raise FileNotFoundError(msg)
 
-        logger.debug(f"Loading dataset from {self.dataset_path}")
+        logger.debug(
+            "dataset_loading_started",
+            extra={"dataset_path": str(self.dataset_path)},
+        )
 
         line_num = 0
         try:
@@ -109,11 +112,13 @@ class BenchmarkDataset:
                         self.samples.append(sample)
                     except json.JSONDecodeError as e:
                         logger.warning(
-                            f"Invalid JSON at line {line_num}: {e}. Skipping line.",
+                            "invalid_json_in_dataset",
+                            extra={"line_number": line_num, "error": str(e)},
                         )
                     except Exception as e:
                         logger.warning(
-                            f"Invalid sample at line {line_num}: {e}. Skipping line.",
+                            "invalid_sample_in_dataset",
+                            extra={"line_number": line_num, "error": str(e)},
                         )
 
         except Exception as e:
@@ -125,7 +130,11 @@ class BenchmarkDataset:
             raise ValueError(msg)
 
         logger.debug(
-            f"Loaded {len(self.samples)} samples from {self.dataset_path}",
+            "dataset_loading_completed",
+            extra={
+                "dataset_path": str(self.dataset_path),
+                "samples_count": len(self.samples),
+            },
         )
 
     def __len__(self) -> int:
@@ -221,31 +230,45 @@ class BenchmarkDataset:
 
             error_msg += f"\nValid rule names: {sorted(valid_rule_names)}"
 
-            logger.error(error_msg)
+            logger.error(
+                "invalid_rule_names_found",
+                extra={
+                    "invalid_rules": sorted(invalid_rules),
+                    "affected_samples_count": len(samples_with_invalid_rules),
+                },
+            )
             raise ValueError(error_msg)
 
-        logger.debug("All rule names in dataset are valid")
+        logger.debug(
+            "rule_validation_passed",
+            extra={"validated_rules_count": len(valid_rule_names)},
+        )
 
-    def get_statistics(self) -> dict[str, Any]:
-        """Get statistics about the dataset.
+    def calculate_statistics(self) -> dict[str, Any]:
+        """Calculate statistics about the dataset.
 
         Returns:
             Dictionary containing dataset statistics
         """
         total_samples = len(self.samples)
         total_errors = sum(len(sample.expected_errors) for sample in self.samples)
-        rule_counts = {}
+        rule_occurrence_counts = {}
 
         for sample in self.samples:
             for error in sample.expected_errors:
-                rule_counts[error.rule_name] = rule_counts.get(error.rule_name, 0) + 1
+                rule_name = error.rule_name
+                rule_occurrence_counts[rule_name] = (
+                    rule_occurrence_counts.get(rule_name, 0) + 1
+                )
+
+        average_errors_per_sample = (
+            total_errors / total_samples if total_samples > 0 else 0
+        )
 
         return {
             "total_samples": total_samples,
             "total_expected_errors": total_errors,
-            "avg_errors_per_sample": total_errors / total_samples
-            if total_samples > 0
-            else 0,
-            "unique_rules": len(rule_counts),
-            "rule_distribution": rule_counts,
+            "avg_errors_per_sample": average_errors_per_sample,
+            "unique_rules": len(rule_occurrence_counts),
+            "rule_distribution": rule_occurrence_counts,
         }

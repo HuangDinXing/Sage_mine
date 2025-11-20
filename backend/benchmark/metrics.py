@@ -1,247 +1,403 @@
-"""Metrics calculation for benchmark evaluation.
-
-Provides multi-label classification metrics including precision, recall, F1 score,
-and various averaging strategies.
-"""
-
 from typing import Any
 
 import numpy as np
+from pydantic import BaseModel, ConfigDict, Field
 from sklearn.metrics import (
     classification_report,
     hamming_loss,
     jaccard_score,
+    multilabel_confusion_matrix,
 )
 
-from utils import logger
+# ========== Confusion Matrix Components ==========
+
+
+class ConfusionMatrix(BaseModel):
+    """Confusion matrix components for classification."""
+
+    model_config = ConfigDict(frozen=True)
+
+    true_positives: int = 0
+    false_positives: int = 0
+    false_negatives: int = 0
+    true_negatives: int = 0
+
+
+# ========== Aggregated Metrics Structures ==========
+
+
+class AggregatedMetrics(BaseModel):
+    """Aggregated precision, recall, and F1 metrics."""
+
+    model_config = ConfigDict(frozen=True)
+
+    precision: float = 0.0
+    recall: float = 0.0
+    f1: float = 0.0
+
+
+class RuleMetrics(BaseModel):
+    """Metrics for a single rule."""
+
+    model_config = ConfigDict(frozen=True)
+
+    precision: float = 0.0
+    recall: float = 0.0
+    f1: float = 0.0
+    support: int = 0
+    confusion_matrix: ConfusionMatrix = Field(default_factory=ConfusionMatrix)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary format with flattened confusion matrix."""
+        data = self.model_dump()
+        # Flatten confusion matrix for backward compatibility
+        cm = data.pop("confusion_matrix")
+        data.update(
+            {
+                "true_positives": cm["true_positives"],
+                "false_positives": cm["false_positives"],
+                "false_negatives": cm["false_negatives"],
+            }
+        )
+        return data
+
+
+# ========== Per-Sample Metrics ==========
+
+
+class SampleMetrics(BaseModel):
+    """Metrics for a single sample."""
+
+    model_config = ConfigDict(frozen=True)
+
+    sample_id: str
+    precision: float
+    recall: float
+    f1: float
+    jaccard: float
+    hamming_loss: float
+    confusion_matrix: ConfusionMatrix
+
+
+class BenchmarkResults(BaseModel):
+    """Complete benchmark evaluation results with organized structure."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # Organized aggregated metrics
+    overall: AggregatedMetrics = Field(default_factory=AggregatedMetrics)
+    macro_average: AggregatedMetrics = Field(default_factory=AggregatedMetrics)
+    micro_average: AggregatedMetrics = Field(default_factory=AggregatedMetrics)
+    weighted_average: AggregatedMetrics = Field(default_factory=AggregatedMetrics)
+
+    # Additional aggregate metrics
+    hamming_loss: float = 0.0
+    jaccard_score: float = 0.0
+    total_confusion_matrix: ConfusionMatrix = Field(default_factory=ConfusionMatrix)
+
+    # Per-rule and per-sample breakdowns
+    per_rule: dict[str, RuleMetrics] = Field(default_factory=dict)
+    per_sample: list[SampleMetrics] = Field(default_factory=list)
+
+    # Metadata
+    rule_names: list[str] = Field(default_factory=list)
+    total_samples: int = 0
+    successful_evaluations: int = 0
+
+    # Legacy sklearn report (for compatibility)
+    classification_report: dict[str, Any] = Field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert to dictionary format for JSON serialization.
+
+        Returns:
+            Dictionary representation of benchmark results
+        """
+        # Use Pydantic's model_dump for automatic conversion
+        data = self.model_dump()
+
+        # Restructure for backward compatibility
+        return {
+            "aggregated": {
+                "overall": {
+                    **data["overall"],
+                    "true_positives": data["total_confusion_matrix"]["true_positives"],
+                    "false_positives": data["total_confusion_matrix"][
+                        "false_positives"
+                    ],
+                    "false_negatives": data["total_confusion_matrix"][
+                        "false_negatives"
+                    ],
+                },
+                "per_rule_metrics": {
+                    name: metrics.to_dict() for name, metrics in self.per_rule.items()
+                },
+                "macro_avg": data["macro_average"],
+                "micro_avg": data["micro_average"],
+                "weighted_avg": data["weighted_average"],
+                "hamming_loss": data["hamming_loss"],
+                "jaccard_score": data["jaccard_score"],
+                "classification_report": data["classification_report"],
+            },
+            "per_sample": [
+                {
+                    "sample_id": sample["sample_id"],
+                    "precision": sample["precision"],
+                    "recall": sample["recall"],
+                    "f1": sample["f1"],
+                    "jaccard": sample["jaccard"],
+                    "hamming_loss": sample["hamming_loss"],
+                    "true_positives": sample["confusion_matrix"]["true_positives"],
+                    "false_positives": sample["confusion_matrix"]["false_positives"],
+                    "false_negatives": sample["confusion_matrix"]["false_negatives"],
+                    "true_negatives": sample["confusion_matrix"]["true_negatives"],
+                }
+                for sample in data["per_sample"]
+            ],
+            "rule_names": data["rule_names"],
+            "total_samples": data["total_samples"],
+            "successful_evaluations": data["successful_evaluations"],
+            "failed_evaluations": data["total_samples"]
+            - data["successful_evaluations"],
+        }
 
 
 class BenchmarkMetrics:
-    """Calculate and aggregate metrics for benchmark evaluation.
-
-    Supports multi-label classification metrics for rule-based error detection.
-    """
-
     def __init__(self, rule_names: list[str]):
-        """Initialize metrics calculator.
-
-        Args:
-            rule_names: List of all possible rule names (label space)
-        """
         self.rule_names = sorted(rule_names)
         self.rule_to_idx = {rule: idx for idx, rule in enumerate(self.rule_names)}
 
-    def convert_to_multilabel(
+    def compute(
         self,
-        detected_rules: list[str],
-        expected_rules: list[str],
-    ) -> tuple[np.ndarray, np.ndarray]:
-        """Convert rule lists to multi-label binary format.
+        detected_rules_list: list[list[str]],
+        expected_rules_list: list[list[str]],
+        sample_ids: list[str],
+    ) -> BenchmarkResults:
+        """Compute all metrics from rule lists.
 
         Args:
-            detected_rules: List of detected rule names
-            expected_rules: List of expected rule names (ground truth)
+            detected_rules_list: List of detected rules for each sample
+            expected_rules_list: List of expected rules for each sample
+            sample_ids: List of sample IDs
 
         Returns:
-            Tuple of (y_pred, y_true) as binary arrays
+            BenchmarkResults object with all computed metrics
         """
-        y_pred = np.zeros(len(self.rule_names), dtype=int)
-        y_true = np.zeros(len(self.rule_names), dtype=int)
-
-        for rule in detected_rules:
-            if rule in self.rule_to_idx:
-                y_pred[self.rule_to_idx[rule]] = 1
-            else:
-                logger.warning(f"Unknown rule detected: {rule}")
-
-        for rule in expected_rules:
-            if rule in self.rule_to_idx:
-                y_true[self.rule_to_idx[rule]] = 1
-            else:
-                logger.warning(f"Unknown rule in ground truth: {rule}")
-
-        return y_pred, y_true
-
-    def calculate_sample_metrics(
-        self,
-        detected_rules: list[str],
-        expected_rules: list[str],
-    ) -> dict[str, float]:
-        """Calculate metrics for a single sample.
-
-        Args:
-            detected_rules: List of detected rule names
-            expected_rules: List of expected rule names
-
-        Returns:
-            Dictionary of metrics for this sample
-        """
-        y_pred, y_true = self.convert_to_multilabel(detected_rules, expected_rules)
-
-        # Calculate basic metrics
-        true_positives = np.sum((y_pred == 1) & (y_true == 1))
-        false_positives = np.sum((y_pred == 1) & (y_true == 0))
-        false_negatives = np.sum((y_pred == 0) & (y_true == 1))
-        true_negatives = np.sum((y_pred == 0) & (y_true == 0))
-
-        # Precision, Recall, F1
-        precision = (
-            true_positives / (true_positives + false_positives)
-            if (true_positives + false_positives) > 0
-            else 0.0
-        )
-        recall = (
-            true_positives / (true_positives + false_negatives)
-            if (true_positives + false_negatives) > 0
-            else 0.0
-        )
-        f1 = (
-            2 * (precision * recall) / (precision + recall)
-            if (precision + recall) > 0
-            else 0.0
-        )
-
-        # Jaccard similarity
-        intersection = len(set(detected_rules) & set(expected_rules))
-        union = len(set(detected_rules) | set(expected_rules))
-        jaccard = intersection / union if union > 0 else 0.0
-
-        # Hamming loss
-        hamming = np.mean(y_pred != y_true)
-
-        return {
-            "precision": precision,
-            "recall": recall,
-            "f1": f1,
-            "jaccard": jaccard,
-            "hamming_loss": hamming,
-            "true_positives": int(true_positives),
-            "false_positives": int(false_positives),
-            "false_negatives": int(false_negatives),
-            "true_negatives": int(true_negatives),
-        }
-
-    def aggregate_metrics(
-        self,
-        y_true_list: list[np.ndarray],
-        y_pred_list: list[np.ndarray],
-    ) -> dict[str, Any]:
-        """Aggregate metrics across all samples.
-
-        Args:
-            y_true_list: List of ground truth binary arrays
-            y_pred_list: List of predicted binary arrays
-
-        Returns:
-            Dictionary containing aggregated metrics with multiple averaging strategies
-        """
-        if not y_true_list or not y_pred_list:
-            return {}
-
-        # Stack all samples
-        y_true = np.vstack(y_true_list)
-        y_pred = np.vstack(y_pred_list)
-
-        # Calculate overall metrics
-        results = {}
-
-        # Hamming Loss (lower is better)
-        results["hamming_loss"] = float(hamming_loss(y_true, y_pred))
-
-        # Jaccard Score (samples average)
-        try:
-            results["jaccard_score"] = float(
-                jaccard_score(y_true, y_pred, average="samples", zero_division=0),
+        if not detected_rules_list or not expected_rules_list:
+            return BenchmarkResults(
+                rule_names=self.rule_names,
+                total_samples=0,
+                successful_evaluations=0,
             )
-        except (ValueError, ZeroDivisionError) as e:
-            logger.warning(f"Failed to calculate jaccard_score: {e}")
-            results["jaccard_score"] = 0.0
 
-        # Classification report (per-rule metrics)
-        try:
-            # Validate input shapes
-            if y_true.shape != y_pred.shape:
-                msg = f"Shape mismatch: y_true {y_true.shape} vs y_pred {y_pred.shape}"
-                raise ValueError(msg)
+        # Convert to binary format
+        num_samples = len(detected_rules_list)
+        num_labels = len(self.rule_names)
+        predictions_binary = np.zeros((num_samples, num_labels), dtype=int)
+        ground_truth_binary = np.zeros((num_samples, num_labels), dtype=int)
 
-            report = classification_report(
-                y_true,
-                y_pred,
-                target_names=self.rule_names,
+        for sample_idx, (detected, expected) in enumerate(
+            zip(detected_rules_list, expected_rules_list, strict=True),
+        ):
+            for rule in detected:
+                if rule in self.rule_to_idx:
+                    predictions_binary[sample_idx, self.rule_to_idx[rule]] = 1
+            for rule in expected:
+                if rule in self.rule_to_idx:
+                    ground_truth_binary[sample_idx, self.rule_to_idx[rule]] = 1
+
+        # Calculate per-sample metrics
+        per_sample_metrics = self._compute_per_sample_metrics(
+            predictions_binary,
+            ground_truth_binary,
+            sample_ids,
+        )
+
+        # Calculate aggregated metrics
+        sklearn_report = classification_report(
+            ground_truth_binary,
+            predictions_binary,
+            target_names=self.rule_names,
+            output_dict=True,
+            zero_division=0,
+        )
+
+        per_rule_metrics = self._compute_per_rule_metrics(
+            predictions_binary,
+            ground_truth_binary,
+            sklearn_report,
+        )
+
+        # Extract averaging metrics
+        micro_avg_data = sklearn_report.get("micro avg", {})
+        macro_avg_data = sklearn_report.get("macro avg", {})
+        weighted_avg_data = sklearn_report.get("weighted avg", {})
+
+        # Calculate total confusion matrix
+        total_true_positives = sum(
+            metrics.confusion_matrix.true_positives
+            for metrics in per_rule_metrics.values()
+        )
+        total_false_positives = sum(
+            metrics.confusion_matrix.false_positives
+            for metrics in per_rule_metrics.values()
+        )
+        total_false_negatives = sum(
+            metrics.confusion_matrix.false_negatives
+            for metrics in per_rule_metrics.values()
+        )
+
+        return BenchmarkResults(
+            overall=AggregatedMetrics(
+                precision=float(micro_avg_data.get("precision", 0.0)),
+                recall=float(micro_avg_data.get("recall", 0.0)),
+                f1=float(micro_avg_data.get("f1-score", 0.0)),
+            ),
+            macro_average=AggregatedMetrics(
+                precision=float(macro_avg_data.get("precision", 0.0)),
+                recall=float(macro_avg_data.get("recall", 0.0)),
+                f1=float(macro_avg_data.get("f1-score", 0.0)),
+            ),
+            micro_average=AggregatedMetrics(
+                precision=float(micro_avg_data.get("precision", 0.0)),
+                recall=float(micro_avg_data.get("recall", 0.0)),
+                f1=float(micro_avg_data.get("f1-score", 0.0)),
+            ),
+            weighted_average=AggregatedMetrics(
+                precision=float(weighted_avg_data.get("precision", 0.0)),
+                recall=float(weighted_avg_data.get("recall", 0.0)),
+                f1=float(weighted_avg_data.get("f1-score", 0.0)),
+            ),
+            hamming_loss=float(
+                hamming_loss(ground_truth_binary, predictions_binary),
+            ),
+            jaccard_score=float(
+                jaccard_score(
+                    ground_truth_binary,
+                    predictions_binary,
+                    average="samples",
+                    zero_division=0,
+                ),
+            ),
+            total_confusion_matrix=ConfusionMatrix(
+                true_positives=total_true_positives,
+                false_positives=total_false_positives,
+                false_negatives=total_false_negatives,
+            ),
+            per_rule=per_rule_metrics,
+            per_sample=per_sample_metrics,
+            classification_report=sklearn_report,
+            rule_names=self.rule_names,
+            total_samples=len(sample_ids),
+            successful_evaluations=len(sample_ids),
+        )
+
+    def _compute_per_sample_metrics(
+        self,
+        predictions_binary: np.ndarray,
+        ground_truth_binary: np.ndarray,
+        sample_ids: list[str],
+    ) -> list[SampleMetrics]:
+        """Calculate metrics for each individual sample.
+
+        Args:
+            predictions_binary: Binary prediction matrix
+            ground_truth_binary: Binary ground truth matrix
+            sample_ids: List of sample identifiers
+
+        Returns:
+            List of SampleMetrics for each sample
+        """
+        per_sample_metrics = []
+
+        for sample_idx, sample_id in enumerate(sample_ids):
+            predictions_sample = predictions_binary[sample_idx : sample_idx + 1]
+            ground_truth_sample = ground_truth_binary[sample_idx : sample_idx + 1]
+
+            confusion_matrices = multilabel_confusion_matrix(
+                ground_truth_sample,
+                predictions_sample,
+            )
+            true_negatives, false_positives, false_negatives, true_positives = (
+                confusion_matrices.sum(axis=0).ravel()
+            )
+
+            sample_report = classification_report(
+                ground_truth_sample,
+                predictions_sample,
                 output_dict=True,
                 zero_division=0,
             )
-            results["classification_report"] = report
+            samples_avg = sample_report.get("samples avg", {})
 
-            # Extract macro and micro averages
-            results["macro_avg"] = report.get("macro avg", {})
-            results["micro_avg"] = report.get("micro avg", {})
-            results["weighted_avg"] = report.get("weighted avg", {})
-
-        except (ValueError, KeyError) as e:
-            logger.warning(f"Failed to generate classification report: {e}")
-            results["classification_report"] = {}
-
-        # Per-rule metrics
-        results["per_rule_metrics"] = {}
-        for idx, rule_name in enumerate(self.rule_names):
-            y_true_rule = y_true[:, idx]
-            y_pred_rule = y_pred[:, idx]
-
-            tp = np.sum((y_pred_rule == 1) & (y_true_rule == 1))
-            fp = np.sum((y_pred_rule == 1) & (y_true_rule == 0))
-            fn = np.sum((y_pred_rule == 0) & (y_true_rule == 1))
-
-            precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-            recall = tp / (tp + fn) if (tp + fn) > 0 else 0.0
-            f1 = (
-                2 * (precision * recall) / (precision + recall)
-                if (precision + recall) > 0
-                else 0.0
+            per_sample_metrics.append(
+                SampleMetrics(
+                    sample_id=sample_id,
+                    precision=float(samples_avg.get("precision", 0.0)),
+                    recall=float(samples_avg.get("recall", 0.0)),
+                    f1=float(samples_avg.get("f1-score", 0.0)),
+                    jaccard=float(
+                        jaccard_score(
+                            ground_truth_sample,
+                            predictions_sample,
+                            average="samples",
+                            zero_division=0,
+                        ),
+                    ),
+                    hamming_loss=float(
+                        hamming_loss(ground_truth_sample, predictions_sample),
+                    ),
+                    confusion_matrix=ConfusionMatrix(
+                        true_positives=int(true_positives),
+                        false_positives=int(false_positives),
+                        false_negatives=int(false_negatives),
+                        true_negatives=int(true_negatives),
+                    ),
+                ),
             )
 
-            results["per_rule_metrics"][rule_name] = {
-                "precision": float(precision),
-                "recall": float(recall),
-                "f1": float(f1),
-                "support": int(np.sum(y_true_rule)),
-                "true_positives": int(tp),
-                "false_positives": int(fp),
-                "false_negatives": int(fn),
-            }
+        return per_sample_metrics
 
-        # Overall confusion matrix (sum of all rules)
-        total_tp = sum(
-            m["true_positives"] for m in results["per_rule_metrics"].values()
-        )
-        total_fp = sum(
-            m["false_positives"] for m in results["per_rule_metrics"].values()
-        )
-        total_fn = sum(
-            m["false_negatives"] for m in results["per_rule_metrics"].values()
-        )
+    def _compute_per_rule_metrics(
+        self,
+        predictions_binary: np.ndarray,
+        ground_truth_binary: np.ndarray,
+        sklearn_report: dict[str, Any],
+    ) -> dict[str, RuleMetrics]:
+        """Calculate metrics for each individual rule.
 
-        results["overall"] = {
-            "true_positives": total_tp,
-            "false_positives": total_fp,
-            "false_negatives": total_fn,
-            "precision": total_tp / (total_tp + total_fp)
-            if (total_tp + total_fp) > 0
-            else 0.0,
-            "recall": total_tp / (total_tp + total_fn)
-            if (total_tp + total_fn) > 0
-            else 0.0,
-        }
+        Args:
+            predictions_binary: Binary prediction matrix
+            ground_truth_binary: Binary ground truth matrix
+            sklearn_report: Classification report from sklearn
 
-        # Calculate overall F1
-        overall_precision = results["overall"]["precision"]
-        overall_recall = results["overall"]["recall"]
-        results["overall"]["f1"] = (
-            2
-            * (overall_precision * overall_recall)
-            / (overall_precision + overall_recall)
-            if (overall_precision + overall_recall) > 0
-            else 0.0
+        Returns:
+            Dictionary mapping rule names to RuleMetrics
+        """
+        confusion_matrices = multilabel_confusion_matrix(
+            ground_truth_binary,
+            predictions_binary,
         )
+        per_rule_metrics = {}
 
-        return results
+        for rule_idx, rule_name in enumerate(self.rule_names):
+            if rule_name in sklearn_report:
+                true_negatives, false_positives, false_negatives, true_positives = (
+                    confusion_matrices[rule_idx].ravel()
+                )
+                rule_data = sklearn_report[rule_name]
+
+                per_rule_metrics[rule_name] = RuleMetrics(
+                    precision=float(rule_data.get("precision", 0.0)),
+                    recall=float(rule_data.get("recall", 0.0)),
+                    f1=float(rule_data.get("f1-score", 0.0)),
+                    support=int(rule_data.get("support", 0)),
+                    confusion_matrix=ConfusionMatrix(
+                        true_positives=int(true_positives),
+                        false_positives=int(false_positives),
+                        false_negatives=int(false_negatives),
+                        true_negatives=int(true_negatives),
+                    ),
+                )
+
+        return per_rule_metrics

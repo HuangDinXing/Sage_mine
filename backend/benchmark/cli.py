@@ -13,9 +13,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from benchmark.evaluator import BenchmarkEvaluator
-from benchmark.runner import BenchmarkRunner
 from containers import ApplicationContainer
+from db.database import Database
 from utils import logger
 
 
@@ -61,25 +60,6 @@ Examples:
         help="Enable verbose logging",
     )
 
-    parser.add_argument(
-        "--max-concurrent",
-        type=int,
-        default=None,
-        help="Maximum number of concurrent evaluations (default: from env or 5)",
-    )
-
-    parser.add_argument(
-        "--no-cleanup",
-        action="store_true",
-        help="Disable cleanup of benchmark data after completion",
-    )
-
-    parser.add_argument(
-        "--no-progress-bar",
-        action="store_true",
-        help="Disable progress bar display",
-    )
-
     return parser.parse_args()
 
 
@@ -115,40 +95,10 @@ async def main() -> int:
         # Initialize container
         container = ApplicationContainer()
 
-        # Get services
-        mistakes_analyzer = container.mistakes_analyzer()
-        thesis_service = container.thesis_service()
-        upload_thesis_service = container.upload_thesis_service()
-        thesis_vector = container.thesis_vector()
-
-        # Create evaluator with all dependencies
-        evaluator = BenchmarkEvaluator(
-            mistakes_analyzer=mistakes_analyzer,
-            thesis_service=thesis_service,
-            upload_thesis_service=upload_thesis_service,
-        )
-
-        # Create benchmark configuration
-        from benchmark.config import BenchmarkConfig  # noqa: PLC0415
-
-        config = BenchmarkConfig.from_env()
-
-        # Override with CLI arguments if provided
-        if args.max_concurrent is not None:
-            config.max_concurrent = args.max_concurrent
-        if args.no_cleanup:
-            config.cleanup_enabled = False
-        if args.no_progress_bar:
-            config.progress_bar_enabled = False
-
-        # Create runner
-        runner = BenchmarkRunner(
-            evaluator=evaluator,
-            thesis_service=thesis_service,
-            upload_thesis_service=upload_thesis_service,
-            thesis_vector=thesis_vector,
-            config=config,
-        )
+        # Get runner from container (all dependencies injected)
+        runner = container.benchmark_runner()
+        db: Database = container.database()
+        await db.reset()
 
         # Run benchmark
         results = await runner.run(
@@ -165,18 +115,18 @@ async def main() -> int:
             ),
         )
 
-        metrics = results.get("metrics", {})
-        if metrics.get("aggregated", {}).get("overall"):
-            overall = metrics["aggregated"]["overall"]
+        metrics = results.get("metrics")
+        if metrics and metrics.overall:
+            overall = metrics.overall
 
             # Create performance table
             perf_table = Table(title="Overall Performance", show_header=False)
             perf_table.add_column("Metric", style="cyan")
             perf_table.add_column("Value", style="magenta")
 
-            perf_table.add_row("Precision", f"{overall['precision']:.4f}")
-            perf_table.add_row("Recall", f"{overall['recall']:.4f}")
-            perf_table.add_row("F1 Score", f"{overall['f1']:.4f}")
+            perf_table.add_row("Precision", f"{overall.precision:.4f}")
+            perf_table.add_row("Recall", f"{overall.recall:.4f}")
+            perf_table.add_row("F1 Score", f"{overall.f1:.4f}")
 
             console.print(perf_table)
 
@@ -185,14 +135,20 @@ async def main() -> int:
         summary_table.add_column("Metric", style="cyan")
         summary_table.add_column("Value", style="green")
 
-        summary_table.add_row("Total Samples", str(metrics.get("total_samples", 0)))
+        summary_table.add_row(
+            "Total Samples", str(metrics.total_samples if metrics else 0)
+        )
         summary_table.add_row(
             "Successful",
-            str(metrics.get("successful_evaluations", 0)),
+            str(metrics.successful_evaluations if metrics else 0),
         )
         summary_table.add_row(
             "Failed",
-            str(metrics.get("failed_evaluations", 0)),
+            str(
+                (metrics.total_samples - metrics.successful_evaluations)
+                if metrics
+                else 0
+            ),
         )
 
         console.print(summary_table)
@@ -202,6 +158,12 @@ async def main() -> int:
             console.print("\n[bold cyan]Reports saved:[/bold cyan]")
             for format_type, path in results["report_paths"].items():
                 console.print(f"  - {format_type}: [dim]{path}[/dim]")
+
+        # Cleanup resources
+        try:
+            await container.database().dispose()
+        except Exception as e:
+            logger.warning(f"Error during container cleanup: {e}")
 
         return 0
 
