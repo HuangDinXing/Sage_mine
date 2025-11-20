@@ -24,28 +24,12 @@ def parse_args() -> argparse.Namespace:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  # Run benchmark on a dataset
-  python -m benchmark.cli --dataset datasets/benchmark/example.jsonl
+  # Run benchmark with default dataset
+  python -m benchmark.cli
 
-  # Specify output directory
-  python -m benchmark.cli --dataset datasets/benchmark/example.jsonl --output results/
+  # Run with verbose logging
+  python -m benchmark.cli --verbose
         """,
-    )
-
-    parser.add_argument(
-        "--dataset",
-        "-d",
-        type=str,
-        required=True,
-        help="Path to the JSONL dataset file",
-    )
-
-    parser.add_argument(
-        "--output",
-        "-o",
-        type=str,
-        default=None,
-        help="Output directory for reports (default: dataset_dir/results/)",
     )
 
     parser.add_argument(
@@ -72,31 +56,32 @@ async def main() -> int:
         logging.getLogger().setLevel(logging.DEBUG)
 
     console = Console()
-    logger.debug(f"Dataset: {args.dataset}")
-    logger.debug(f"Output: {args.output or 'default'}")
+
+    # Use fixed paths
+    dataset_path = Path("datasets/benchmark/example.jsonl")
+    output_dir = "datasets/benchmark/results/"
+
+    logger.debug(f"Dataset: {dataset_path}")
+    logger.debug(f"Output: {output_dir}")
 
     try:
         # Validate dataset path
-        dataset_path = Path(args.dataset)
         if not dataset_path.exists():
             logger.error(f"Dataset file not found: {dataset_path}")
             return 1
 
-        # Initialize container
         container = ApplicationContainer()
-
-        # Get runner from container (all dependencies injected)
-        runner = container.benchmark_runner()
         db: Database = container.database()
-        await db.reset()
-
         checkpoint_manager = container.checkpoint_manager()
+        runner = container.benchmark_runner()
+
+        await db.reset()
         await checkpoint_manager.setup()
 
         # Run benchmark
         results = await runner.run(
             dataset_path=dataset_path,
-            output_dir=args.output,
+            output_dir=output_dir,
         )
 
         # Print summary
@@ -129,7 +114,8 @@ async def main() -> int:
         summary_table.add_column("Value", style="green")
 
         summary_table.add_row(
-            "Total Samples", str(metrics.total_samples if metrics else 0)
+            "Total Samples",
+            str(metrics.total_samples if metrics else 0),
         )
         summary_table.add_row(
             "Successful",
@@ -157,9 +143,6 @@ async def main() -> int:
             await container.database().dispose()
         except Exception as e:
             logger.warning(f"Error during container cleanup: {e}")
-
-        return 0
-
     except KeyboardInterrupt:
         console.print("\n[yellow]Benchmark interrupted by user[/yellow]")
         return 130  # Standard exit code for SIGINT
@@ -168,6 +151,8 @@ async def main() -> int:
         console.print(f"\n[bold red]Benchmark failed:[/bold red] {e}")
         logger.error(f"Benchmark failed: {e}", exc_info=True)
         return 1
+    else:
+        return 0
 
 
 def cli_main() -> None:
