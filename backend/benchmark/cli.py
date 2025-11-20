@@ -27,9 +27,20 @@ Examples:
   # Run benchmark with default dataset
   python -m benchmark.cli
 
+  # Run benchmark with custom dataset
+  python -m benchmark.cli --dataset datasets/benchmark/my_dataset.jsonl
+
   # Run with verbose logging
   python -m benchmark.cli --verbose
         """,
+    )
+
+    parser.add_argument(
+        "--dataset",
+        "-d",
+        type=str,
+        default="datasets/benchmark/dataset.jsonl",
+        help="Path to the JSONL dataset file (default: datasets/benchmark/dataset.jsonl)",
     )
 
     parser.add_argument(
@@ -57,8 +68,8 @@ async def main() -> int:
 
     console = Console()
 
-    # Use fixed paths
-    dataset_path = Path("datasets/benchmark/example.jsonl")
+    # Use dataset from args, output is fixed
+    dataset_path = Path(args.dataset)
     output_dir = "datasets/benchmark/results/"
 
     logger.debug(f"Dataset: {dataset_path}")

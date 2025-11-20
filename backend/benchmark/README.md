@@ -29,10 +29,14 @@
 使用 CLI 工具執行評估：
 
 ```bash
+# 使用預設資料集
 python -m benchmark.cli
+
+# 或指定自訂資料集
+python -m benchmark.cli --dataset datasets/benchmark/my_dataset.jsonl
 ```
 
-系統會自動使用 `datasets/benchmark/example.jsonl` 作為資料集，並將結果儲存到 `datasets/benchmark/results/` 目錄。
+系統預設使用 `datasets/benchmark/dataset.jsonl` 作為資料集，結果會儲存到 `datasets/benchmark/results/` 目錄。
 
 ### 4. 查看結果
 
@@ -93,27 +97,34 @@ python -m benchmark.cli
 ```
 
 系統會自動使用預設的資料集和輸出路徑：
-- **資料集**: `datasets/benchmark/example.jsonl`
-- **輸出目錄**: `datasets/benchmark/results/`
+- **資料集**: `datasets/benchmark/dataset.jsonl` (可自訂)
+- **輸出目錄**: `datasets/benchmark/results/` (固定)
 
-#### 可選參數
+#### 完整參數
 
 ```bash
-python -m benchmark.cli --verbose
+python -m benchmark.cli --dataset <dataset_path> --verbose
 ```
 
 #### 參數說明
 
 | 參數 | 簡寫 | 說明 |
 |------|------|------|
+| `--dataset` | `-d` | 資料集 JSONL 檔案路徑 (預設: `datasets/benchmark/dataset.jsonl`) |
 | `--verbose` | `-v` | 啟用詳細日誌輸出 |
 
 ### 範例
 
-#### 執行評估
+#### 使用預設資料集
 
 ```bash
 python -m benchmark.cli
+```
+
+#### 指定自訂資料集
+
+```bash
+python -m benchmark.cli --dataset datasets/benchmark/my_dataset.jsonl
 ```
 
 #### 啟用詳細日誌
