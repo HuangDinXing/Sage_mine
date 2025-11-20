@@ -123,7 +123,6 @@ class BenchmarkRunner:
             for sample_index, sample in enumerate(dataset, start=1):
                 progress_bar.update(
                     task_id,
-                    advance=1,
                     description=f"[cyan]Evaluating {sample.id}...",
                 )
 
@@ -161,6 +160,7 @@ class BenchmarkRunner:
                     )
 
                 evaluation_results.append(result)
+                progress_bar.update(task_id, advance=1)
 
         total_elapsed_time = time.time() - overall_start_time
         average_time_per_sample = (

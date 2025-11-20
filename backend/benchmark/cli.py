@@ -1,8 +1,3 @@
-"""Command-line interface for running benchmark evaluations.
-
-Provides a convenient CLI tool for executing benchmarks on the MistakesAnalyzer.
-"""
-
 import argparse
 import asyncio
 import os
@@ -64,11 +59,6 @@ Examples:
 
 
 async def main() -> int:
-    """Main entry point for the CLI.
-
-    Returns:
-        Exit code (0 for success, 1 for failure)
-    """
     args = parse_args()
 
     # Set environment to testing for benchmark execution
@@ -99,6 +89,9 @@ async def main() -> int:
         runner = container.benchmark_runner()
         db: Database = container.database()
         await db.reset()
+
+        checkpoint_manager = container.checkpoint_manager()
+        await checkpoint_manager.setup()
 
         # Run benchmark
         results = await runner.run(
