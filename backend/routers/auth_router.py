@@ -5,8 +5,8 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from db_config import get_db_session
 from dependencies.auth import CurrentUser
+from dependencies.database import get_db_session_dependency
 from models.base import (
     APIResponse,
     PasswordReset,
@@ -30,7 +30,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 @inject
 async def register(
     user_create: UserCreate,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """註冊新用戶"""
@@ -42,7 +42,7 @@ async def register(
 @inject
 async def login(
     user_login: UserLogin,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """用戶登入"""
@@ -59,7 +59,7 @@ async def login(
 @inject
 async def refresh_token(
     token_refresh: TokenRefresh,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """刷新 access token"""
@@ -80,7 +80,7 @@ async def get_current_user_info(current_user: CurrentUser):
 @inject
 async def request_password_reset(
     password_reset: PasswordReset,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """請求密碼重置"""
@@ -92,7 +92,7 @@ async def request_password_reset(
 @inject
 async def confirm_password_reset(
     reset_data: PasswordResetConfirm,
-    session: Annotated[AsyncSession, Depends(get_db_session)],
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ):
     """確認密碼重置"""

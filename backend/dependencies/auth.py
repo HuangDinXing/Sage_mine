@@ -6,7 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from db_config import get_db_session
+from dependencies.database import get_db_session_dependency
 from models.db import User
 from services.auth_service import AuthService
 
@@ -17,7 +17,7 @@ security = HTTPBearer()
 @inject
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)],
-    db: Annotated[AsyncSession, Depends(get_db_session)],
+    db: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
 ) -> User:
     """獲取當前登入用戶的依賴注入函數"""

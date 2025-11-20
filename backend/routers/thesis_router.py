@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from db_config import get_db_session
+from dependencies.database import get_db_session_dependency
 from dependencies.auth import CurrentUser
 from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 async def create_thesis(
     thesis_data: ThesisCreate,
     current_user: CurrentUser,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
@@ -50,7 +50,7 @@ async def create_thesis(
 @inject
 async def get_theses(
     current_user: CurrentUser,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
@@ -65,7 +65,7 @@ async def get_theses(
 async def get_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
@@ -87,7 +87,7 @@ async def update_thesis(
     thesis_id: UUID,
     thesis_data: ThesisUpdate,
     current_user: CurrentUser,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
@@ -113,7 +113,7 @@ async def update_thesis_format(
     thesis_id: UUID,
     format_data: ThesisFormatUpdate,
     current_user: CurrentUser,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
@@ -135,7 +135,7 @@ async def update_thesis_format(
 async def delete_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
@@ -156,7 +156,7 @@ async def delete_thesis(
 async def generate_thesis_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     thesis_pdf_service: ThesisPdfService = Depends(
         Provide[ApplicationContainer.thesis_pdf_service],
     ),
@@ -178,7 +178,7 @@ async def generate_thesis_pdf(
 async def download_thesis_docx(
     thesis_id: UUID,
     current_user: CurrentUser,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
@@ -216,7 +216,7 @@ async def upload_thesis_file(
     background_tasks: BackgroundTasks,
     current_user: CurrentUser,
     file: UploadFile = File(...),
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     upload_thesis_service: UploadThesisService = Depends(
         Provide[ApplicationContainer.upload_thesis_service],
     ),
