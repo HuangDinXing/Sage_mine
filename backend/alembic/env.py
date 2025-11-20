@@ -3,8 +3,13 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from db_config import ALEMBIC_DATABASE_URL
+from containers import ApplicationContainer
+from db import Database
 from models.db import Base
+
+# Get database from container
+container = ApplicationContainer()
+database: Database = container.database()
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -15,7 +20,10 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config.set_main_option("sqlalchemy.url", ALEMBIC_DATABASE_URL.render_as_string(False))
+# Get the synchronous URL for Alembic
+# This will be overridden when called programmatically from Database.reset()/migrate()
+if not config.get_main_option("sqlalchemy.url"):
+    config.set_main_option("sqlalchemy.url", database.get_alembic_url())
 
 # add your model's MetaData object here
 # for 'autogenerate' support
