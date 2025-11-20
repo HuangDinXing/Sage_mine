@@ -3,6 +3,7 @@ from typing import ClassVar
 from uuid import UUID
 
 from chromadb import HttpClient
+from chromadb.config import Settings
 from langchain.retrievers import EnsembleRetriever
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
@@ -28,17 +29,19 @@ class ThesisVector:
             google_api_key=config.api_key,
         )
 
-        # Determine collection name based on environment
         collection_name = self._get_collection_name(config.environment)
 
-        logger.info(
+        logger.debug(
             f"Initializing ThesisVector with collection: {collection_name} (environment: {config.environment})",
         )
 
         self.__vector_store = Chroma(
             collection_name=collection_name,
             embedding_function=embeddings,
-            client=HttpClient(host=config.chroma_host),
+            client=HttpClient(
+                host=config.chroma_host,
+                settings=Settings(anonymized_telemetry=False),
+            ),
         )
 
     def _get_collection_name(self, environment: str) -> str:
@@ -72,7 +75,7 @@ class ThesisVector:
 
         await self.delete_thesis(thesis_id=thesis.id)
 
-        logger.info(
+        logger.debug(
             "Adding thesis %s with %d chunks to %s environment",
             thesis.id,
             len(chunks),
@@ -86,7 +89,7 @@ class ThesisVector:
             where={"thesis_id": str(thesis_id)},
         ).get("ids", [])
 
-        logger.info(
+        logger.debug(
             "Deleting thesis %s with %d chunks from %s environment",
             thesis_id,
             len(ids),
@@ -106,7 +109,7 @@ class ThesisVector:
             logger.warning("No queries provided for search.")
             return []
 
-        logger.info(
+        logger.debug(
             "Searching thesis %s in %s environment with %d queries",
             thesis_id,
             self.config.environment,
@@ -142,3 +145,11 @@ class ThesisVector:
         fused_docs = ensemble.weighted_reciprocal_rank(all_docs)
 
         return fused_docs[:k]
+
+    def reset(self) -> None:
+        logger.debug(
+            "Resetting vector store in %s environment",
+            self.config.environment,
+        )
+
+        self.__vector_store.delete_collection()
