@@ -13,7 +13,6 @@ from markitdown import MarkItDown
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.extractor.thesis_extractor import ThesisExtractor
-from db_config import AsyncSessionFactory
 from models import Thesis, ThesisCreate, ThesisUpdate
 from repositories.image_repository import ImageRepository
 from services.base_service import BaseService
@@ -101,7 +100,12 @@ class UploadThesisService(BaseService):
         logger.debug(f"Starting background extraction for thesis: {thesis_id}")
 
         # 在背景任務中創建新的資料庫 session
-        async with AsyncSessionFactory() as db_session:
+        from containers import ApplicationContainer
+
+        container = ApplicationContainer()
+        database = container.database()
+
+        async for db_session in database.get_session():
             try:
                 extracted_thesis = None
                 markdown_content = None
@@ -177,15 +181,11 @@ class UploadThesisService(BaseService):
                     user_id,
                 )
 
-                # 提交事務
-                await db_session.commit()
                 logger.debug(f"Background extraction completed for thesis: {thesis_id}")
 
             except Exception as e:
-                # 回滾事務
-                await db_session.rollback()
                 logger.exception(
-                    f"Failed to process thesis extraction for {thesis_id}: {e!s}"
+                    f"Failed to process thesis extraction for {thesis_id}: {e!s}",
                 )
                 raise
 
