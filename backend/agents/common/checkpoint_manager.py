@@ -57,6 +57,7 @@ class CheckpointManager:
                 "autocommit": True,
                 "row_factory": dict_row,
             },
+            open=False,  # Don't auto-open in constructor (deprecated behavior)
         )
         await self.__pool.open(wait=True)
 
