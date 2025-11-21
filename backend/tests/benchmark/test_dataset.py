@@ -120,7 +120,7 @@ class TestBenchmarkDataset:
     def test_get_statistics(self, temp_dataset):
         """Test dataset statistics calculation."""
         dataset = BenchmarkDataset(temp_dataset)
-        stats = dataset.get_statistics()
+        stats = dataset.calculate_statistics()
 
         assert stats["total_samples"] == 2
         assert stats["total_expected_errors"] == 3
@@ -178,6 +178,45 @@ class TestBenchmarkDataset:
                 pdf_path="papers/test.txt",
                 expected_errors=[],
             )
+
+    def test_benchmark_sample_pdf_extension_case_insensitive(self):
+        """Test that PDF extension validation is case-insensitive."""
+        # Test various case combinations
+        valid_extensions = ["test.pdf", "test.PDF", "test.Pdf", "test.pDf"]
+
+        for pdf_path in valid_extensions:
+            sample = BenchmarkSample(
+                id="test_001",
+                pdf_path=pdf_path,
+                expected_errors=[],
+            )
+            assert sample.pdf_path == pdf_path
+
+    def test_benchmark_sample_empty_expected_errors(self):
+        """Test sample with no expected errors."""
+        sample = BenchmarkSample(
+            id="test_001",
+            pdf_path="test.pdf",
+            expected_errors=[],
+        )
+        assert len(sample.expected_errors) == 0
+        assert sample.metadata == {}
+
+    def test_benchmark_sample_with_metadata(self):
+        """Test sample with additional metadata."""
+        metadata = {
+            "title": "Test Thesis",
+            "author": "Test Author",
+            "year": 2024,
+        }
+        sample = BenchmarkSample(
+            id="test_001",
+            pdf_path="test.pdf",
+            expected_errors=[],
+            metadata=metadata,
+        )
+        assert sample.metadata == metadata
+        assert sample.metadata["title"] == "Test Thesis"
 
     def test_get_absolute_pdf_path_success(self, temp_dataset):
         """Test resolving absolute PDF path."""
@@ -243,6 +282,53 @@ class TestBenchmarkDataset:
         with TemporaryDirectory() as tmpdir:
             dataset_path = Path(tmpdir) / "empty.jsonl"
             dataset_path.write_text("")
+
+            with pytest.raises(ValueError, match="No valid samples found"):
+                BenchmarkDataset(dataset_path)
+
+    def test_load_dataset_mixed_valid_invalid(self, sample_jsonl_content):
+        """Test loading dataset with both valid and invalid samples."""
+        with TemporaryDirectory() as tmpdir:
+            dataset_path = Path(tmpdir) / "mixed.jsonl"
+
+            with dataset_path.open("w", encoding="utf-8") as f:
+                # Valid sample
+                f.write(json.dumps(sample_jsonl_content[0], ensure_ascii=False) + "\n")
+                # Invalid JSON line
+                f.write('{"id": "invalid", broken json\n')
+                # Invalid schema (missing required fields)
+                f.write(json.dumps({"id": "sample_003"}) + "\n")
+                # Another valid sample
+                f.write(json.dumps(sample_jsonl_content[1], ensure_ascii=False) + "\n")
+
+            dataset = BenchmarkDataset(dataset_path)
+
+            # Should load only the 2 valid samples
+            assert len(dataset) == 2
+            assert dataset.samples[0].id == "sample_001"
+            assert dataset.samples[1].id == "sample_002"
+
+    def test_load_dataset_all_samples_invalid(self):
+        """Test loading dataset where all samples are invalid."""
+        with TemporaryDirectory() as tmpdir:
+            dataset_path = Path(tmpdir) / "all_invalid.jsonl"
+
+            with dataset_path.open("w", encoding="utf-8") as f:
+                # Invalid JSON
+                f.write('{"id": "test", invalid\n')
+                # Invalid schema
+                f.write(json.dumps({"id": "test2"}) + "\n")
+                # Invalid PDF extension
+                f.write(
+                    json.dumps(
+                        {
+                            "id": "test3",
+                            "pdf_path": "test.txt",
+                            "expected_errors": [],
+                        }
+                    )
+                    + "\n"
+                )
 
             with pytest.raises(ValueError, match="No valid samples found"):
                 BenchmarkDataset(dataset_path)

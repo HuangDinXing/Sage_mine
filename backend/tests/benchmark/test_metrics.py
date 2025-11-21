@@ -26,244 +26,365 @@ class TestBenchmarkMetrics:
         assert all(rule in calc.rule_to_idx for rule in rules)
 
     def test_convert_to_multilabel_basic(self, metrics_calculator):
-        """Test basic multi-label conversion."""
-        detected = ["字體格式", "圖片格式"]
-        expected = ["字體格式", "數學公式格式"]
+        """Test basic multi-label conversion via compute method."""
+        detected_list = [["字體格式", "圖片格式"]]
+        expected_list = [["字體格式", "數學公式格式"]]
+        sample_ids = ["sample_1"]
 
-        y_pred, y_true = metrics_calculator.convert_to_multilabel(detected, expected)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
 
-        # Rules are sorted: ['圖片格式', '字體格式', '數學公式格式']
-        # 圖片格式 (index 0): detected=1, expected=0
-        # 字體格式 (index 1): detected=1, expected=1
-        # 數學公式格式 (index 2): detected=0, expected=1
-        assert y_pred.tolist() == [1, 1, 0]
-        assert y_true.tolist() == [0, 1, 1]
+        # Verify the conversion worked correctly through the results
+        assert result.total_samples == 1
+        assert result.per_sample[0].confusion_matrix.true_positives == 1  # 字體格式
+        assert result.per_sample[0].confusion_matrix.false_positives == 1  # 圖片格式
+        assert (
+            result.per_sample[0].confusion_matrix.false_negatives == 1
+        )  # 數學公式格式
 
     def test_convert_to_multilabel_empty(self, metrics_calculator):
         """Test multi-label conversion with empty inputs."""
-        y_pred, y_true = metrics_calculator.convert_to_multilabel([], [])
+        detected_list = [[]]
+        expected_list = [[]]
+        sample_ids = ["sample_1"]
 
-        assert y_pred.tolist() == [0, 0, 0]
-        assert y_true.tolist() == [0, 0, 0]
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+
+        assert result.per_sample[0].confusion_matrix.true_positives == 0
+        assert result.per_sample[0].confusion_matrix.false_positives == 0
+        assert result.per_sample[0].confusion_matrix.false_negatives == 0
 
     def test_convert_to_multilabel_unknown_rule(self, metrics_calculator):
         """Test handling of unknown rule names."""
-        detected = ["字體格式", "未知規則"]
-        expected = ["字體格式"]
+        detected_list = [["字體格式", "未知規則"]]
+        expected_list = [["字體格式"]]
+        sample_ids = ["sample_1"]
 
-        # Should log warning but not fail
-        y_pred, y_true = metrics_calculator.convert_to_multilabel(detected, expected)
+        # Should ignore unknown rules without failure
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
 
-        # Unknown rule should be ignored, rules sorted: ['圖片格式', '字體格式', '數學公式格式']
-        assert np.sum(y_pred) == 1  # Only 字體格式 counted
-        assert y_pred.tolist() == [0, 1, 0]  # 字體格式 at index 1
+        # Only 字體格式 should be counted
+        assert result.per_sample[0].confusion_matrix.true_positives == 1
+        assert result.per_sample[0].confusion_matrix.false_positives == 0
 
     def test_calculate_sample_metrics_perfect(self, metrics_calculator):
         """Test metrics calculation with perfect prediction."""
-        detected = ["字體格式", "圖片格式"]
-        expected = ["字體格式", "圖片格式"]
+        detected_list = [["字體格式", "圖片格式"]]
+        expected_list = [["字體格式", "圖片格式"]]
+        sample_ids = ["sample_1"]
 
-        metrics = metrics_calculator.calculate_sample_metrics(detected, expected)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+        sample_metrics = result.per_sample[0]
 
-        assert metrics["precision"] == 1.0
-        assert metrics["recall"] == 1.0
-        assert metrics["f1"] == 1.0
-        assert metrics["jaccard"] == 1.0
-        assert metrics["hamming_loss"] == 0.0
-        assert metrics["true_positives"] == 2
-        assert metrics["false_positives"] == 0
-        assert metrics["false_negatives"] == 0
+        assert sample_metrics.precision == 1.0
+        assert sample_metrics.recall == 1.0
+        assert sample_metrics.f1 == 1.0
+        assert sample_metrics.jaccard == 1.0
+        assert sample_metrics.hamming_loss == 0.0
+        assert sample_metrics.confusion_matrix.true_positives == 2
+        assert sample_metrics.confusion_matrix.false_positives == 0
+        assert sample_metrics.confusion_matrix.false_negatives == 0
 
     def test_calculate_sample_metrics_no_detection(self, metrics_calculator):
         """Test metrics when nothing is detected."""
-        detected = []
-        expected = ["字體格式", "圖片格式"]
+        detected_list = [[]]
+        expected_list = [["字體格式", "圖片格式"]]
+        sample_ids = ["sample_1"]
 
-        metrics = metrics_calculator.calculate_sample_metrics(detected, expected)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+        sample_metrics = result.per_sample[0]
 
-        assert metrics["precision"] == 0.0
-        assert metrics["recall"] == 0.0
-        assert metrics["f1"] == 0.0
-        assert metrics["true_positives"] == 0
-        assert metrics["false_negatives"] == 2
+        assert sample_metrics.precision == 0.0
+        assert sample_metrics.recall == 0.0
+        assert sample_metrics.f1 == 0.0
+        assert sample_metrics.confusion_matrix.true_positives == 0
+        assert sample_metrics.confusion_matrix.false_negatives == 2
 
     def test_calculate_sample_metrics_all_false_positives(self, metrics_calculator):
         """Test metrics with only false positives."""
-        detected = ["字體格式", "圖片格式"]
-        expected = []
+        detected_list = [["字體格式", "圖片格式"]]
+        expected_list = [[]]
+        sample_ids = ["sample_1"]
 
-        metrics = metrics_calculator.calculate_sample_metrics(detected, expected)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+        sample_metrics = result.per_sample[0]
 
-        assert metrics["precision"] == 0.0
-        assert metrics["recall"] == 0.0
-        assert metrics["f1"] == 0.0
-        assert metrics["false_positives"] == 2
-        assert metrics["true_positives"] == 0
+        assert sample_metrics.precision == 0.0
+        assert sample_metrics.recall == 0.0
+        assert sample_metrics.f1 == 0.0
+        assert sample_metrics.confusion_matrix.false_positives == 2
+        assert sample_metrics.confusion_matrix.true_positives == 0
 
     def test_calculate_sample_metrics_partial(self, metrics_calculator):
         """Test metrics with partial match."""
-        detected = ["字體格式", "圖片格式"]
-        expected = ["字體格式", "數學公式格式"]
+        detected_list = [["字體格式", "圖片格式"]]
+        expected_list = [["字體格式", "數學公式格式"]]
+        sample_ids = ["sample_1"]
 
-        metrics = metrics_calculator.calculate_sample_metrics(detected, expected)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+        sample_metrics = result.per_sample[0]
 
         # TP=1 (字體格式), FP=1 (圖片格式), FN=1 (數學公式格式)
-        assert metrics["true_positives"] == 1
-        assert metrics["false_positives"] == 1
-        assert metrics["false_negatives"] == 1
-        assert metrics["precision"] == 0.5  # 1/(1+1)
-        assert metrics["recall"] == 0.5  # 1/(1+1)
-        assert pytest.approx(metrics["f1"], 0.01) == 0.5
+        assert sample_metrics.confusion_matrix.true_positives == 1
+        assert sample_metrics.confusion_matrix.false_positives == 1
+        assert sample_metrics.confusion_matrix.false_negatives == 1
+        assert sample_metrics.precision == 0.5  # 1/(1+1)
+        assert sample_metrics.recall == 0.5  # 1/(1+1)
+        assert pytest.approx(sample_metrics.f1, 0.01) == 0.5
 
     def test_calculate_sample_metrics_jaccard(self, metrics_calculator):
         """Test Jaccard similarity calculation."""
-        detected = ["字體格式", "圖片格式"]
-        expected = ["字體格式", "數學公式格式"]
+        detected_list = [["字體格式", "圖片格式"]]
+        expected_list = [["字體格式", "數學公式格式"]]
+        sample_ids = ["sample_1"]
 
-        metrics = metrics_calculator.calculate_sample_metrics(detected, expected)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+        sample_metrics = result.per_sample[0]
 
         # Intersection: {字體格式} = 1
         # Union: {字體格式, 圖片格式, 數學公式格式} = 3
         # Jaccard = 1/3 ≈ 0.333
-        assert pytest.approx(metrics["jaccard"], 0.01) == 0.333
+        assert pytest.approx(sample_metrics.jaccard, 0.01) == 0.333
 
     def test_aggregate_metrics_empty_list(self, metrics_calculator):
         """Test aggregation with empty lists."""
-        result = metrics_calculator.aggregate_metrics([], [])
-        assert result == {}
+        result = metrics_calculator.compute([], [], [])
+        assert result.total_samples == 0
 
     def test_aggregate_metrics_single_sample(self, metrics_calculator):
         """Test aggregation with single sample."""
-        y_pred = np.array([[1, 1, 0]])
-        y_true = np.array([[1, 0, 1]])
+        detected_list = [["字體格式", "圖片格式"]]
+        expected_list = [["字體格式", "數學公式格式"]]
+        sample_ids = ["sample_1"]
 
-        result = metrics_calculator.aggregate_metrics([y_true[0]], [y_pred[0]])
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
 
-        assert "hamming_loss" in result
-        assert "jaccard_score" in result
-        assert "per_rule_metrics" in result
-        assert "overall" in result
+        assert result.hamming_loss >= 0
+        assert result.jaccard_score >= 0
+        assert len(result.per_rule) > 0
+        assert result.overall.precision >= 0
 
     def test_aggregate_metrics_multiple_samples(self, metrics_calculator):
         """Test aggregation with multiple samples."""
-        y_true = [
-            np.array([1, 0, 1]),
-            np.array([1, 1, 0]),
-            np.array([0, 1, 1]),
+        detected_list = [
+            ["字體格式"],
+            ["字體格式", "圖片格式"],
+            ["圖片格式", "數學公式格式"],
         ]
-        y_pred = [
-            np.array([1, 0, 0]),
-            np.array([1, 1, 0]),
-            np.array([0, 1, 0]),
+        expected_list = [
+            ["字體格式", "數學公式格式"],
+            ["字體格式", "圖片格式"],
+            ["數學公式格式"],
         ]
+        sample_ids = ["sample_1", "sample_2", "sample_3"]
 
-        result = metrics_calculator.aggregate_metrics(y_true, y_pred)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
 
-        assert "overall" in result
-        assert "per_rule_metrics" in result
-        assert "macro_avg" in result
-        assert "micro_avg" in result
+        assert len(result.per_rule) > 0
+        assert result.macro_average.precision >= 0
+        assert result.micro_average.precision >= 0
 
         # Check overall counts
-        overall = result["overall"]
-        assert overall["true_positives"] > 0
-        assert overall["false_positives"] >= 0
-        assert overall["false_negatives"] >= 0
-        assert 0 <= overall["precision"] <= 1
-        assert 0 <= overall["recall"] <= 1
-        assert 0 <= overall["f1"] <= 1
+        assert result.total_confusion_matrix.true_positives > 0
+        assert result.total_confusion_matrix.false_positives >= 0
+        assert result.total_confusion_matrix.false_negatives >= 0
+        assert 0 <= result.overall.precision <= 1
+        assert 0 <= result.overall.recall <= 1
+        assert 0 <= result.overall.f1 <= 1
 
     def test_aggregate_per_rule_metrics(self, metrics_calculator):
         """Test per-rule metrics calculation."""
         # Sample 1: detected=字體格式, expected=字體格式 (TP)
         # Sample 2: detected=圖片格式, expected=圖片格式 (TP)
-        y_true = [
-            np.array([1, 0, 0]),
-            np.array([0, 1, 0]),
+        detected_list = [
+            ["字體格式"],
+            ["圖片格式"],
         ]
-        y_pred = [
-            np.array([1, 0, 0]),
-            np.array([0, 1, 0]),
+        expected_list = [
+            ["字體格式"],
+            ["圖片格式"],
         ]
+        sample_ids = ["sample_1", "sample_2"]
 
-        result = metrics_calculator.aggregate_metrics(y_true, y_pred)
-        per_rule = result["per_rule_metrics"]
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+
+        per_rule = result.per_rule
 
         # 字體格式: TP=1, FP=0, FN=0
-        assert per_rule["字體格式"]["true_positives"] == 1
-        assert per_rule["字體格式"]["false_positives"] == 0
-        assert per_rule["字體格式"]["false_negatives"] == 0
-        assert per_rule["字體格式"]["precision"] == 1.0
+        assert per_rule["字體格式"].confusion_matrix.true_positives == 1
+        assert per_rule["字體格式"].confusion_matrix.false_positives == 0
+        assert per_rule["字體格式"].confusion_matrix.false_negatives == 0
+        assert per_rule["字體格式"].precision == 1.0
 
         # 圖片格式: TP=1, FP=0, FN=0
-        assert per_rule["圖片格式"]["true_positives"] == 1
-        assert per_rule["圖片格式"]["precision"] == 1.0
+        assert per_rule["圖片格式"].confusion_matrix.true_positives == 1
+        assert per_rule["圖片格式"].precision == 1.0
 
     def test_aggregate_hamming_loss(self, metrics_calculator):
         """Test Hamming loss calculation."""
         # Perfect prediction
-        y_true = [np.array([1, 0, 1])]
-        y_pred = [np.array([1, 0, 1])]
+        detected_list = [["字體格式"]]
+        expected_list = [["字體格式"]]
+        sample_ids = ["sample_1"]
 
-        result = metrics_calculator.aggregate_metrics(y_true, y_pred)
-        assert result["hamming_loss"] == 0.0
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+        assert result.hamming_loss == 0.0
 
-        # All wrong
-        y_true = [np.array([1, 0, 1])]
-        y_pred = [np.array([0, 1, 0])]
+        # All wrong - with 3 rules, hamming_loss = 2/3 (1 FP + 1 FN out of 3 labels)
+        detected_list = [["圖片格式"]]
+        expected_list = [["字體格式"]]
+        sample_ids = ["sample_1"]
 
-        result = metrics_calculator.aggregate_metrics(y_true, y_pred)
-        assert result["hamming_loss"] == 1.0
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+        assert pytest.approx(result.hamming_loss, 0.01) == 0.667
 
     def test_zero_division_handling(self, metrics_calculator):
         """Test handling of zero division scenarios."""
         # No expected errors, no detected errors
-        detected = []
-        expected = []
+        detected_list = [[]]
+        expected_list = [[]]
+        sample_ids = ["sample_1"]
 
-        metrics = metrics_calculator.calculate_sample_metrics(detected, expected)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
 
         # Should handle gracefully without division errors
-        assert metrics["precision"] == 0.0
-        assert metrics["recall"] == 0.0
-        assert metrics["f1"] == 0.0
+        assert result.overall.precision == 0.0
+        assert result.overall.recall == 0.0
+        assert result.overall.f1 == 0.0
 
     def test_metrics_with_all_rules(self):
         """Test metrics when all rules are used."""
         calc = BenchmarkMetrics(["Rule A", "Rule B", "Rule C"])
 
-        detected = ["Rule A", "Rule B", "Rule C"]
-        expected = ["Rule A", "Rule B", "Rule C"]
+        detected_list = [["Rule A", "Rule B", "Rule C"]]
+        expected_list = [["Rule A", "Rule B", "Rule C"]]
+        sample_ids = ["sample_1"]
 
-        metrics = calc.calculate_sample_metrics(detected, expected)
+        result = calc.compute(detected_list, expected_list, sample_ids)
 
-        assert metrics["precision"] == 1.0
-        assert metrics["recall"] == 1.0
-        assert metrics["f1"] == 1.0
-        assert metrics["true_positives"] == 3
+        assert result.overall.precision == 1.0
+        assert result.overall.recall == 1.0
+        assert result.overall.f1 == 1.0
+        assert result.total_confusion_matrix.true_positives == 3
 
     def test_metrics_consistency(self, metrics_calculator):
         """Test that metrics are consistent across calls."""
-        detected = ["字體格式", "圖片格式"]
-        expected = ["字體格式", "數學公式格式"]
+        detected_list = [["字體格式", "圖片格式"]]
+        expected_list = [["字體格式", "數學公式格式"]]
+        sample_ids = ["sample_1"]
 
-        metrics1 = metrics_calculator.calculate_sample_metrics(detected, expected)
-        metrics2 = metrics_calculator.calculate_sample_metrics(detected, expected)
+        result1 = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+        result2 = metrics_calculator.compute(detected_list, expected_list, sample_ids)
 
         # Should get identical results
-        assert metrics1 == metrics2
+        assert result1.overall.precision == result2.overall.precision
+        assert result1.overall.recall == result2.overall.recall
+        assert result1.overall.f1 == result2.overall.f1
 
     def test_f1_score_formula(self, metrics_calculator):
         """Test F1 score calculation formula."""
-        detected = ["字體格式"]
-        expected = ["字體格式", "圖片格式"]
+        detected_list = [["字體格式"]]
+        expected_list = [["字體格式", "圖片格式"]]
+        sample_ids = ["sample_1"]
 
-        metrics = metrics_calculator.calculate_sample_metrics(detected, expected)
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
 
         # TP=1, FP=0, FN=1
         # Precision = 1/(1+0) = 1.0
         # Recall = 1/(1+1) = 0.5
         # F1 = 2 * (1.0 * 0.5) / (1.0 + 0.5) = 0.667
-        assert metrics["precision"] == 1.0
-        assert metrics["recall"] == 0.5
-        assert pytest.approx(metrics["f1"], 0.01) == 0.667
+        assert result.overall.precision == 1.0
+        assert result.overall.recall == 0.5
+        assert pytest.approx(result.overall.f1, 0.01) == 0.667
+
+    def test_duplicate_rules_in_lists(self, metrics_calculator):
+        """Test handling of duplicate rules in detected/expected lists."""
+        # Duplicate rules should be treated as single occurrences
+        detected_list = [["字體格式", "字體格式", "圖片格式"]]
+        expected_list = [["字體格式", "圖片格式", "圖片格式"]]
+        sample_ids = ["sample_1"]
+
+        result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
+
+        # Should deduplicate: detected={字體格式, 圖片格式}, expected={字體格式, 圖片格式}
+        # Perfect match after deduplication
+        assert result.per_sample[0].confusion_matrix.true_positives == 2
+        assert result.per_sample[0].confusion_matrix.false_positives == 0
+        assert result.per_sample[0].confusion_matrix.false_negatives == 0
+        assert result.per_sample[0].precision == 1.0
+        assert result.per_sample[0].recall == 1.0
+
+    def test_rule_names_ordering_consistency(self):
+        """Test that rule name ordering doesn't affect results."""
+        # Create two calculators with different rule orders
+        rules_order1 = ["Rule A", "Rule B", "Rule C"]
+        rules_order2 = ["Rule C", "Rule A", "Rule B"]
+
+        calc1 = BenchmarkMetrics(rules_order1)
+        calc2 = BenchmarkMetrics(rules_order2)
+
+        detected_list = [["Rule A", "Rule B"]]
+        expected_list = [["Rule A", "Rule C"]]
+        sample_ids = ["sample_1"]
+
+        result1 = calc1.compute(detected_list, expected_list, sample_ids)
+        result2 = calc2.compute(detected_list, expected_list, sample_ids)
+
+        # Results should be identical regardless of rule order
+        assert result1.overall.precision == result2.overall.precision
+        assert result1.overall.recall == result2.overall.recall
+        assert result1.overall.f1 == result2.overall.f1
+        assert (
+            result1.per_sample[0].confusion_matrix.true_positives
+            == result2.per_sample[0].confusion_matrix.true_positives
+        )
+
+    def test_minimal_rules_scenarios(self):
+        """Test metrics with minimal rules (need at least 2 for multilabel)."""
+        # Use 2 rules to satisfy sklearn's multilabel requirement
+        calc = BenchmarkMetrics(["Rule A", "Rule B"])
+
+        # Scenario 1: True positive for one rule
+        result = calc.compute([["Rule A"]], [["Rule A"]], ["sample_1"])
+        assert result.overall.precision == 1.0
+        assert result.overall.recall == 1.0
+        assert result.per_sample[0].confusion_matrix.true_positives == 1
+
+        # Scenario 2: False positive
+        result = calc.compute(
+            [["Rule A"], ["Rule B"]], [[], ["Rule B"]], ["sample_2", "sample_3"]
+        )
+        # First sample: FP=1, second sample: TP=1
+        # Overall: precision = 1/(1+1) = 0.5
+        assert result.overall.precision == 0.5
+        assert result.per_sample[0].confusion_matrix.false_positives == 1
+        assert result.per_sample[1].confusion_matrix.true_positives == 1
+
+        # Scenario 3: False negative
+        result = calc.compute(
+            [[], ["Rule A"]], [["Rule A"], ["Rule A"]], ["sample_4", "sample_5"]
+        )
+        # First sample: FN=1, second sample: TP=1
+        # Overall: recall = 1/(1+1) = 0.5
+        assert result.overall.recall == 0.5
+        assert result.per_sample[0].confusion_matrix.false_negatives == 1
+        assert result.per_sample[1].confusion_matrix.true_positives == 1
+
+    def test_large_number_of_rules(self):
+        """Test metrics computation with large number of rules."""
+        # Create 100 rules
+        rules = [f"Rule_{i:03d}" for i in range(100)]
+        calc = BenchmarkMetrics(rules)
+
+        # Detect first 50, expect last 50
+        detected = [rules[:50]]
+        expected = [rules[50:]]
+        sample_ids = ["sample_1"]
+
+        result = calc.compute(detected, expected, sample_ids)
+
+        # All detections are FP, all expectations are FN
+        assert result.per_sample[0].confusion_matrix.true_positives == 0
+        assert result.per_sample[0].confusion_matrix.false_positives == 50
+        assert result.per_sample[0].confusion_matrix.false_negatives == 50
+        assert result.overall.precision == 0.0
+        assert result.overall.recall == 0.0

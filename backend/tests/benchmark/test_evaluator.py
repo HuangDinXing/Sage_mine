@@ -7,8 +7,14 @@ from uuid import UUID
 
 import pytest
 
+from agents.mistakes_analysis.state import ThesisMistake
 from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
+
+
+async def mock_db_session_generator(session):
+    """Helper to create async generator for database session."""
+    yield session
 
 
 class TestBenchmarkEvaluator:
@@ -43,7 +49,10 @@ class TestBenchmarkEvaluator:
 
     @pytest.fixture
     def evaluator(
-        self, mock_mistakes_analyzer, mock_thesis_service, mock_upload_service
+        self,
+        mock_mistakes_analyzer,
+        mock_thesis_service,
+        mock_upload_service,
     ):
         """Create a BenchmarkEvaluator with mocked dependencies."""
         return BenchmarkEvaluator(
@@ -53,12 +62,11 @@ class TestBenchmarkEvaluator:
         )
 
     @pytest.fixture
-    def sample_pdf(self):
+    def sample_pdf(self, tmp_path):
         """Create a temporary PDF file for testing."""
-        with TemporaryDirectory() as tmpdir:
-            pdf_path = Path(tmpdir) / "test.pdf"
-            pdf_path.write_bytes(b"%PDF-1.4 test content")
-            yield pdf_path
+        pdf_path = tmp_path / "test.pdf"
+        pdf_path.write_bytes(b"%PDF-1.4 test content")
+        return pdf_path
 
     @pytest.fixture
     def benchmark_sample(self):
@@ -83,8 +91,6 @@ class TestBenchmarkEvaluator:
     ):
         """Test successful sample evaluation."""
         # Setup mock return values
-        from agents.mistakes_analysis.state import ThesisMistake
-
         mock_mistakes = [
             ThesisMistake(
                 rule_type="字體格式",
@@ -97,11 +103,19 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        # Mock database session
-        with patch("db_config.AsyncSessionFactory") as mock_session:
+        # Mock ApplicationContainer database
+        with patch("containers.ApplicationContainer") as mock_container:
             mock_db = AsyncMock()
-            mock_session.return_value.__aenter__.return_value = mock_db
             mock_db.commit = AsyncMock()
+
+            mock_database = MagicMock()
+            mock_database.get_session = MagicMock(
+                return_value=mock_db_session_generator(mock_db),
+            )
+
+            mock_container_instance = MagicMock()
+            mock_container_instance.database.return_value = mock_database
+            mock_container.return_value = mock_container_instance
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
@@ -109,13 +123,14 @@ class TestBenchmarkEvaluator:
             )
 
         # Assertions
-        assert result["success"] is True
-        assert result["sample_id"] == "test_001"
-        assert len(result["detected_rules"]) == 1
-        assert result["detected_rules"][0] == "字體格式"
-        assert len(result["expected_rules"]) == 2
-        assert "thesis_id" in result
-        assert result["error"] is None
+        expected_error_count = 2
+        assert result.success is True
+        assert result.sample_id == "test_001"
+        assert len(result.detected_rules) == 1
+        assert result.detected_rules[0] == "字體格式"
+        assert len(result.expected_rules) == expected_error_count
+        assert result.thesis_id is not None
+        assert result.error is None
 
         # Verify service calls
         mock_upload_service.create_initial_thesis.assert_called_once()
@@ -130,10 +145,10 @@ class TestBenchmarkEvaluator:
             dataset_root="/nonexistent/path",
         )
 
-        assert result["success"] is False
-        assert result["sample_id"] == "test_001"
-        assert "PDF file not found" in result["error"]
-        assert len(result["detected_rules"]) == 0
+        assert result.success is False
+        assert result.sample_id == "test_001"
+        assert "PDF file not found" in result.error
+        assert len(result.detected_rules) == 0
 
     @pytest.mark.asyncio
     async def test_evaluate_sample_upload_failure(
@@ -146,20 +161,29 @@ class TestBenchmarkEvaluator:
         """Test evaluation when thesis upload fails."""
         # Mock upload service to raise exception
         mock_upload_service.create_initial_thesis.side_effect = Exception(
-            "Database error"
+            "Database error",
         )
 
-        with patch("db_config.AsyncSessionFactory") as mock_session:
+        with patch("containers.ApplicationContainer") as mock_container:
             mock_db = AsyncMock()
-            mock_session.return_value.__aenter__.return_value = mock_db
+            mock_db.commit = AsyncMock()
+
+            mock_database = MagicMock()
+            mock_database.get_session = MagicMock(
+                return_value=mock_db_session_generator(mock_db),
+            )
+
+            mock_container_instance = MagicMock()
+            mock_container_instance.database.return_value = mock_database
+            mock_container.return_value = mock_container_instance
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
                 dataset_root=str(sample_pdf.parent),
             )
 
-        assert result["success"] is False
-        assert "Database error" in result["error"]
+        assert result.success is False
+        assert "Database error" in result.error
 
     @pytest.mark.asyncio
     async def test_evaluate_sample_analyzer_failure(
@@ -173,18 +197,26 @@ class TestBenchmarkEvaluator:
         # Mock analyzer to raise exception
         mock_mistakes_analyzer.ainvoke.side_effect = Exception("Analysis failed")
 
-        with patch("db_config.AsyncSessionFactory") as mock_session:
+        with patch("containers.ApplicationContainer") as mock_container:
             mock_db = AsyncMock()
-            mock_session.return_value.__aenter__.return_value = mock_db
             mock_db.commit = AsyncMock()
+
+            mock_database = MagicMock()
+            mock_database.get_session = MagicMock(
+                return_value=mock_db_session_generator(mock_db),
+            )
+
+            mock_container_instance = MagicMock()
+            mock_container_instance.database.return_value = mock_database
+            mock_container.return_value = mock_container_instance
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
                 dataset_root=str(sample_pdf.parent),
             )
 
-        assert result["success"] is False
-        assert "Analysis failed" in result["error"]
+        assert result.success is False
+        assert "Analysis failed" in result.error
 
     @pytest.mark.asyncio
     async def test_evaluate_sample_no_mistakes_found(
@@ -197,19 +229,28 @@ class TestBenchmarkEvaluator:
         """Test evaluation when no mistakes are detected."""
         mock_mistakes_analyzer.ainvoke.return_value = []
 
-        with patch("db_config.AsyncSessionFactory") as mock_session:
+        with patch("containers.ApplicationContainer") as mock_container:
             mock_db = AsyncMock()
-            mock_session.return_value.__aenter__.return_value = mock_db
             mock_db.commit = AsyncMock()
+
+            mock_database = MagicMock()
+            mock_database.get_session = MagicMock(
+                return_value=mock_db_session_generator(mock_db),
+            )
+
+            mock_container_instance = MagicMock()
+            mock_container_instance.database.return_value = mock_database
+            mock_container.return_value = mock_container_instance
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
                 dataset_root=str(sample_pdf.parent),
             )
 
-        assert result["success"] is True
-        assert len(result["detected_rules"]) == 0
-        assert len(result["expected_rules"]) == 2
+        expected_error_count = 2
+        assert result.success is True
+        assert len(result.detected_rules) == 0
+        assert len(result.expected_rules) == expected_error_count
 
     @pytest.mark.asyncio
     async def test_evaluate_sample_benchmark_user_id(
@@ -220,10 +261,18 @@ class TestBenchmarkEvaluator:
         mock_upload_service,
     ):
         """Test that benchmark user ID is used correctly."""
-        with patch("db_config.AsyncSessionFactory") as mock_session:
+        with patch("containers.ApplicationContainer") as mock_container:
             mock_db = AsyncMock()
-            mock_session.return_value.__aenter__.return_value = mock_db
             mock_db.commit = AsyncMock()
+
+            mock_database = MagicMock()
+            mock_database.get_session = MagicMock(
+                return_value=mock_db_session_generator(mock_db),
+            )
+
+            mock_container_instance = MagicMock()
+            mock_container_instance.database.return_value = mock_database
+            mock_container.return_value = mock_container_instance
 
             await evaluator.evaluate_sample(
                 sample=benchmark_sample,
@@ -246,8 +295,6 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer,
     ):
         """Test that detected mistakes are formatted correctly."""
-        from agents.mistakes_analysis.state import ThesisMistake
-
         mock_mistakes = [
             ThesisMistake(
                 rule_type="字體格式",
@@ -260,10 +307,18 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        with patch("db_config.AsyncSessionFactory") as mock_session:
+        with patch("containers.ApplicationContainer") as mock_container:
             mock_db = AsyncMock()
-            mock_session.return_value.__aenter__.return_value = mock_db
             mock_db.commit = AsyncMock()
+
+            mock_database = MagicMock()
+            mock_database.get_session = MagicMock(
+                return_value=mock_db_session_generator(mock_db),
+            )
+
+            mock_container_instance = MagicMock()
+            mock_container_instance.database.return_value = mock_database
+            mock_container.return_value = mock_container_instance
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
@@ -271,12 +326,12 @@ class TestBenchmarkEvaluator:
             )
 
         # Check detected_mistakes structure
-        assert len(result["detected_mistakes"]) == 1
-        mistake = result["detected_mistakes"][0]
-        assert mistake["rule_type"] == "字體格式"
-        assert mistake["location"] == "第一章"
-        assert mistake["explanation"] == "字體不一致"
-        assert mistake["suggestion"] == "統一使用相同字體"
+        assert len(result.detected_mistakes) == 1
+        mistake = result.detected_mistakes[0]
+        assert mistake.rule_type == "字體格式"
+        assert mistake.location == "第一章"
+        assert mistake.explanation == "字體不一致"
+        assert mistake.suggestion == "統一使用相同字體"
 
     @pytest.mark.asyncio
     async def test_evaluate_sample_multiple_mistakes(
@@ -287,8 +342,6 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer,
     ):
         """Test evaluation with multiple detected mistakes."""
-        from agents.mistakes_analysis.state import ThesisMistake
-
         mock_mistakes = [
             ThesisMistake(
                 rule_type="字體格式",
@@ -309,20 +362,29 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        with patch("db_config.AsyncSessionFactory") as mock_session:
+        with patch("containers.ApplicationContainer") as mock_container:
             mock_db = AsyncMock()
-            mock_session.return_value.__aenter__.return_value = mock_db
             mock_db.commit = AsyncMock()
+
+            mock_database = MagicMock()
+            mock_database.get_session = MagicMock(
+                return_value=mock_db_session_generator(mock_db),
+            )
+
+            mock_container_instance = MagicMock()
+            mock_container_instance.database.return_value = mock_database
+            mock_container.return_value = mock_container_instance
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
                 dataset_root=str(sample_pdf.parent),
             )
 
-        assert result["success"] is True
-        assert len(result["detected_rules"]) == 2
-        assert "字體格式" in result["detected_rules"]
-        assert "圖片格式" in result["detected_rules"]
+        expected_mistake_count = 2
+        assert result.success is True
+        assert len(result.detected_rules) == expected_mistake_count
+        assert "字體格式" in result.detected_rules
+        assert "圖片格式" in result.detected_rules
 
     def test_benchmark_user_id_constant(self):
         """Test that BENCHMARK_USER_ID is a valid UUID."""
