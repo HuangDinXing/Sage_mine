@@ -217,7 +217,6 @@ class ThesisService(BaseService):
             references_data=references_data,
         )
 
-        await self.thesis_vector.add_thesis(db_thesis)
         return PydanticThesis.model_validate(db_thesis)
 
     async def get_all_theses(self, session: AsyncSession) -> list[PydanticThesis]:
