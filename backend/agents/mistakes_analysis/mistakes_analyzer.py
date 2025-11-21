@@ -90,7 +90,6 @@ class MistakesAnalyzer:
             Exception: If analysis fails
         """
         try:
-            return []
             initial_state: MistakesAnalysisState = {
                 "thesis_id": thesis_id,
                 "rules": self.__rules,
