@@ -92,8 +92,6 @@ class TaskAgent:
         context: str = "",
     ) -> str:
         try:
-            logger.info(f"Task Agent executing: {task[:10]}...")
-
             initial_state: TaskAgentState = {
                 "thesis_id": thesis_id,
                 "messages": [
@@ -124,8 +122,6 @@ class TaskAgent:
             )
 
             return f"Task Agent failed due to error: {e!s}"
-        finally:
-            logger.info(f"Task Agent finished execution for task: {task[:10]}...")
 
     def __extract_result(self, response: TaskAgentState) -> str:
         final_messages: list[AnyMessage] = response.get("messages")

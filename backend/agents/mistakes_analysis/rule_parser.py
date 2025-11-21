@@ -60,7 +60,7 @@ def parse_rules(rules_file_path: str = COMMON_MISTAKES_RULES_PATH) -> list[Rule]
         rule = _parse_single_rule(match)
         rules.append(rule)
 
-    logger.info(f"Parsed {len(rules)} rules from {rules_file_path}")
+    logger.debug(f"Parsed {len(rules)} rules from {rules_file_path}")
 
     return rules
 

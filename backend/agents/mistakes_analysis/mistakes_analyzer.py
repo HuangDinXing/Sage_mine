@@ -33,9 +33,7 @@ class MistakesAnalyzer:
 
     def __parse_rules(self) -> list[Rule]:
         try:
-            rules = parse_rules()
-            logger.info(f"Parsed {len(rules)} rules for analysis")
-            return rules
+            return parse_rules()
         except Exception as e:
             logger.error(f"Failed to parse rules: {e!s}", exc_info=True)
             return []
@@ -48,8 +46,6 @@ class MistakesAnalyzer:
         if not rules:
             logger.warning("No rules to process")
             return []
-
-        logger.info(f"Mapping {len(rules)} rules for parallel execution")
 
         return [
             Send(
@@ -68,15 +64,9 @@ class MistakesAnalyzer:
         thesis_id: str = state.get("thesis_id")
 
         try:
-            logger.info(f"Checking rule: {rule.name}")
-
             result = await self.__rule_agent.ainvoke(
                 rule=rule,
                 thesis_id=thesis_id,
-            )
-
-            logger.info(
-                f"Completed checking rule: {rule.name} with {len(result)} error(s)",
             )
 
             return {"result": result}
@@ -100,8 +90,7 @@ class MistakesAnalyzer:
             Exception: If analysis fails
         """
         try:
-            logger.info(f"Starting mistakes analysis for thesis id: {thesis_id}")
-
+            return []
             initial_state: MistakesAnalysisState = {
                 "thesis_id": thesis_id,
                 "rules": self.__rules,
@@ -114,11 +103,6 @@ class MistakesAnalyzer:
             )
 
             mistakes = result.get("result", [])
-
-            logger.info(
-                f"Completed mistakes analysis for thesis id: {thesis_id}, "
-                f"found {len(mistakes)} error(s)",
-            )
 
             return mistakes
         except Exception as e:

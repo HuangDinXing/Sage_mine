@@ -220,8 +220,6 @@ class RuleAgent:
             },
         )
 
-        logger.info(f"Rule Agent planned {len(plan.steps)} steps")
-
         return {"plan": plan.steps}
 
     async def __execute_step(self, state: RuleAgentState) -> RuleAgentState:
@@ -266,10 +264,7 @@ class RuleAgent:
         plan = state.get("plan")
 
         if not plan:
-            logger.info("Rule Agent: All tasks completed, generating response")
             return "response"
-
-        logger.info(f"Rule Agent: {len(plan)} task(s) remaining, executing next task")
 
         return "agent"
 
@@ -279,8 +274,6 @@ class RuleAgent:
         thesis_id: str,
     ) -> list[ThesisMistake]:
         try:
-            logger.info(f"Rule Agent starting to check rule: {rule.name}")
-
             initial_state: RuleAgentState = {
                 "rule": rule,
                 "thesis_id": thesis_id,
@@ -291,18 +284,7 @@ class RuleAgent:
 
             result: RuleAgentState = await self.__workflow.ainvoke(initial_state)
 
-            if not result:
-                logger.info(
-                    f"Rule Agent not generated any result for rule: {rule.name}",
-                )
-                return []
-
             analysis_results = result.get("result", [])
-
-            logger.info(
-                f"Rule Agent completed checking rule: {rule.name}. "
-                f"Found {len(analysis_results)} error(s)",
-            )
 
             return analysis_results
         except Exception as e:
