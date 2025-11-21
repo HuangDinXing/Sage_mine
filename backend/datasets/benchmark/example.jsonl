@@ -1,0 +1,3 @@
+{"id": "sample_001", "pdf_path": "papers/thesis_001.pdf", "expected_errors": [{"rule_name": "公式必須編號"}, {"rule_name": "參考文獻格式不一致"}], "metadata": {"title": "範例論文一", "author": "張三", "year": 2024}}
+{"id": "sample_002", "pdf_path": "papers/thesis_002.pdf", "expected_errors": [{"rule_name": "圖表必須有標題"}], "metadata": {"title": "範例論文二", "author": "李四", "year": 2024}}
+{"id": "sample_003", "pdf_path": "papers/thesis_003.pdf", "expected_errors": [], "metadata": {"title": "範例論文三（無錯誤）", "author": "王五", "year": 2024}}

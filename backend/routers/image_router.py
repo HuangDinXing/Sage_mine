@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from db_config import get_db_session
+from dependencies.database import get_db_session_dependency
 from dependencies.auth import CurrentUser, get_current_user
 from models.base import APIResponse, ImageCreate, ImageUpdate
 from models.base import Image as PydanticImage
@@ -23,7 +23,7 @@ async def upload_image(
     alt: str = Form(...),
     current_user: User = Depends(get_current_user),
     image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session),
+    db_session: AsyncSession = Depends(get_db_session_dependency),
 ):
     """Upload a new image for a thesis."""
     try:
@@ -45,7 +45,7 @@ async def get_images_by_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
     image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session),
+    db_session: AsyncSession = Depends(get_db_session_dependency),
 ):
     """Get all images for a specific thesis."""
     try:
@@ -66,7 +66,7 @@ async def get_image(
     image_id: UUID,
     current_user: CurrentUser,
     image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session),
+    db_session: AsyncSession = Depends(get_db_session_dependency),
 ):
     """Get a specific image by ID."""
     try:
@@ -90,7 +90,7 @@ async def update_image(
     image_data: ImageUpdate,
     current_user: CurrentUser,
     image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session),
+    db_session: AsyncSession = Depends(get_db_session_dependency),
 ):
     """Update an image's metadata."""
     try:
@@ -115,7 +115,7 @@ async def delete_image(
     image_id: UUID,
     current_user: CurrentUser,
     image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session),
+    db_session: AsyncSession = Depends(get_db_session_dependency),
 ):
     """Delete an image."""
     try:

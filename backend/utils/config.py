@@ -28,6 +28,10 @@ class Config(BaseSettings):
     access_token_expire_minutes: int = 300
     refresh_token_expire_days: int = 7
 
+    # Environment settings
+    environment: str = Field(default="prod", validation_alias="ENVIRONMENT")
+    # Supported values: "dev", "prod", "testing"
+
     # Summarization settings
     max_tokens: int = 3000  # Maximum tokens in conversation history before summarization
     max_summary_tokens: int = 300  # Maximum tokens for the summary

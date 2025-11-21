@@ -4,13 +4,14 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from langchain_core.messages import AnyMessage
+from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from agents.common.agent_utils import build_workflow_config
-from db_config import CONNECT_ARGS, DATABASE_DSN
 from utils import logger
+from utils.config import Config
 
 if TYPE_CHECKING:
     from psycopg import AsyncConnection
@@ -21,25 +22,41 @@ class CheckpointManager:
 
     _POOL_SIZE = 20
 
-    def __init__(self) -> None:
+    def __init__(self, config: Config) -> None:
         """Initialize CheckpointManager. Call setup() to initialize async resources."""
         self.__pool: AsyncConnectionPool[AsyncConnection[DictRow]] | None = None
-        self.__checkpointer: AsyncPostgresSaver | None = None
+        self.__checkpointer: AsyncPostgresSaver | MemorySaver | None = None
+        self.__config = config
 
     async def setup(self) -> None:
         """Initialize async database resources.
 
         Should be called during application startup to set up connection pool and checkpointer.
 
+        Args:
+            database: Database instance injected from container
+
         Raises:
             Exception: If database connection or checkpointer setup fails.
         """
         logger.info("Setting up CheckpointManager")
 
+        # Use MemorySaver for testing environment
+        if self.__config.environment == "testing":
+            logger.info("Using MemorySaver for testing environment")
+            self.__checkpointer = MemorySaver()
+            logger.info("CheckpointManager setup completed with MemorySaver")
+            return
+
+        # Use PostgreSQL for production/dev environments
         self.__pool = AsyncConnectionPool(
-            conninfo=DATABASE_DSN,
+            conninfo=f"dbname={self.__config.db_name} user={self.__config.db_user} password={self.__config.db_password} host={self.__config.db_host} port={self.__config.db_port}",
             max_size=self._POOL_SIZE,
-            kwargs={**CONNECT_ARGS, "row_factory": dict_row},
+            kwargs={
+                "prepare_threshold": 0,
+                "autocommit": True,
+                "row_factory": dict_row,
+            },
         )
         await self.__pool.open(wait=True)
 
@@ -48,7 +65,7 @@ class CheckpointManager:
 
         logger.info("CheckpointManager setup completed successfully")
 
-    def get_checkpointer(self) -> AsyncPostgresSaver:
+    def get_checkpointer(self) -> AsyncPostgresSaver | MemorySaver:
         """Get the checkpointer for LangGraph agents.
 
         Raises:
@@ -107,7 +124,11 @@ class CheckpointManager:
             raise RuntimeError(msg)
 
         try:
-            await self.__checkpointer.adelete_thread(str(conversation_id))
+            # MemorySaver uses synchronous delete_thread
+            if isinstance(self.__checkpointer, MemorySaver):
+                self.__checkpointer.delete_thread(str(conversation_id))
+            else:
+                await self.__checkpointer.adelete_thread(str(conversation_id))
             logger.debug("Deleted checkpoint: %s", str(conversation_id))
         except Exception as e:
             logger.error(

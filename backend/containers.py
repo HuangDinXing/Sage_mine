@@ -21,6 +21,7 @@ from agents.mistakes_analysis import MistakesAnalyzer
 from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.task_agent import TaskAgent
 from agents.paragraph_checker.paragraph_checker import ParagraphChecker
+from db import PostgresDataBase, SqliteDatabase
 from services.auth_service import AuthService
 from services.conversation_service import ConversationService
 from services.file_service import FileService
@@ -28,6 +29,7 @@ from services.formatter.latex_formatter import LaTeXFormatter
 from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_service import ImageService
 from services.image_uri_parser import ImageUriParser
+from services.report_generator import ReportGenerator
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -68,10 +70,22 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Core services
     config = providers.Singleton(Config)
+
+    # Database - conditionally select based on environment
+    database = providers.Selector(
+        config.provided.environment,
+        testing=providers.Singleton(SqliteDatabase),
+        dev=providers.Singleton(PostgresDataBase, config=config),
+        prod=providers.Singleton(PostgresDataBase, config=config),
+    )
+
     thesis_vector = providers.Singleton(ThesisVector, config=config)
     auth_service = providers.Singleton(AuthService, config=config)
 
-    checkpoint_manager = providers.Singleton(CheckpointManager)
+    checkpoint_manager = providers.Singleton(
+        CheckpointManager,
+        config=config,
+    )
 
     thesis_service = providers.Singleton(
         ThesisService,
@@ -168,6 +182,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
         rule_agent=rule_agent,
     )
 
+    # Report Generator Service
+    report_generator = providers.Factory(ReportGenerator)
+
     # Image Reader Agent
     image_reader = providers.Factory(ImageReader)
 
@@ -198,4 +215,60 @@ class ApplicationContainer(containers.DeclarativeContainer):
         latex_formatter=latex_formatter,
         thesis_extractor=thesis_extractor,
         file_service=file_service,
+        config=config,
     )
+
+    # Benchmark services
+    from benchmark.evaluator import BenchmarkEvaluator
+    from benchmark.reporter import BenchmarkReporter
+    from benchmark.runner import BenchmarkRunner
+
+    benchmark_reporter = providers.Factory(BenchmarkReporter)
+
+    benchmark_evaluator = providers.Factory(
+        BenchmarkEvaluator,
+        mistakes_analyzer=mistakes_analyzer,
+        thesis_service=thesis_service,
+        upload_thesis_service=upload_thesis_service,
+    )
+
+    benchmark_runner = providers.Factory(
+        BenchmarkRunner,
+        evaluator=benchmark_evaluator,
+        database=database,
+        thesis_vector=thesis_vector,
+    )
+
+    async def shutdown(self) -> None:
+        """Gracefully shutdown all resources managed by the container.
+
+        This method is called during application shutdown to cleanup:
+        - Database connections and engine
+        - Checkpoint manager resources
+        - Any other resources that need explicit cleanup
+
+        Usage:
+            In FastAPI lifespan or shutdown event:
+            await container.shutdown()
+        """
+        errors = []
+
+        # Cleanup CheckpointManager
+        try:
+            checkpoint_manager = self.checkpoint_manager()
+            if checkpoint_manager:
+                await checkpoint_manager.release()
+        except Exception as e:
+            errors.append(f"CheckpointManager cleanup error: {e}")
+
+        # Cleanup Database connections
+        try:
+            database = self.database()
+            await database.dispose()
+        except Exception as e:
+            errors.append(f"Database cleanup error: {e}")
+
+        if errors:
+            error_msg = "; ".join(errors)
+            msg = f"Errors during container shutdown: {error_msg}"
+            raise RuntimeError(msg)

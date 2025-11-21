@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from db_config import get_db_session
+from dependencies.database import get_db_session_dependency
 from models.base import APIResponse
 from models.base import Conversation as PydanticConversation
 from models.base import Message as PydanticMessage
@@ -30,7 +30,7 @@ class ConversationCreateRequest(BaseModel):
 @inject
 async def create_conversation(
     request: ConversationCreateRequest,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     conversation_service: ConversationService = Depends(
         Provide[ApplicationContainer.conversation_service],
     ),
@@ -52,7 +52,7 @@ async def create_conversation(
 @inject
 async def get_conversation_history(
     conversation_id: UUID,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     conversation_service: ConversationService = Depends(
         Provide[ApplicationContainer.conversation_service],
     ),
@@ -69,7 +69,7 @@ async def get_conversation_history(
 @inject
 async def delete_conversation(
     conversation_id: UUID,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     conversation_service: ConversationService = Depends(
         Provide[ApplicationContainer.conversation_service],
     ),
@@ -92,7 +92,7 @@ async def delete_conversation(
 @inject
 async def get_conversations_by_thesis(
     thesis_id: UUID,
-    session: AsyncSession = Depends(get_db_session),
+    session: AsyncSession = Depends(get_db_session_dependency),
     conversation_service: ConversationService = Depends(
         Provide[ApplicationContainer.conversation_service],
     ),

@@ -6,7 +6,6 @@ from pydantic import BaseModel
 
 from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
-from db_config import get_db_session
 from services.conversation_service import ConversationService
 
 container = ApplicationContainer()

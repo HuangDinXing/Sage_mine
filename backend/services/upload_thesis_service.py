@@ -13,7 +13,6 @@ from markitdown import MarkItDown
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.extractor.thesis_extractor import ThesisExtractor
-from db_config import AsyncSessionFactory
 from models import Thesis, ThesisCreate, ThesisUpdate
 from repositories.image_repository import ImageRepository
 from services.base_service import BaseService
@@ -23,6 +22,7 @@ from services.formatter.markdown_formatter import MarkdownFormatter
 from services.image_uri_parser import ImageUriParser
 from services.thesis_service import ThesisService
 from utils import logger
+from utils.config import Config
 
 MAX_FILE_SIZE_MB = 50 * 1024 * 1024  # max file size limit of 50MB
 VALID_EXTENSIONS = (".docx", ".pdf")
@@ -41,6 +41,7 @@ class UploadThesisService(BaseService):
         latex_formatter: LaTeXFormatter,
         thesis_extractor: ThesisExtractor,
         file_service: FileService,
+        config: Config,
     ):
         super().__init__()
 
@@ -50,6 +51,7 @@ class UploadThesisService(BaseService):
         self._markdown_formatter = markdown_formatter
         self._extractor = thesis_extractor
         self.file_service = file_service
+        self.__config = config
 
     async def validate_file(self, file: UploadFile, file_content: bytes):
         if not file.filename.lower().endswith(VALID_EXTENSIONS):
@@ -95,10 +97,15 @@ class UploadThesisService(BaseService):
         user_id: UUID,
         thesis_id: UUID,
     ) -> None:
-        logger.info(f"Starting background extraction for thesis: {thesis_id}")
+        logger.debug(f"Starting background extraction for thesis: {thesis_id}")
 
         # 在背景任務中創建新的資料庫 session
-        async with AsyncSessionFactory() as db_session:
+        from containers import ApplicationContainer
+
+        container = ApplicationContainer()
+        database = container.database()
+
+        async for db_session in database.get_session():
             try:
                 extracted_thesis = None
                 markdown_content = None
@@ -132,17 +139,26 @@ class UploadThesisService(BaseService):
                             db_session=db_session,
                         )
 
-                    extracted_thesis = await self._extractor.extract_thesis_data(
-                        markdown_content,
-                    )
+                    if self.__config.environment == "testing":
+                        extracted_thesis = ThesisUpdate(
+                            title=f"{filename} - 基準測試",
+                            content=markdown_content,
+                            authors=[],
+                            keywords=[],
+                            references=[],
+                        )
+                    else:
+                        extracted_thesis = await self._extractor.extract_thesis_data(
+                            markdown_content,
+                        )
 
-                    extracted_thesis = ThesisUpdate(
-                        title=extracted_thesis.title,
-                        content=markdown_content,
-                        authors=extracted_thesis.authors,
-                        keywords=extracted_thesis.keywords,
-                        references=extracted_thesis.references,
-                    )
+                        extracted_thesis = ThesisUpdate(
+                            title=extracted_thesis.title,
+                            content=markdown_content,
+                            authors=extracted_thesis.authors,
+                            keywords=extracted_thesis.keywords,
+                            references=extracted_thesis.references,
+                        )
                 except Exception as e:
                     logger.exception(f"Extraction error for thesis {thesis_id}: {e!s}")
 
@@ -165,15 +181,11 @@ class UploadThesisService(BaseService):
                     user_id,
                 )
 
-                # 提交事務
-                await db_session.commit()
-                logger.info(f"Background extraction completed for thesis: {thesis_id}")
+                logger.debug(f"Background extraction completed for thesis: {thesis_id}")
 
             except Exception as e:
-                # 回滾事務
-                await db_session.rollback()
                 logger.exception(
-                    f"Failed to process thesis extraction for {thesis_id}: {e!s}"
+                    f"Failed to process thesis extraction for {thesis_id}: {e!s}",
                 )
                 raise
 
@@ -224,14 +236,21 @@ class UploadThesisService(BaseService):
             pdf_stream = BytesIO(file_content)
             pdf_doc = pymupdf.open(stream=pdf_stream, filetype="pdf")
 
+            logger.debug(
+                "Converting PDF '%s' (%d pages) to Markdown...",
+                filename,
+                pdf_doc.page_count,
+            )
+
             markdown_content = pymupdf4llm.to_markdown(
                 pdf_doc,
                 write_images=True,
                 image_path=temp_dir,
                 image_format="png",
                 filename=filename,
-                show_progress=True,
             )
+
+            logger.debug("PDF conversion completed successfully")
 
             pdf_doc.close()
 
@@ -272,7 +291,7 @@ class UploadThesisService(BaseService):
             shutil.rmtree(temp_image_dir, ignore_errors=True)
             return markdown_content
 
-        self.logger.info(
+        self.logger.debug(
             "Found %d images from pymupdf4llm, processing...",
             len(matches),
         )
@@ -342,7 +361,7 @@ class UploadThesisService(BaseService):
 
         # 清理臨時資料夾
         shutil.rmtree(temp_image_dir, ignore_errors=True)
-        self.logger.info("Image processing completed, temp directory cleaned up")
+        self.logger.debug("Image processing completed, temp directory cleaned up")
 
         return processed_content
 

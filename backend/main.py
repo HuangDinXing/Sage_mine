@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from containers import ApplicationContainer
-from db_config import cleanup_database_connections, run_alembic_migrations
+from db.database import Database
 from utils import logger
 
 
@@ -55,18 +55,20 @@ class APIApplication:
 
     async def _startup(self):
         """Application startup logic."""
+        logger.info("Initializing dependency injection container...")
+
+        self.container = ApplicationContainer()
+        self.app.container = self.container
+
+        database: Database = self.container.database()
+
         logger.info("Running database migrations...")
-        if not run_alembic_migrations():
+        if not await database.migrate():
             logger.error(
                 "Database migration failed! Application may not work correctly.",
             )
         else:
             logger.info("Database migrations completed successfully.")
-
-        logger.info("Initializing dependency injection container...")
-
-        self.container = ApplicationContainer()
-        self.app.container = self.container
 
         checkpoint_manager = self.container.checkpoint_manager()
         await checkpoint_manager.setup()
@@ -95,14 +97,10 @@ class APIApplication:
 
         if self.container:
             try:
-                checkpoint_manager = self.container.checkpoint_manager()
-                if checkpoint_manager:
-                    await checkpoint_manager.release()
+                await self.container.shutdown()
+                logger.info("Container shutdown completed successfully.")
             except Exception as e:
-                logger.error("Error closing CheckpointManager: %s", str(e))
-
-        if not await cleanup_database_connections():
-            logger.warning("Warning: Database cleanup encountered errors.")
+                logger.error("Error during container shutdown: %s", str(e))
 
         logger.info("Shutdown completed.")
 
