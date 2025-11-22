@@ -1,6 +1,6 @@
 """Report generator service for converting thesis mistakes to formatted reports."""
 
-from agents.mistakes_analysis.state import ThesisMistake
+from agents.mistakes_analysis.state import ModificationSuggestion, ThesisMistake
 
 ANALYSIS_REPORT_TEMPLATE = """
 ### **錯誤類型:**
@@ -14,10 +14,6 @@ ANALYSIS_REPORT_TEMPLATE = """
 
 ### **修改建議:**
 {suggestion}
-
-{original_content}
-
-{modified_content}
 
 ---
 """
@@ -43,32 +39,12 @@ class ReportGenerator:
         for i, result in enumerate(results, start=1):
             report_parts.append(f"## 錯誤 {i}\n")
 
-            original_content = (
-                f"""#### **修改前:**
-```markdown
-{result.original_content}
-```"""
-                if result.original_content
-                else ""
-            )
-
-            modified_content = (
-                f"""#### **修改後:**
-```markdown
-{result.modified_content}
-```"""
-                if result.modified_content
-                else ""
-            )
-
             report_parts.append(
                 ANALYSIS_REPORT_TEMPLATE.format(
                     rule_type=result.rule_type,
                     location=result.location,
                     explanation=result.explanation,
                     suggestion=result.suggestion,
-                    original_content=original_content,
-                    modified_content=modified_content,
                 ),
             )
 

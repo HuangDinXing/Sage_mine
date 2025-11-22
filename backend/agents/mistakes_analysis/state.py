@@ -1,5 +1,5 @@
 import operator
-from typing import Annotated
+from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
@@ -30,6 +30,24 @@ class Rule(BaseModel):
     )
 
 
+# TODO: 留著 response agent 會用到
+class ModificationSuggestion(BaseModel):
+    """結構化修改建議模型
+    Attributes:
+        original_content (str): 修正錯誤前的內容片段，前後文最多三行
+        modified_content (str): 修正錯誤後的內容片段，前後文最多三行
+    """
+
+    original_content: str = Field(
+        title="修正錯誤前的內容",
+        description="論文中出現錯誤的內容片段，前後文最多三行。",
+    )
+    modified_content: str = Field(
+        title="修正錯誤後的內容",
+        description="論文中修正錯誤後的內容片段，前後文最多三行。",
+    )
+
+
 class ThesisMistake(BaseModel):
     """論文錯誤
 
@@ -38,8 +56,6 @@ class ThesisMistake(BaseModel):
         location (str): 錯誤位置對應的完整章節，不得為空
         explanation (str): 詳細說明不符合規則的原因，不得為空
         suggestion (str): 針對錯誤提供的修改建議，幫助作者理解如何改進論文內容。
-        original_content (str): 論文中出現錯誤的內容片段，前後文最多三行，如果沒有則為空。
-        modified_content (str): 論文中修正錯誤後的內容片段，前後文最多三行，如果沒有則為空。
     """
 
     rule_type: str = Field(
@@ -57,14 +73,6 @@ class ThesisMistake(BaseModel):
     suggestion: str = Field(
         title="修改建議",
         description="針對錯誤提供的修改建議，幫助作者理解如何改進論文內容。",
-    )
-    original_content: str | None = Field(
-        title="修正錯誤前的內容",
-        description="論文中出現錯誤的內容片段，前後文最多三行，如果沒有則為空。",
-    )
-    modified_content: str | None = Field(
-        title="修正錯誤後的內容",
-        description="論文中修正錯誤後的內容片段，前後文最多三行，如果沒有則為空。",
     )
 
 
