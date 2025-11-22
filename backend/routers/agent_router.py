@@ -31,6 +31,7 @@ async def _execute_chat_task(
         ApplicationContainer.conversation_service
     ],
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
+    database=Provide[ApplicationContainer.database],
 ) -> None:
     try:
         task_manager.create_task(request.client_id)
@@ -40,7 +41,7 @@ async def _execute_chat_task(
             status=TaskStatus.RUNNING,
         )
 
-        async for session in get_db_session():
+        async for session in database.get_session():
             await conversation_service.chat(
                 conversation_id=request.conversation_id,
                 client_id=request.client_id,
@@ -54,7 +55,7 @@ async def _execute_chat_task(
             status=TaskStatus.COMPLETED,
         )
     except Exception as e:
-        print(f"Error in chat task: {e.with_traceback()}")
+        print(f"Error in chat task: {e}")
 
         task_manager.update_task_status(
             client_id=request.client_id,
