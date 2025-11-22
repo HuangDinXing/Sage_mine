@@ -1,3 +1,4 @@
+import asyncio
 from functools import cached_property
 from pathlib import Path
 
@@ -65,13 +66,16 @@ class PostgresDataBase(Database):
             logger.info("Starting PostgreSQL database reset...")
             alembic_cfg = self._get_alembic_config()
 
+            # Run Alembic in executor to avoid blocking event loop
+            loop = asyncio.get_running_loop()
+
             # Downgrade to base
             logger.debug("Running alembic downgrade base...")
-            command.downgrade(alembic_cfg, "base")
+            await loop.run_in_executor(None, command.downgrade, alembic_cfg, "base")
 
             # Upgrade to head
             logger.debug("Running alembic upgrade head...")
-            command.upgrade(alembic_cfg, "head")
+            await loop.run_in_executor(None, command.upgrade, alembic_cfg, "head")
         except Exception as e:
             logger.error(f"PostgreSQL database reset failed: {e}", exc_info=True)
             return False
@@ -84,9 +88,9 @@ class PostgresDataBase(Database):
             logger.info("Starting PostgreSQL database migration...")
             alembic_cfg = self._get_alembic_config()
 
-            # Upgrade to head
-            logger.debug("Running alembic upgrade head...")
-            command.upgrade(alembic_cfg, "head")
+            # Run Alembic in executor to avoid blocking event loop
+            loop = asyncio.get_running_loop()
+            await loop.run_in_executor(None, command.upgrade, alembic_cfg, "head")
         except Exception as e:
             logger.error(f"PostgreSQL database migration failed: {e}", exc_info=True)
             return False

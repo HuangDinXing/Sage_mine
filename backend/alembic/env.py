@@ -3,13 +3,7 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from containers import ApplicationContainer
-from db import Database
 from models.db import Base
-
-# Get database from container
-container = ApplicationContainer()
-database: Database = container.database()
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -21,9 +15,15 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Get the synchronous URL for Alembic
-# This will be overridden when called programmatically from Database.reset()/migrate()
+# Only set URL if running from command line (not programmatically)
 if not config.get_main_option("sqlalchemy.url"):
-    config.set_main_option("sqlalchemy.url", database.get_alembic_url())
+    # Import here to avoid circular imports and container initialization
+    from containers import ApplicationContainer
+    from db import Database
+    
+    container = ApplicationContainer()
+    database: Database = container.database()
+    config.set_main_option("sqlalchemy.url", database._get_alembic_url())
 
 # add your model's MetaData object here
 # for 'autogenerate' support
@@ -79,6 +79,18 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+def do_run_migrations(connection):
+    """Helper to run migrations with a given connection."""
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        include_object=include_object,
+    )
+
+    with context.begin_transaction():
+        context.run_migrations()
+
+
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode.
 
@@ -86,21 +98,23 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    # Check if connection is provided via attributes (for programmatic usage)
+    connectable = config.attributes.get("connection", None)
 
-    with connectable.connect() as connection:
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-            include_object=include_object,
+    if connectable is None:
+        # Only create Engine if we don't have a Connection from the outside
+        connectable = engine_from_config(
+            config.get_section(config.config_ini_section, {}),
+            prefix="sqlalchemy.",
+            poolclass=pool.NullPool,
         )
 
-        with context.begin_transaction():
-            context.run_migrations()
+        with connectable.connect() as connection:
+            do_run_migrations(connection)
+    else:
+        # Use the provided connection (from programmatic call)
+        # Connection is already in a transaction, don't start a new one
+        do_run_migrations(connectable)
 
 
 if context.is_offline_mode():

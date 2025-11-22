@@ -60,19 +60,9 @@ class APIApplication:
         self.container = ApplicationContainer()
         self.app.container = self.container
 
-        database: Database = self.container.database()
-
-        logger.info("Running database migrations...")
-        if not await database.migrate():
-            logger.error(
-                "Database migration failed! Application may not work correctly.",
-            )
-        else:
-            logger.info("Database migrations completed successfully.")
-
+        logger.info("Initializing CheckpointManager...")
         checkpoint_manager = self.container.checkpoint_manager()
         await checkpoint_manager.setup()
-
         logger.info("CheckpointManager initialized successfully.")
 
         self.container.wire(
@@ -175,7 +165,24 @@ class APIApplication:
 
 
 if __name__ == "__main__":
+    import asyncio
     import uvicorn
+    
+    # Run migrations before starting the server
+    async def run_migrations():
+        from containers import ApplicationContainer
+        container = ApplicationContainer()
+        database = container.database()
+        logger.info("Running pre-startup database migrations...")
+        if not await database.migrate():
+            logger.error("Database migration failed!")
+            return False
+        logger.info("Database migrations completed successfully.")
+        await database.dispose()
+        return True
+    
+    if not asyncio.run(run_migrations()):
+        exit(1)
 
     api_app = APIApplication()
     app = api_app.get_app()
