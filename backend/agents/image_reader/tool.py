@@ -33,3 +33,32 @@ async def check_image_tool(
         context=context,
         return_description=return_description,
     )
+
+
+@tool(parse_docstring=True)
+async def assess_image_quality_tool(image_url: str) -> dict:
+    """評估圖片的清晰度與品質。
+
+    使用時機:
+        - 當你需要檢查論文中圖片的清晰度時使用。
+
+    Args:
+        image_url: 圖片的 URL 位址。
+
+    Returns:
+        dict: 品質評估結果，包含以下欄位:
+            - piqe_score (float): PIQE 品質分數，範圍 0-100，越低表示品質越好。
+            - brisque_score (float): BRISQUE 品質分數，範圍 0-100，越低表示品質越好。
+            - cpbd_score (float): CPBD 清晰度分數 (歸一化後)，範圍 0-100，越低表示清晰度越好。
+            - clarity_level (str): 清晰度等級，可能值為 "Clear" (清晰)、"Medium" (中等) 或 "Blurry" (模糊)。
+            - interpretation (str): 結果詮釋說明，描述圖片品質對印刷的影響。
+    """
+    from containers import ApplicationContainer  # noqa: PLC0415
+
+    container = ApplicationContainer()
+    assessor = container.image_quality_assessor()
+    image_reader = container.image_reader()
+
+    img = await image_reader.get_image_as_numpy(image_url)
+
+    return assessor.evaluate(img)

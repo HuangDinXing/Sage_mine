@@ -114,6 +114,29 @@ str: LLM 分析結果的字串描述。
 </returns>
 </tool>
 <tool>
+<name>assess_image_quality_tool</name>
+<description>評估圖片的清晰度與品質。使用多種指標 (BRISQUE、PIQE、CPBD) 量化分析圖片品質。</description>
+<usage>
+- 當你需要檢查論文中圖片的清晰度時使用。
+- 需要客觀的品質評估數據時使用。
+</usage>
+<example>
+- 檢查圖片是否模糊: 呼叫此工具並檢查 clarity_level 欄位。
+- 評估圖片印刷適用性: 分析 piqe_score、brisque_score 和 cpbd_score。
+</example>
+<args>
+- image_url (str): 圖片的 URL 位址。
+</args>
+<returns>
+dict: 品質評估結果，包含以下欄位:
+    - piqe_score (float): PIQE 品質分數，範圍 0-100，越低表示品質越好。
+    - brisque_score (float): BRISQUE 品質分數，範圍 0-100，越低表示品質越好。
+    - cpbd_score (float): CPBD 清晰度分數 (歸一化後)，範圍 0-100，越低表示清晰度越好。
+    - clarity_level (str): 清晰度等級，可能值為 "Clear" (清晰)、"Medium" (中等) 或 "Blurry" (模糊)。
+    - interpretation (str): 結果詮釋說明，描述圖片品質對印刷的影響。
+</returns>
+</tool>
+<tool>
 <name>thesis_formula_search_tool</name>
 <description>搜尋論文中所有數學公式的工具。</description>
 <usage>
