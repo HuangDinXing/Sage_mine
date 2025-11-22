@@ -18,7 +18,7 @@ class ImageChecker:
         context: str,
         return_description: str,
     ) -> str:
-        img = await self.__image_reader.get_image_by_path(
+        img = await self.__image_reader.get_image_base64(
             path_or_url=image_url,
         )
 
