@@ -5,8 +5,8 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from dependencies.database import get_db_session_dependency
 from dependencies.auth import CurrentUser, get_current_user
+from dependencies.database import get_db_session_dependency
 from models.base import APIResponse, ImageCreate, ImageUpdate
 from models.base import Image as PydanticImage
 from models.db import User
@@ -29,7 +29,10 @@ async def upload_image(
     try:
         image_data = ImageCreate(thesis_id=thesis_id, alt=alt)
         image = await image_service.create_image(
-            db_session, image_data, file, current_user.id,
+            db_session,
+            image_data,
+            file,
+            current_user.id,
         )
         return APIResponse.success(message="圖片上傳成功", data=image)
     except ValueError as e:
@@ -50,7 +53,9 @@ async def get_images_by_thesis(
     """Get all images for a specific thesis."""
     try:
         images = await image_service.get_images_by_thesis(
-            db_session, thesis_id, current_user.id,
+            db_session,
+            thesis_id,
+            current_user.id,
         )
         return APIResponse.success(message="圖片列表獲取成功", data=images)
     except ValueError as e:
@@ -71,7 +76,9 @@ async def get_image(
     """Get a specific image by ID."""
     try:
         image = await image_service.get_image_by_id(
-            image_id, current_user.id, db_session,
+            image_id,
+            current_user.id,
+            db_session,
         )
         if image is None:
             raise HTTPException(status_code=404, detail="Image not found")
@@ -95,7 +102,10 @@ async def update_image(
     """Update an image's metadata."""
     try:
         updated_image = await image_service.update_image(
-            image_id, image_data, current_user.id, db_session,
+            image_id,
+            image_data,
+            current_user.id,
+            db_session,
         )
         if updated_image is None:
             raise HTTPException(status_code=404, detail="Image not found")
@@ -120,7 +130,9 @@ async def delete_image(
     """Delete an image."""
     try:
         deleted = await image_service.delete_image(
-            image_id, current_user.id, db_session,
+            image_id,
+            current_user.id,
+            db_session,
         )
         if not deleted:
             raise HTTPException(status_code=404, detail="Image not found")

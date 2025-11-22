@@ -7,8 +7,8 @@ from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from dependencies.database import get_db_session_dependency
 from dependencies.auth import CurrentUser
+from dependencies.database import get_db_session_dependency
 from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
 from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
