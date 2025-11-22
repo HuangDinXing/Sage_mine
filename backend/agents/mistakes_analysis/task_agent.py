@@ -13,6 +13,7 @@ from agents.retrieval.tool import (
     thesis_formula_search_tool,
     thesis_image_search_tool,
     thesis_line_context_tool,
+    thesis_toc_tool,
 )
 from utils import logger
 
@@ -36,6 +37,7 @@ class TaskAgent:
             thesis_image_search_tool,
             thesis_line_context_tool,
             thesis_formula_search_tool,
+            thesis_toc_tool,
             check_image_tool,
         ]
         self.__tool_node = ToolNode(self.__tools)

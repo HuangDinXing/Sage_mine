@@ -6,6 +6,7 @@ from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 
 from models.thesis.thesis import Thesis
+from models.toc import TocItem
 from repositories.thesis_repository import ThesisRepository
 
 
@@ -195,6 +196,52 @@ async def thesis_formula_search_tool(
             }
             for match in matches
         ]
+
+    msg = "Can't retrieve thesis content"
+    raise RuntimeError(msg)
+
+
+@tool(parse_docstring=True)
+async def thesis_toc_tool(
+    state: Annotated[dict[str, Any], InjectedState],
+) -> list[TocItem]:
+    """取得論文的目錄 (Table of Contents), 提取所有標題及其層級與行號。
+
+    使用時機:
+        - 當你需要查看論文的整體結構和章節組織時使用。
+        - 需要了解論文有哪些主要章節和子章節時使用。
+        - 要定位特定章節的位置 (行號) 時使用。
+
+    使用範例:
+        - 取得論文的完整目錄結構, 直接呼叫此工具即可。
+
+    Args:
+        state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+
+    Returns:
+        list[TocItem]: 目錄項目列表, 每個項目包含:
+            - level (int): 標題層級 (1-6), 1 為最高層級 (例如 Markdown 中的 #)。
+            - text (str): 標題文字內容。
+            - line_number (int): 標題所在的行號 (1-based)。
+        若論文中無標題則回傳空 list。
+    """
+    from containers import ApplicationContainer
+
+    container = ApplicationContainer()
+    toc_extractor = container.toc_extractor()
+    database = container.database()
+
+    async for session in database.get_session():
+        repo = ThesisRepository(session)
+        thesis = await repo.get_by_id(state.get("thesis_id"))
+
+        if thesis is None:
+            msg = f"Thesis with id {state.get('thesis_id')} not found"
+            raise ValueError(msg)
+
+        thesis = Thesis.model_validate(thesis)
+
+        return toc_extractor.extract_toc(thesis)
 
     msg = "Can't retrieve thesis content"
     raise RuntimeError(msg)

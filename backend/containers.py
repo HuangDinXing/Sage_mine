@@ -21,7 +21,9 @@ from agents.mistakes_analysis import MistakesAnalyzer
 from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.task_agent import TaskAgent
 from agents.paragraph_checker.paragraph_checker import ParagraphChecker
+from agents.retrieval.toc_extractor import TocExtractor
 from db import PostgresDataBase, SqliteDatabase
+from db.database import Database
 from services.auth_service import AuthService
 from services.conversation_service import ConversationService
 from services.file_service import FileService
@@ -80,6 +82,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     thesis_vector = providers.Singleton(ThesisVector, config=config)
+    toc_extractor = providers.Singleton(TocExtractor)
     auth_service = providers.Singleton(AuthService, config=config)
 
     checkpoint_manager = providers.Singleton(
@@ -263,8 +266,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
         # Cleanup Database connections
         try:
-            database = self.database()
-            await database.dispose()
+            database: Database = self.database()
+            if database and hasattr(database, "dispose"):
+                await database.dispose()
         except Exception as e:
             errors.append(f"Database cleanup error: {e}")
 
