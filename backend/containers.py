@@ -91,11 +91,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
         config=config,
     )
 
+    file_service = providers.Singleton(FileService, config=config)
     thesis_service = providers.Singleton(
         ThesisService,
+        file_service=file_service,
         thesis_vector=thesis_vector,
     )
-    file_service = providers.Singleton(FileService)
     image_service = providers.Singleton(ImageService, file_service=file_service)
 
     # Formatters

@@ -23,9 +23,10 @@ class ThesisService(BaseService):
     def __init__(
         self,
         thesis_vector: ThesisVector,
+        file_service: FileService,
     ):
         super().__init__()
-        self.file_service = FileService()
+        self.file_service = file_service
         self.thesis_vector = thesis_vector
 
     def _deduplicate_authors(self, authors: list[AuthorCreate]) -> None:

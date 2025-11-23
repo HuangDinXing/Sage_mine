@@ -4,15 +4,21 @@ from pathlib import Path
 import aiofiles
 from fastapi import UploadFile
 
-from services.base_service import BaseService
+from utils.config import Config
 
 
-class FileService(BaseService):
+class FileService:
     """Service for handling file operations."""
 
-    def __init__(self):
+    def __init__(self, config: Config):
         self.base_upload_dir = Path("/app/files")
-        self.image_dir = self.base_upload_dir / "images"
+
+        # Use benchmark subdirectory for testing environment
+        if config and config.environment == "testing":
+            self.image_dir = self.base_upload_dir / "images" / "benchmark"
+        else:
+            self.image_dir = self.base_upload_dir / "images"
+
         self.allowed_extensions = {".png", ".jpg", ".jpeg"}
         self.max_file_size = 10 * 1024 * 1024  # 10MB
 
@@ -35,7 +41,7 @@ class FileService(BaseService):
 
         # Check file size
         if hasattr(file, "size") and file.size and file.size > self.max_file_size:
-            msg = f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+            msg = f"檔案大小超過限制 ({self.max_file_size // (1024 * 1024)}MB)"
             raise ValueError(
                 msg,
             )
@@ -67,7 +73,7 @@ class FileService(BaseService):
             if not skip_size_check:
                 # Check file size for bytes data
                 if len(file) > self.max_file_size:
-                    msg = f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                    msg = f"檔案大小超過限制 ({self.max_file_size // (1024 * 1024)}MB)"
                     raise ValueError(
                         msg,
                     )
@@ -98,14 +104,16 @@ class FileService(BaseService):
             async with aiofiles.open(file_path, "wb") as f:
                 content = await file.read()
                 if not skip_size_check and len(content) > self.max_file_size:
-                    msg = f"檔案大小超過限制 ({self.max_file_size // (1024*1024)}MB)"
+                    msg = f"檔案大小超過限制 ({self.max_file_size // (1024 * 1024)}MB)"
                     raise ValueError(
                         msg,
                     )
                 await f.write(content)
 
         # Return relative path for storage in database
-        return f"images/{generated_filename}"
+        # Include 'benchmark' subdirectory if in testing environment
+        relative_path = str(file_path.relative_to(self.base_upload_dir))
+        return relative_path.replace("\\", "/")  # Ensure forward slashes
 
     async def delete_image(self, file_path: str) -> bool:
         """Delete image file."""

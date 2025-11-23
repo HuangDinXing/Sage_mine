@@ -1,3 +1,4 @@
+import shutil
 import time
 from pathlib import Path
 from typing import Any
@@ -73,6 +74,7 @@ class BenchmarkRunner:
             }
         finally:
             self.__thesis_vector.reset()
+            await self.__cleanup_benchmark_images()
 
     def __ensure_output_directory_exists(
         self,
@@ -86,6 +88,18 @@ class BenchmarkRunner:
         output_dir.mkdir(parents=True, exist_ok=True)
 
         return output_dir
+
+    async def __cleanup_benchmark_images(self) -> None:
+        benchmark_image_dir = Path("/app/files/images/benchmark")
+        if benchmark_image_dir.exists():
+            try:
+                shutil.rmtree(benchmark_image_dir)
+                logger.info("Cleaned up benchmark images directory")
+            except Exception as e:
+                logger.warning(f"Failed to clean benchmark images: {e}")
+
+        # Recreate the directory
+        benchmark_image_dir.mkdir(parents=True, exist_ok=True)
 
     async def __ensure_user_exists(self) -> None:
         async for db_session in self.__database.get_session():
