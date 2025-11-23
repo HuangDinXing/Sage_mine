@@ -66,3 +66,9 @@ faker==37.11.0
 
 # Benchmarking
 scikit-learn==1.7.2
+
+# Image Quality Assessment
+pypiqe==1.2
+cpbd==1.0.7
+opencv-contrib-python==4.12.0.88
+imageio>=2.0.0

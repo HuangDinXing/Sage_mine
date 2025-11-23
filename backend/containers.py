@@ -16,6 +16,7 @@ from agents.diff_to_operation.diff_to_operation import DiffToOperation
 from agents.extractor.data_extractor import DataExtractor
 from agents.extractor.thesis_extractor import ThesisExtractor
 from agents.image_reader.image_checker import ImageChecker
+from agents.image_reader.image_quality_assessor import ImageQualityAssessor
 from agents.image_reader.image_reader import ImageReader
 from agents.mistakes_analysis import MistakesAnalyzer
 from agents.mistakes_analysis.rule_agent import RuleAgent
@@ -190,6 +191,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Image Reader Agent
     image_reader = providers.Factory(ImageReader)
+
+    # Image Quality Assessor
+    image_quality_assessor = providers.Factory(
+        ImageQualityAssessor,
+    )
 
     # Image Checker Agent
     image_checker = providers.Factory(

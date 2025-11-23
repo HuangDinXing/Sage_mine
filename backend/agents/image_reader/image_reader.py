@@ -2,22 +2,54 @@ import base64
 from pathlib import Path
 from urllib.parse import urlparse
 
+import cv2
 import httpx
+import numpy as np
 
 from utils.error_handler import handle_errors
 from utils.file_util import FileUtil, PathOutsideAppRootError
 
 
 class ImageReader:
-    async def get_image_by_path(self, path_or_url: str) -> str:
+    async def get_image_bytes(self, path_or_url: str) -> bytes:
+        """Get image as raw bytes.
+
+        Args:
+            path_or_url: Local file path or HTTP/HTTPS URL to the image.
+
+        Returns:
+            bytes: Raw image data in bytes.
+
+        Raises:
+            FileNotFoundError: Image file not found.
+            PathOutsideAppRootError: Invalid image path.
+            PermissionError: No permission to read image file.
+            httpx.TimeoutException: Image fetch timeout.
+            httpx.HTTPStatusError: Failed to fetch image.
+            httpx.RequestError: Network connection error.
+        """
         # Check if the input is an HTTP/HTTPS URL
         parsed_url = urlparse(path_or_url)
         if parsed_url.scheme in ("http", "https"):
             return await self.__fetch_image_from_url(path_or_url)
 
-        base64_img = self.__read_image_from_path(path_or_url)
+        return self.__read_image_from_path(path_or_url)
 
-        return f"data:image/png;base64,{base64_img}"
+    async def get_image_base64(self, path_or_url: str) -> str:
+        """Get image as base64 encoded data URL (for backward compatibility).
+
+        Args:
+            path_or_url: Local file path or HTTP/HTTPS URL to the image.
+
+        Returns:
+            str: Base64 encoded image with data URL prefix.
+
+        Raises:
+            Same exceptions as get_image_bytes method.
+        """
+        image_bytes = await self.get_image_bytes(path_or_url)
+        base64_data = base64.b64encode(image_bytes).decode("utf-8")
+        return f"data:image/png;base64,{base64_data}"
 
     @handle_errors(
         {
@@ -27,13 +59,12 @@ class ImageReader:
         },
         default_message="讀取圖片檔案時發生未預期的錯誤",
     )
-    async def __fetch_image_from_url(self, url: str) -> str:
-        """Fetch image from HTTP/HTTPS URL and return base64 encoded data."""
+    async def __fetch_image_from_url(self, url: str) -> bytes:
+        """Fetch image from HTTP/HTTPS URL and return raw bytes."""
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.get(url)
             response.raise_for_status()
-            image_data = response.content
-            return base64.b64encode(image_data).decode("utf-8")
+            return response.content
 
     @handle_errors(
         {
@@ -43,8 +74,8 @@ class ImageReader:
         },
         default_message="讀取圖片檔案時發生未預期的錯誤",
     )
-    def __read_image_from_path(self, path: str) -> str:
-        """Read image from local file path and return base64 encoded data."""
+    def __read_image_from_path(self, path: str) -> bytes:
+        """Read image from local file path and return raw bytes."""
 
         # Handle paths starting with /files/images by prepending /app
         if path.startswith("/files/images"):
@@ -59,6 +90,24 @@ class ImageReader:
             raise FileNotFoundError
 
         with image_path.open("rb") as f:
-            image_data = f.read()
+            return f.read()
 
-        return base64.b64encode(image_data).decode("utf-8")
+    async def get_image_as_numpy(self, path_or_url: str) -> np.ndarray:
+        """Get image as numpy array for processing.
+
+        Args:
+            path_or_url: Local file path or HTTP/HTTPS URL to the image.
+
+        Returns:
+            np.ndarray: Image as numpy array in BGR format (OpenCV default).
+
+        Raises:
+            Same exceptions as get_image_bytes method.
+        """
+        # Get raw image bytes
+        image_bytes = await self.get_image_bytes(path_or_url)
+
+        # Convert bytes to numpy array
+        nparr = np.frombuffer(image_bytes, np.uint8)
+
+        return cv2.imdecode(nparr, cv2.IMREAD_COLOR)

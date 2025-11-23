@@ -107,7 +107,7 @@ class TaskAgent:
             response: TaskAgentState = await self.__workflow.ainvoke(
                 input=initial_state,
                 config={
-                    "recursion_limit": 25,
+                    "recursion_limit": 30,
                 },
             )
 

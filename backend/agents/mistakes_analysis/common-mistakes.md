@@ -11,18 +11,13 @@
 </rule>
 
 <rule>
-<name>圖片解析度</name>
-<scope>整篇論文</scope>
-<description>圖片需保持清晰</description>
-</rule>
-
-<rule>
-<name>圖片可讀性</name>
+<name>圖片規範</name>
 <scope>整篇論文</scope>
 <description>
-1. 架構圖不能只有單純的圖形，而沒有標示文字說明
-2. 圖片要容易閱讀，不能讓讀者看不懂
-3. 圖片中的內容大小不能占比太小
+1. 圖片內容不能模糊
+2. 架構圖不能只有單純的圖形，而沒有標示文字說明
+3. 圖片要容易閱讀，不能讓讀者看不懂
+4. 圖片中的內容大小不能占比太小
 </description>
 </rule>
 
