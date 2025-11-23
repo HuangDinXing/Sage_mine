@@ -7,7 +7,7 @@ from langgraph.types import Send
 
 from agents.common.agent_utils import is_tool_call_message
 from agents.common.models import AgentModel
-from agents.image_reader.tool import assess_image_quality_tool, check_image_tool
+from agents.image_reader.tool import check_image_tool
 from agents.retrieval import thesis_retrieval_tool
 from agents.retrieval.tool import (
     thesis_formula_search_tool,
@@ -39,7 +39,6 @@ class TaskAgent:
             thesis_formula_search_tool,
             thesis_toc_tool,
             check_image_tool,
-            assess_image_quality_tool,
         ]
         self.__tool_node = ToolNode(self.__tools)
         self.__llm_with_tools = model.bind_tools(self.__tools)
@@ -108,7 +107,7 @@ class TaskAgent:
             response: TaskAgentState = await self.__workflow.ainvoke(
                 input=initial_state,
                 config={
-                    "recursion_limit": 25,
+                    "recursion_limit": 30,
                 },
             )
 

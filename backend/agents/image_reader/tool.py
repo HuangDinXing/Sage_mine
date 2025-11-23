@@ -1,4 +1,7 @@
+from typing import Annotated, Any
+
 from langchain_core.tools import tool
+from langgraph.prebuilt import InjectedState
 
 
 @tool(parse_docstring=True)
@@ -47,14 +50,16 @@ async def check_image_tool(
 
 
 @tool(parse_docstring=True)
-async def assess_image_quality_tool(image_url: str) -> dict:
+async def assess_image_quality_tool(
+    state: Annotated[dict[str, Any], InjectedState],
+) -> dict:
     """評估圖片的清晰度與品質。
 
     使用時機:
         - 當你需要檢查論文中圖片的清晰度時使用。
 
     Args:
-        image_url: 圖片的 URL 位址。
+        state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
 
     Returns:
         dict: 品質評估結果，包含以下欄位:
@@ -69,6 +74,8 @@ async def assess_image_quality_tool(image_url: str) -> dict:
     container = ApplicationContainer()
     assessor = container.image_quality_assessor()
     image_reader = container.image_reader()
+
+    image_url = state.get("image_url")
 
     img = await image_reader.get_image_as_numpy(image_url)
 
