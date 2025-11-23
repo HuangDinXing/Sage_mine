@@ -20,8 +20,31 @@ class Plan(BaseModel):
     )
 
 
+class Mistake(BaseModel):
+    """論文錯誤
+
+    Attributes:
+        location (str): 錯誤位置對應的完整章節，不得為空
+        explanation (str): 詳細說明不符合規則的原因，不得為空
+        suggestion (str): 針對錯誤提供的修改建議，幫助作者理解如何改進論文內容。
+    """
+
+    location: str = Field(
+        title="錯誤位置",
+        description="錯誤位置對應的完整章節，不得為空。",
+    )
+    explanation: str = Field(
+        title="錯誤解釋",
+        description="詳細說明不符合規則的原因，不得為空。",
+    )
+    suggestion: str = Field(
+        title="修改建議",
+        description="針對錯誤提供的修改建議，幫助作者理解如何改進論文內容。",
+    )
+
+
 class Response(BaseModel):
-    results: list[ThesisMistake] = Field(
+    results: list[Mistake] = Field(
         description="論文錯誤列表, 如果沒有發現錯誤則返回空列表。",
     )
 
@@ -292,7 +315,17 @@ class RuleAgent:
             },
         )
 
-        return {"result": response.results}
+        mistakes = [
+            ThesisMistake(
+                rule_type=rule.name,
+                location=payload.location,
+                explanation=payload.explanation,
+                suggestion=payload.suggestion,
+            )
+            for payload in response.results
+        ]
+
+        return {"result": mistakes}
 
     def __should_continue(self, state: RuleAgentState) -> str:
         plan = state.get("plan")
