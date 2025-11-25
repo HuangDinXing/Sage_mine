@@ -189,6 +189,20 @@ list[TocItem]: 目錄項目列表, 每個項目包含:
 若論文中無標題則回傳空 list。
 </returns>
 </tool>
+<tool>
+<name>read_thesis_style_tool</name>
+<description>讀取論文的段落樣式資訊, 適用於檢查論文格式是否符合規範。</description>
+<args>
+- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
+</args>
+<returns>
+dict: 包含以下欄位的字典:
+    - paragraphs (list[dict]): 文件中所有段落, 每個段落包含:
+        - text (str): 段落文字預覽 (最多 20 字, 超過則截斷為 "...")
+        - font_summary (list[str]): 段落中使用的字體名稱列表 (格式: "字體名稱 (字體大小pt)")
+        - page_number (int): 段落所在的頁碼 (1-based)
+</returns>
+</tool>
 </tools>
 
 要判斷的規則:
@@ -351,9 +365,8 @@ class RuleAgent:
 
             result: RuleAgentState = await self.__workflow.ainvoke(initial_state)
 
-            analysis_results = result.get("result", [])
+            return result.get("result", [])
 
-            return analysis_results
         except Exception as e:
             logger.error(
                 f"Rule Agent failed for rule: {rule.name}. Error: {e!s}",
