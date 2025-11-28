@@ -57,7 +57,7 @@ class RuleMetrics(BaseModel):
                 "true_positives": cm["true_positives"],
                 "false_positives": cm["false_positives"],
                 "false_negatives": cm["false_negatives"],
-            }
+            },
         )
         return data
 

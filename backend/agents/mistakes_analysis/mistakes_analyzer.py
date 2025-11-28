@@ -101,9 +101,8 @@ class MistakesAnalyzer:
                 config={"max_concurrency": 10},
             )
 
-            mistakes = result.get("result", [])
+            return result.get("result", [])
 
-            return mistakes
         except Exception as e:
             error_msg = (
                 f"Mistakes analysis failed for thesis id: {thesis_id}. Error: {e!s}"

@@ -219,5 +219,5 @@ class ThesisPdfService(BaseService):
         except Exception as e:
             self.logger.exception(f"Database error updating PDF path: {e}")
             raise HTTPException(
-                status_code=500, detail="Failed to update PDF path"
+                status_code=500, detail="Failed to update PDF path",
             ) from e

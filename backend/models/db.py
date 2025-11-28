@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from typing import Optional
 from uuid import UUID, uuid4
 
@@ -9,7 +9,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 def utcnow() -> datetime:
     """Return current UTC time with timezone info."""
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class GUID(TypeDecorator):
@@ -25,28 +25,21 @@ class GUID(TypeDecorator):
     def load_dialect_impl(self, dialect):
         if dialect.name == "postgresql":
             return dialect.type_descriptor(PG_UUID())
-        else:
-            return dialect.type_descriptor(String(36))
+        return dialect.type_descriptor(String(36))
 
     def process_bind_param(self, value, dialect):
         if value is None:
             return value
-        elif dialect.name == "postgresql":
+        if dialect.name == "postgresql" or isinstance(value, UUID):
             return str(value)
-        else:
-            if isinstance(value, UUID):
-                return str(value)
-            else:
-                return str(UUID(value))
+        return str(UUID(value))
 
     def process_result_value(self, value, dialect):
         if value is None:
             return value
-        else:
-            if isinstance(value, UUID):
-                return value
-            else:
-                return UUID(value)
+        if isinstance(value, UUID):
+            return value
+        return UUID(value)
 
 
 class Base(DeclarativeBase):

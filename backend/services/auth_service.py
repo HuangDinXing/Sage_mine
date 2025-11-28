@@ -90,7 +90,7 @@ class AuthService:
             )
 
     async def register_user(
-        self, user_create: UserCreate, session: AsyncSession
+        self, user_create: UserCreate, session: AsyncSession,
     ) -> UserResponse:
         """註冊新用戶"""
         user_repository = UserRepository(session=session)
@@ -160,7 +160,7 @@ class AuthService:
         }
 
     async def refresh_access_token(
-        self, refresh_token: str, session: AsyncSession
+        self, refresh_token: str, session: AsyncSession,
     ) -> dict:
         """刷新 access token"""
         payload = self.verify_token(refresh_token, "refresh")

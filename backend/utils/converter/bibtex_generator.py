@@ -103,7 +103,7 @@ class BibTeXGenerator:
         }
 
     def __assemble_bibtex_entry(
-        self, cite_key: str, entry_type: str, field_mappings: dict[str, Any]
+        self, cite_key: str, entry_type: str, field_mappings: dict[str, Any],
     ) -> str:
         """組裝 BibTeX 條目"""
         entry_lines = [f"@{entry_type}{{{cite_key},"]

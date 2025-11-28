@@ -64,7 +64,7 @@ async def refresh_token(
 ):
     """刷新 access token"""
     result = await auth_service.refresh_access_token(
-        token_refresh.refresh_token, session
+        token_refresh.refresh_token, session,
     )
     return APIResponse.success(message="Token 刷新成功", data=result)
 

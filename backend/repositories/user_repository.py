@@ -23,7 +23,7 @@ class UserRepository:
     async def get_user_by_username(self, username: str) -> User | None:
         """根據 username 獲取用戶"""
         result = await self.session.execute(
-            select(User).where(User.username == username)
+            select(User).where(User.username == username),
         )
         return result.scalar_one_or_none()
 

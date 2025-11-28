@@ -324,9 +324,9 @@ print("Hello")
         assert result[2].text == "C"
 
     def test_heading_with_trailing_spaces(self, extractor, create_thesis):
-        content = """# Introduction   
+        content = """# Introduction
 
-## Background    
+## Background
 
 ### Methods
 """

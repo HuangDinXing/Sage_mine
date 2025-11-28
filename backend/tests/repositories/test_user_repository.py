@@ -363,7 +363,7 @@ class TestUserRepository:
             }
             created_user = await repo.create_user(user_data)
             users_data.append(
-                (created_user.id, created_user.email, created_user.username)
+                (created_user.id, created_user.email, created_user.username),
             )
 
         # Retrieve all users by different methods

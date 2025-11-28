@@ -3,14 +3,17 @@ import asyncio
 import os
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
 from containers import ApplicationContainer
-from db.database import Database
 from utils import logger
+
+if TYPE_CHECKING:
+    from db.database import Database
 
 
 def parse_args() -> argparse.Namespace:
@@ -137,7 +140,7 @@ async def main() -> int:
             str(
                 (metrics.total_samples - metrics.successful_evaluations)
                 if metrics
-                else 0
+                else 0,
             ),
         )
 

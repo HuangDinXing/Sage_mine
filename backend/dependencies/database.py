@@ -10,7 +10,7 @@ from containers import ApplicationContainer
 @inject
 async def get_db_session_dependency(
     database=Depends(Provide[ApplicationContainer.database]),
-) -> AsyncGenerator[AsyncSession, None]:
+) -> AsyncGenerator[AsyncSession]:
     """
     FastAPI dependency to provide database session with proper DI.
 

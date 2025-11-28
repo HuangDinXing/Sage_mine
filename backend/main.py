@@ -1,3 +1,4 @@
+import sys
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -166,8 +167,9 @@ class APIApplication:
 
 if __name__ == "__main__":
     import asyncio
+
     import uvicorn
-    
+
     # Run migrations before starting the server
     async def run_migrations():
         from containers import ApplicationContainer
@@ -180,9 +182,9 @@ if __name__ == "__main__":
         logger.info("Database migrations completed successfully.")
         await database.dispose()
         return True
-    
+
     if not asyncio.run(run_migrations()):
-        exit(1)
+        sys.exit(1)
 
     api_app = APIApplication()
     app = api_app.get_app()

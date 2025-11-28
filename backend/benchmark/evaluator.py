@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agents.mistakes_analysis import MistakesAnalyzer
 from benchmark.dataset import BenchmarkSample
+from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
 from utils import logger
@@ -66,6 +67,7 @@ class BenchmarkEvaluator:
 
             thesis_id = await self.__create_thesis_in_database(
                 filename=pdf_path.name,
+                pdf_path=str(pdf_path),  # Store absolute path for benchmark
             )
 
             await self.upload_thesis_service.process_thesis_extraction(
@@ -112,8 +114,12 @@ class BenchmarkEvaluator:
         with pdf_path.open("rb") as pdf_file:
             return pdf_file.read()
 
-    async def __create_thesis_in_database(self, filename: str) -> str:
-        from containers import ApplicationContainer
+    async def __create_thesis_in_database(
+        self,
+        filename: str,
+        pdf_path: str | None = None,
+    ) -> str:
+        from containers import ApplicationContainer  # noqa: PLC0415
 
         container = ApplicationContainer()
         database = container.database()
@@ -125,6 +131,14 @@ class BenchmarkEvaluator:
                 db_session=db_session,
             )
             thesis_id = str(thesis.id)
+
+            # Update pdf_path if provided (for benchmark)
+            if pdf_path:
+                thesis_repository = ThesisRepository(db_session)
+                await thesis_repository.update(
+                    thesis_id=thesis.id,
+                    pdf_path=pdf_path,
+                )
 
         return thesis_id
 

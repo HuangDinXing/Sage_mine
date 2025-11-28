@@ -351,7 +351,9 @@ class TestBenchmarkMetrics:
 
         # Scenario 2: False positive
         result = calc.compute(
-            [["Rule A"], ["Rule B"]], [[], ["Rule B"]], ["sample_2", "sample_3"]
+            [["Rule A"], ["Rule B"]],
+            [[], ["Rule B"]],
+            ["sample_2", "sample_3"],
         )
         # First sample: FP=1, second sample: TP=1
         # Overall: precision = 1/(1+1) = 0.5
@@ -361,7 +363,9 @@ class TestBenchmarkMetrics:
 
         # Scenario 3: False negative
         result = calc.compute(
-            [[], ["Rule A"]], [["Rule A"], ["Rule A"]], ["sample_4", "sample_5"]
+            [[], ["Rule A"]],
+            [["Rule A"], ["Rule A"]],
+            ["sample_4", "sample_5"],
         )
         # First sample: FN=1, second sample: TP=1
         # Overall: recall = 1/(1+1) = 0.5

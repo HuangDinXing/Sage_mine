@@ -79,7 +79,8 @@ async def thesis_line_context_tool(
         thesis = await repo.get_by_id(state.get("thesis_id"))
 
         if thesis is None:
-            raise ValueError(f"Thesis with id {state.get('thesis_id')} not found")
+            msg = f"Thesis with id {state.get('thesis_id')} not found"
+            raise ValueError(msg)
 
         thesis = Thesis.model_validate(thesis)
         lines = thesis.content.splitlines()
@@ -94,7 +95,8 @@ async def thesis_line_context_tool(
             "end_line": end,
         }
 
-    raise RuntimeError("Can't retrieve thesis content")
+    msg = "Can't retrieve thesis content"
+    raise RuntimeError(msg)
 
 
 @tool(parse_docstring=True)

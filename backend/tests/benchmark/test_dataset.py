@@ -236,8 +236,8 @@ class TestBenchmarkDataset:
                         "id": "sample_001",
                         "pdf_path": "papers/thesis_001.pdf",
                         "expected_errors": [],
-                    }
-                )
+                    },
+                ),
             )
 
             dataset = BenchmarkDataset(dataset_path)
@@ -270,8 +270,8 @@ class TestBenchmarkDataset:
                         "id": "sample_001",
                         "pdf_path": "test.pdf",
                         "expected_errors": [],
-                    }
-                )
+                    },
+                ),
             )
 
             dataset = BenchmarkDataset(dataset_path, dataset_root=data_root)
@@ -325,9 +325,9 @@ class TestBenchmarkDataset:
                             "id": "test3",
                             "pdf_path": "test.txt",
                             "expected_errors": [],
-                        }
+                        },
                     )
-                    + "\n"
+                    + "\n",
                 )
 
             with pytest.raises(ValueError, match="No valid samples found"):
