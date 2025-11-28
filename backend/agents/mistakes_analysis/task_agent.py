@@ -16,6 +16,10 @@ from agents.retrieval.tool import (
     thesis_toc_tool,
 )
 from agents.style_reader import read_thesis_style_tool
+from agents.style_reader.tool import (
+    detect_cross_page_images_tool,
+    detect_cross_page_tables_tool,
+)
 from utils import logger
 
 TASK_AGENT_PROMPT = """<role>你是一位助手，請完成<task>中的任務，並將得到的資訊輸出，如果沒辦法完成任務，請說明原因。</role>
@@ -41,6 +45,8 @@ class TaskAgent:
             thesis_toc_tool,
             check_image_tool,
             read_thesis_style_tool,
+            detect_cross_page_images_tool,
+            detect_cross_page_tables_tool,
         ]
         self.__tool_node = ToolNode(self.__tools)
         self.__llm_with_tools = model.bind_tools(self.__tools)

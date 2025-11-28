@@ -4,9 +4,9 @@
 <name>字體格式</name>
 <scope>整篇論文</scope>
 <description>
-1. 內文的字體大小統一
-2. 內容需要左右對齊
-3. 字型統一
+1. 內文的字體大小統一。
+2. 內文字型一律使用標楷體(中文)\Times New Roman(英文)。
+3. 數學符號字型不限制，但須統一。
 </description>
 </rule>
 
@@ -82,6 +82,14 @@
 <name>標點符號格式</name>
 <scope>整篇論文</scope>
 <description>所有標點符號要是全形</description>
+</rule>
+
+<rule>
+<name>圖表位置</name>
+<scope>整篇論文</scope>
+<description>
+圖片及表格皆不能跨頁
+</description>
 </rule>
 
 <rule>

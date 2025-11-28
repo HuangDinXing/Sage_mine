@@ -193,6 +193,14 @@ list[TocItem]: 目錄項目列表, 每個項目包含:
 <name>read_thesis_style_tool</name>
 <description>讀取論文的段落樣式資訊, 適用於檢查論文格式是否符合規範。</description>
 </tool>
+<tool>
+<name>detect_cross_page_images_tool</name>
+<description>偵測論文 PDF 中的圖片是否有跨頁的情況, 適用於檢查圖片排版問題。</description>
+</tool>
+<tool>
+<name>detect_cross_page_tables_tool</name>
+<description>偵測論文 PDF 中的表格是否有跨頁的情況, 適用於檢查表格排版問題。</description>
+</tool>
 </tools>
 
 要判斷的規則:
