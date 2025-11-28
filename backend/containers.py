@@ -23,7 +23,9 @@ from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.task_agent import TaskAgent
 from agents.paragraph_checker.paragraph_checker import ParagraphChecker
 from agents.retrieval.toc_extractor import TocExtractor
+from agents.style_reader.image_cross_page_detector import ImageCrossPageDetector
 from agents.style_reader.style_reader import StyleReader
+from agents.style_reader.table_cross_page_detector import TableCrossPageDetector
 from db import PostgresDataBase, SqliteDatabase
 from db.database import Database
 from services.auth_service import AuthService
@@ -209,6 +211,10 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # Paragraph Checker Agent
     paragraph_checker = providers.Factory(ParagraphChecker)
     style_reader = providers.Factory(StyleReader)
+
+    # Cross Page Detectors
+    image_cross_page_detector = providers.Factory(ImageCrossPageDetector)
+    table_cross_page_detector = providers.Factory(TableCrossPageDetector)
 
     # Diagram Agent
     mermaid_generation = providers.Factory(MermaidGeneration, model=medium_model)
