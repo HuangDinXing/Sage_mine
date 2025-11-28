@@ -1,7 +1,5 @@
 """Unit tests for BenchmarkEvaluator."""
 
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
@@ -15,6 +13,35 @@ from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
 async def mock_db_session_generator(session):
     """Helper to create async generator for database session."""
     yield session
+
+
+def create_mock_db_session(mock_thesis=None):
+    """Create a properly configured mock database session.
+
+    Args:
+        mock_thesis: Optional mock thesis object to return from queries.
+                    If None, a default mock thesis is created.
+
+    Returns:
+        AsyncMock: A mock database session with properly configured execute method.
+    """
+    mock_db = AsyncMock()
+    mock_db.commit = AsyncMock()
+    mock_db.flush = AsyncMock()
+    mock_db.refresh = AsyncMock()
+    mock_db.rollback = AsyncMock()
+
+    # Create mock result for execute
+    mock_scalars = MagicMock()
+    mock_scalars.first.return_value = mock_thesis
+    mock_scalars.all.return_value = [mock_thesis] if mock_thesis else []
+
+    mock_result = MagicMock()
+    mock_result.scalars.return_value = mock_scalars
+
+    mock_db.execute = AsyncMock(return_value=mock_result)
+
+    return mock_db
 
 
 class TestBenchmarkEvaluator:
@@ -103,10 +130,13 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
+        # Create a mock thesis for the repository to return
+        mock_thesis_obj = MagicMock()
+        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+
         # Mock ApplicationContainer database
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = AsyncMock()
-            mock_db.commit = AsyncMock()
+            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
 
             mock_database = MagicMock()
             mock_database.get_session = MagicMock(
@@ -165,8 +195,7 @@ class TestBenchmarkEvaluator:
         )
 
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = AsyncMock()
-            mock_db.commit = AsyncMock()
+            mock_db = create_mock_db_session()
 
             mock_database = MagicMock()
             mock_database.get_session = MagicMock(
@@ -197,9 +226,12 @@ class TestBenchmarkEvaluator:
         # Mock analyzer to raise exception
         mock_mistakes_analyzer.ainvoke.side_effect = Exception("Analysis failed")
 
+        # Create a mock thesis for the repository to return
+        mock_thesis_obj = MagicMock()
+        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = AsyncMock()
-            mock_db.commit = AsyncMock()
+            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
 
             mock_database = MagicMock()
             mock_database.get_session = MagicMock(
@@ -229,9 +261,12 @@ class TestBenchmarkEvaluator:
         """Test evaluation when no mistakes are detected."""
         mock_mistakes_analyzer.ainvoke.return_value = []
 
+        # Create a mock thesis for the repository to return
+        mock_thesis_obj = MagicMock()
+        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = AsyncMock()
-            mock_db.commit = AsyncMock()
+            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
 
             mock_database = MagicMock()
             mock_database.get_session = MagicMock(
@@ -261,9 +296,12 @@ class TestBenchmarkEvaluator:
         mock_upload_service,
     ):
         """Test that benchmark user ID is used correctly."""
+        # Create a mock thesis for the repository to return
+        mock_thesis_obj = MagicMock()
+        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = AsyncMock()
-            mock_db.commit = AsyncMock()
+            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
 
             mock_database = MagicMock()
             mock_database.get_session = MagicMock(
@@ -307,9 +345,12 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
+        # Create a mock thesis for the repository to return
+        mock_thesis_obj = MagicMock()
+        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = AsyncMock()
-            mock_db.commit = AsyncMock()
+            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
 
             mock_database = MagicMock()
             mock_database.get_session = MagicMock(
@@ -362,9 +403,12 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
+        # Create a mock thesis for the repository to return
+        mock_thesis_obj = MagicMock()
+        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = AsyncMock()
-            mock_db.commit = AsyncMock()
+            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
 
             mock_database = MagicMock()
             mock_database.get_session = MagicMock(
