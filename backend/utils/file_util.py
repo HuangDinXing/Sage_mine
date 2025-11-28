@@ -29,11 +29,15 @@ class FileUtil:
         """Get the absolute path of a file.
 
         If file_path is relative, it will be resolved relative to the application root (/app).
+        If file_path is already absolute and exists, return it directly (for benchmark PDFs).
         """
         path = Path(file_path)
 
-        # If already absolute, resolve it to handle symlinks
+        # If already absolute and exists, return it directly (benchmark case)
         if path.is_absolute():
+            if path.exists():
+                return str(path.resolve())
+            # If absolute but doesn't exist, still resolve it
             return str(path.resolve())
 
         # For relative paths, combine with app root and resolve
