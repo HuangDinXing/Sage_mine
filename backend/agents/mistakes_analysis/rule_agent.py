@@ -189,6 +189,10 @@ list[TocItem]: 目錄項目列表, 每個項目包含:
 若論文中無標題則回傳空 list。
 </returns>
 </tool>
+<tool>
+<name>read_thesis_style_tool</name>
+<description>讀取論文的段落樣式資訊, 適用於檢查論文格式是否符合規範。</description>
+</tool>
 </tools>
 
 要判斷的規則:
@@ -351,9 +355,8 @@ class RuleAgent:
 
             result: RuleAgentState = await self.__workflow.ainvoke(initial_state)
 
-            analysis_results = result.get("result", [])
+            return result.get("result", [])
 
-            return analysis_results
         except Exception as e:
             logger.error(
                 f"Rule Agent failed for rule: {rule.name}. Error: {e!s}",

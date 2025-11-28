@@ -23,6 +23,7 @@ from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.task_agent import TaskAgent
 from agents.paragraph_checker.paragraph_checker import ParagraphChecker
 from agents.retrieval.toc_extractor import TocExtractor
+from agents.style_reader.style_reader import StyleReader
 from db import PostgresDataBase, SqliteDatabase
 from db.database import Database
 from services.auth_service import AuthService
@@ -207,6 +208,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
     # Paragraph Checker Agent
     paragraph_checker = providers.Factory(ParagraphChecker)
+    style_reader = providers.Factory(StyleReader)
 
     # Diagram Agent
     mermaid_generation = providers.Factory(MermaidGeneration, model=medium_model)
