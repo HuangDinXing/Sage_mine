@@ -1,7 +1,6 @@
 from pathlib import Path
 from typing import Annotated, Any
 
-from dependency_injector.wiring import inject
 from langchain_core.tools import tool
 from langgraph.prebuilt import InjectedState
 
@@ -9,27 +8,10 @@ from models.thesis.thesis import Thesis
 from repositories.thesis_repository import ThesisRepository
 
 
-@tool(parse_docstring=True)
-@inject
+@tool(description="讀取論文的段落樣式資訊, 適用於檢查論文格式是否符合規範。")
 async def read_thesis_style_tool(
     state: Annotated[dict[str, Any], InjectedState],
 ) -> dict[str, Any]:
-    """讀取論文的段落樣式資訊, 適用於檢查論文格式是否符合規範。
-
-    Args:
-        state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
-
-    Returns:
-        dict: 包含以下欄位的字典:
-            - paragraphs (list[dict]): 文件中所有段落, 每個段落包含:
-                - text (str): 段落文字預覽 (最多 20 字, 超過則截斷為 "...")
-                - font_summary (list[str]): 段落中使用的字體名稱列表 (格式: "字體名稱 (字體大小pt)")
-                - page_number (int): 段落所在的頁碼 (1-based)
-
-    Raises:
-        ValueError: 當 PDF 檔案不存在或無法讀取時
-        RuntimeError: 當 PDF 解析失敗時
-    """
     from containers import ApplicationContainer  # noqa: PLC0415
 
     container = ApplicationContainer()
