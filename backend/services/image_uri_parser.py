@@ -45,12 +45,14 @@ class ImageUriParser(BaseService):
         image_repo = ImageRepository(db_session)
 
         # 從後往前替換，避免位置偏移問題
-        for match in reversed(matches):
+        for idx, match in enumerate(reversed(matches)):
+            image_index = len(matches) - idx
             processed_content = await self._replace_image_uri(
                 match,
                 processed_content,
                 thesis_id,
                 image_repo,
+                image_index,
             )
 
         self.logger.info(f"Image processing completed, processed {len(matches)} images")
@@ -63,9 +65,10 @@ class ImageUriParser(BaseService):
         processed_content: str,
         thesis_id: UUID,
         image_repo: ImageRepository,
+        image_index: int,
     ) -> str:
         try:
-            alt_text = match.group(1) or "擷取的圖片"
+            alt_text = match.group(1) or f"圖{image_index}"
             base64_data = match.group(3)
 
             self.logger.debug(f"Starting to process image: {alt_text}")

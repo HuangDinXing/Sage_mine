@@ -297,8 +297,9 @@ class UploadThesisService(BaseService):
         )
 
         # 從後往前替換, 避免位置偏移
-        for match in reversed(matches):
-            alt_text = match.group(1) or "PDF 擷取圖片"
+        for idx, match in enumerate(reversed(matches)):
+            image_index = len(matches) - idx
+            alt_text = match.group(1) or f"圖{image_index}"
             image_path = match.group(2)
 
             # 構建完整的圖片檔案路徑
