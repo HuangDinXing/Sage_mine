@@ -3,7 +3,6 @@ from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
-from langgraph.types import Send
 
 from agents.common.agent_utils import is_tool_call_message
 from agents.common.models import AgentModel
@@ -25,7 +24,6 @@ from utils import logger
 TASK_AGENT_PROMPT = """<role>你是一位助手，請完成<task>中的任務，並將得到的資訊輸出，如果沒辦法完成任務，請說明原因。</role>
 
 <instructions>
-- <context>標籤中描述了整個計畫的背景資訊。
 - 回傳的資訊需確保有上下文，幫助產生詳細的論文修改建議。
 </instructions>
 """
@@ -78,7 +76,7 @@ class TaskAgent:
 
         return {"messages": [response]}
 
-    def __should_continue(self, state: TaskAgentState) -> str | list[Send]:
+    def __should_continue(self, state: TaskAgentState) -> str:
         messages = state.get("messages", [])
 
         if not messages:
@@ -87,11 +85,9 @@ class TaskAgent:
         latest_message = messages[-1]
 
         if is_tool_call_message(latest_message):
-            tool_calls = [
-                self.__tool_node.inject_tool_args(call, state, None)
-                for call in latest_message.tool_calls
-            ]
-            return [Send("tools", [tool_call]) for tool_call in tool_calls]
+            # In LangGraph v1, ToolNode handles InjectedState automatically
+            # No need to manually inject tool args
+            return "tools"
 
         return END
 
@@ -107,7 +103,7 @@ class TaskAgent:
                 "messages": [
                     SystemMessage(TASK_AGENT_PROMPT),
                     HumanMessage(
-                        [f"<task>{task}</task>", f"<context>{context}</context>"],
+                        [f"<task>{task}</task>"],
                     ),
                 ],
             }

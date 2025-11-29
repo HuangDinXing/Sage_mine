@@ -4,7 +4,7 @@ from uuid import UUID
 
 from chromadb import HttpClient
 from chromadb.config import Settings
-from langchain.retrievers import EnsembleRetriever
+from langchain_classic.retrievers import EnsembleRetriever
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_google_genai import GoogleGenerativeAIEmbeddings

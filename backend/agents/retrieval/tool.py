@@ -195,7 +195,7 @@ async def thesis_image_search_tool(
 async def thesis_formula_search_tool(
     state: Annotated[dict[str, Any], InjectedState],
 ) -> list[dict]:
-    """搜尋論文中所有數學公式的工具。
+    """搜尋論文中所有數學公式的工具。注意，不一定能搜尋完整。
 
     使用時機:
         - 當你需要取得論文中所有數學公式的清單時使用。

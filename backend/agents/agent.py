@@ -11,7 +11,6 @@ from langchain_core.tools.base import BaseTool
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
-from langgraph.types import Send
 from langgraph.utils.runnable import RunnableCallable
 from langmem.short_term import RunningSummary, SummarizationNode
 from langsmith import traceable
@@ -138,7 +137,7 @@ class Agent:
 
         return {"messages": [response]}
 
-    def __check_tool_usage(self, state: AgentState) -> str | list[Send]:
+    def __check_tool_usage(self, state: AgentState) -> str:
         messages = state.get("messages")
 
         if not messages:
@@ -147,11 +146,8 @@ class Agent:
         latest_message = messages[-1]
 
         if is_tool_call_message(latest_message):
-            tool_calls = [
-                self.__tool_node.inject_tool_args(call, state, None)
-                for call in latest_message.tool_calls
-            ]
-            return [Send("tools", [tool_call]) for tool_call in tool_calls]
+            # In LangGraph v1, ToolNode handles InjectedState automatically
+            return "tools"
 
         return END
 

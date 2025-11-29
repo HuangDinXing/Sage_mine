@@ -3,7 +3,6 @@ from langgraph.errors import GraphRecursionError
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
-from langgraph.types import Send
 
 from agents.common.agent_utils import is_tool_call_message
 from agents.common.models import AgentModel
@@ -50,7 +49,7 @@ class ImageChecker:
 
         return {"messages": [response]}
 
-    def __should_continue(self, state: ImageCheckerState) -> str | list[Send]:
+    def __should_continue(self, state: ImageCheckerState) -> str:
         messages = state.get("messages", [])
 
         if not messages:
@@ -59,11 +58,8 @@ class ImageChecker:
         latest_message = messages[-1]
 
         if is_tool_call_message(latest_message):
-            tool_calls = [
-                self.__tool_node.inject_tool_args(call, state, None)
-                for call in latest_message.tool_calls
-            ]
-            return [Send("tools", [tool_call]) for tool_call in tool_calls]
+            # In LangGraph v1, ToolNode handles InjectedState automatically
+            return "tools"
 
         return END
 

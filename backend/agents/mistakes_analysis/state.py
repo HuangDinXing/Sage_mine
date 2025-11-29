@@ -1,8 +1,8 @@
 import operator
-from typing import Annotated, Literal, Union
+from typing import Annotated
 
 from pydantic import BaseModel, Field
-from typing_extensions import TypedDict
+from typing_extensions import NotRequired, TypedDict
 
 
 class Rule(BaseModel):
@@ -76,12 +76,6 @@ class ThesisMistake(BaseModel):
     )
 
 
-class MistakesAnalysisState(TypedDict):
-    thesis_id: str
-    rules: list[Rule]
-    result: Annotated[list[ThesisMistake], operator.add]
-
-
 class Step(BaseModel):
     description: str = Field(
         description="具體的任務描述。",
@@ -92,9 +86,19 @@ class Step(BaseModel):
     )
 
 
-class RuleAgentState(TypedDict):
-    rule: Rule
+class MistakesAnalysisState(TypedDict):
+    """Mistakes analysis state for LangGraph workflow."""
+
     thesis_id: str
-    plan: list[Step]
-    past_steps: Annotated[list[tuple[Step, str]], operator.add]
-    result: list[ThesisMistake]
+    rules: list[Rule]
+    result: Annotated[list[ThesisMistake], operator.add]
+
+
+class RuleAgentState(TypedDict):
+    """Rule agent state for LangGraph workflow."""
+
+    rule: NotRequired[Rule]
+    thesis_id: str
+    plan: NotRequired[list[Step]]
+    past_steps: NotRequired[Annotated[list[tuple[Step, str]], operator.add]]
+    result: NotRequired[list[ThesisMistake]]

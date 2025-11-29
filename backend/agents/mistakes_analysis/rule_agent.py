@@ -51,17 +51,25 @@ class Response(BaseModel):
 
 PLANNER_PROMPT = """<role>你是論文資訊收集專家, 你的工作是為了幫助論文錯誤檢測更精準, 依照規則去制定資訊收集計畫，確保收集到的資訊能夠有效支持錯誤檢測。</role>
 
-<thesis_format>
-- Markdown 格式的論文內容。
-<thesis_format>
+<thesis_format>Markdown 格式的論文內容。<thesis_format>
+
+要判斷的規則:
+<rule>
+<name>{rule_name}</name>
+<description>{rule_description}</description>
+<additional>{rule_additional}</additional>
+</rule>
 
 <guidelines>
 - 請確保計畫中的每個步驟都是具體且可執行的。
 - 蒐集的資訊需確保有上下文, 幫助產生詳細的論文修改建議。
+- 每個步驟應該明確說明要使用的工具和預期的回傳資訊。
+- 步驟之間之間不應該省略上下文, 以確保Task Agent能夠理解每個步驟的背景。
 - <additional>中的<example>裡的內容為規則的範例, 請勿將其視為論文內容的一部分。
 - <scope>標籤用於描述規則作用的範圍, 幫助限定資訊收集的範圍。
 </guidelines>
 
+Task Agent 可使用的工具:
 <tools>
 <tool>
 <name>thesis_retrieval_tool</name>
@@ -70,20 +78,6 @@ PLANNER_PROMPT = """<role>你是論文資訊收集專家, 你的工作是為了�
 - 搜尋論文中特定章節、段落或特定主題相關內容
 - 尋找與特定關鍵詞或主題相關的章節段落。
 </usage>
-<example>
-- 要搜尋與「問題定義」相關的內容, 可以傳入關鍵詞列表: `["緒論", "問題定義"]`
-- 要搜尋與「實驗」相關的內容, 可以傳入關鍵詞列表: `["實驗"]`
-- 限定只在「緒論」章節搜尋問題定義: `query=["問題定義"], scope=["緒論"]`
-</example>
-<args>
-- query (list[str]): 檢索的查詢內容, 如果有多個keywords, 請個別傳入每個keyword到列表中。
-- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
-- k (int): 每個查詢返回的相關片段數量。預設為 4。
-- scope (list[str] | None): 限定搜尋範圍的章節標題列表。如果指定, 只會搜尋這些章節內的內容。需要精確匹配章節標題 (例如: ["緒論", "研究方法"])。預設為 None (不限制範圍)。
-</args>
-<returns>
-list[Document]: 論文相關內容片段列表, 每個片段包含原始文字和元數據。Document會是以章節為單位的內容。
-</returns>
 </tool>
 <tool>
 <name>thesis_image_search_tool</name>
@@ -91,12 +85,6 @@ list[Document]: 論文相關內容片段列表, 每個片段包含原始文字�
 <usage>
 - 當你需要查看論文中的圖表或插圖時使用。
 </usage>
-<args>
-- query: 圖片的路徑或 URL。
-</args>
-<returns>
-str: Base64 編碼的圖片資料。
-</returns>
 </tool>
 <tool>
 <name>thesis_line_context_tool</name>
@@ -105,17 +93,6 @@ str: Base64 編碼的圖片資料。
 - 當你需要查看論文中特定行號附近的內容時使用。
 - 幫助理解特定行號在全文中的上下文。
 </usage>
-<args>
-- line_number (int): 目標行號 (1-based)。
-- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
-- context_lines (int): 上下文行數, 會額外包含上下各 n 行。
-</args>
-<returns>
-dict: 包含以下欄位:
-    - lines (list[str]): 取得的內容行
-    - start_line (int): 回傳內容的起始行號 (1-based)
-    - end_line (int): 回傳內容的結束行號 (1-based)
-</returns>
 </tool>
 <tool>
 <name>check_image_tool</name>
@@ -129,40 +106,14 @@ dict: 包含以下欄位:
 - 需要檢查圖片的視覺內容（如：圖表類型、文字清晰度、格式規範）
 - 需要驗證圖片是否符合特定要求
 </usage>
-<args>
-- image_url (str): 圖片的 URL 位址。
-- request (str): 明確說明要檢查的項目，就像你在指導另一個人看圖片。應包含：
-    - 要檢查的具體項目（如：「檢查圖片是否包含標題」）
-    - 判斷標準（如：「標題應位於圖片上方且使用黑體字」）
-- return_description (str): 清楚描述你需要什麼格式的回覆。
-- context (str): 視覺模型只能看到圖片，無法存取論文其他內容，請務必提供足夠的 context 讓它能做出正確判斷。建議包含：
-    - 相關的論文規則或要求的完整描述
-    - 圖片在論文中的位置和周圍文字
-    - 該章節的主題和目的
-    - 任何相關的格式規範
-</args>
-<returns>
-str: 視覺模型的分析結果字串。
-</returns>
 </tool>
 <tool>
 <name>thesis_formula_search_tool</name>
-<description>搜尋論文中所有數學公式的工具。</description>
+<description>搜尋論文中所有數學公式的工具。注意，不一定能搜尋完整。</description>
 <usage>
 - 當你需要取得論文中所有數學公式的清單時使用。
 - 需要檢查公式內容或位置時使用。
 </usage>
-<example>
-- 取得論文中所有數學公式資訊, 直接呼叫此工具即可。
-</example>
-<args>
-- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
-</args>
-<returns>
-list[dict]: 每個公式的資訊, list 內每個 dict 包含:
-    - formula (str): 公式內容 (不包含 $$ 符號)。
-    - line_number (int): 公式起始位置的行號 (1-based)。
-</returns>
 </tool>
 <tool>
 <name>thesis_toc_tool</name>
@@ -173,21 +124,6 @@ list[dict]: 每個公式的資訊, list 內每個 dict 包含:
 - 要定位特定章節的位置 (行號) 時使用。
 - 檢查論文章節結構是否符合要求時使用。
 </usage>
-<example>
-- 取得論文的完整目錄結構, 直接呼叫此工具即可。
-- 檢查論文是否包含特定章節 (如「緒論」、「文獻探討」等)。
-- 確認章節的層級關係和順序是否正確。
-</example>
-<args>
-- state (dict): 注入的狀態物件, 包含論文和其他上下文資訊。
-</args>
-<returns>
-list[TocItem]: 目錄項目列表, 每個項目包含:
-    - level (int): 標題層級 (1-6), 1 為最高層級 (例如 Markdown 中的 #)。
-    - text (str): 標題文字內容。
-    - line_number (int): 標題所在的行號 (1-based)。
-若論文中無標題則回傳空 list。
-</returns>
 </tool>
 <tool>
 <name>read_thesis_style_tool</name>
@@ -202,13 +138,6 @@ list[TocItem]: 目錄項目列表, 每個項目包含:
 <description>偵測論文 PDF 中的表格是否有跨頁的情況, 適用於檢查表格排版問題。</description>
 </tool>
 </tools>
-
-要判斷的規則:
-<rule>
-<name>{rule_name}</name>
-<description>{rule_description}</description>
-<additional>{rule_additional}</additional>
-</rule>
 
 請為此規則制定詳細的資訊收集計畫, 列出所有需要執行的步驟。
 """
@@ -364,7 +293,6 @@ class RuleAgent:
             result: RuleAgentState = await self.__workflow.ainvoke(initial_state)
 
             return result.get("result", [])
-
         except Exception as e:
             logger.error(
                 f"Rule Agent failed for rule: {rule.name}. Error: {e!s}",
@@ -378,10 +306,6 @@ class RuleAgent:
         plan: Plan,
         past_steps: list[tuple[Step, str]],
     ) -> str:
-        # formatted_plan_steps = "\n".join(
-        #     f"{i + 1}. {step}" for i, step in enumerate(plan)
-        # )
-
         formatted_past_steps = "\n".join(
             f"""<step>
 任務:
