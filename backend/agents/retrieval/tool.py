@@ -1,3 +1,4 @@
+import bisect
 import re
 from typing import Annotated, Any
 
@@ -8,6 +9,41 @@ from langgraph.prebuilt import InjectedState
 from models.thesis.thesis import Thesis
 from models.toc import TocItem
 from repositories.thesis_repository import ThesisRepository
+
+
+def _build_line_starts(content: str) -> list[int]:
+    """Build a list of character positions where each line starts.
+
+    This function pre-computes line boundaries for efficient line number lookup
+    using binary search. It handles all line ending types consistently.
+
+    Args:
+        content: The full text content.
+
+    Returns:
+        List of character positions where each line starts (0-indexed positions).
+        The first element is always 0 (start of content).
+    """
+    lines = content.splitlines()
+    line_starts = [0]
+    pos = 0
+    for line in lines:
+        pos += len(line) + 1  # +1 for newline character
+        line_starts.append(pos)
+    return line_starts
+
+
+def _get_line_number(line_starts: list[int], char_pos: int) -> int:
+    """Get 1-based line number for a character position using binary search.
+
+    Args:
+        line_starts: Pre-computed list of line start positions.
+        char_pos: Character position (0-based) in the content.
+
+    Returns:
+        The 1-based line number.
+    """
+    return bisect.bisect_right(line_starts, char_pos)
 
 
 @tool(parse_docstring=True)
@@ -137,13 +173,16 @@ async def thesis_image_search_tool(
         thesis = Thesis.model_validate(thesis)
 
         pattern = r"!\[(.*?)\]\((.*?)\)"
-        matches = re.finditer(pattern, thesis.content)
+        matches = list(re.finditer(pattern, thesis.content))
+
+        # Pre-compute line boundaries for efficient line number lookup
+        line_starts = _build_line_starts(thesis.content)
 
         return [
             {
                 "title": match.group(1),
                 "image_path": match.group(2),
-                "line_number": thesis.content.count("\n", 0, match.start()) + 1,
+                "line_number": _get_line_number(line_starts, match.start()),
             }
             for match in matches
         ]
@@ -189,12 +228,15 @@ async def thesis_formula_search_tool(
         thesis = Thesis.model_validate(thesis)
 
         pattern = r"\$\$(.*?)\$\$"
-        matches = re.finditer(pattern, thesis.content, re.DOTALL)
+        matches = list(re.finditer(pattern, thesis.content, re.DOTALL))
+
+        # Pre-compute line boundaries for efficient line number lookup
+        line_starts = _build_line_starts(thesis.content)
 
         return [
             {
                 "formula": match.group(1).strip(),
-                "line_number": thesis.content.count("\n", 0, match.start()) + 1,
+                "line_number": _get_line_number(line_starts, match.start()),
             }
             for match in matches
         ]
