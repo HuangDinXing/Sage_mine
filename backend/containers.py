@@ -186,14 +186,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Operations Agent
-    # ==========================================================================
-    diff_to_operation = providers.Factory(
-        "agents.diff_to_operation.diff_to_operation.DiffToOperation",
-        model=medium_model,
-    )
-
-    # ==========================================================================
     # Mistakes Analysis Agents
     # ==========================================================================
     rule_agent = providers.Factory(
@@ -203,20 +195,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     mistakes_analyzer = providers.Factory(
         "agents.mistakes_analysis.MistakesAnalyzer",
         rule_agent=rule_agent,
-    )
-
-    # ==========================================================================
-    # Diagram Agents
-    # ==========================================================================
-    mermaid_generation = providers.Factory(
-        "agents.diagram.mermaid_generation.MermaidGeneration",
-        model=medium_model,
-    )
-    diagram_generation = providers.Factory(
-        "agents.diagram.diagram_generation.DiagramGeneration",
-        thesis_vector=thesis_vector,
-        mermaid_generation=mermaid_generation,
-        notification=notification,
     )
 
     # ==========================================================================
