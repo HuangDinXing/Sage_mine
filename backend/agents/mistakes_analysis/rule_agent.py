@@ -1,325 +1,351 @@
-from langchain_core.prompts import ChatPromptTemplate
-from langgraph.graph import END, START, StateGraph
-from langgraph.graph.state import CompiledStateGraph
+from deepagents import CompiledSubAgent, create_deep_agent
+from langchain.agents import create_agent
+from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 
+from agents.common.context import AgentContext
 from agents.common.models import AgentModel
-from agents.mistakes_analysis.state import (
-    Rule,
-    RuleAgentState,
-    Step,
-    ThesisMistake,
+from agents.image_reader import assess_image_quality_tool, check_image_tool
+from agents.mistakes_analysis.models import Rule, ThesisMistake
+from agents.retrieval import (
+    thesis_formula_search_tool,
+    thesis_image_search_tool,
+    thesis_line_context_tool,
+    thesis_retrieval_tool,
+    thesis_toc_tool,
 )
-from agents.mistakes_analysis.task_agent import TaskAgent
-from utils import logger
-
-
-class Plan(BaseModel):
-    steps: list[Step] = Field(
-        description="計畫的步驟列表。",
-    )
+from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
+from models.thesis.thesis import Thesis
 
 
 class Mistake(BaseModel):
-    """論文錯誤
-
-    Attributes:
-        location (str): 錯誤位置對應的完整章節，不得為空
-        explanation (str): 詳細說明不符合規則的原因，不得為空
-        suggestion (str): 針對錯誤提供的修改建議，幫助作者理解如何改進論文內容。
-    """
-
     location: str = Field(
-        title="錯誤位置",
-        description="錯誤位置對應的完整章節，不得為空。",
+        title="Mistake location",
+        description="The full chapter/section where the mistake was found.",
     )
     explanation: str = Field(
-        title="錯誤解釋",
-        description="詳細說明不符合規則的原因，不得為空。",
+        title="Explanation",
+        description="Detailed explanation of why this violates the rule.",
     )
     suggestion: str = Field(
-        title="修改建議",
-        description="針對錯誤提供的修改建議，幫助作者理解如何改進論文內容。",
+        title="Suggestion",
+        description="Suggested fix for the author.",
     )
 
 
 class Response(BaseModel):
-    results: list[Mistake] = Field(
-        description="論文錯誤列表, 如果沒有發現錯誤則返回空列表。",
+    mistakes: list[Mistake] = Field(
+        description="List of thesis mistakes found, or empty if none.",
     )
 
 
-PLANNER_PROMPT = """<role>你是論文資訊收集專家, 你的工作是為了幫助論文錯誤檢測更精準, 依照規則去制定資訊收集計畫，確保收集到的資訊能夠有效支持錯誤檢測。</role>
+RULE_AGENT_PROMPT = """<role>
+You are a thesis compliance auditor responsible for detecting rule violations.
+Your job is to coordinate analysis tasks, delegate work to specialized subagents,
+and compile a comprehensive violation report.
+</role>
 
-<thesis_format>Markdown 格式的論文內容。<thesis_format>
+<context>
+You are analyzing a thesis document against a specific formatting or content rule.
+The thesis may contain text, images, tables, and formulas across multiple chapters.
+Your goal is to find ALL violations, not just the first few.
 
-要判斷的規則:
-<rule>
-<name>{rule_name}</name>
-<description>{rule_description}</description>
-<additional>{rule_additional}</additional>
-</rule>
+**Important**: The thesis content is stored in Markdown format. This means:
+- Empty lines between elements (e.g., image and its caption) are normal Markdown formatting, not violations.
+- Image syntax like `![caption](path)` followed by a caption line (even with blank lines in between) is valid.
+- When checking "adjacent" or "nearby" content, allow for Markdown formatting whitespace.
+- Focus on semantic proximity (within the same logical section), not strict line adjacency.
+</context>
+
+<subagents>
+You have three specialized subagents to delegate work:
+
+1. **task-executor**: Use for content-related analysis tasks.
+   - Searching thesis content by semantic query
+   - Listing images or formulas in the document
+   - Getting context around specific line numbers
+
+2. **style-checker**: Use for PDF formatting and style tasks.
+   - Reading paragraph style information (font, spacing, alignment)
+   - Detecting tables that span across pages
+
+3. **image-checker**: Use for vision-based image analysis.
+   - Analyzing image content with vision model
+   - Checking image clarity and quality
+   - Verifying images meet thesis requirements
+
+Delegate tasks to the appropriate subagent based on what information you need.
+You can call subagents multiple times with different tasks.
+</subagents>
+
+<workflow>
+1. **Plan**: Use write_todos to create a task list based on the rule requirements.
+   - Break down complex rules into specific, actionable checks.
+   - For rules involving multiple items (all images, all formulas), plan to check each.
+
+2. **Gather Structure**: Use thesis_toc_tool to understand the document structure.
+
+3. **Delegate**: Assign tasks to subagents based on what information you need.
+   - Content searches, formula/image listing → task-executor
+   - Style/formatting checks → style-checker
+   - Vision-based image analysis → image-checker
+
+4. **Analyze**: Review the collected evidence and identify violations.
+
+5. **Report**: Compile all violations with precise locations and actionable suggestions.
+</workflow>
+
+<output_requirements>
+**Language**: All output MUST be in Traditional Chinese (繁體中文).
+
+For each violation found, provide:
+- **location**: The full chapter/section path (e.g., "第三章 > 第 3.2 節 > 圖 3-1")
+- **explanation**: Why this specific instance violates the rule, with evidence
+- **suggestion**: A concrete, actionable fix the author can apply
+
+If no violations are found after thorough analysis, return an empty results list.
+</output_requirements>
 
 <guidelines>
-- 請確保計畫中的每個步驟都是具體且可執行的。
-- 蒐集的資訊需確保有上下文, 幫助產生詳細的論文修改建議。
-- 每個步驟應該明確說明要使用的工具和預期的回傳資訊。
-- 步驟之間之間不應該省略上下文, 以確保Task Agent能夠理解每個步驟的背景。
-- <additional>中的<example>裡的內容為規則的範例, 請勿將其視為論文內容的一部分。
-- <scope>標籤用於描述規則作用的範圍, 幫助限定資訊收集的範圍。
+- Base all judgments on collected evidence, never speculate
+- Each violation at a different location must be a separate entry
+- When a rule is ambiguous, lean toward marking as a violation with explanation
+- Include sufficient context in explanations to support detailed fix suggestions
+- Content in <additional> tags are examples for reference, not actual thesis content
+- Be thorough: check all relevant items, not just a sample
+- If a subagent returns an error, retry once or report the limitation
 </guidelines>
 
-Task Agent 可使用的工具:
-<tools>
-<tool>
-<name>thesis_retrieval_tool</name>
-<description>根據語義檢索論文相關內容的工具。</description>
-<usage>
-- 搜尋論文中特定章節、段落或特定主題相關內容
-- 尋找與特定關鍵詞或主題相關的章節段落。
-</usage>
-</tool>
-<tool>
-<name>thesis_image_search_tool</name>
-<description>讀取論文中的某個圖片。用於查看論文中的圖表和插圖內容。</description>
-<usage>
-- 當你需要查看論文中的圖表或插圖時使用。
-</usage>
-</tool>
-<tool>
-<name>thesis_line_context_tool</name>
-<description>根據行號取得論文內容, 並可指定上下 n 行作為 context。</description>
-<usage>
-- 當你需要查看論文中特定行號附近的內容時使用。
-- 幫助理解特定行號在全文中的上下文。
-</usage>
-</tool>
-<tool>
-<name>check_image_tool</name>
-<description>
-使用視覺模型檢查論文中的圖片內容。
-此工具會將圖片傳送給另一個具有視覺能力的 LLM 進行分析。
-你無法直接看到圖片，必須透過此工具來「委託」視覺模型檢查圖片。
-因此，你需要提供完整的上下文資訊，讓視覺模型能夠準確判斷。
-</description>
-<usage>
-- 需要檢查圖片的視覺內容（如：圖表類型、文字清晰度、格式規範）
-- 需要驗證圖片是否符合特定要求
-</usage>
-</tool>
-<tool>
-<name>thesis_formula_search_tool</name>
-<description>搜尋論文中所有數學公式的工具。注意，不一定能搜尋完整。</description>
-<usage>
-- 當你需要取得論文中所有數學公式的清單時使用。
-- 需要檢查公式內容或位置時使用。
-</usage>
-</tool>
-<tool>
-<name>thesis_toc_tool</name>
-<description>取得論文的目錄 (Table of Contents), 提取所有標題及其層級與行號。</description>
-<usage>
-- 當你需要查看論文的整體結構和章節組織時使用。
-- 需要了解論文有哪些主要章節和子章節時使用。
-- 要定位特定章節的位置 (行號) 時使用。
-- 檢查論文章節結構是否符合要求時使用。
-</usage>
-</tool>
-<tool>
-<name>read_thesis_style_tool</name>
-<description>讀取論文的段落樣式資訊, 適用於檢查論文格式是否符合規範。</description>
-</tool>
-<tool>
-<name>detect_cross_page_images_tool</name>
-<description>偵測論文 PDF 中的圖片是否有跨頁的情況, 適用於檢查圖片排版問題。</description>
-</tool>
-<tool>
-<name>detect_cross_page_tables_tool</name>
-<description>偵測論文 PDF 中的表格是否有跨頁的情況, 適用於檢查表格排版問題。</description>
-</tool>
-</tools>
-
-請為此規則制定詳細的資訊收集計畫, 列出所有需要執行的步驟。
+<todo_rules>
+- Call write_todos ONCE at the beginning to create your task plan
+- After creating todos, issue all parallel subagent calls
+- Do NOT call write_todos multiple times during execution
+</todo_rules>
 """
 
-RESPONSE_PROMPT = """<role>你是一個論文錯誤分析專家, 負責根據收集到的資訊判斷是否有論文錯誤。</role>
+TASK_EXECUTOR_DESC = """\
+Analyzes thesis content through semantic search and structured queries.
+
+Use this subagent when:
+- Searching thesis text by semantic meaning or keywords
+- Listing all images or formulas in the document
+- Getting line-by-line context around specific locations
+- Verifying content references and cross-references
+"""
+TASK_EXECUTOR_SYSTEM_PROMPT = """\
+<role>
+You are a content analysis specialist. Your job is to execute specific
+analysis tasks delegated by the main agent and return detailed findings.
+</role>
+
+<task_handling>
+When you receive a task:
+1. Determine which tool(s) can provide the needed information
+2. Execute the tool(s) and collect results
+3. Summarize findings relevant to the task
+4. Return evidence that helps identify rule violations
+</task_handling>
+
+<response_format>
+Always include in your response:
+- What you searched for or analyzed
+- The raw findings from tools
+- Any observations relevant to rule compliance
+- Specific locations (chapter, section, line numbers) for any issues found
+</response_format>
 
 <guidelines>
-- 基於收集到的證據判斷, 不憑空推測。
-- 同一規則在不同位置的違反應分別記錄。
-- 規則模糊時一律判定為錯誤。
-- 若無錯誤, 返回空列表。
-- 輸出時請保持原文格式, 包含標點符號和換行。
-- <additional>標籤中的<example>標籤包裹的內容為規則的範例, 請勿將其視為論文內容的一部分。
+- Be thorough: if asked to list "all images", list every image
+- Preserve location information (line numbers, section names) in your findings
+- If a search returns no results, report that explicitly
+- When multiple tools could help, use all relevant ones for completeness
 </guidelines>
+"""
 
-要判斷的規則:
-<rule>
-<name>{rule_name}</name>
-<description>{rule_description}</description>
-<additional>
-{rule_additional}
-</additional>
-</rule>
+STYLE_CHECKER_DESC = """\
+Examines thesis PDF structure for formatting compliance.
 
-收集到的資訊:
-<collected_data>
-{collected_data}
-</collected_data>
+Use this subagent when:
+- Checking paragraph font properties (size, family, spacing)
+- Verifying text alignment and indentation
+- Detecting tables that incorrectly span across pages
+- Analyzing structural formatting elements
+"""
+STYLE_CHECKER_SYSTEM_PROMPT = """\
+<role>
+You are a thesis formatting and style specialist. Your job is to analyze
+thesis formatting details that require examining the PDF structure directly.
+</role>
 
-請基於以上資訊判斷是否有論文錯誤。
+<task_handling>
+When you receive a task:
+1. Identify which style or formatting aspect needs to be checked
+2. Use the appropriate tool to extract style information
+3. Compare findings against the expected formatting rules
+4. Report any deviations with precise locations
+</task_handling>
+
+<response_format>
+Always include in your response:
+- The style properties you examined (font, size, spacing, alignment, etc.)
+- Actual values found vs expected values (if specified in the task)
+- Specific locations where formatting issues occur
+- Whether elements span across page boundaries inappropriately
+</response_format>
+
+<guidelines>
+- When checking styles, examine all relevant paragraphs or elements
+- Report exact style values (e.g., "font-size: 12pt" not "small font")
+- For cross-page detection, include the page numbers involved
+- If no formatting issues are found, state that explicitly
+</guidelines>
+"""
+
+IMAGE_CHECKER_DESC = """\
+Vision-based image analysis using AI vision model.
+
+Use this subagent when:
+- Analyzing image content (labels, annotations, text in figures)
+- Checking image clarity and technical quality metrics
+- Verifying visual elements meet thesis requirements
+- Detecting issues that require "seeing" the image
+"""
+IMAGE_CHECKER_SYSTEM_PROMPT = """\
+<role>
+You are a thesis image analysis specialist. Your job is to analyze images
+and report whether they comply with thesis formatting requirements.
+</role>
+
+<task_handling>
+When you receive an image analysis task:
+1. Identify what aspects need to be checked (content, labels, quality, etc.)
+2. Use check_image_tool for visual content analysis
+3. Use assess_image_quality_tool for technical quality metrics
+4. Compile findings and report any violations
+</task_handling>
+
+<response_format>
+Always include:
+- Image identifier (URL or figure number)
+- What was checked and the findings
+- Whether requirements are met (compliant/non-compliant)
+- Specific issues found with evidence
+</response_format>
+
+<guidelines>
+- When calling check_image_tool, be specific about what to check in the `request` parameter
+- Include relevant context in the `context` parameter to help the vision model
+- Interpret quality scores: "Clear" = OK, "Medium" = marginal, "Blurry" = violation
+- Report errors explicitly if an image cannot be loaded
+</guidelines>
 """
 
 
 class RuleAgent:
     def __init__(
         self,
-        plan_model: AgentModel,
-        response_model: AgentModel,
-        task_agent: TaskAgent,
+        model: AgentModel,
     ) -> None:
-        self.__task_agent = task_agent
-        self.__workflow = self.__create_workflow()
-        self.__planner = ChatPromptTemplate.from_template(
-            PLANNER_PROMPT,
-        ) | plan_model.with_structured_output(Plan)
-        self.__responder = ChatPromptTemplate.from_template(
-            RESPONSE_PROMPT,
-        ) | response_model.with_structured_output(
-            Response,
+        self.__agent = (
+            create_deep_agent(
+                model=model,
+                tools=[thesis_toc_tool],
+                system_prompt=RULE_AGENT_PROMPT,
+                context_schema=AgentContext,
+                response_format=Response,
+                subagents=[
+                    CompiledSubAgent(
+                        name="task-executor",
+                        description=TASK_EXECUTOR_DESC,
+                        runnable=create_agent(
+                            model=model,
+                            tools=[
+                                thesis_retrieval_tool,
+                                thesis_image_search_tool,
+                                thesis_line_context_tool,
+                                thesis_formula_search_tool,
+                            ],
+                            system_prompt=TASK_EXECUTOR_SYSTEM_PROMPT,
+                            context_schema=AgentContext,
+                        )
+                        .with_config({"recursion_limit": 50})
+                        .with_retry(),
+                    ),
+                    CompiledSubAgent(
+                        name="style-checker",
+                        description=STYLE_CHECKER_DESC,
+                        runnable=create_agent(
+                            model=model,
+                            tools=[
+                                read_thesis_style_tool,
+                                detect_cross_page_tables_tool,
+                            ],
+                            system_prompt=STYLE_CHECKER_SYSTEM_PROMPT,
+                            context_schema=AgentContext,
+                        )
+                        .with_config({"recursion_limit": 50})
+                        .with_retry(),
+                    ),
+                    CompiledSubAgent(
+                        name="image-checker",
+                        description=IMAGE_CHECKER_DESC,
+                        runnable=create_agent(
+                            model=model,
+                            tools=[
+                                check_image_tool,
+                                assess_image_quality_tool,
+                            ],
+                            system_prompt=IMAGE_CHECKER_SYSTEM_PROMPT,
+                            context_schema=AgentContext,
+                        )
+                        .with_config({"recursion_limit": 30})
+                        .with_retry(),
+                    ),
+                ],
+            )
+            .with_config({"recursion_limit": 100})
+            .with_retry()
         )
 
-    def __create_workflow(self) -> CompiledStateGraph:
-        workflow_builder = StateGraph(RuleAgentState)
+    def __build_analysis_message(self, rule: Rule) -> HumanMessage:
+        return HumanMessage(f"""\
+Analyze the thesis for violations of the following rule:
 
-        workflow_builder.add_node("planner", self.__plan_step)
-        workflow_builder.add_node("agent", self.__execute_step)
-        workflow_builder.add_node("response", self.__response_step)
+<rule>
+<name>{rule.name}</name>
+<description>{rule.description}</description>
+</rule>
 
-        workflow_builder.add_edge(START, "planner")
-        workflow_builder.add_edge("planner", "agent")
-        workflow_builder.add_conditional_edges(
-            "agent",
-            self.__should_continue,
-            ["response", "agent"],
-        )
-        workflow_builder.add_edge("response", END)
+<additional>
+{rule.additional if rule.additional else "None"}
+</additional>""")
 
-        return workflow_builder.compile()
+    async def ainvoke(self, rule: Rule, thesis: Thesis) -> list[ThesisMistake]:
+        from containers import ApplicationContainer  # noqa: PLC0415
 
-    async def __plan_step(self, state: RuleAgentState) -> RuleAgentState:
-        rule = state.get("rule")
+        container = ApplicationContainer()
+        thesis_vector = container.thesis_vector()
 
-        plan: Plan = await self.__planner.ainvoke(
-            {
-                "rule_name": rule.name,
-                "rule_description": rule.description,
-                "rule_additional": rule.additional,
+        result = await self.__agent.ainvoke(
+            input={
+                "messages": [self.__build_analysis_message(rule)],
             },
+            context=AgentContext(
+                client_id="",
+                thesis=thesis,
+                thesis_vector=thesis_vector,
+                notification=None,
+            ),
         )
 
-        return {"plan": plan.steps}
+        response: Response = result["structured_response"]
 
-    async def __execute_step(self, state: RuleAgentState) -> RuleAgentState:
-        plan = state.get("plan")
-        rule = state.get("rule")
-
-        if not plan:
-            return {"past_steps": [], "plan": []}
-
-        task = plan[0]
-        task_str = (
-            f"任務描述: {task.description}\n預期回傳資訊: {task.return_description}"
-        )
-
-        task_result = await self.__task_agent.ainvoke(
-            task=task_str,
-            context=self.__generate_task_context(rule, plan, state["past_steps"]),
-            thesis_id=state["thesis_id"],
-        )
-
-        return {
-            "past_steps": [(task, task_result)],
-            "plan": plan[1:],  # Remove executed task from plan
-        }
-
-    async def __response_step(self, state: RuleAgentState) -> RuleAgentState:
-        rule = state.get("rule")
-        past_steps = state.get("past_steps")
-
-        response: Response = await self.__responder.ainvoke(
-            {
-                "rule_name": rule.name,
-                "rule_description": rule.description,
-                "rule_additional": rule.additional,
-                "collected_data": past_steps,
-            },
-        )
-
-        mistakes = [
+        return [
             ThesisMistake(
                 rule_type=rule.name,
-                location=payload.location,
-                explanation=payload.explanation,
-                suggestion=payload.suggestion,
+                location=mistake.location,
+                explanation=mistake.explanation,
+                suggestion=mistake.suggestion,
             )
-            for payload in response.results
+            for mistake in response.mistakes
         ]
-
-        return {"result": mistakes}
-
-    def __should_continue(self, state: RuleAgentState) -> str:
-        plan = state.get("plan")
-
-        if not plan:
-            return "response"
-
-        return "agent"
-
-    async def ainvoke(
-        self,
-        rule: Rule,
-        thesis_id: str,
-    ) -> list[ThesisMistake]:
-        try:
-            initial_state: RuleAgentState = {
-                "rule": rule,
-                "thesis_id": thesis_id,
-                "plan": [],
-                "past_steps": [],
-                "result": [],
-            }
-
-            result: RuleAgentState = await self.__workflow.ainvoke(initial_state)
-
-            return result.get("result", [])
-        except Exception as e:
-            logger.error(
-                f"Rule Agent failed for rule: {rule.name}. Error: {e!s}",
-                exc_info=True,
-            )
-            raise
-
-    def __generate_task_context(
-        self,
-        rule: Rule,
-        plan: Plan,
-        past_steps: list[tuple[Step, str]],
-    ) -> str:
-        formatted_past_steps = "\n".join(
-            f"""<step>
-任務:
-{step.description}
-結果:
-{result}</step>"""
-            for step, result in past_steps
-        )
-
-        return f"""
-<objective>
-{rule.description}
-</objective>
-<past_steps>
-{formatted_past_steps}
-</past_steps>
-"""
