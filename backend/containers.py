@@ -1,63 +1,12 @@
+from typing import TYPE_CHECKING
+
 from dependency_injector import containers, providers
 
-from agents.agent import Agent
-from agents.common.checkpoint_manager import CheckpointManager
-from agents.common.models import (
-    LargeModel,
-    MediumModel,
-    SmallModel,
-    SummarizationModel,
-)
-from agents.common.notification import Notification
-from agents.common.task_manager import TaskManager
-from agents.diagram.diagram_generation import DiagramGeneration
-from agents.diagram.mermaid_generation import MermaidGeneration
-from agents.diff_to_operation.diff_to_operation import DiffToOperation
-from agents.extractor.data_extractor import DataExtractor
-from agents.extractor.thesis_extractor import ThesisExtractor
-from agents.image_reader.image_checker import ImageChecker
-from agents.image_reader.image_quality_assessor import ImageQualityAssessor
-from agents.image_reader.image_reader import ImageReader
-from agents.mistakes_analysis import MistakesAnalyzer
-from agents.mistakes_analysis.rule_agent import RuleAgent
-from agents.mistakes_analysis.task_agent import TaskAgent
-from agents.paragraph_checker.paragraph_checker import ParagraphChecker
-from agents.retrieval.toc_extractor import TocExtractor
-from agents.style_reader.image_cross_page_detector import ImageCrossPageDetector
-from agents.style_reader.style_reader import StyleReader
-from agents.style_reader.table_cross_page_detector import TableCrossPageDetector
-from db import PostgresDataBase, SqliteDatabase
-from db.database import Database
-from services.auth_service import AuthService
-from services.conversation_service import ConversationService
-from services.file_service import FileService
-from services.formatter.latex_formatter import LaTeXFormatter
-from services.formatter.markdown_formatter import MarkdownFormatter
-from services.image_service import ImageService
-from services.image_uri_parser import ImageUriParser
-from services.report_generator import ReportGenerator
-from services.thesis_pdf_service import ThesisPdfService
-from services.thesis_service import ThesisService
-from services.upload_thesis_service import UploadThesisService
-from utils.config import Config
-from utils.converter.bibtex_generator import BibTeXGenerator
-from utils.converter.docx_converter import DocxConverter
-from utils.converter.pdf_converter import PdfConverter
-from utils.converter.thesis_formatter import ThesisFormatter
-from utils.thesis_vector import ThesisVector
-from websocket.connection_manager import ConnectionManager
-from websocket.jsonrpc import JSONRPCHandler
-from websocket.method_registry import MethodRegistry
+if TYPE_CHECKING:
+    from db.database import Database
 
 
 class ApplicationContainer(containers.DeclarativeContainer):
-    """
-    Main dependency injection container managing all application service dependencies.
-
-    Uses Singleton scope to ensure each service has only one instance
-    throughout the application lifecycle.
-    """
-
     _instance = None
     _initialized = False
 
@@ -74,159 +23,207 @@ class ApplicationContainer(containers.DeclarativeContainer):
         super().__init__()
         self.__class__._initialized = True
 
-    # Core services
-    config = providers.Singleton(Config)
+    # ==========================================================================
+    # Core Services
+    # ==========================================================================
+    config = providers.Singleton("utils.config.Config")
 
     # Database - conditionally select based on environment
     database = providers.Selector(
         config.provided.environment,
-        testing=providers.Singleton(SqliteDatabase),
-        dev=providers.Singleton(PostgresDataBase, config=config),
-        prod=providers.Singleton(PostgresDataBase, config=config),
+        testing=providers.Singleton("db.sqlite.SqliteDatabase"),
+        dev=providers.Singleton("db.postgres.PostgresDataBase", config=config),
+        prod=providers.Singleton("db.postgres.PostgresDataBase", config=config),
     )
 
-    thesis_vector = providers.Singleton(ThesisVector, config=config)
-    toc_extractor = providers.Singleton(TocExtractor)
-    auth_service = providers.Singleton(AuthService, config=config)
+    # ==========================================================================
+    # Vector Store & Extractors
+    # ==========================================================================
+    thesis_vector = providers.Singleton(
+        "utils.thesis_vector.ThesisVector", config=config
+    )
 
+    # ==========================================================================
+    # Auth Service
+    # ==========================================================================
+    auth_service = providers.Singleton(
+        "services.auth_service.AuthService", config=config
+    )
+
+    # ==========================================================================
+    # Checkpoint Manager
+    # ==========================================================================
     checkpoint_manager = providers.Singleton(
-        CheckpointManager,
+        "agents.common.checkpoint_manager.CheckpointManager",
         config=config,
     )
 
-    file_service = providers.Singleton(FileService, config=config)
+    # ==========================================================================
+    # File & Thesis Services
+    # ==========================================================================
+    file_service = providers.Singleton(
+        "services.file_service.FileService", config=config
+    )
     thesis_service = providers.Singleton(
-        ThesisService,
+        "services.thesis_service.ThesisService",
         file_service=file_service,
         thesis_vector=thesis_vector,
     )
-    image_service = providers.Singleton(ImageService, file_service=file_service)
+    image_service = providers.Singleton(
+        "services.image_service.ImageService",
+        file_service=file_service,
+    )
 
+    # ==========================================================================
     # Formatters
-    markdown_formatter = providers.Singleton(MarkdownFormatter)
-    latex_formatter = providers.Singleton(LaTeXFormatter)
+    # ==========================================================================
+    markdown_formatter = providers.Singleton(
+        "services.formatter.markdown_formatter.MarkdownFormatter"
+    )
+    latex_formatter = providers.Singleton(
+        "services.formatter.latex_formatter.LaTeXFormatter"
+    )
 
+    # ==========================================================================
     # Converters
-    thesis_formatter = providers.Factory(ThesisFormatter)
-    bibtex_generator = providers.Factory(BibTeXGenerator)
+    # ==========================================================================
+    thesis_formatter = providers.Factory(
+        "utils.converter.thesis_formatter.ThesisFormatter"
+    )
+    bibtex_generator = providers.Factory(
+        "utils.converter.bibtex_generator.BibTeXGenerator"
+    )
     pdf_converter = providers.Factory(
-        PdfConverter,
+        "utils.converter.pdf_converter.PdfConverter",
         thesis_formatter=thesis_formatter,
         bibtex_generator=bibtex_generator,
     )
     docx_converter = providers.Factory(
-        DocxConverter,
+        "utils.converter.docx_converter.DocxConverter",
         thesis_formatter=thesis_formatter,
         bibtex_generator=bibtex_generator,
     )
 
-    # URI parser
+    # ==========================================================================
+    # URI Parser
+    # ==========================================================================
     image_uri_parser = providers.Singleton(
-        ImageUriParser,
+        "services.image_uri_parser.ImageUriParser",
         file_service=file_service,
     )
 
-    # Composite services
+    # ==========================================================================
+    # Composite Services
+    # ==========================================================================
     thesis_pdf_service = providers.Singleton(
-        ThesisPdfService,
+        "services.thesis_pdf_service.ThesisPdfService",
         thesis_service=thesis_service,
         pdf_converter=pdf_converter,
     )
 
-    # WebSocket services
-    jsonrpc_handler = providers.Singleton(JSONRPCHandler)
-    method_registry = providers.Singleton(MethodRegistry)
+    # ==========================================================================
+    # WebSocket Services
+    # ==========================================================================
+    jsonrpc_handler = providers.Singleton("websocket.jsonrpc.JSONRPCHandler")
+    method_registry = providers.Singleton("websocket.method_registry.MethodRegistry")
     connection_manager = providers.Singleton(
-        ConnectionManager,
+        "websocket.connection_manager.ConnectionManager",
         jsonrpc_handler=jsonrpc_handler,
         method_registry=method_registry,
     )
 
-    # Agents and extractors
-    small_model = providers.Singleton(SmallModel, config=config)
-    medium_model = providers.Singleton(MediumModel, config=config)
-    large_model = providers.Singleton(LargeModel, config=config)
-    summarization_model = providers.Singleton(SummarizationModel, config=config)
+    # ==========================================================================
+    # Models (LLM)
+    # ==========================================================================
+    small_model = providers.Singleton("agents.common.models.SmallModel", config=config)
+    medium_model = providers.Singleton(
+        "agents.common.models.MediumModel", config=config
+    )
+    large_model = providers.Singleton("agents.common.models.LargeModel", config=config)
+    summarization_model = providers.Singleton(
+        "agents.common.models.SummarizationModel", config=config
+    )
+
+    # ==========================================================================
+    # Notification & Task Manager
+    # ==========================================================================
     notification = providers.Singleton(
-        Notification,
+        "agents.common.notification.Notification",
         connection_manager=connection_manager,
         jsonrpc_handler=jsonrpc_handler,
     )
-    task_manager = providers.Singleton(TaskManager)
+    task_manager = providers.Singleton("agents.common.task_manager.TaskManager")
+
+    # ==========================================================================
+    # Agents
+    # ==========================================================================
     agent = providers.Singleton(
-        Agent,
-        notification=notification,
-        model=medium_model,
-        summarization_model=summarization_model,
+        "agents.agent.Agent",
+        model=large_model,
         checkpoint_manager=checkpoint_manager,
-        config=config,
+        notification=notification,
     )
 
+    # ==========================================================================
+    # Conversation Service
+    # ==========================================================================
     conversation_service = providers.Singleton(
-        ConversationService,
+        "services.conversation_service.ConversationService",
         checkpoint_manager=checkpoint_manager,
         agent=agent,
     )
 
-    data_extractor = providers.Singleton(DataExtractor, model=large_model)
+    # ==========================================================================
+    # Data Extractors
+    # ==========================================================================
+    data_extractor = providers.Singleton(
+        "agents.extractor.data_extractor.DataExtractor",
+        model=large_model,
+    )
     thesis_extractor = providers.Singleton(
-        ThesisExtractor,
+        "agents.extractor.thesis_extractor.ThesisExtractor",
         data_extractor=data_extractor,
     )
 
-    # Operations agent
-    diff_to_operation = providers.Factory(DiffToOperation, model=medium_model)
+    # ==========================================================================
+    # Operations Agent
+    # ==========================================================================
+    diff_to_operation = providers.Factory(
+        "agents.diff_to_operation.diff_to_operation.DiffToOperation",
+        model=medium_model,
+    )
 
-    # Mistakes Analysis Agent
-    task_agent = providers.Factory(TaskAgent, model=large_model)
+    # ==========================================================================
+    # Mistakes Analysis Agents
+    # ==========================================================================
     rule_agent = providers.Factory(
-        RuleAgent,
-        plan_model=large_model,
-        response_model=large_model,
-        task_agent=task_agent,
+        "agents.mistakes_analysis.RuleAgent",
+        model=large_model,
     )
     mistakes_analyzer = providers.Factory(
-        MistakesAnalyzer,
+        "agents.mistakes_analysis.MistakesAnalyzer",
         rule_agent=rule_agent,
     )
 
-    # Report Generator Service
-    report_generator = providers.Factory(ReportGenerator)
-
-    # Image Reader Agent
-    image_reader = providers.Factory(ImageReader)
-
-    # Image Quality Assessor
-    image_quality_assessor = providers.Factory(
-        ImageQualityAssessor,
+    # ==========================================================================
+    # Diagram Agents
+    # ==========================================================================
+    mermaid_generation = providers.Factory(
+        "agents.diagram.mermaid_generation.MermaidGeneration",
+        model=medium_model,
     )
-
-    # Image Checker Agent
-    image_checker = providers.Factory(
-        ImageChecker,
-        model=large_model,
-        image_reader=image_reader,
-    )
-
-    # Paragraph Checker Agent
-    paragraph_checker = providers.Factory(ParagraphChecker)
-    style_reader = providers.Factory(StyleReader)
-
-    # Cross Page Detectors
-    image_cross_page_detector = providers.Factory(ImageCrossPageDetector)
-    table_cross_page_detector = providers.Factory(TableCrossPageDetector)
-
-    # Diagram Agent
-    mermaid_generation = providers.Factory(MermaidGeneration, model=medium_model)
     diagram_generation = providers.Factory(
-        DiagramGeneration,
+        "agents.diagram.diagram_generation.DiagramGeneration",
         thesis_vector=thesis_vector,
         mermaid_generation=mermaid_generation,
         notification=notification,
     )
 
+    # ==========================================================================
+    # Upload Thesis Service
+    # ==========================================================================
     upload_thesis_service = providers.Singleton(
-        UploadThesisService,
+        "services.upload_thesis_service.UploadThesisService",
         thesis_service=thesis_service,
         image_uri_parser=image_uri_parser,
         markdown_formatter=markdown_formatter,
@@ -236,27 +233,26 @@ class ApplicationContainer(containers.DeclarativeContainer):
         config=config,
     )
 
-    # Benchmark services
-    from benchmark.evaluator import BenchmarkEvaluator
-    from benchmark.reporter import BenchmarkReporter
-    from benchmark.runner import BenchmarkRunner
-
-    benchmark_reporter = providers.Factory(BenchmarkReporter)
-
+    # ==========================================================================
+    # Benchmark Services
+    # ==========================================================================
+    benchmark_reporter = providers.Factory("benchmark.reporter.BenchmarkReporter")
     benchmark_evaluator = providers.Factory(
-        BenchmarkEvaluator,
+        "benchmark.evaluator.BenchmarkEvaluator",
         mistakes_analyzer=mistakes_analyzer,
         thesis_service=thesis_service,
         upload_thesis_service=upload_thesis_service,
     )
-
     benchmark_runner = providers.Factory(
-        BenchmarkRunner,
+        "benchmark.runner.BenchmarkRunner",
         evaluator=benchmark_evaluator,
         database=database,
         thesis_vector=thesis_vector,
     )
 
+    # ==========================================================================
+    # Lifecycle Methods
+    # ==========================================================================
     async def shutdown(self) -> None:
         """Gracefully shutdown all resources managed by the container.
 
@@ -273,17 +269,17 @@ class ApplicationContainer(containers.DeclarativeContainer):
 
         # Cleanup CheckpointManager
         try:
-            checkpoint_manager = self.checkpoint_manager()
-            if checkpoint_manager:
-                await checkpoint_manager.release()
+            checkpoint_mgr = self.checkpoint_manager()
+            if checkpoint_mgr:
+                await checkpoint_mgr.release()
         except Exception as e:
             errors.append(f"CheckpointManager cleanup error: {e}")
 
         # Cleanup Database connections
         try:
-            database: Database = self.database()
-            if database and hasattr(database, "dispose"):
-                await database.dispose()
+            db: Database = self.database()
+            if db and hasattr(db, "dispose"):
+                await db.dispose()
         except Exception as e:
             errors.append(f"Database cleanup error: {e}")
 
