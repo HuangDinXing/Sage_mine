@@ -1,6 +1,7 @@
-"""Image reader module for reading and checking images from thesis."""
+from .assess_image_quality_tool import assess_image_quality_tool
+from .check_image_tool import check_image_tool
 
-from agents.image_reader.image_checker import ImageChecker
-from agents.image_reader.image_reader import ImageReader
-
-__all__ = ["ImageChecker", "ImageReader"]
+__all__ = [
+    "assess_image_quality_tool",
+    "check_image_tool",
+]
