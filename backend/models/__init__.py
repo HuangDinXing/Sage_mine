@@ -33,9 +33,6 @@ from .thesis import (
     ThesisUpdate,
 )
 
-# Import TOC models
-from .toc import TocItem
-
 __all__ = [
     "APIResponse",
     "Author",
@@ -66,6 +63,4 @@ __all__ = [
     "ThesisFormatCreate",
     "ThesisFormatUpdate",
     "ThesisUpdate",
-    # TOC models
-    "TocItem",
 ]
