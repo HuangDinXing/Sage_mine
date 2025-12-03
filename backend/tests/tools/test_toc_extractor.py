@@ -2,33 +2,41 @@ from uuid import uuid4
 
 import pytest
 
-from agents.retrieval.toc_extractor import TocExtractor
+from agents.retrieval.thesis_toc_tool import extract_toc
 from models import Thesis, ThesisFormat
 
+# =============================================================================
+# Test Fixtures
+# =============================================================================
 
-class TestTocExtractor:
-    @pytest.fixture
-    def extractor(self):
-        return TocExtractor()
 
-    @pytest.fixture
-    def create_thesis(self):
-        def _create(content: str, title: str = "Test Thesis"):
-            thesis_id = uuid4()
-            return Thesis(
-                id=thesis_id,
-                title=title,
-                content=content,
-                user_id=uuid4(),
-                format_settings=ThesisFormat(
-                    id=uuid4(),
-                    thesis_id=thesis_id,
-                ),
-            )
+@pytest.fixture
+def create_thesis():
+    """Factory fixture to create Thesis objects for testing."""
 
-        return _create
+    def _create(content: str, title: str = "Test Thesis"):
+        thesis_id = uuid4()
+        return Thesis(
+            id=thesis_id,
+            title=title,
+            content=content,
+            user_id=uuid4(),
+            format_settings=ThesisFormat(
+                id=uuid4(),
+                thesis_id=thesis_id,
+            ),
+        )
 
-    def test_extract_basic_headings(self, extractor, create_thesis):
+    return _create
+
+
+# =============================================================================
+# Test Classes
+# =============================================================================
+
+
+class TestExtractToc:
+    def test_basic_headings(self, create_thesis):
         content = """# Introduction
 
 This is the introduction.
@@ -68,7 +76,7 @@ Key findings from the experiment.
 Final thoughts.
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 11
         assert result[0].level == 1
@@ -80,7 +88,7 @@ Final thoughts.
         assert result[10].level == 1
         assert result[10].text == "Conclusion"
 
-    def test_extract_all_heading_levels(self, extractor, create_thesis):
+    def test_all_heading_levels(self, create_thesis):
         content = """# Level 1
 ## Level 2
 ### Level 3
@@ -89,21 +97,21 @@ Final thoughts.
 ###### Level 6
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 6
         for i, item in enumerate(result, start=1):
             assert item.level == i
             assert item.text == f"Level {i}"
 
-    def test_extract_empty_content(self, extractor, create_thesis):
+    def test_empty_content(self, create_thesis):
         content = "Just some plain text without any headings.\n\nMore paragraphs."
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 0
 
-    def test_extract_chinese_headings(self, extractor, create_thesis):
+    def test_chinese_headings(self, create_thesis):
         content = """# 第一章 緒論
 
 ## 研究背景
@@ -115,7 +123,7 @@ Final thoughts.
 ## 相關研究
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 5
         assert result[0].text == "第一章 緒論"
@@ -124,7 +132,7 @@ Final thoughts.
         assert result[3].text == "第二章 文獻探討"
         assert result[4].text == "相關研究"
 
-    def test_extract_mixed_language_headings(self, extractor, create_thesis):
+    def test_mixed_language_headings(self, create_thesis):
         content = """# Introduction 簡介
 
 ## Background 背景
@@ -132,14 +140,14 @@ Final thoughts.
 # Methodology 研究方法
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 3
         assert result[0].text == "Introduction 簡介"
         assert result[1].text == "Background 背景"
         assert result[2].text == "Methodology 研究方法"
 
-    def test_line_numbers_correct(self, extractor, create_thesis):
+    def test_line_numbers_correct(self, create_thesis):
         content = """First line of text
 
 # Heading on line 3
@@ -151,7 +159,7 @@ More content
 Even more content.
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 2
         assert result[0].line_number == 3
@@ -159,7 +167,7 @@ Even more content.
         assert result[1].line_number == 7
         assert result[1].text == "Heading on line 7"
 
-    def test_line_numbers_with_blank_lines(self, extractor, create_thesis):
+    def test_line_numbers_with_blank_lines(self, create_thesis):
         content = """
 
 # First Heading
@@ -172,14 +180,14 @@ Even more content.
 ### Third Heading
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 3
         assert result[0].line_number == 3
         assert result[1].line_number == 7
         assert result[2].line_number == 10
 
-    def test_headings_with_emphasis(self, extractor, create_thesis):
+    def test_headings_with_emphasis(self, create_thesis):
         content = """# Chapter One
 
 ## Section Two
@@ -187,14 +195,14 @@ Even more content.
 ### Part Three
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 3
         assert "One" in result[0].text
         assert "Two" in result[1].text
         assert "Three" in result[2].text
 
-    def test_headings_with_inline_code(self, extractor, create_thesis):
+    def test_headings_with_inline_code(self, create_thesis):
         content = """# Using Python
 
 ## The list Function
@@ -202,26 +210,26 @@ Even more content.
 ### Method append
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 3
         assert "Python" in result[0].text
         assert "list" in result[1].text
         assert "append" in result[2].text
 
-    def test_headings_with_links(self, extractor, create_thesis):
+    def test_headings_with_links(self, create_thesis):
         content = """# Introduction to Python
 
 ## See Documentation
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 2
         assert "Python" in result[0].text
         assert "Documentation" in result[1].text
 
-    def test_headings_with_special_characters(self, extractor, create_thesis):
+    def test_headings_with_special_characters(self, create_thesis):
         content = """# Introduction: Overview & Summary
 
 ## Methods (Experimental)
@@ -231,7 +239,7 @@ Even more content.
 #### Discussion — Key Points
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 4
         assert result[0].text == "Introduction: Overview & Summary"
@@ -239,7 +247,7 @@ Even more content.
         assert result[2].text == "Results [2024]"
         assert result[3].text == "Discussion — Key Points"
 
-    def test_headings_with_numbers(self, extractor, create_thesis):
+    def test_headings_with_numbers(self, create_thesis):
         content = """# 1. Introduction
 
 ## 1.1 Background
@@ -251,7 +259,7 @@ Even more content.
 ## 2.1 Approach
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 5
         assert result[0].text == "1. Introduction"
@@ -260,7 +268,7 @@ Even more content.
         assert result[3].text == "2. Methodology"
         assert result[4].text == "2.1 Approach"
 
-    def test_consecutive_headings_no_content(self, extractor, create_thesis):
+    def test_consecutive_headings_no_content(self, create_thesis):
         content = """# Chapter 1
 ## Section 1.1
 ### Subsection 1.1.1
@@ -269,12 +277,12 @@ Even more content.
 ###### Detail 1.1.1.1.1.1
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 6
         assert all(result[i].level == i + 1 for i in range(6))
 
-    def test_mixed_content_types(self, extractor, create_thesis):
+    def test_mixed_content_types(self, create_thesis):
         content = """# Introduction
 
 This is a paragraph.
@@ -300,7 +308,7 @@ print("Hello")
 # Conclusion
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 4
         assert result[0].text == "Introduction"
@@ -308,7 +316,7 @@ print("Hello")
         assert result[2].text == "History"
         assert result[3].text == "Conclusion"
 
-    def test_empty_heading_text(self, extractor, create_thesis):
+    def test_empty_heading_text(self, create_thesis):
         content = """# A
 
 ## B
@@ -316,14 +324,14 @@ print("Hello")
 ### C
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 3
         assert result[0].text == "A"
         assert result[1].text == "B"
         assert result[2].text == "C"
 
-    def test_heading_with_trailing_spaces(self, extractor, create_thesis):
+    def test_heading_with_trailing_spaces(self, create_thesis):
         content = """# Introduction
 
 ## Background
@@ -331,24 +339,24 @@ print("Hello")
 ### Methods
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 3
         assert result[0].text == "Introduction"
         assert result[1].text == "Background"
         assert result[2].text == "Methods"
 
-    def test_very_long_heading(self, extractor, create_thesis):
+    def test_very_long_heading(self, create_thesis):
         long_text = "A" * 200
         content = f"# {long_text}\n\n## Short"
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 2
         assert result[0].text == long_text
         assert result[1].text == "Short"
 
-    def test_unicode_emoji_in_headings(self, extractor, create_thesis):
+    def test_unicode_emoji_in_headings(self, create_thesis):
         content = """# 🎯 Introduction
 
 ## 📚 Literature Review
@@ -356,14 +364,14 @@ print("Hello")
 ### 🔬 Methodology
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) == 3
         assert "🎯" in result[0].text
         assert "📚" in result[1].text
         assert "🔬" in result[2].text
 
-    def test_realistic_thesis_structure(self, extractor, create_thesis):
+    def test_realistic_thesis_structure(self, create_thesis):
         content = """# 摘要
 
 中文摘要內容
@@ -409,7 +417,7 @@ English abstract content
 # 參考文獻
 """
         thesis = create_thesis(content)
-        result = extractor.extract_toc(thesis)
+        result = extract_toc(thesis)
 
         assert len(result) >= 19
         assert result[0].text == "摘要"

@@ -1,155 +1,80 @@
 from typing import Any
 from uuid import UUID
 
-from langchain_core.messages import (
-    AnyMessage,
-    HumanMessage,
-    SystemMessage,
-    ToolMessage,
-)
-from langchain_core.tools.base import BaseTool
-from langgraph.graph import END, START, MessagesState, StateGraph
-from langgraph.graph.state import CompiledStateGraph
-from langgraph.prebuilt import ToolNode
-from langgraph.utils.runnable import RunnableCallable
-from langmem.short_term import RunningSummary, SummarizationNode
-from langsmith import traceable
+from deepagents import create_deep_agent
+from langchain_core.messages import HumanMessage
 
-from agents.common.agent_utils import build_workflow_config, is_tool_call_message
+from agents.common.agent_utils import build_workflow_config
 from agents.common.checkpoint_manager import CheckpointManager
+from agents.common.context import AgentContext
 from agents.common.models import AgentModel
 from agents.common.notification import Notification
+from agents.common.notification_middleware import (
+    notification_after_model_middleware,
+    notification_wrap_tool_call_middleware,
+)
+from agents.mistakes_analysis import mistakes_analysis_tool
 from models.thesis.thesis import Thesis
-from utils import Config, logger
+from utils import logger
 
+DEEP_AGENT_SYSTEM_PROMPT = """<role>
+You are a thesis writing assistant responsible for helping users improve their academic documents.
+Your job is to answer thesis-related questions and run comprehensive mistake analysis when requested.
+</role>
 
-class AgentState(MessagesState):
-    thesis_id: str
-    client_id: str
-    summarized_messages: list[AnyMessage]
-    context: dict[str, RunningSummary]
+<context>
+Users interact with you about their thesis documents.
+The thesis content is already loaded in the system - you do not need users to provide it.
+You have access to a mistake analysis tool that checks the thesis against predefined formatting and content rules.
+</context>
 
+<workflow>
+1. **Understand Request**: Determine if the user wants thesis analysis or general advice
+2. **Execute Analysis**: When analysis is needed, use the mistakes_analysis_tool to check the thesis
+3. **Present Results**: The tool returns a detailed Chinese report with rule violations found
+4. **Follow Up**: Summarize key findings and ask if the user needs clarification or further help
+</workflow>
 
-SYSTEM_PROMPT = """<role>你是一位專門協助學術論文寫作的AI Agent, 幫助使用者撰寫論文、解答論文相關問題, 並提供專業建議。</role>
+<output_requirements>
+**Language**: Respond in the same language as the user (Traditional Chinese if they use Chinese).
 
-<instructions>
-1. 請勿向使用者要求提供論文內容, 請使用工具取得所需資訊。
-2. 請在最後的回答中總結目前執行的動作, 並且詢問使用者需要什麼其他協助。
-</instructions>
+When presenting analysis results:
+- Highlight the most critical issues first
+- Group related issues if helpful
+- Offer to explain any specific violation in more detail
+
+For general questions, provide clear and actionable advice.
+</output_requirements>
+
+<guidelines>
+- Never ask users to paste or provide thesis content; it is already available to the tools
+- The mistakes_analysis_tool checks rules defined in the system (e.g., IEEE reference format)
+- If the tool finds no violations, reassure the user their thesis meets the checked criteria
+- For questions outside the tool's scope, provide helpful general guidance
+</guidelines>
 """
 
 
 class Agent:
     def __init__(
         self,
-        notification: Notification,
         model: AgentModel,
-        summarization_model: AgentModel,
         checkpoint_manager: CheckpointManager,
-        config: Config,
+        notification: Notification,
     ) -> None:
         self.__notification = notification
-        self.__checkpoint_manager = checkpoint_manager
-        self.__tools = self.__load_tools()
-        self.__tool_node = ToolNode(self.__tools)
-        self.__summarization_node = SummarizationNode(
-            model=summarization_model,
-            max_tokens=config.max_tokens,
-            max_summary_tokens=config.max_summary_tokens,
+
+        self.__agent_engine = create_deep_agent(
+            model=model,
+            tools=[mistakes_analysis_tool],
+            system_prompt=DEEP_AGENT_SYSTEM_PROMPT,
+            checkpointer=checkpoint_manager.get_checkpointer(),
+            context_schema=AgentContext,
+            middleware=[
+                notification_after_model_middleware,
+                notification_wrap_tool_call_middleware,
+            ],
         )
-        self.__agent_model = self.__build_agent_model(model)
-        self.__workflow = self.__create_workflow()
-
-    def __load_tools(self) -> list[BaseTool]:
-        from agents.mistakes_analysis import mistakes_analysis_tool  # noqa: PLC0415
-
-        return [
-            mistakes_analysis_tool,
-        ]
-
-    def __build_agent_model(self, model: AgentModel):
-        def _build_prompt(state):
-            """Build prompt messages.
-
-            If `summarized_messages` is present in the state and it contains no
-            `HumanMessage`, append an empty `HumanMessage` at the end.
-            """
-            summarized = state.get("summarized_messages")
-            base = summarized if summarized is not None else state.get("messages", [])
-
-            result = [SystemMessage(content=SYSTEM_PROMPT), *base]
-
-            # If summarized_messages exists and doesn't contain a HumanMessage,
-            # append an empty HumanMessage at the end.
-            if summarized is not None and not any(
-                isinstance(m, HumanMessage) for m in summarized
-            ):
-                result.append(HumanMessage(content="請依照上面的內容產生回覆。"))
-
-            return result
-
-        prompt_runnable = RunnableCallable(_build_prompt, name="Prompt")
-
-        llm_with_tools = model.bind_tools(self.__tools)
-
-        return prompt_runnable | llm_with_tools
-
-    def __create_workflow(self) -> CompiledStateGraph:
-        workflow_builder = StateGraph(AgentState)
-
-        workflow_builder.add_node("summarization", self.__summarization_node)
-        workflow_builder.add_node("agent", self.__agent_node)
-        workflow_builder.add_node("tools", self.__tool_node)
-
-        workflow_builder.add_edge(START, "summarization")
-        workflow_builder.add_edge("summarization", "agent")
-
-        workflow_builder.add_conditional_edges(
-            "agent",
-            self.__check_tool_usage,
-            {
-                "tools": "tools",
-                END: END,
-            },
-        )
-
-        workflow_builder.add_edge("tools", "summarization")
-
-        return workflow_builder.compile(
-            checkpointer=self.__checkpoint_manager.get_checkpointer(),
-        )
-
-    @traceable
-    async def __agent_node(self, state: AgentState) -> dict[str, Any]:
-        messages = state.get("messages")
-        client_id = state.get("client_id")
-
-        current_message = messages[-1]
-        if isinstance(current_message, ToolMessage):
-            await self.__notification.send_message(
-                client_id,
-                str(current_message.content),
-            )
-
-        response = await self.__agent_model.ainvoke(state)
-
-        await self.__notification.send_message(client_id, str(response.content))
-
-        return {"messages": [response]}
-
-    def __check_tool_usage(self, state: AgentState) -> str:
-        messages = state.get("messages")
-
-        if not messages:
-            return END
-
-        latest_message = messages[-1]
-
-        if is_tool_call_message(latest_message):
-            # In LangGraph v1, ToolNode handles InjectedState automatically
-            return "tools"
-
-        return END
 
     async def chat(
         self,
@@ -157,32 +82,43 @@ class Agent:
         client_id: str,
         conversation_id: UUID,
         thesis: Thesis,
-    ) -> None:
+    ) -> dict[str, Any]:
         try:
-            initial_state: AgentState = {
+            from containers import ApplicationContainer  # noqa: PLC0415
+
+            container = ApplicationContainer()
+            thesis_vector = container.thesis_vector()
+            config = build_workflow_config(conversation_id)
+
+            context = AgentContext(
+                client_id=client_id,
+                thesis=thesis,
+                thesis_vector=thesis_vector,
+                notification=self.__notification,
+            )
+
+            initial_input = {
                 "messages": [HumanMessage(content=message)],
-                "thesis_id": str(thesis.id),
-                "client_id": client_id,
-                "context": {},
             }
 
-            await self.__workflow.ainvoke(
-                input=initial_state,
-                config=build_workflow_config(conversation_id),
+            await self.__agent_engine.ainvoke(
+                input=initial_input,
+                config=config,
+                context=context,
             )
         except Exception as e:
-            error_context = f"Client: {client_id}, Conversation: {conversation_id}"
+            msg = f"Client: {client_id}, Conversation: {conversation_id}"
 
             logger.error(
-                "Chat processing error - %s: %s",
-                error_context,
+                "Agent chat processing error - %s: %s",
+                msg,
                 str(e),
                 exc_info=True,
             )
 
             await self.__notification.send_error(
                 client_id,
-                "處理您的請求時發生錯誤,請稍後再試",
+                "An error occurred while processing your request. Please try again later.",
             )
 
             raise

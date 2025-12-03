@@ -1,11 +1,21 @@
+import operator
+from typing import Annotated, NotRequired, TypedDict
+
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
 from langgraph.types import Send
 
+from agents.common.context import AgentContext
+from agents.mistakes_analysis.models import Rule, ThesisMistake
 from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.rule_parser import parse_rules
-from agents.mistakes_analysis.state import MistakesAnalysisState, Rule, ThesisMistake
+from models.thesis.thesis import Thesis
 from utils import logger
+
+
+class MistakesAnalysisState(TypedDict):
+    result: Annotated[list[ThesisMistake], operator.add]
 
 
 class MistakesAnalyzer:
@@ -14,11 +24,18 @@ class MistakesAnalyzer:
         rule_agent: RuleAgent,
     ) -> None:
         self.__rule_agent = rule_agent
+        self.__rules = parse_rules()
+
+        if not self.__rules:
+            logger.warning("No rules to process")
+
         self.__workflow = self.__create_workflow()
-        self.__rules = self.__parse_rules()
 
     def __create_workflow(self) -> CompiledStateGraph:
-        workflow_builder = StateGraph(MistakesAnalysisState)
+        workflow_builder = StateGraph(
+            MistakesAnalysisState,
+            context_schema=AgentContext,
+        )
 
         workflow_builder.add_node("check_rule", self.__check_rule)
 
@@ -31,81 +48,39 @@ class MistakesAnalyzer:
 
         return workflow_builder.compile()
 
-    def __parse_rules(self) -> list[Rule]:
-        try:
-            return parse_rules()
-        except Exception as e:
-            logger.error(f"Failed to parse rules: {e!s}", exc_info=True)
-            return []
-
-    def __map_rules(self, state: MistakesAnalysisState) -> list[Send]:
-        """Map rules to parallel execution using Send (Map phase of Map-Reduce)."""
-        rules = state.get("rules", [])
-        thesis_id = state.get("thesis_id")
-
-        if not rules:
-            logger.warning("No rules to process")
-            return []
-
+    def __map_rules(
+        self,
+        _state: MistakesAnalysisState,
+        runtime: Runtime[AgentContext],
+    ) -> list[Send]:
         return [
             Send(
                 "check_rule",
                 {
                     "rule": rule,
-                    "thesis_id": thesis_id,
+                    "thesis": runtime.context.thesis,
                 },
             )
-            for rule in rules
+            for rule in self.__rules
         ]
 
-    async def __check_rule(self, state: dict) -> MistakesAnalysisState:
-        """Check thesis against a single rule."""
+    async def __check_rule(
+        self,
+        state: dict,
+    ) -> MistakesAnalysisState:
         rule: Rule = state.get("rule")
-        thesis_id: str = state.get("thesis_id")
+        thesis: Thesis = state.get("thesis")
 
-        try:
-            result = await self.__rule_agent.ainvoke(
-                rule=rule,
-                thesis_id=thesis_id,
-            )
+        result = await self.__rule_agent.ainvoke(rule=rule, thesis=thesis)
 
-            return {"result": result}
-        except Exception as e:
-            logger.error(
-                f"Failed to check rule: {rule.name}. Error: {e!s}",
-                exc_info=True,
-            )
-            return {"result": []}
+        return {"result": result}
 
-    async def ainvoke(self, thesis_id: str) -> list[ThesisMistake]:
-        """Analyze thesis and return list of detected mistakes.
-
-        Args:
-            thesis_id: ID of the thesis to analyze
-
-        Returns:
-            List of detected thesis mistakes
-
-        Raises:
-            Exception: If analysis fails
-        """
-        try:
-            initial_state: MistakesAnalysisState = {
-                "thesis_id": thesis_id,
-                "rules": self.__rules,
+    async def ainvoke(self, context: AgentContext) -> list[ThesisMistake]:
+        response = await self.__workflow.ainvoke(
+            input={
                 "result": [],
-            }
+            },
+            context=context,
+        )
 
-            result = await self.__workflow.ainvoke(
-                input=initial_state,
-                config={"max_concurrency": 10},
-            )
-
-            return result.get("result", [])
-
-        except Exception as e:
-            error_msg = (
-                f"Mistakes analysis failed for thesis id: {thesis_id}. Error: {e!s}"
-            )
-            logger.error(error_msg, exc_info=True)
-            raise
+        return response.get("result")

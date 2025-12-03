@@ -5,7 +5,7 @@ from uuid import UUID
 
 import pytest
 
-from agents.mistakes_analysis.state import ThesisMistake
+from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
 
@@ -124,8 +124,6 @@ class TestBenchmarkEvaluator:
                 location="第一章",
                 explanation="字體不一致",
                 suggestion="統一使用相同字體",
-                original_content=None,
-                modified_content=None,
             ),
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
@@ -339,8 +337,6 @@ class TestBenchmarkEvaluator:
                 location="第一章",
                 explanation="字體不一致",
                 suggestion="統一使用相同字體",
-                original_content="原始內容",
-                modified_content="修改後內容",
             ),
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
@@ -389,16 +385,12 @@ class TestBenchmarkEvaluator:
                 location="第一章",
                 explanation="字體不一致",
                 suggestion="統一字體",
-                original_content=None,
-                modified_content=None,
             ),
             ThesisMistake(
                 rule_type="圖片格式",
                 location="第二章",
                 explanation="圖片缺少標題",
                 suggestion="加上圖片標題",
-                original_content=None,
-                modified_content=None,
             ),
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes

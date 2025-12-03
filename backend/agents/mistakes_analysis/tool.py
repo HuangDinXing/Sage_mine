@@ -1,31 +1,45 @@
-from typing import Annotated
+from langchain.tools import ToolRuntime, tool
 
-from dependency_injector.wiring import inject
-from langchain_core.tools import tool
-from langgraph.prebuilt import InjectedState
+from agents.common.context import AgentContext
 
-from agents import AgentState
+from .report import generate_report
+
+MISTAKES_ANALYSIS_DESC = """\
+Analyze the thesis against predefined formatting and content rules.
+
+Use this tool when:
+- User requests a thesis review, quality check, or mistake analysis
+- User asks to "check my thesis", "find errors", or "review formatting"
+- Preparing the thesis for submission and need compliance verification
+
+Returns a Chinese report (繁體中文) with each violation containing:
+- `rule_type`: The rule that was violated (e.g., "Reference格式")
+- `location`: Full path where the issue was found (e.g., "第三章 > 第 3.2 節")
+- `explanation`: Why this violates the rule with evidence
+- `suggestion`: Concrete fix the author can apply
+
+Example output:
+  # 論文錯誤分析報告
+  ## 錯誤 1
+  ### 錯誤類型: Reference格式
+  ### 錯誤位置: 參考文獻 > 第 5 條
+  ### 錯誤解釋: 該參考文獻未遵循 IEEE 格式...
+  ### 修改建議: 將格式修改為...
+
+If no violations found, returns a message indicating no errors were found.
+
+Note: Rules are defined in the system configuration. The analysis covers text, images,
+tables, and formulas using specialized sub-analyzers."""
 
 
-@tool(parse_docstring=True)
-@inject
-async def mistakes_analysis_tool(state: Annotated[AgentState, InjectedState]) -> str:
-    """呼叫錯誤分析Agent, 分析論文中的錯誤並產生報告。
-
-    Args:
-        state (AgentState): 注入的狀態物件, 包含論文和其他上下文資訊。
-
-    Returns:
-        str: 論文的錯誤分析報告
-    """
+@tool(description=MISTAKES_ANALYSIS_DESC)
+async def mistakes_analysis_tool(runtime: ToolRuntime[AgentContext]) -> str:
     from containers import ApplicationContainer  # noqa: PLC0415
 
-    thesis_id = state.get("thesis_id")
-
     container = ApplicationContainer()
+
     mistakes_analyzer = container.mistakes_analyzer()
-    report_generator = container.report_generator()
 
-    mistakes = await mistakes_analyzer.ainvoke(thesis_id)
+    mistakes = await mistakes_analyzer.ainvoke(context=runtime.context)
 
-    return report_generator.generate_report(mistakes)
+    return generate_report(mistakes)
