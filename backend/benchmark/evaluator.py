@@ -4,8 +4,10 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from agents.mistakes_analysis import MistakesAnalyzer
+from agents.common.context import AgentContext
+from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
 from benchmark.dataset import BenchmarkSample
+from models.thesis.thesis import Thesis
 from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -65,7 +67,7 @@ class BenchmarkEvaluator:
 
             pdf_file_content = self.__read_pdf_file(pdf_path)
 
-            thesis_id = await self.__create_thesis_in_database(
+            thesis = await self.__create_thesis_in_database(
                 filename=pdf_path.name,
                 pdf_path=str(pdf_path),  # Store absolute path for benchmark
             )
@@ -74,10 +76,23 @@ class BenchmarkEvaluator:
                 filename=pdf_path.name,
                 file_content=pdf_file_content,
                 user_id=BENCHMARK_USER_ID,
-                thesis_id=UUID(thesis_id),
+                thesis_id=thesis.id,
             )
 
-            detected_mistakes = await self.mistakes_analyzer.ainvoke(thesis_id)
+            from containers import ApplicationContainer  # noqa: PLC0415
+
+            container = ApplicationContainer()
+            notification = container.notification()
+            thesis_vector = container.thesis_vector()
+
+            detected_mistakes = await self.mistakes_analyzer.ainvoke(
+                context=AgentContext(
+                    client_id="",
+                    thesis=thesis,
+                    thesis_vector=thesis_vector,
+                    notification=notification,
+                ),
+            )
         except FileNotFoundError as e:
             logger.error(
                 "pdf_not_found",
@@ -95,7 +110,7 @@ class BenchmarkEvaluator:
             return self.__build_evaluation_result(
                 sample=sample,
                 pdf_path=pdf_path,
-                thesis_id=thesis_id,
+                thesis_id=str(thesis.id),
                 detected_mistakes=detected_mistakes,
             )
 
@@ -118,7 +133,7 @@ class BenchmarkEvaluator:
         self,
         filename: str,
         pdf_path: str | None = None,
-    ) -> str:
+    ) -> Thesis:
         from containers import ApplicationContainer  # noqa: PLC0415
 
         container = ApplicationContainer()
@@ -130,7 +145,6 @@ class BenchmarkEvaluator:
                 user_id=BENCHMARK_USER_ID,
                 db_session=db_session,
             )
-            thesis_id = str(thesis.id)
 
             # Update pdf_path if provided (for benchmark)
             if pdf_path:
@@ -140,7 +154,7 @@ class BenchmarkEvaluator:
                     pdf_path=pdf_path,
                 )
 
-        return thesis_id
+        return thesis
 
     def __build_evaluation_result(
         self,
