@@ -2,7 +2,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import SystemMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.agent import Agent
