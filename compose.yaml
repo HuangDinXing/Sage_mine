@@ -21,14 +21,28 @@ services:
     build:
       context: .
       dockerfile: .docker/backend/Dockerfile.${APP_ENV:-dev}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
     env_file: .env
     environment:
-      - PYTHONUNBUFFERED=1
-      - PYTHONDONTWRITEBYTECODE=1
+      # Docling GPU 設定
+      - DOCLING_DEVICE=cuda
+      - DOCLING_NUM_THREADS=4
+      - OMP_NUM_THREADS=4
+      # Flash Attention 2 (如果已安裝)
+      - DOCLING_CUDA_USE_FLASH_ATTENTION2=1
+      # 快取目錄
+      - HF_HOME=/app/.cache/huggingface
+      - TORCH_HOME=/app/.cache/torch
     depends_on:
       - chroma
       - postgres
