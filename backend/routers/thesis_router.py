@@ -1,8 +1,12 @@
 import logging
+import shutil
+import tempfile
+from pathlib import Path
+from typing import Annotated
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -213,36 +217,26 @@ async def download_thesis_docx(
 @router.post("/upload", response_model=APIResponse[PydanticThesis], status_code=201)
 @inject
 async def upload_thesis_file(
-    background_tasks: BackgroundTasks,
+    file: UploadFile,
     current_user: CurrentUser,
-    file: UploadFile = File(...),
-    session: AsyncSession = Depends(get_db_session_dependency),
-    upload_thesis_service: UploadThesisService = Depends(
-        Provide[ApplicationContainer.upload_thesis_service],
-    ),
+    background_tasks: BackgroundTasks,
+    upload_thesis_service: Annotated[
+        UploadThesisService,
+        Depends(
+            Provide[ApplicationContainer.upload_thesis_service],
+        ),
+    ],
 ):
-    filename = (
-        file.filename.rsplit(".", 1)[0] if "." in file.filename else file.filename
-    )
-
-    file_content = await file.read()
-    await upload_thesis_service.validate_file(file, file_content)
-
-    thesis = await upload_thesis_service.create_initial_thesis(
-        filename,
-        current_user.id,
-        session,
-    )
+    # Save the uploaded file to a temporary location
+    sys_temp = Path(tempfile.gettempdir())
+    file_path = sys_temp / file.filename
+    with file_path.open("wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
 
     background_tasks.add_task(
-        upload_thesis_service.process_thesis_extraction,
-        file.filename,
-        file_content,
+        upload_thesis_service.upload,
+        file_path,
         current_user.id,
-        thesis.id,
     )
 
-    return APIResponse.success(
-        message=f"論文檔案上傳成功，正在背景處理內容提取：{thesis.title}",
-        data=thesis,
-    )
+    return APIResponse.success(message="論文檔案上傳成功，正在背景處理內容提取")
