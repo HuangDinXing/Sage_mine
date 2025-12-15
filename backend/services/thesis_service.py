@@ -15,18 +15,12 @@ from models import ThesisFormat as PydanticThesisFormat
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
-from services.file_service import FileService
 from utils import FileUtil, ThesisVector, logger
 
 
 class ThesisService(BaseService):
-    def __init__(
-        self,
-        thesis_vector: ThesisVector,
-        file_service: FileService,
-    ):
+    def __init__(self, thesis_vector: ThesisVector):
         super().__init__()
-        self.file_service = file_service
         self.thesis_vector = thesis_vector
 
     def _deduplicate_authors(self, authors: list[AuthorCreate]) -> None:
@@ -130,11 +124,11 @@ class ThesisService(BaseService):
         images = await image_repository.get_by_thesis_id(thesis_id)
         for image in images:
             try:
-                await self.file_service.delete_image(image.path)
+                FileUtil.delete_file(image.path)
             except Exception as e:
                 logger.error(f"Failed to delete image file {image.path}: {e}")
 
-        # 刪除相關的 PDF 檔案
+        # Delete PDF file
         if thesis.pdf_path:
             try:
                 FileUtil.delete_file(thesis.absolute_pdf_path)

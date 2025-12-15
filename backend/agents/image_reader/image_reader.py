@@ -77,14 +77,15 @@ class ImageReader:
     def __read_image_from_path(self, path: str) -> bytes:
         """Read image from local file path and return raw bytes."""
 
-        # Handle paths starting with /files/images by prepending /app
-        if path.startswith("/files/images"):
-            path = f"/app{path}"
+        # Convert URL to absolute path if needed
+        if not Path(path).is_absolute():
+            absolute_path = FileUtil.url_to_absolute(path)
+        else:
+            absolute_path = path
 
-        absolute_path = FileUtil.get_absolute_path(path)
         image_path = Path(absolute_path).resolve()
 
-        allowed_dir = Path("/app/files/images").resolve()
+        allowed_dir = FileUtil.IMAGES_DIR.resolve()
 
         if not image_path.is_relative_to(allowed_dir) or not image_path.exists():
             raise FileNotFoundError
