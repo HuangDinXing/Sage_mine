@@ -17,7 +17,6 @@ from docling.document_converter import (
     WordFormatOption,
 )
 from docling_core.types.doc import (
-    DocItemLabel,
     DoclingDocument,
     ImageRef,
     ImageRefMode,
@@ -33,32 +32,13 @@ class FileToMarkdown:
     def __init__(self, config: Config):
         self.__config = config
 
-        self.__converter = DocumentConverter(
-            format_options={
-                InputFormat.PDF: PdfFormatOption(
-                    pipeline_options=PdfPipelineOptions(
-                        accelerator_options=AcceleratorOptions(
-                            device=AcceleratorDevice.CUDA,
-                            cuda_use_flash_attention2=True,
-                        ),
-                        generate_picture_images=True,
-                        do_formula_enrichment=True,
-                        table_structure_options=TableStructureOptions(
-                            mode=TableFormerMode.ACCURATE,
-                        ),
-                        document_timeout=300,
-                        backend=PyPdfiumDocumentBackend,
-                    ),
-                ),
-                InputFormat.DOCX: WordFormatOption(),
-            },
-        )
-        self.__converter.initialize_pipeline(InputFormat.PDF)
-        self.__converter.initialize_pipeline(InputFormat.DOCX)
-
     async def convert(self, file_path: Path) -> tuple[str, list[dict[str, str]]]:
         total_start = time.perf_counter()
         images = []
+
+        input_format = (
+            InputFormat.PDF if file_path.suffix.lower() == ".pdf" else InputFormat.DOCX
+        )
 
         try:
             source = DocumentStream(
@@ -66,7 +46,11 @@ class FileToMarkdown:
                 stream=BytesIO(file_path.read_bytes()),
             )
 
-            content, images = await asyncio.to_thread(self._process, source)
+            content, images = await asyncio.to_thread(
+                self._process,
+                source,
+                input_format,
+            )
 
             total_time = time.perf_counter() - total_start
             logger.info(
@@ -93,18 +77,35 @@ class FileToMarkdown:
     def _process(
         self,
         source: DocumentStream,
+        input_format: InputFormat,
     ) -> tuple[str, list[dict[str, str]]]:
-        result = self.__converter.convert(source)
+        # Memory leak mitigation: Create fresh converter for each conversion
+        # Reference: https://github.com/docling-project/docling/issues/2209
+        converter = self._create_converter(input_format)
 
-        images = self._save_and_format_images(result.document)
+        result = converter.convert(source)
 
-        content = result.document.export_to_markdown(
-            image_mode=ImageRefMode.REFERENCED,
-        )
+        try:
+            images = self._save_and_format_images(result.document)
 
-        content = self._replace_image_alts(content, images)
+            content = result.document.export_to_markdown(
+                image_mode=ImageRefMode.REFERENCED,
+            )
 
-        return content, images
+            content = self._replace_image_alts(content, images)
+
+            return content, images
+        finally:
+            # Memory leak mitigation: Manually unload backend after conversion
+            # Reference: https://github.com/docling-project/docling/issues/2209
+            try:
+                if hasattr(result.input, "_backend") and result.input._backend:  # noqa: SLF001
+                    result.input._backend.unload()  # noqa: SLF001
+            except Exception as unload_error:
+                logger.warning(
+                    f"Failed to unload backend, may cause memory leak - "
+                    f"error: {unload_error}",
+                )
 
     def _replace_image_alts(
         self,
@@ -174,16 +175,44 @@ class FileToMarkdown:
                         "path": absolute_path,
                     },
                 )
-
-                # Set caption to "圖{index}"
-                caption_item = document.add_text(
-                    label=DocItemLabel.CAPTION,
-                    text=caption,
-                    parent=picture,
-                ).get_ref()
-                picture.captions = [caption_item]
         except Exception:
             FileUtil.delete_files([img["path"] for img in images])
             raise
 
         return images
+
+    def _create_converter(self, input_format: InputFormat) -> DocumentConverter:
+        """Create a fresh DocumentConverter instance.
+
+        Creating a new converter for each conversion prevents memory leaks
+        from accumulated backend resources and formula enrichment models.
+        References:
+        - https://github.com/docling-project/docling/issues/2209
+        - https://github.com/docling-project/docling/issues/1886
+
+        Args:
+            input_format: The input format to initialize pipeline for
+        """
+        converter = DocumentConverter(
+            format_options={
+                InputFormat.PDF: PdfFormatOption(
+                    pipeline_options=PdfPipelineOptions(
+                        accelerator_options=AcceleratorOptions(
+                            device=AcceleratorDevice.CUDA,
+                            cuda_use_flash_attention2=True,
+                        ),
+                        generate_picture_images=True,
+                        do_formula_enrichment=True,
+                        table_structure_options=TableStructureOptions(
+                            mode=TableFormerMode.ACCURATE,
+                        ),
+                        document_timeout=300,
+                        backend=PyPdfiumDocumentBackend,
+                    ),
+                ),
+                InputFormat.DOCX: WordFormatOption(),
+            },
+        )
+        # Only initialize the pipeline for the specific format
+        converter.initialize_pipeline(input_format)
+        return converter

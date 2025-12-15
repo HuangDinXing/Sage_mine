@@ -99,7 +99,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         thesis_formatter=thesis_formatter,
         bibtex_generator=bibtex_generator,
     )
-    file_to_markdown = providers.Factory(
+    file_to_markdown = providers.Singleton(
         "utils.file_to_markdown.FileToMarkdown",
         config=config,
     )
