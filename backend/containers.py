@@ -59,19 +59,15 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # File & Thesis Services
+    # Thesis & Image Services
     # ==========================================================================
-    file_service = providers.Singleton(
-        "services.file_service.FileService", config=config
-    )
     thesis_service = providers.Singleton(
         "services.thesis_service.ThesisService",
-        file_service=file_service,
         thesis_vector=thesis_vector,
     )
     image_service = providers.Singleton(
         "services.image_service.ImageService",
-        file_service=file_service,
+        config=config,
     )
 
     # ==========================================================================
@@ -103,13 +99,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
         thesis_formatter=thesis_formatter,
         bibtex_generator=bibtex_generator,
     )
-
-    # ==========================================================================
-    # URI Parser
-    # ==========================================================================
-    image_uri_parser = providers.Singleton(
-        "services.image_uri_parser.ImageUriParser",
-        file_service=file_service,
+    file_to_markdown = providers.Singleton(
+        "utils.file_to_markdown.FileToMarkdown",
+        config=config,
     )
 
     # ==========================================================================
@@ -203,12 +195,10 @@ class ApplicationContainer(containers.DeclarativeContainer):
     upload_thesis_service = providers.Singleton(
         "services.upload_thesis_service.UploadThesisService",
         thesis_service=thesis_service,
-        image_uri_parser=image_uri_parser,
-        markdown_formatter=markdown_formatter,
-        latex_formatter=latex_formatter,
         thesis_extractor=thesis_extractor,
-        file_service=file_service,
+        file_to_markdown=file_to_markdown,
         config=config,
+        database=database,
     )
 
     # ==========================================================================

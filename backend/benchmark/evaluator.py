@@ -65,18 +65,14 @@ class BenchmarkEvaluator:
         try:
             pdf_path = self.__resolve_and_validate_pdf_path(dataset_root, sample)
 
-            pdf_file_content = self.__read_pdf_file(pdf_path)
-
-            thesis = await self.__create_thesis_in_database(
-                filename=pdf_path.name,
-                pdf_path=str(pdf_path),  # Store absolute path for benchmark
+            thesis = await self.upload_thesis_service.upload(
+                file_path=pdf_path,
+                user_id=BENCHMARK_USER_ID,
             )
 
-            await self.upload_thesis_service.process_thesis_extraction(
-                filename=pdf_path.name,
-                file_content=pdf_file_content,
-                user_id=BENCHMARK_USER_ID,
+            thesis = await self.__update_thesis_pdf(
                 thesis_id=thesis.id,
+                pdf_path=pdf_path,
             )
 
             from containers import ApplicationContainer  # noqa: PLC0415
@@ -125,36 +121,25 @@ class BenchmarkEvaluator:
             raise FileNotFoundError(msg)
         return pdf_path
 
-    def __read_pdf_file(self, pdf_path: Path) -> bytes:
-        with pdf_path.open("rb") as pdf_file:
-            return pdf_file.read()
-
-    async def __create_thesis_in_database(
+    async def __update_thesis_pdf(
         self,
-        filename: str,
-        pdf_path: str | None = None,
+        thesis_id: UUID,
+        pdf_path: Path,
     ) -> Thesis:
         from containers import ApplicationContainer  # noqa: PLC0415
 
         container = ApplicationContainer()
         database = container.database()
 
+        thesis = None
         async for db_session in database.get_session():
-            thesis = await self.upload_thesis_service.create_initial_thesis(
-                filename=filename,
-                user_id=BENCHMARK_USER_ID,
-                db_session=db_session,
+            thesis_repository = ThesisRepository(db_session)
+            thesis = await thesis_repository.update(
+                thesis_id=thesis_id,
+                pdf_path=str(pdf_path),
             )
 
-            # Update pdf_path if provided (for benchmark)
-            if pdf_path:
-                thesis_repository = ThesisRepository(db_session)
-                await thesis_repository.update(
-                    thesis_id=thesis.id,
-                    pdf_path=pdf_path,
-                )
-
-        return thesis
+        return Thesis.model_validate(thesis)
 
     def __build_evaluation_result(
         self,

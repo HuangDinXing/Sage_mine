@@ -15,6 +15,44 @@ async def mock_db_session_generator(session):
     yield session
 
 
+def create_mock_thesis():
+    """Create a properly structured mock thesis that can pass Pydantic validation."""
+    from datetime import datetime, timezone
+
+    from models.thesis.format import ThesisFormat
+    from models.thesis.thesis import Thesis
+
+    thesis_id = UUID("12345678-1234-1234-1234-123456789abc")
+    format_id = UUID("87654321-4321-4321-4321-cba987654321")
+
+    # Create a proper ThesisFormat object
+    format_settings = ThesisFormat(
+        id=format_id,
+        thesis_id=thesis_id,
+        template_name="thesis",
+        csl_style="ieee",
+        figure_caption_prefix="Figure",
+        table_caption_prefix="Table",
+        equation_prefix="Equation",
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+
+    # Create a proper Thesis object
+    return Thesis(
+        id=thesis_id,
+        title="Test Thesis",
+        content="Test content",
+        pdf_path="/tmp/test.pdf",
+        authors=[],
+        keywords=[],
+        references=[],
+        format_settings=format_settings,
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+
+
 def create_mock_db_session(mock_thesis=None):
     """Create a properly configured mock database session.
 
@@ -64,13 +102,10 @@ class TestBenchmarkEvaluator:
         """Create a mock UploadThesisService."""
         service = MagicMock()
 
-        # Mock create_initial_thesis
+        # Mock upload method
         mock_thesis = MagicMock()
         mock_thesis.id = UUID("12345678-1234-1234-1234-123456789abc")
-        service.create_initial_thesis = AsyncMock(return_value=mock_thesis)
-
-        # Mock process_thesis_extraction
-        service.process_thesis_extraction = AsyncMock(return_value=None)
+        service.upload = AsyncMock(return_value=mock_thesis)
 
         return service
 
@@ -128,9 +163,8 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        # Create a mock thesis for the repository to return
-        mock_thesis_obj = MagicMock()
-        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+        # Create a properly structured mock thesis
+        mock_thesis_obj = create_mock_thesis()
 
         # Mock ApplicationContainer database
         with patch("containers.ApplicationContainer") as mock_container:
@@ -161,8 +195,7 @@ class TestBenchmarkEvaluator:
         assert result.error is None
 
         # Verify service calls
-        mock_upload_service.create_initial_thesis.assert_called_once()
-        mock_upload_service.process_thesis_extraction.assert_called_once()
+        mock_upload_service.upload.assert_called_once()
         mock_mistakes_analyzer.ainvoke.assert_called_once()
 
     @pytest.mark.asyncio
@@ -188,7 +221,7 @@ class TestBenchmarkEvaluator:
     ):
         """Test evaluation when thesis upload fails."""
         # Mock upload service to raise exception
-        mock_upload_service.create_initial_thesis.side_effect = Exception(
+        mock_upload_service.upload.side_effect = Exception(
             "Database error",
         )
 
@@ -224,9 +257,8 @@ class TestBenchmarkEvaluator:
         # Mock analyzer to raise exception
         mock_mistakes_analyzer.ainvoke.side_effect = Exception("Analysis failed")
 
-        # Create a mock thesis for the repository to return
-        mock_thesis_obj = MagicMock()
-        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+        # Create a properly structured mock thesis
+        mock_thesis_obj = create_mock_thesis()
 
         with patch("containers.ApplicationContainer") as mock_container:
             mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
@@ -259,9 +291,8 @@ class TestBenchmarkEvaluator:
         """Test evaluation when no mistakes are detected."""
         mock_mistakes_analyzer.ainvoke.return_value = []
 
-        # Create a mock thesis for the repository to return
-        mock_thesis_obj = MagicMock()
-        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+        # Create a properly structured mock thesis
+        mock_thesis_obj = create_mock_thesis()
 
         with patch("containers.ApplicationContainer") as mock_container:
             mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
@@ -294,9 +325,8 @@ class TestBenchmarkEvaluator:
         mock_upload_service,
     ):
         """Test that benchmark user ID is used correctly."""
-        # Create a mock thesis for the repository to return
-        mock_thesis_obj = MagicMock()
-        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+        # Create a properly structured mock thesis
+        mock_thesis_obj = create_mock_thesis()
 
         with patch("containers.ApplicationContainer") as mock_container:
             mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
@@ -316,10 +346,7 @@ class TestBenchmarkEvaluator:
             )
 
         # Verify BENCHMARK_USER_ID was used
-        call_args = mock_upload_service.create_initial_thesis.call_args
-        assert call_args.kwargs["user_id"] == BENCHMARK_USER_ID
-
-        call_args = mock_upload_service.process_thesis_extraction.call_args
+        call_args = mock_upload_service.upload.call_args
         assert call_args.kwargs["user_id"] == BENCHMARK_USER_ID
 
     @pytest.mark.asyncio
@@ -341,9 +368,8 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        # Create a mock thesis for the repository to return
-        mock_thesis_obj = MagicMock()
-        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+        # Create a properly structured mock thesis
+        mock_thesis_obj = create_mock_thesis()
 
         with patch("containers.ApplicationContainer") as mock_container:
             mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
@@ -395,9 +421,8 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        # Create a mock thesis for the repository to return
-        mock_thesis_obj = MagicMock()
-        mock_thesis_obj.id = UUID("12345678-1234-1234-1234-123456789abc")
+        # Create a properly structured mock thesis
+        mock_thesis_obj = create_mock_thesis()
 
         with patch("containers.ApplicationContainer") as mock_container:
             mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
