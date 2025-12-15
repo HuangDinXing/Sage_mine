@@ -79,13 +79,12 @@ class FileToMarkdown:
         source: DocumentStream,
         input_format: InputFormat,
     ) -> tuple[str, list[dict[str, str]]]:
-        # Memory leak mitigation: Create fresh converter for each conversion
-        # Reference: https://github.com/docling-project/docling/issues/2209
-        converter = self._create_converter(input_format)
-
-        result = converter.convert(source)
-
         try:
+            # Memory leak mitigation: Create fresh converter for each conversion
+            # Reference: https://github.com/docling-project/docling/issues/2209
+            converter = self._create_converter(input_format)
+
+            result = converter.convert(source)
             images = self._save_and_format_images(result.document)
 
             content = result.document.export_to_markdown(
@@ -99,8 +98,7 @@ class FileToMarkdown:
             # Memory leak mitigation: Manually unload backend after conversion
             # Reference: https://github.com/docling-project/docling/issues/2209
             try:
-                if hasattr(result.input, "_backend") and result.input._backend:  # noqa: SLF001
-                    result.input._backend.unload()  # noqa: SLF001
+                result.input._backend.unload()  # noqa: SLF001
             except Exception as unload_error:
                 logger.warning(
                     f"Failed to unload backend, may cause memory leak - "
@@ -213,6 +211,5 @@ class FileToMarkdown:
                 InputFormat.DOCX: WordFormatOption(),
             },
         )
-        # Only initialize the pipeline for the specific format
         converter.initialize_pipeline(input_format)
         return converter
