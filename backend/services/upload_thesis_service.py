@@ -83,8 +83,13 @@ class UploadThesisService:
             # Cleanup temporary file (only if it's in temp directory)
             if file_path.exists():
                 sys_temp = Path(tempfile.gettempdir())
-                file_path.resolve().relative_to(sys_temp.resolve())
-                file_path.unlink()
+                try:
+                    file_path.resolve().relative_to(sys_temp.resolve())
+                    # File is in temp directory, safe to delete
+                    file_path.unlink()
+                except ValueError:
+                    # File is not in temp directory, don't delete it
+                    pass
 
         return theiss
 
