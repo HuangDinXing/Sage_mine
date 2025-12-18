@@ -74,10 +74,14 @@ def _extract_heading_info(
 
     level = token.get("attrs", {}).get("level", 1)
     text = _extract_text_from_children(token.get("children", []))
+    text_stripped = text.strip()
+
+    if not text_stripped:
+        return None
 
     # Construct heading markdown to find in content
     heading_marker = "#" * level
-    heading_line = f"{heading_marker} {text.strip()}"
+    heading_line = f"{heading_marker} {text_stripped}"
 
     pos = content.find(heading_line)
     if pos == -1:
@@ -86,7 +90,7 @@ def _extract_heading_info(
     line_number = content.count("\n", 0, pos) + 1
     return TocItem(
         level=level,
-        text=text.strip(),
+        text=text_stripped,
         line_number=line_number,
     )
 
