@@ -327,17 +327,16 @@ def detect_cross_page_tables(
 @tool(description=DETECT_CROSS_PAGE_TABLES_DESC)
 async def detect_cross_page_tables_tool(
     runtime: ToolRuntime[AgentContext],
-) -> dict[str, Any]:
-    pdf_path = _get_thesis_pdf_path(runtime.context.thesis)
-
+) -> dict[str, Any] | str:
     try:
-        cross_page_tables, total_tables = detect_cross_page_tables(pdf_path)
-    except Exception as e:
-        msg = f"Failed to detect cross-page tables: {e!s}"
-        raise RuntimeError(msg) from e
+        pdf_path = _get_thesis_pdf_path(runtime.context.thesis)
 
-    return {
-        "cross_page_tables": cross_page_tables,
-        "total_tables": total_tables,
-        "cross_page_table_count": len(cross_page_tables),
-    }
+        cross_page_tables, total_tables = detect_cross_page_tables(pdf_path)
+
+        return {
+            "cross_page_tables": cross_page_tables,
+            "total_tables": total_tables,
+            "cross_page_table_count": len(cross_page_tables),
+        }
+    except Exception as e:
+        return f"Failed to detect cross-page tables: {e!s}"

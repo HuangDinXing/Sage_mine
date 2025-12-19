@@ -352,11 +352,10 @@ def get_thesis_pdf_path(thesis: Thesis) -> str:
 @tool(description=READ_THESIS_STYLE_DESC)
 async def read_thesis_style_tool(
     runtime: ToolRuntime[AgentContext],
-) -> dict[str, Any]:
+) -> dict[str, Any] | str:
     try:
         pdf_path = get_thesis_pdf_path(runtime.context.thesis)
 
         return read_thesis_style(pdf_path)
     except Exception as e:
-        msg = f"Failed to read PDF: {e!s}"
-        raise RuntimeError(msg) from e
+        return f"Failed to read thesis style: {e!s}"

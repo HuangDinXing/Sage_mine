@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 from langchain.tools import tool
 from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.output_parsers import StrOutputParser
 
 from .helpers import get_image_base64
 
@@ -45,16 +46,28 @@ async def check_image_tool(
     return_description: str,
     context: str = "",
 ) -> str:
-    from containers import ApplicationContainer  # noqa: PLC0415
+    try:
+        from containers import ApplicationContainer  # noqa: PLC0415
 
-    container = ApplicationContainer()
-    model: AgentModel = container.large_model()
+        container = ApplicationContainer()
+        model: AgentModel = container.large_model()
 
-    img = await get_image_base64(path_or_url=image_url)
+        # Attempt to load the image
+        try:
+            img = await get_image_base64(path_or_url=image_url)
+        except FileNotFoundError:
+            return f"ERROR [Image Loading Failed]: The image file was not found at '{image_url}'. Please verify the image path is correct and the file exists."
+        except PermissionError:
+            return f"ERROR [Image Loading Failed]: No permission to access the image at '{image_url}'. Please check file permissions."
+        except Exception as e:
+            return f"ERROR [Image Loading Failed]: Could not load image from '{image_url}'. Technical details: {type(e).__name__}: {e!s}"
 
-    response = await model.ainvoke(
-        [
-            SystemMessage(f"""\
+        # Attempt to invoke the vision model
+        try:
+            response = (
+                await model.ainvoke(
+                    [
+                        SystemMessage(f"""\
 You are a thesis image reviewer. Analyze the provided image and respond to the check request.
 
 <task>
@@ -75,17 +88,24 @@ You are a thesis image reviewer. Analyze the provided image and respond to the c
 - If something is unclear or not visible, state that explicitly
 - Keep response concise and factual
 </guidelines>"""),
-            HumanMessage(
-                content=[
-                    {
-                        "type": "image_url",
-                        "image_url": {
-                            "url": img,
-                        },
-                    },
-                ],
-            ),
-        ],
-    )
+                        HumanMessage(
+                            content=[
+                                {
+                                    "type": "image_url",
+                                    "image_url": {
+                                        "url": img,
+                                    },
+                                },
+                            ],
+                        ),
+                    ],
+                )
+                | StrOutputParser()
+            )
 
-    return response.content
+            return response
+        except Exception as e:
+            return f"ERROR [Vision Analysis Failed]: The AI vision model encountered an error while analyzing the image. This could be due to API issues, service unavailability, or model processing errors. Technical details: {type(e).__name__}: {str(e)}"
+
+    except Exception as e:
+        return f"ERROR [Unexpected Tool Error]: An unexpected error occurred in the image checking process. Technical details: {type(e).__name__}: {e!s}"

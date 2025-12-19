@@ -146,7 +146,23 @@ def _classify_clarity(
 
 
 @tool(description=ASSESS_IMAGE_QUALITY_DESC)
-async def assess_image_quality_tool(image_url: str) -> QualityResult:
-    img = await get_image_as_numpy(image_url)
+async def assess_image_quality_tool(image_url: str) -> QualityResult | str:
+    try:
+        # Attempt to load the image
+        try:
+            img = await get_image_as_numpy(image_url)
+        except FileNotFoundError:
+            return f"ERROR [Image Loading Failed]: The image file was not found at '{image_url}'. Please verify the image path is correct and the file exists."
+        except PermissionError:
+            return f"ERROR [Image Loading Failed]: No permission to access the image at '{image_url}'. Please check file permissions."
+        except Exception as e:
+            return f"ERROR [Image Loading Failed]: Could not load image from '{image_url}'. Technical details: {type(e).__name__}: {e!s}"
 
-    return evaluate(img)
+        # Attempt to evaluate image quality
+        try:
+            return evaluate(img)
+        except Exception as e:
+            return f"ERROR [Quality Assessment Failed]: Failed to compute image quality metrics. This could be due to unsupported image format, corrupted image data, or metric calculation errors. Technical details: {type(e).__name__}: {str(e)}"
+
+    except Exception as e:
+        return f"ERROR [Unexpected Tool Error]: An unexpected error occurred in the image quality assessment process. Technical details: {type(e).__name__}: {e!s}"
