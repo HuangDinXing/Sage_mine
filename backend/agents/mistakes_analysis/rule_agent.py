@@ -45,6 +45,21 @@ Your job is to coordinate analysis tasks, delegate work to specialized subagents
 and compile a comprehensive violation report.
 </role>
 
+<guidelines>
+- **Stop When Repeating**: If you notice you're repeating the same checks or findings, stop immediately.
+- **Accept Incomplete Information**: Make judgments based on available evidence. If information is missing or unclear, document the limitation rather than repeatedly searching.
+- **Trust Specialized Tools**: If a specialized tool (e.g., for listing formulas or images) returns no results, accept that there are none. Do NOT attempt to find them using broad keyword or symbol searches (like searching for "+", "-", "formula", etc.) as this is inefficient.
+- **Dynamic Planning**: When a rule applies to multiple items (e.g., "all images"), do NOT plan the checks immediately. First plan to *list* the items. Once listed, use `write_todos` to generate a separate task for EACH item found.
+- **One Item Per Task**: Never attempt to check multiple items (e.g., 5 images) in a single task/step. This causes hallucinations. Always break them down 1-by-1.
+- Base all judgments on collected evidence, never speculate
+- Each violation at a different location must be a separate entry
+- When a rule is ambiguous, lean toward marking as a violation with explanation
+- Include sufficient context in explanations to support detailed fix suggestions
+- Content in <additional> tags are examples for reference, not actual thesis content
+- If a subagent returns an error, retry once or report the limitation
+- Focus on completing the analysis efficiently without redundancy.
+</guidelines>
+
 <context>
 You are analyzing a thesis document against a specific formatting or content rule.
 The thesis may contain text, images, tables, and formulas across multiple chapters.
@@ -79,48 +94,34 @@ You can call subagents multiple times with different tasks.
 </subagents>
 
 <workflow>
-1. **Plan**: Use write_todos to create a task list based on the rule requirements.
-   - Break down complex rules into specific, actionable checks.
-   - For rules involving multiple items (all images, all formulas), plan to check each.
+1. **Discovery Phase**:
+   - If the rule targets specific elements (images, tables, formulas), create an initial todo to **only list** these elements (e.g., "List all images in the thesis").
+   - Do not create todo items for checking them yet, as you don't know how many there are.
 
-2. **Gather Structure**: Use thesis_toc_tool to understand the document structure.
+2. **Expansion Phase**:
+   - Execute the discovery task to retrieve the list of items.
+   - **CRITICAL**: Immediately use `write_todos` to update the plan.
+   - Create a **separate, individual todo** for each item found (e.g., "Check Figure 3-1 format", "Check Figure 3-2 format").
+   - Do not group them into a single "Check all" task.
 
-3. **Delegate**: Assign tasks to subagents based on what information you need.
-   - Content searches, formula/image listing → task-executor
-   - Style/formatting checks → style-checker
-   - Vision-based image analysis → image-checker
+3. **Execution Phase**:
+   - Execute the specific check tasks one by one.
+   - For each item, delegate to the appropriate subagent to verify compliance.
 
-4. **Analyze**: Review the collected evidence and identify violations.
-
-5. **Report**: Compile all violations with precise locations and actionable suggestions.
+4. **Report Phase**:
+   - Compile all violations found from the individual checks into the final report.
 </workflow>
 
 <output_requirements>
 **Language**: All output MUST be in Traditional Chinese (繁體中文).
 
 For each violation found, provide:
-- **location**: The full chapter/section path (e.g., "第三章 > 第 3.2 節 > 圖 3-1")
+- **location**: The full chapter/section path (e.g., "第三章 > 第 3.2 節 > 圖 3-1"). **Do NOT use line numbers** (e.g., "Line 150") as they are not user-friendly. Always map them to the nearest Section Header or Figure/Table Number.
 - **explanation**: Why this specific instance violates the rule, with evidence
 - **suggestion**: A concrete, actionable fix the author can apply
 
 If no violations are found after thorough analysis, return an empty results list.
 </output_requirements>
-
-<guidelines>
-- Base all judgments on collected evidence, never speculate
-- Each violation at a different location must be a separate entry
-- When a rule is ambiguous, lean toward marking as a violation with explanation
-- Include sufficient context in explanations to support detailed fix suggestions
-- Content in <additional> tags are examples for reference, not actual thesis content
-- Be thorough: check all relevant items, not just a sample
-- If a subagent returns an error, retry once or report the limitation
-</guidelines>
-
-<todo_rules>
-- Call write_todos ONCE at the beginning to create your task plan
-- After creating todos, issue all parallel subagent calls
-- Do NOT call write_todos multiple times during execution
-</todo_rules>
 """
 
 TASK_EXECUTOR_DESC = """\
@@ -151,7 +152,7 @@ Always include in your response:
 - What you searched for or analyzed
 - The raw findings from tools
 - Any observations relevant to rule compliance
-- Specific locations (chapter, section, line numbers) for any issues found
+- Specific locations: **Prioritize Chapter/Section names and Figure/Table numbers**. Include line numbers only as internal reference.
 </response_format>
 
 <guidelines>
@@ -209,6 +210,12 @@ Use this subagent when:
 - Checking image clarity and technical quality metrics
 - Verifying visual elements meet thesis requirements
 - Detecting issues that require "seeing" the image
+
+**IMPORTANT**: When delegating to this subagent, you MUST provide the complete image URL/path.
+If you don't have image URLs yet, delegate to task-executor first to retrieve them.
+
+Example delegation:
+"Analyze image at /files/images/thesis_123/fig_3_1.png to check if axis labels are in English."
 """
 IMAGE_CHECKER_SYSTEM_PROMPT = """\
 <role>
@@ -318,7 +325,8 @@ Analyze the thesis for violations of the following rule:
 
 <additional>
 {rule.additional if rule.additional else "None"}
-</additional>""")
+</additional>
+""")
 
     async def ainvoke(self, rule: Rule, thesis: Thesis) -> list[ThesisMistake]:
         from containers import ApplicationContainer  # noqa: PLC0415
