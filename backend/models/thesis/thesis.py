@@ -1,6 +1,7 @@
 """Main thesis models."""
 
 import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -9,6 +10,9 @@ from .author import Author, AuthorBase
 from .format import ThesisFormat
 from .keyword import Keyword, KeywordBase
 from .reference import Reference, ReferenceBase
+
+if TYPE_CHECKING:
+    from models.analysis_task import AnalysisTaskResult
 
 
 class ThesisBase(BaseModel):
@@ -55,6 +59,10 @@ class Thesis(ThesisBase):
         description="List of references",
     )
     format_settings: ThesisFormat = Field(description="Format settings")
+    analysis_task: "AnalysisTaskResult | None" = Field(
+        None,
+        description="Analysis task result if exists",
+    )
 
     @property
     def absolute_pdf_path(self) -> str | None:

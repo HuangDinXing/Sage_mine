@@ -202,6 +202,17 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
+    # Thesis Analysis Service
+    # ==========================================================================
+    thesis_analysis_service = providers.Singleton(
+        "services.thesis_analysis_service.ThesisAnalysisService",
+        database=database,
+        mistakes_analyzer=mistakes_analyzer,
+        thesis_vector=thesis_vector,
+        notification=notification,
+    )
+
+    # ==========================================================================
     # Benchmark Services
     # ==========================================================================
     benchmark_reporter = providers.Factory("benchmark.reporter.BenchmarkReporter")

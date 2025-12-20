@@ -81,6 +81,7 @@ class ThesisRepository:
                 "keywords",
                 "references",
                 "format_settings",
+                "analysis_task",
             ],
         )
 
@@ -95,6 +96,7 @@ class ThesisRepository:
                 selectinload(DBThesis.references),
                 selectinload(DBThesis.format_settings),
                 selectinload(DBThesis.conversations),
+                selectinload(DBThesis.analysis_task),
             )
             .order_by(DBThesis.created_at.desc()),
         )
@@ -109,6 +111,7 @@ class ThesisRepository:
                 selectinload(DBThesis.references),
                 selectinload(DBThesis.format_settings),
                 selectinload(DBThesis.conversations),
+                selectinload(DBThesis.analysis_task),
             )
             .filter(DBThesis.id == thesis_id),
         )
@@ -123,6 +126,7 @@ class ThesisRepository:
                 selectinload(DBThesis.references),
                 selectinload(DBThesis.format_settings),
                 selectinload(DBThesis.conversations),
+                selectinload(DBThesis.analysis_task),
             )
             .filter(DBThesis.user_id == user_id)
             .order_by(DBThesis.created_at.desc()),
@@ -142,6 +146,7 @@ class ThesisRepository:
                 selectinload(DBThesis.references),
                 selectinload(DBThesis.format_settings),
                 selectinload(DBThesis.conversations),
+                selectinload(DBThesis.analysis_task),
             )
             .filter(DBThesis.id == thesis_id, DBThesis.user_id == user_id),
         )

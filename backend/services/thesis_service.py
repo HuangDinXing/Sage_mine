@@ -276,7 +276,9 @@ class ThesisService(BaseService):
         """Retrieves all theses for a specific user."""
         thesis_repository = ThesisRepository(session=session)
         db_theses = await thesis_repository.get_by_user_id(user_id)
-        return [PydanticThesis.model_validate(thesis) for thesis in db_theses]
+
+        # analysis_task is now eagerly loaded via selectinload in repository
+        return [PydanticThesis.model_validate(db_thesis) for db_thesis in db_theses]
 
     async def get_user_thesis_by_id(
         self,
@@ -287,7 +289,12 @@ class ThesisService(BaseService):
         """Retrieves a single thesis by ID for a specific user."""
         thesis_repository = ThesisRepository(session=session)
         db_thesis = await thesis_repository.get_by_id_and_user(thesis_id, user_id)
-        return PydanticThesis.model_validate(db_thesis) if db_thesis else None
+
+        if not db_thesis:
+            return None
+
+        # analysis_task is now eagerly loaded via selectinload in repository
+        return PydanticThesis.model_validate(db_thesis)
 
     async def update_user_thesis(
         self,

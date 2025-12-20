@@ -157,6 +157,11 @@ class Thesis(Base):
         back_populates="thesis",
         cascade="all, delete-orphan",
     )
+    analysis_task: Mapped[Optional["AnalysisTask"]] = relationship(
+        back_populates="thesis",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
 
     def __repr__(self) -> str:
         return f"<Thesis(id={self.id}, title='{self.title}', user_id={self.user_id})>"
@@ -293,6 +298,42 @@ class Image(Base):
 
     def __repr__(self) -> str:
         return f"<Image(id={self.id}, alt='{self.alt}', path='{self.path}')>"
+
+
+class AnalysisTask(Base):
+    """Model for thesis analysis tasks."""
+
+    __tablename__ = "analysis_tasks"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    thesis_id: Mapped[UUID] = mapped_column(
+        ForeignKey("theses.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="pending",
+    )  # pending, processing, completed, failed
+    result: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON or report
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+    # Relationships
+    thesis: Mapped["Thesis"] = relationship(back_populates="analysis_task")
+
+    def __repr__(self) -> str:
+        return f"<AnalysisTask(id={self.id}, key='{self.key[:8]}...', status='{self.status}')>"
 
 
 class ThesisFormat(Base):

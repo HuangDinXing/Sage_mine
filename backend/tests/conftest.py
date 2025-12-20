@@ -2,6 +2,7 @@
 
 import asyncio
 from collections.abc import AsyncGenerator
+from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import (
 
 from models.db import Base as DBBase
 from models.db import Image, Thesis, User
+from services.thesis_analysis_service import ThesisAnalysisService
 
 # Initialize Faker
 fake = Faker()
@@ -114,3 +116,51 @@ async def test_image(test_session: AsyncSession, test_thesis: Thesis) -> Image:
     await test_session.commit()
     await test_session.refresh(image)
     return image
+
+
+@pytest.fixture
+def mock_database(test_session: AsyncSession):
+    """Mock database that returns test session."""
+    db = MagicMock()
+
+    async def get_session():
+        yield test_session
+
+    db.get_session = get_session
+    return db
+
+
+@pytest.fixture
+def mock_mistakes_analyzer():
+    """Mock mistakes analyzer."""
+    analyzer = AsyncMock()
+    analyzer.ainvoke = AsyncMock(return_value=[])
+    return analyzer
+
+
+@pytest.fixture
+def mock_thesis_vector():
+    """Mock thesis vector."""
+    return MagicMock()
+
+
+@pytest.fixture
+def mock_notification():
+    """Mock notification."""
+    return MagicMock()
+
+
+@pytest.fixture
+def thesis_analysis_service(
+    mock_database,
+    mock_mistakes_analyzer,
+    mock_thesis_vector,
+    mock_notification,
+):
+    """Create ThesisAnalysisService with mocked dependencies."""
+    return ThesisAnalysisService(
+        database=mock_database,
+        mistakes_analyzer=mock_mistakes_analyzer,
+        thesis_vector=mock_thesis_vector,
+        notification=mock_notification,
+    )
