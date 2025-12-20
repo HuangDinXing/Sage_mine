@@ -6,16 +6,18 @@ from typing import Annotated
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
+from models.analysis_task import AnalysisTaskResult
 from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
 from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
+from services.thesis_analysis_service import ThesisAnalysisService
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -240,3 +242,97 @@ async def upload_thesis_file(
     )
 
     return APIResponse.success(message="論文檔案上傳成功，正在背景處理內容提取")
+
+
+# =============================================================================
+# Analysis Endpoints (Thesis-based)
+# =============================================================================
+
+
+@router.post(
+    "/{thesis_id}/analysis",
+    response_model=APIResponse[AnalysisTaskResult],
+    status_code=202,
+)
+@inject
+async def trigger_thesis_analysis(
+    thesis_id: UUID,
+    current_user: CurrentUser,
+    background_tasks: BackgroundTasks,
+    thesis_analysis_service: Annotated[
+        ThesisAnalysisService,
+        Depends(Provide[ApplicationContainer.thesis_analysis_service]),
+    ],
+):
+    background_tasks.add_task(
+        thesis_analysis_service.trigger_analysis,
+        thesis_id=thesis_id,
+        user_id=current_user.id,
+    )
+
+    return APIResponse.success(message="分析已觸發，正在背景執行")
+
+
+@router.get(
+    "/{thesis_id}/analysis",
+    response_model=APIResponse[AnalysisTaskResult],
+)
+@inject
+async def get_thesis_analysis_result(
+    thesis_id: UUID,
+    current_user: CurrentUser,
+    thesis_analysis_service: Annotated[
+        ThesisAnalysisService,
+        Depends(Provide[ApplicationContainer.thesis_analysis_service]),
+    ],
+):
+    result = await thesis_analysis_service.get_thesis_analysis(
+        thesis_id,
+        current_user.id,
+    )
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="論文不存在或尚未進行分析",
+        )
+
+    status_messages = {
+        "pending": "分析待執行",
+        "processing": "分析進行中",
+        "completed": "分析完成",
+        "failed": "分析失敗",
+    }
+
+    return APIResponse.success(
+        message=status_messages.get(result.status, "未知狀態"),
+        data=result,
+    )
+
+
+@router.delete(
+    "/{thesis_id}/analysis",
+    response_model=APIResponse[None],
+    status_code=200,
+)
+@inject
+async def delete_thesis_analysis_result(
+    thesis_id: UUID,
+    current_user: CurrentUser,
+    thesis_analysis_service: Annotated[
+        ThesisAnalysisService,
+        Depends(Provide[ApplicationContainer.thesis_analysis_service]),
+    ],
+):
+    deleted = await thesis_analysis_service.delete_thesis_analysis(
+        thesis_id,
+        current_user.id,
+    )
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="論文不存在或無分析結果",
+        )
+
+    return APIResponse.success(message="分析結果已刪除")
