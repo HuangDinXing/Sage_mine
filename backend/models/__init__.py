@@ -1,3 +1,7 @@
+from .analysis_task import (
+    AnalysisTaskResult,
+    AnalysisTaskStatus,
+)
 from .base import (
     APIResponse,
     Conversation,
@@ -34,6 +38,11 @@ from .thesis import (
 )
 
 __all__ = [
+    "AnalysisKeyResponse",
+    "AnalysisTaskCreate",
+    "AnalysisTaskResult",
+    "AnalysisTaskStatus",
+    "AnalysisUploadResponse",
     "APIResponse",
     "Author",
     "AuthorBase",
