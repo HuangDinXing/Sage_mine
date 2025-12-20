@@ -2,3 +2,4 @@
 export type * from "./analysis"
 export type * from "./auth"
 export type * from "./models"
+export type * from "./user-config"
