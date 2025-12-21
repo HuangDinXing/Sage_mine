@@ -7,7 +7,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from containers import ApplicationContainer
-from db.database import Database
 from utils import logger
 
 
@@ -74,6 +73,7 @@ class APIApplication:
                 "routers.image_router",
                 "routers.agent_router",
                 "routers.system_router",
+                "routers.user_config_router",
                 __name__,
             ],
         )
@@ -140,6 +140,7 @@ class APIApplication:
             image_router,
             system_router,
             thesis_router,
+            user_config_router,
         )
 
         routers = [
@@ -148,6 +149,7 @@ class APIApplication:
             auth_router,
             image_router,
             system_router,
+            user_config_router,
         ]
         for router in routers:
             self.app.include_router(router.router, prefix=self.api_prefix)
@@ -165,6 +167,11 @@ class APIApplication:
         return self.app
 
 
+# Create app instance for testing and deployment
+api_app = APIApplication()
+app = api_app.get_app()
+
+
 if __name__ == "__main__":
     import asyncio
 
@@ -173,6 +180,7 @@ if __name__ == "__main__":
     # Run migrations before starting the server
     async def run_migrations():
         from containers import ApplicationContainer
+
         container = ApplicationContainer()
         database = container.database()
         logger.info("Running pre-startup database migrations...")
@@ -186,7 +194,15 @@ if __name__ == "__main__":
     if not asyncio.run(run_migrations()):
         sys.exit(1)
 
-    api_app = APIApplication()
-    app = api_app.get_app()
+    # Ensure logging is properly configured before starting uvicorn
+    from utils.logger import setup_logging
 
-    uvicorn.run(app, host="0.0.0.0", port=8000, log_level="info")
+    setup_logging()
+
+    # Configure uvicorn to use our logging setup
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=8000,
+        log_level="debug",
+    )
