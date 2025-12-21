@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from functools import cached_property
 
 from sqlalchemy.engine import URL
@@ -28,6 +29,7 @@ class Database(ABC):
     @abstractmethod
     async def migrate(self) -> bool: ...
 
+    @asynccontextmanager
     async def get_session(self) -> AsyncGenerator[AsyncSession]:
         session_factory = sessionmaker(
             bind=self.async_engine,
