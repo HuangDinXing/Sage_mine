@@ -6,9 +6,10 @@ including connection management, method registry, dependency injection, and prot
 """
 
 from .connection_manager import ConnectionManager
+from .context import RPCContext
 
 # Import order is important due to dependencies
-from .exceptions import JSONRPCError, WebSocketRPCException
+from .exceptions import JSONRPCError, WebSocketRPCError
 from .jsonrpc import JSONRPCHandler, JSONRPCRequest, JSONRPCResponse
 from .method_registry import MethodRegistry
 
@@ -19,5 +20,6 @@ __all__ = [
     "JSONRPCRequest",
     "JSONRPCResponse",
     "MethodRegistry",
-    "WebSocketRPCException",
+    "RPCContext",
+    "WebSocketRPCError",
 ]

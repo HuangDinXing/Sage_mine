@@ -1,245 +1,227 @@
-"""
-Global Method Registry for JSON-RPC 2.0.
+#!/usr/bin/env python3
 
-This module provides a global singleton registry system for registering and calling
-RPC methods dynamically with FastAPI-style routing capabilities.
-Uses dependency-injector's standard wiring mechanism.
-"""
+"""JSON-RPC method registry and invocation helpers."""
 
 import asyncio
 import inspect
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from functools import wraps
-from typing import Any, get_type_hints
+from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
-from services.base_service import BaseService
+from utils import logger
 
-from .exceptions import InvalidJSONRPCException, JSONRPCError, MethodNotFoundException
+from .context import RPCContext
+from .exceptions import InvalidJSONRPCError, JSONRPCError, MethodNotFoundError
 
 
+@dataclass
 class RPCMethodInfo:
-    """Enhanced information about an RPC method."""
+    """Minimal metadata for a registered RPC method."""
 
-    def __init__(
-        self,
-        name: str,
-        func: Callable,
-        description: str | None = None,
-        tags: list[str] | None = None,
-        response_model: type[BaseModel] | None = None,
-        params_schema: dict[str, Any] | None = None,
-    ):
-        self.name = name
-        self.func = func
-        self.description = description
-        self.tags = tags or []
-        self.response_model = response_model
-        self.params_schema = params_schema
-        self.signature = inspect.signature(func)
-        self.type_hints = get_type_hints(func)
-        self.is_async = asyncio.iscoroutinefunction(func)
+    name: str
+    func: Callable
+    signature: inspect.Signature = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.signature = inspect.signature(self.func)
+
+    @property
+    def handler(self) -> Callable:
+        """Alias for the callable handler."""
+        return self.func
 
 
-class MethodRegistry(BaseService):
+def _map_validation_error(
+    full_name: str,
+    e: ValidationError,
+    kind: str,
+) -> InvalidJSONRPCError:
+    """Map a pydantic ValidationError into an InvalidJSONRPCError.
+
+    `kind` is either "params" or "response" and is included in the
+    `data` payload of the returned error for better diagnostics.
     """
-    Global singleton registry for JSON-RPC methods with dependency-injector integration.
+    logger.warning("Validation error in %s: %s", full_name, e)
+    msg = f"{kind.capitalize()} validation failed: {e}"
+    code = (
+        JSONRPCError.INVALID_PARAMS if kind == "params" else JSONRPCError.INTERNAL_ERROR
+    )
+    return InvalidJSONRPCError(
+        msg,
+        code=code,
+        data={"validation": kind, "errors": e.errors()},
+    )
 
-    Provides method registration, validation, invocation, and FastAPI-style
-    decorators with support for prefixes, tags, and Pydantic validation.
-    Uses dependency-injector's wiring mechanism for dependency injection.
+
+async def _run_callable(func: Callable, *args, **kwargs):
+    """Run a callable; synchronous functions are executed in a thread."""
+    if asyncio.iscoroutinefunction(func):
+        return await func(*args, **kwargs)
+    res = await asyncio.to_thread(func, *args, **kwargs)
+    if asyncio.iscoroutine(res):
+        return await res
+    return res
+
+
+def _accepts_kwargs(signature: inspect.Signature) -> bool:
+    """Return True if signature accepts **kwargs."""
+    return any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in signature.parameters.values()
+    )
+
+
+def _filter_kwargs(valid_names: set[str], kwargs: dict) -> dict:
+    """Filter kwargs to only those accepted by the signature."""
+    return {k: v for k, v in kwargs.items() if k in valid_names}
+
+
+def _validate_direct_kwargs(
+    valid_names: set[str],
+    kwargs: dict,
+    func_name: str,
+) -> None:
+    """Raise TypeError for unexpected kwargs on direct calls when **kwargs not accepted."""
+    extra = [k for k in kwargs if k not in valid_names]
+    if extra:
+        first = extra[0]
+        msg = f"{func_name}() got an unexpected keyword argument '{first}'"
+        raise TypeError(msg)
+
+
+def _parse_params(params: list | dict | None) -> tuple[list, dict]:
+    """Parse params into (args, kwargs). Raises InvalidJSONRPCError on invalid shape."""
+    if params is None:
+        return [], {}
+    if isinstance(params, list):
+        return params, {}
+    if isinstance(params, dict):
+        return [], params
+
+    msg = "Parameters must be an array or object"
+    raise InvalidJSONRPCError(
+        msg,
+        code=JSONRPCError.INVALID_PARAMS,
+    )
+
+
+def _maybe_inject_context(
+    signature: inspect.Signature,
+    kwargs: dict,
+    context: RPCContext,
+) -> dict:
+    """Inject `context` into kwargs when the signature expects it."""
+    if context and "context" in signature.parameters:
+        kwargs = {**kwargs, "context": context}
+    return kwargs
+
+
+async def _call_and_map_errors(method: Callable, *args, **kwargs):
+    """Call method and map common exceptions into InvalidJSONRPCError.
+
+    TypeError -> INVALID_PARAMS
+    Other exceptions -> INTERNAL_ERROR
     """
+    try:
+        return await method(*args, **kwargs)
+    except TypeError as e:
+        msg = f"Invalid parameters: {e!s}"
+        raise InvalidJSONRPCError(msg, code=JSONRPCError.INVALID_PARAMS) from e
+    except InvalidJSONRPCError:
+        raise
+    except Exception as e:
+        msg = f"Method execution failed: {e!s}"
+        raise InvalidJSONRPCError(
+            msg,
+            code=JSONRPCError.INTERNAL_ERROR,
+            data={"exception": str(e), "type": type(e).__name__},
+        ) from e
 
-    _instance = None
-    _initialized = False
 
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
+class MethodRegistry:
+    """Registry for RPC methods."""
 
     def __init__(self):
-        """Initialize Global Method Registry (singleton)."""
-        if self._initialized:
-            return
-
-        super().__init__()
-        self._methods: dict[str, Callable] = {}
-        self._method_info: dict[str, RPCMethodInfo] = {}
-        self._initialized = True
+        self._handlers: dict[str, Callable[..., Any]] = {}
+        self._meta: dict[str, RPCMethodInfo] = {}
 
     def register(
         self,
         name: str | None = None,
-        description: str | None = None,
-        params_schema: dict[str, Any] | None = None,
-        tags: list[str] | None = None,
-        response_model: type[BaseModel] | None = None,
-        include_context: bool = True,
-        prefix: str = "",
     ):
-        """
-        Decorator to register a method with enhanced FastAPI-style features.
-
-        Args:
-            name: Method name (defaults to function name, will be prefixed if prefix is provided)
-            description: Method description for documentation
-            params_schema: JSON schema for parameter validation
-            tags: Tags for categorization
-            response_model: Pydantic model for response validation
-            include_context: Whether to inject WebSocket context as parameter
-            prefix: Method name prefix (e.g., "agent" -> "agent.methodname")
-        """
+        """Register a function as an RPC method."""
 
         def decorator(func: Callable):
             method_name = name or func.__name__
-            full_name = f"{prefix}.{method_name}" if prefix else method_name
 
-            if full_name.startswith("rpc."):
-                msg = f"Method name '{full_name}' is reserved (starts with 'rpc.')"
-                raise ValueError(
-                    msg,
-                )
+            if method_name in self._handlers:
+                msg = f"Method '{method_name}' is already registered"
+                raise ValueError(msg)
 
-            method_info = RPCMethodInfo(
-                name=full_name,
-                func=func,
-                description=description or func.__doc__,
-                tags=tags or [],
-                response_model=response_model,
-                params_schema=params_schema,
-            )
+            method_info = RPCMethodInfo(name=method_name, func=func)
 
             @wraps(func)
-            async def wrapper(*args, **kwargs):
+            async def _wrapper(*args, **kwargs):
+                """Handle RPC and direct calls; unexpected kwargs for direct calls raise."""
+                rpc_call = kwargs.pop("_rpc_internal_call", False)
+
+                accepts_kwargs = _accepts_kwargs(method_info.signature)
+                param_names = set(method_info.signature.parameters.keys())
+
+                if rpc_call:
+                    call_params = _filter_kwargs(param_names, kwargs)
+                else:
+                    if not accepts_kwargs:
+                        _validate_direct_kwargs(
+                            param_names,
+                            kwargs,
+                            method_info.handler.__name__,
+                        )
+                    call_params = kwargs
+
                 try:
-                    context = None
-                    if include_context and "context" in kwargs:
-                        context = kwargs.pop("context")
-
-                    if context and "context" in method_info.signature.parameters:
-                        kwargs["context"] = context
-
-                    if method_info.is_async:
-                        result = await func(*args, **kwargs)
-                    else:
-                        result = func(*args, **kwargs)
-
-                    if response_model and result is not None:
-                        try:
-                            if isinstance(result, dict):
-                                result = response_model(**result).model_dump()
-                            elif not isinstance(result, response_model):
-                                if hasattr(result, "__dict__"):
-                                    result = response_model(
-                                        **result.__dict__,
-                                    ).model_dump()
-                        except ValidationError as e:
-                            self.logger.exception(
-                                f"Response validation error in {full_name}: {e}",
-                            )
-                            msg = f"Response validation failed: {e}"
-                            raise InvalidJSONRPCException(
-                                msg,
-                                code=JSONRPCError.INTERNAL_ERROR,
-                            )
-
-                    return result
-
+                    result = await _run_callable(
+                        method_info.handler,
+                        *args,
+                        **call_params,
+                    )
                 except ValidationError as e:
-                    self.logger.exception(
-                        f"Parameter validation error in {full_name}: {e}",
-                    )
-                    msg = f"Parameter validation failed: {e}"
-                    raise InvalidJSONRPCException(
-                        msg,
-                        code=JSONRPCError.INVALID_PARAMS,
-                    )
-                except Exception as e:
-                    self.logger.exception(f"Error in RPC method {full_name}: {e}")
-                    raise
+                    raise _map_validation_error(method_name, e, kind="params") from e
 
-            self._methods[full_name] = wrapper
-            self._method_info[full_name] = method_info
+                return result
 
-            self.logger.info(
-                f"Registered RPC method: {full_name} with tags: {tags or []}",
-            )
-            return func
+            self._handlers[method_name] = _wrapper
+            self._meta[method_name] = method_info
+
+            return _wrapper
+
+        if callable(name):
+            return decorator(name)
 
         return decorator
-
-    def has_method(self, name: str) -> bool:
-        """Check if method is registered."""
-        return name in self._methods
 
     async def call_method(
         self,
         name: str,
+        context: RPCContext,
         params: list[Any] | dict[str, Any] | None = None,
-        context: dict[str, Any] | None = None,
     ) -> Any:
-        """
-        Call a registered method.
-
-        Args:
-            name: Method name
-            params: Method parameters (positional or named)
-            context: Additional context (e.g., WebSocket, user info)
-
-        Returns:
-            Method result
-
-        Raises:
-            MethodNotFoundException: If method is not registered
-            InvalidJSONRPCException: If parameters are invalid
-        """
-        if not self.has_method(name):
+        if name not in self._handlers:
             msg = f"Method '{name}' not found"
-            raise MethodNotFoundException(
+            raise MethodNotFoundError(
                 msg,
                 code=JSONRPCError.METHOD_NOT_FOUND,
             )
 
-        method = self._methods[name]
-        method_info = self._method_info[name]
-        signature = method_info.signature
+        args, kwargs = _parse_params(params)
+        kwargs = _maybe_inject_context(
+            self._meta[name].signature,
+            kwargs,
+            context,
+        )
 
-        try:
-            if params is None:
-                args, kwargs = [], {}
-            elif isinstance(params, list):
-                args, kwargs = params, {}
-            elif isinstance(params, dict):
-                args, kwargs = [], params
-            else:
-                msg = "Parameters must be an array or object"
-                raise InvalidJSONRPCException(
-                    msg,
-                    code=JSONRPCError.INVALID_PARAMS,
-                )
+        kwargs["_rpc_internal_call"] = True
 
-            if context and "context" in signature.parameters:
-                kwargs["context"] = context
-
-            if method_info.is_async:
-                result = await method(*args, **kwargs)
-            else:
-                result = method(*args, **kwargs)
-
-            return result
-
-        except TypeError as e:
-            msg = f"Invalid parameters: {e!s}"
-            raise InvalidJSONRPCException(
-                msg,
-                code=JSONRPCError.INVALID_PARAMS,
-            )
-        except Exception as e:
-            msg = f"Method execution failed: {e!s}"
-            raise InvalidJSONRPCException(
-                msg,
-                code=JSONRPCError.INTERNAL_ERROR,
-                data={"exception": str(e), "type": type(e).__name__},
-            )
+        return await _call_and_map_errors(self._handlers[name], *args, **kwargs)
