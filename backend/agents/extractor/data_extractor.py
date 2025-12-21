@@ -1,8 +1,8 @@
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
+from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
-from agents.common.models import AgentModel
 from models.thesis.author import AuthorBase
 from models.thesis.keyword import KeywordBase
 from models.thesis.reference import ReferenceBase
@@ -53,20 +53,27 @@ SYSTEM_PROMPT = """你是一個專業的學術論文資料提取專家，專門�
 
 
 class DataExtractor:
-    def __init__(self, model: AgentModel):
-        structured_llm = model.with_structured_output(ThesisExtraction)
+    def __init__(self, model_name: str):
+        self._model_name = model_name
 
-        prompt = ChatPromptTemplate.from_messages(
+        self._prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", SYSTEM_PROMPT),
                 ("human", "內容如下：\n\n{content}"),
             ],
         )
 
-        self._extractor = prompt | structured_llm
+    async def extract(self, content: str, api_key: str) -> ThesisExtraction:
+        model = ChatGoogleGenerativeAI(
+            model=self._model_name,
+            api_key=api_key,
+            temperature=0,
+        )
 
-    async def extract(self, content: str) -> ThesisExtraction:
-        return await self._extractor.ainvoke(
+        structured_llm = model.with_structured_output(ThesisExtraction)
+        extractor = self._prompt | structured_llm
+
+        return await extractor.ainvoke(
             {
                 "content": content,
             },

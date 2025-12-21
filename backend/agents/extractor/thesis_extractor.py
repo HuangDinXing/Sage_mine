@@ -10,6 +10,7 @@ from utils import logger
 
 class ThesisExtractionState(MessagesState):
     content: str
+    api_key: str
     extracted_data: Optional["ThesisExtraction"] = None
 
 
@@ -29,11 +30,12 @@ class ThesisExtractor:
         return workflow_builder.compile()
 
     @traceable
-    async def extract_thesis_data(self, content: str):
+    async def extract_thesis_data(self, content: str, api_key: str):
         self._validate_input(content)
 
         initial_state: ThesisExtractionState = {
             "content": content,
+            "api_key": api_key,
         }
 
         try:
@@ -58,6 +60,7 @@ class ThesisExtractor:
         try:
             state["extracted_data"] = await self._data_extractor.extract(
                 state["content"],
+                state["api_key"],
             )
             return state
         except Exception as e:

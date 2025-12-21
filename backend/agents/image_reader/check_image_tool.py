@@ -1,13 +1,11 @@
-from typing import TYPE_CHECKING
-
-from langchain.tools import tool
+from langchain.tools import ToolRuntime, tool
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.output_parsers import StrOutputParser
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+from agents.common.context import AgentContext
 
 from .helpers import get_image_base64
-
-if TYPE_CHECKING:
-    from agents.common.models import AgentModel
 
 CHECK_IMAGE_DESC = """\
 Analyze image content using vision model for thesis compliance checking.
@@ -44,13 +42,14 @@ async def check_image_tool(
     image_url: str,
     request: str,
     return_description: str,
+    runtime: ToolRuntime[AgentContext],
     context: str = "",
 ) -> str:
     try:
         from containers import ApplicationContainer  # noqa: PLC0415
 
         container = ApplicationContainer()
-        model: AgentModel = container.large_model()
+        model_name: str = container.large_model_name()
 
         # Attempt to load the image
         try:
@@ -64,6 +63,12 @@ async def check_image_tool(
 
         # Attempt to invoke the vision model
         try:
+            model = ChatGoogleGenerativeAI(
+                model=model_name,
+                api_key=runtime.context.api_key,
+                temperature=0,
+            )
+
             response = (
                 await model.ainvoke(
                     [
