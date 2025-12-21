@@ -131,7 +131,7 @@ class UploadThesisService:
         created_thesis = None
 
         try:
-            async for db_session in self.__database.get_session():
+            async with self._database.get_session() as db_session:
                 created_thesis = await self._thesis_service.create_thesis(
                     db_session,
                     thesis,
