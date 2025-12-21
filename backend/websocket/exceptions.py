@@ -1,25 +1,9 @@
-"""
-WebSocket specific exceptions for JSON-RPC 2.0 implementation.
-"""
+#!/usr/bin/env python3
 
-from typing import Any
-
-
-class WebSocketRPCException(Exception):
-    """Base exception for WebSocket RPC operations."""
-
-    def __init__(
-        self, message: str, code: int | None = None, data: Any | None = None,
-    ):
-        super().__init__(message)
-        self.message = message
-        self.code = code
-        self.data = data
+from typing import Any, ClassVar
 
 
 class JSONRPCError:
-    """JSON-RPC 2.0 error codes and messages according to specification."""
-
     # Standard JSON-RPC 2.0 error codes
     PARSE_ERROR = -32700
     INVALID_REQUEST = -32600
@@ -31,7 +15,7 @@ class JSONRPCError:
     SERVER_ERROR_MIN = -32099
     SERVER_ERROR_MAX = -32000
 
-    ERROR_MESSAGES = {
+    ERROR_MESSAGES: ClassVar[dict[int, str]] = {
         PARSE_ERROR: "Parse error",
         INVALID_REQUEST: "Invalid Request",
         METHOD_NOT_FOUND: "Method not found",
@@ -47,7 +31,6 @@ class JSONRPCError:
         data: Any | None = None,
         request_id: Any | None = None,
     ) -> dict[str, Any]:
-        """Create a JSON-RPC 2.0 error response."""
         error_message = message or cls.ERROR_MESSAGES.get(code, "Server error")
 
         error_obj = {"code": code, "message": error_message}
@@ -57,16 +40,22 @@ class JSONRPCError:
         return {"jsonrpc": "2.0", "error": error_obj, "id": request_id}
 
 
-class ConnectionClosedException(WebSocketRPCException):
-    """Raised when trying to use a closed WebSocket connection."""
+class WebSocketRPCError(Exception):
+    def __init__(
+        self,
+        message: str,
+        code: int | None = None,
+        data: Any | None = None,
+    ):
+        super().__init__(message)
+        self.message = message
+        self.code = code
+        self.data = data
 
 
-
-class InvalidJSONRPCException(WebSocketRPCException):
-    """Raised when JSON-RPC request format is invalid."""
-
+class InvalidJSONRPCError(WebSocketRPCError):
+    pass
 
 
-class MethodNotFoundException(WebSocketRPCException):
-    """Raised when requested method is not found in registry."""
-
+class MethodNotFoundError(WebSocketRPCError):
+    pass

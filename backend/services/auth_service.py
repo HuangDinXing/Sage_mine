@@ -90,9 +90,13 @@ class AuthService:
             )
 
     async def register_user(
-        self, user_create: UserCreate, session: AsyncSession,
+        self,
+        user_create: UserCreate,
+        session: AsyncSession,
     ) -> UserResponse:
         """註冊新用戶"""
+        from models.db import UserConfig
+
         user_repository = UserRepository(session=session)
 
         # 檢查 email 是否已存在
@@ -123,6 +127,11 @@ class AuthService:
         }
 
         user = await user_repository.create_user(user_data)
+
+        # 自動創建空的 UserConfig
+        user_config = UserConfig(user_id=user.id)
+        session.add(user_config)
+
         return UserResponse.model_validate(user)
 
     async def authenticate_user(
@@ -160,7 +169,9 @@ class AuthService:
         }
 
     async def refresh_access_token(
-        self, refresh_token: str, session: AsyncSession,
+        self,
+        refresh_token: str,
+        session: AsyncSession,
     ) -> dict:
         """刷新 access token"""
         payload = self.verify_token(refresh_token, "refresh")

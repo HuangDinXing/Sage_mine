@@ -1,10 +1,12 @@
+from uuid import UUID
+
 from deepagents import CompiledSubAgent, create_deep_agent
 from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.models import AgentModel
 from agents.image_reader import assess_image_quality_tool, check_image_tool
 from agents.mistakes_analysis.models import Rule, ThesisMistake
 from agents.retrieval import (
@@ -16,6 +18,7 @@ from agents.retrieval import (
 )
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
 from models.thesis.thesis import Thesis
+from utils.thesis_vector import ThesisVector
 
 
 class Mistake(BaseModel):
@@ -251,68 +254,11 @@ Always include:
 class RuleAgent:
     def __init__(
         self,
-        model: AgentModel,
+        model_name: str,
+        thesis_vector: ThesisVector,
     ) -> None:
-        self.__agent = (
-            create_deep_agent(
-                model=model,
-                tools=[thesis_toc_tool],
-                system_prompt=RULE_AGENT_PROMPT,
-                context_schema=AgentContext,
-                response_format=Response,
-                subagents=[
-                    CompiledSubAgent(
-                        name="task-executor",
-                        description=TASK_EXECUTOR_DESC,
-                        runnable=create_agent(
-                            model=model,
-                            tools=[
-                                thesis_retrieval_tool,
-                                thesis_image_search_tool,
-                                thesis_line_context_tool,
-                                thesis_formula_search_tool,
-                            ],
-                            system_prompt=TASK_EXECUTOR_SYSTEM_PROMPT,
-                            context_schema=AgentContext,
-                        )
-                        .with_config({"recursion_limit": 50})
-                        .with_retry(),
-                    ),
-                    CompiledSubAgent(
-                        name="style-checker",
-                        description=STYLE_CHECKER_DESC,
-                        runnable=create_agent(
-                            model=model,
-                            tools=[
-                                read_thesis_style_tool,
-                                detect_cross_page_tables_tool,
-                            ],
-                            system_prompt=STYLE_CHECKER_SYSTEM_PROMPT,
-                            context_schema=AgentContext,
-                        )
-                        .with_config({"recursion_limit": 50})
-                        .with_retry(),
-                    ),
-                    CompiledSubAgent(
-                        name="image-checker",
-                        description=IMAGE_CHECKER_DESC,
-                        runnable=create_agent(
-                            model=model,
-                            tools=[
-                                check_image_tool,
-                                assess_image_quality_tool,
-                            ],
-                            system_prompt=IMAGE_CHECKER_SYSTEM_PROMPT,
-                            context_schema=AgentContext,
-                        )
-                        .with_config({"recursion_limit": 30})
-                        .with_retry(),
-                    ),
-                ],
-            )
-            .with_config({"recursion_limit": 100})
-            .with_retry()
-        )
+        self._model_name = model_name
+        self._thesis_vector = thesis_vector
 
     def __build_analysis_message(self, rule: Rule) -> HumanMessage:
         return HumanMessage(f"""\
@@ -328,20 +274,102 @@ Analyze the thesis for violations of the following rule:
 </additional>
 """)
 
-    async def ainvoke(self, rule: Rule, thesis: Thesis) -> list[ThesisMistake]:
-        from containers import ApplicationContainer  # noqa: PLC0415
+    async def ainvoke(
+        self,
+        rule: Rule,
+        thesis: Thesis,
+        user_id: UUID,
+        api_key: str,
+    ) -> list[ThesisMistake]:
+        model = ChatGoogleGenerativeAI(
+            model=self._model_name,
+            api_key=api_key,
+            temperature=0,
+        )
 
-        container = ApplicationContainer()
-        thesis_vector = container.thesis_vector()
+        task_executor_runnable = (
+            create_agent(
+                model=model,
+                tools=[
+                    thesis_retrieval_tool,
+                    thesis_image_search_tool,
+                    thesis_line_context_tool,
+                    thesis_formula_search_tool,
+                ],
+                system_prompt=TASK_EXECUTOR_SYSTEM_PROMPT,
+                context_schema=AgentContext,
+            )
+            .with_config({"recursion_limit": 50})
+            .with_retry()
+        )
 
-        result = await self.__agent.ainvoke(
+        style_checker_runnable = (
+            create_agent(
+                model=model,
+                tools=[
+                    read_thesis_style_tool,
+                    detect_cross_page_tables_tool,
+                ],
+                system_prompt=STYLE_CHECKER_SYSTEM_PROMPT,
+                context_schema=AgentContext,
+            )
+            .with_config({"recursion_limit": 50})
+            .with_retry()
+        )
+
+        image_checker_runnable = (
+            create_agent(
+                model=model,
+                tools=[
+                    check_image_tool,
+                    assess_image_quality_tool,
+                ],
+                system_prompt=IMAGE_CHECKER_SYSTEM_PROMPT,
+                context_schema=AgentContext,
+            )
+            .with_config({"recursion_limit": 30})
+            .with_retry()
+        )
+
+        agent = (
+            create_deep_agent(
+                model=model,
+                tools=[thesis_toc_tool],
+                system_prompt=RULE_AGENT_PROMPT,
+                context_schema=AgentContext,
+                response_format=Response,
+                subagents=[
+                    CompiledSubAgent(
+                        name="task-executor",
+                        description=TASK_EXECUTOR_DESC,
+                        runnable=task_executor_runnable,
+                    ),
+                    CompiledSubAgent(
+                        name="style-checker",
+                        description=STYLE_CHECKER_DESC,
+                        runnable=style_checker_runnable,
+                    ),
+                    CompiledSubAgent(
+                        name="image-checker",
+                        description=IMAGE_CHECKER_DESC,
+                        runnable=image_checker_runnable,
+                    ),
+                ],
+            )
+            .with_config({"recursion_limit": 100})
+            .with_retry()
+        )
+
+        result = await agent.ainvoke(
             input={
                 "messages": [self.__build_analysis_message(rule)],
             },
             context=AgentContext(
                 client_id="",
+                user_id=user_id,
+                api_key=api_key,
                 thesis=thesis,
-                thesis_vector=thesis_vector,
+                thesis_vector=self._thesis_vector,
                 notification=None,
             ),
         )

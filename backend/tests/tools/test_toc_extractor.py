@@ -20,7 +20,6 @@ def create_thesis():
             id=thesis_id,
             title=title,
             content=content,
-            user_id=uuid4(),
             format_settings=ThesisFormat(
                 id=uuid4(),
                 thesis_id=thesis_id,

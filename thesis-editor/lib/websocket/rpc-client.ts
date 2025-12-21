@@ -20,6 +20,14 @@ export class WebSocketRPCClient {
   private currentReconnectAttempts = 0
   private reconnectTimer: NodeJS.Timeout | null = null
 
+  // Lightweight diagnostics (only used when `debug` is enabled in config)
+  private readonly debug: boolean = false
+  private connectCallCountInternal = 0
+
+  public get connectCallCount(): number {
+    return this.connectCallCountInternal
+  }
+
   private readonly pendingRequests = new Map<
     string | number,
     {
@@ -34,15 +42,23 @@ export class WebSocketRPCClient {
 
   public state: WebSocketConnectionState = WebSocketConnectionState.DISCONNECTED
 
-  constructor(config: WebSocketConfig) {
+  constructor(config: WebSocketConfig & { debug?: boolean }) {
     this.url = config.url
     this.reconnectInterval = config.reconnectInterval ?? DEFAULT_RECONNECT_INTERVAL
     this.maxReconnectAttempts = config.maxReconnectAttempts ?? DEFAULT_MAX_RECONNECT_ATTEMPTS
     this.timeout = config.timeout ?? DEFAULT_TIMEOUT
+    this.debug = Boolean(config.debug === true)
   }
 
   public async connect(): Promise<void> {
-    if (this.ws?.readyState === WebSocket.OPEN) {
+    // Track connect calls (lightweight diagnostic)
+    this.connectCallCountInternal++
+    if (this.debug) {
+      console.debug(`[WebSocketRPCClient] connect() called (${this.connectCallCountInternal})`)
+    }
+
+    // If there's an existing open OR connecting socket, don't create another one
+    if (this.ws?.readyState === WebSocket.OPEN || this.ws?.readyState === WebSocket.CONNECTING) {
       return
     }
 

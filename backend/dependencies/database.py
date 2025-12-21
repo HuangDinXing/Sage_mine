@@ -23,5 +23,5 @@ async def get_db_session_dependency(
     Yields:
         AsyncSession: Database session with automatic cleanup
     """
-    async for session in database.get_session():
+    async with database.get_session() as session:
         yield session

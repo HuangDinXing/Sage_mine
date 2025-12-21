@@ -1,9 +1,24 @@
+#!/usr/bin/env python3
+
 import logging
+from typing import Annotated
+from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    Query,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
+from dependencies.database import get_db_session_dependency
+from models.db import User
+from services.auth_service import AuthService
 from websocket.connection_manager import ConnectionManager
 
 logger = logging.getLogger("routers.system")
@@ -11,42 +26,87 @@ logger = logging.getLogger("routers.system")
 router = APIRouter(tags=["system"])
 
 
-@router.websocket("/agent")
 @inject
-async def websocket_endpoint(
+async def get_user(
+    auth_service: Annotated[
+        AuthService,
+        Depends(Provide[ApplicationContainer.auth_service]),
+    ],
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    token: str | None = Query(None),
+) -> User | None:
+    if not token:
+        logger.warning("Failed to authenticate WebSocket connection: missing token")
+        return None
+
+    user = None
+
+    try:
+        user = await auth_service.get_current_user(token, session)
+    except Exception as e:
+        logger.warning(
+            "Failed to authenticate WebSocket connection: not valid token: %s",
+            e,
+        )
+        return None
+
+    return user
+
+
+@inject
+async def handle_websocket_messages(
     websocket: WebSocket,
-    client_id: str | None = None,
-    connection_manager: ConnectionManager = Depends(
-        Provide[ApplicationContainer.connection_manager],
-    ),
+    user_id: UUID,
+    client_id: UUID | None,
+    connection_manager: Annotated[
+        ConnectionManager,
+        Depends(Provide[ApplicationContainer.connection_manager]),
+    ],
 ):
-    """
-    WebSocket endpoint for agent communication using JSON-RPC 2.0 with global method registry.
-
-    This endpoint uses the global method registry to automatically discover and handle
-    all registered RPC methods from any module.
-
-    Args:
-        websocket: WebSocket connection instance
-        client_id: Optional client identifier for connection tracking
-    """
-
-    client_id = await connection_manager.connect(websocket, client_id)
+    try:
+        client_id = await connection_manager.connect(
+            websocket=websocket,
+            client_id=client_id,
+        )
+    except Exception:
+        logger.exception("Failed to establish WebSocket connection")
+        await websocket.close(code=status.WS_1011_INTERNAL_ERROR)
+        return
 
     try:
         while True:
             data = await websocket.receive_text()
-            logger.debug(f"Received message from client {client_id}: {data}")
 
-            response = await connection_manager.handle_message(client_id, data)
+            response = await connection_manager.handle_message(
+                client_id=client_id,
+                user_id=user_id,
+                message=data,
+            )
 
             if response:
-                logger.debug(f"Sending response to client {client_id}: {response}")
                 await websocket.send_text(response)
-
     except WebSocketDisconnect:
-        logger.info(f"Client {client_id} disconnected")
-        connection_manager.disconnect(client_id)
-    except Exception as e:
-        logger.exception(f"Error in WebSocket connection for client {client_id}: {e}")
-        connection_manager.disconnect(client_id)
+        await connection_manager.disconnect(client_id)
+    except Exception:
+        logger.exception(
+            "Error in WebSocket connection for client %s",
+            client_id,
+        )
+        await connection_manager.disconnect(client_id)
+
+
+@router.websocket("/agent")
+async def websocket_endpoint(
+    websocket: WebSocket,
+    client_id: UUID | None = None,
+    user: Annotated[User | None, Depends(get_user)] = None,
+):
+    if not user:
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        return
+
+    await handle_websocket_messages(
+        websocket=websocket,
+        user_id=user.id,
+        client_id=client_id,
+    )

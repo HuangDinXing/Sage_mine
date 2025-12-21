@@ -6,7 +6,7 @@ from typing import Annotated
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +17,7 @@ from models.analysis_task import AnalysisTaskResult
 from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
 from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
+from services.api_key_service import APIKeyService
 from services.thesis_analysis_service import ThesisAnalysisService
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
@@ -259,11 +260,19 @@ async def trigger_thesis_analysis(
     thesis_id: UUID,
     current_user: CurrentUser,
     background_tasks: BackgroundTasks,
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_analysis_service: Annotated[
         ThesisAnalysisService,
         Depends(Provide[ApplicationContainer.thesis_analysis_service]),
     ],
+    api_key_service: Annotated[
+        APIKeyService,
+        Depends(Provide[ApplicationContainer.api_key_service]),
+    ],
 ):
+    # Validate user's API key before triggering analysis
+    await api_key_service.validate_and_get_api_key(session, current_user.id)
+
     background_tasks.add_task(
         thesis_analysis_service.trigger_analysis,
         thesis_id=thesis_id,

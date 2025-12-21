@@ -1,18 +1,26 @@
 "use client"
 
-import { LogOut, User } from "lucide-react"
+import { LogOut, Settings, User } from "lucide-react"
+
+import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useAuth } from "@/hooks/auth/use-auth"
 
 export function AuthButton() {
+  const router = useRouter()
   const { isAuthenticated, user, logout } = useAuth()
+
+  const handleNavigateToConfig = () => {
+    router.push("/user-config")
+  }
 
   if (!isAuthenticated) {
     return null
@@ -27,6 +35,11 @@ export function AuthButton() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {user ? <DropdownMenuItem className="font-medium">{user.username}</DropdownMenuItem> : null}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={handleNavigateToConfig}>
+          <Settings className="mr-2 h-4 w-4" />
+          User Config
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={logout}>
           <LogOut className="mr-2 h-4 w-4" />
           Logout

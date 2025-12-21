@@ -1,5 +1,6 @@
 import operator
-from typing import Annotated, NotRequired, TypedDict
+from typing import Annotated, TypedDict
+from uuid import UUID
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -59,6 +60,8 @@ class MistakesAnalyzer:
                 {
                     "rule": rule,
                     "thesis": runtime.context.thesis,
+                    "user_id": runtime.context.user_id,
+                    "api_key": runtime.context.api_key,
                 },
             )
             for rule in self.__rules
@@ -70,8 +73,15 @@ class MistakesAnalyzer:
     ) -> MistakesAnalysisState:
         rule: Rule = state.get("rule")
         thesis: Thesis = state.get("thesis")
+        user_id: UUID = state.get("user_id")
+        api_key: str = state.get("api_key")
 
-        result = await self.__rule_agent.ainvoke(rule=rule, thesis=thesis)
+        result = await self.__rule_agent.ainvoke(
+            rule=rule,
+            thesis=thesis,
+            user_id=user_id,
+            api_key=api_key,
+        )
 
         return {"result": result}
 
@@ -81,6 +91,9 @@ class MistakesAnalyzer:
                 "result": [],
             },
             context=context,
+            config={
+                "max_concurrency": 6,
+            },
         )
 
         return response.get("result")

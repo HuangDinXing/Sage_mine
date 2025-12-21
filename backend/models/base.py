@@ -55,7 +55,7 @@ class UserResponse(BaseModel):
 class Token(BaseModel):
     access_token: str
     refresh_token: str
-    token_type: str = "bearer"
+    token_type: str = Field(default="bearer", frozen=True)
     user: UserResponse | None = None
 
 
@@ -121,3 +121,17 @@ class Image(ImageBase):
     thesis_id: UUID
     created_at: datetime.datetime | None = None
     updated_at: datetime.datetime | None = None
+
+
+class UserConfigUpdate(BaseModel):
+    api_key: str = Field(..., min_length=1, description="User's API key")
+
+
+class UserConfigResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    user_id: UUID
+    has_api_key: bool = Field(..., description="Whether user has configured API key")
+    created_at: datetime.datetime
+    updated_at: datetime.datetime

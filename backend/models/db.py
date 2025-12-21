@@ -1,5 +1,5 @@
-from datetime import UTC, datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
+from typing import ClassVar, Optional
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, TypeDecorator
@@ -34,7 +34,7 @@ class GUID(TypeDecorator):
             return str(value)
         return str(UUID(value))
 
-    def process_result_value(self, value, dialect):
+    def process_result_value(self, value, _dialect):
         if value is None:
             return value
         if isinstance(value, UUID):
@@ -43,7 +43,7 @@ class GUID(TypeDecorator):
 
 
 class Base(DeclarativeBase):
-    type_annotation_map = {
+    type_annotation_map: ClassVar[dict] = {
         UUID: GUID,
     }
 
@@ -74,6 +74,11 @@ class User(Base):
     theses: Mapped[list["Thesis"]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
+    )
+    config: Mapped[Optional["UserConfig"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+        uselist=False,
     )
 
     def __repr__(self) -> str:
@@ -395,3 +400,30 @@ class ThesisFormat(Base):
             f"<ThesisFormat(id={self.id}, thesis_id={self.thesis_id}, "
             f"template='{self.template_name}')>"
         )
+
+
+class UserConfig(Base):
+    __tablename__ = "user_configs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+    user: Mapped["User"] = relationship(back_populates="config")
+
+    def __repr__(self) -> str:
+        return f"<UserConfig(id={self.id}, user_id={self.user_id})>"

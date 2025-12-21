@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 from typing import TYPE_CHECKING
 
 from dependency_injector import containers, providers
@@ -40,14 +42,29 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # Vector Store & Extractors
     # ==========================================================================
     thesis_vector = providers.Singleton(
-        "utils.thesis_vector.ThesisVector", config=config
+        "utils.thesis_vector.ThesisVector",
+        config=config,
     )
 
     # ==========================================================================
     # Auth Service
     # ==========================================================================
     auth_service = providers.Singleton(
-        "services.auth_service.AuthService", config=config
+        "services.auth_service.AuthService",
+        config=config,
+    )
+    # API Key Validator
+    api_key_validator = providers.Singleton(
+        "services.api_key_validator.APIKeyValidator",
+    )
+
+    # ==========================================================================
+    # API Key Service
+    # ==========================================================================
+    api_key_service = providers.Singleton(
+        "services.api_key_service.APIKeyService",
+        config=config,
+        api_key_validator=api_key_validator,
     )
 
     # ==========================================================================
@@ -74,20 +91,20 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # Formatters
     # ==========================================================================
     markdown_formatter = providers.Singleton(
-        "services.formatter.markdown_formatter.MarkdownFormatter"
+        "services.formatter.markdown_formatter.MarkdownFormatter",
     )
     latex_formatter = providers.Singleton(
-        "services.formatter.latex_formatter.LaTeXFormatter"
+        "services.formatter.latex_formatter.LaTeXFormatter",
     )
 
     # ==========================================================================
     # Converters
     # ==========================================================================
     thesis_formatter = providers.Factory(
-        "utils.converter.thesis_formatter.ThesisFormatter"
+        "utils.converter.thesis_formatter.ThesisFormatter",
     )
     bibtex_generator = providers.Factory(
-        "utils.converter.bibtex_generator.BibTeXGenerator"
+        "utils.converter.bibtex_generator.BibTeXGenerator",
     )
     pdf_converter = providers.Factory(
         "utils.converter.pdf_converter.PdfConverter",
@@ -116,24 +133,18 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     # WebSocket Services
     # ==========================================================================
-    jsonrpc_handler = providers.Singleton("websocket.jsonrpc.JSONRPCHandler")
     method_registry = providers.Singleton("websocket.method_registry.MethodRegistry")
     connection_manager = providers.Singleton(
         "websocket.connection_manager.ConnectionManager",
-        jsonrpc_handler=jsonrpc_handler,
         method_registry=method_registry,
     )
 
-    # ==========================================================================
-    # Models (LLM)
-    # ==========================================================================
-    small_model = providers.Singleton("agents.common.models.SmallModel", config=config)
-    medium_model = providers.Singleton(
-        "agents.common.models.MediumModel", config=config
-    )
-    large_model = providers.Singleton("agents.common.models.LargeModel", config=config)
-    summarization_model = providers.Singleton(
-        "agents.common.models.SummarizationModel", config=config
+    # Model name providers for runtime per-user model creation
+    large_model_name = providers.Callable(lambda cfg: cfg.large_llm_model, config)
+    medium_model_name = providers.Callable(lambda cfg: cfg.medium_llm_model, config)
+    small_model_name = providers.Callable(lambda cfg: cfg.small_llm_model, config)
+    summarization_model_name = providers.Callable(
+        lambda cfg: cfg.small_llm_model, config
     )
 
     # ==========================================================================
@@ -142,7 +153,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     notification = providers.Singleton(
         "agents.common.notification.Notification",
         connection_manager=connection_manager,
-        jsonrpc_handler=jsonrpc_handler,
     )
     task_manager = providers.Singleton("agents.common.task_manager.TaskManager")
 
@@ -151,9 +161,13 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     agent = providers.Singleton(
         "agents.agent.Agent",
-        model=large_model,
+        model_name=large_model_name,
         checkpoint_manager=checkpoint_manager,
         notification=notification,
+        thesis_vector=thesis_vector,
+        database=database,
+        api_key_service=api_key_service,
+        api_key_validator=api_key_validator,
     )
 
     # ==========================================================================
@@ -163,6 +177,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "services.conversation_service.ConversationService",
         checkpoint_manager=checkpoint_manager,
         agent=agent,
+        api_key_service=api_key_service,
     )
 
     # ==========================================================================
@@ -170,7 +185,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     data_extractor = providers.Singleton(
         "agents.extractor.data_extractor.DataExtractor",
-        model=large_model,
+        model_name=large_model_name,
     )
     thesis_extractor = providers.Singleton(
         "agents.extractor.thesis_extractor.ThesisExtractor",
@@ -182,7 +197,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     rule_agent = providers.Factory(
         "agents.mistakes_analysis.RuleAgent",
-        model=large_model,
+        model_name=large_model_name,
     )
     mistakes_analyzer = providers.Factory(
         "agents.mistakes_analysis.MistakesAnalyzer",
@@ -199,6 +214,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         file_to_markdown=file_to_markdown,
         config=config,
         database=database,
+        api_key_service=api_key_service,
     )
 
     # ==========================================================================
@@ -208,6 +224,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "services.thesis_analysis_service.ThesisAnalysisService",
         database=database,
         mistakes_analyzer=mistakes_analyzer,
+        api_key_service=api_key_service,
         thesis_vector=thesis_vector,
         notification=notification,
     )
