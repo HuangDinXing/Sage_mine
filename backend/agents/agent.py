@@ -3,19 +3,23 @@ from uuid import UUID
 
 from deepagents import create_deep_agent
 from langchain_core.messages import HumanMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
 
-from agents.common.agent_utils import build_workflow_config
 from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.context import AgentContext
-from agents.common.models import AgentModel
 from agents.common.notification import Notification
 from agents.common.notification_middleware import (
     notification_after_model_middleware,
     notification_wrap_tool_call_middleware,
 )
 from agents.mistakes_analysis import mistakes_analysis_tool
+from db.database import Database
+from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from models.thesis.thesis import Thesis
+from services.api_key_service import APIKeyService
+from services.api_key_validator import APIKeyValidator
 from utils import logger
+from utils.thesis_vector import ThesisVector
 
 DEEP_AGENT_SYSTEM_PROMPT = """<role>
 You are a thesis writing assistant responsible for helping users improve their academic documents.
@@ -58,42 +62,56 @@ For general questions, provide clear and actionable advice.
 class Agent:
     def __init__(
         self,
-        model: AgentModel,
+        model_name: str,
         checkpoint_manager: CheckpointManager,
+        thesis_vector: ThesisVector,
         notification: Notification,
+        database: Database,
+        api_key_service: APIKeyService,
+        api_key_validator: APIKeyValidator,
     ) -> None:
         self.__notification = notification
+        self._model_name = model_name
+        self._checkpoint_manager = checkpoint_manager
+        self._thesis_vector = thesis_vector
+        self._database = database
+        self._api_key_service = api_key_service
+        self._api_key_validator = api_key_validator
 
-        self.__agent_engine = create_deep_agent(
-            model=model,
-            tools=[mistakes_analysis_tool],
-            system_prompt=DEEP_AGENT_SYSTEM_PROMPT,
-            checkpointer=checkpoint_manager.get_checkpointer(),
-            context_schema=AgentContext,
-            middleware=[
-                notification_after_model_middleware,
-                notification_wrap_tool_call_middleware,
-            ],
-        )
+    async def get_user_api_key(self, user_id: UUID) -> str:
+        try:
+            async with self._database.get_session() as session:
+                api_key = await self._api_key_service.get_api_key_for_user(
+                    session=session,
+                    user_id=user_id,
+                )
+        except Exception:
+            raise APIKeyNotFoundError
+
+        valid = await self._api_key_validator.validate_api_key(api_key)
+
+        if not valid:
+            raise InvalidAPIKeyError
+
+        return api_key
 
     async def chat(
         self,
         message: str,
-        client_id: str,
+        client_id: UUID,
+        user_id: UUID,
         conversation_id: UUID,
         thesis: Thesis,
     ) -> dict[str, Any]:
         try:
-            from containers import ApplicationContainer  # noqa: PLC0415
-
-            container = ApplicationContainer()
-            thesis_vector = container.thesis_vector()
-            config = build_workflow_config(conversation_id)
+            api_key = await self.get_user_api_key(user_id=user_id)
 
             context = AgentContext(
                 client_id=client_id,
+                user_id=user_id,
+                api_key=api_key,
                 thesis=thesis,
-                thesis_vector=thesis_vector,
+                thesis_vector=self._thesis_vector,
                 notification=self.__notification,
             )
 
@@ -101,10 +119,42 @@ class Agent:
                 "messages": [HumanMessage(content=message)],
             }
 
-            await self.__agent_engine.ainvoke(
+            model = ChatGoogleGenerativeAI(
+                model=self._model_name,
+                api_key=api_key,
+                temperature=0,
+            )
+
+            agent_engine = create_deep_agent(
+                model=model,
+                tools=[mistakes_analysis_tool],
+                system_prompt=DEEP_AGENT_SYSTEM_PROMPT,
+                checkpointer=self._checkpoint_manager.get_checkpointer(),
+                context_schema=AgentContext,
+                middleware=[
+                    notification_after_model_middleware,
+                    notification_wrap_tool_call_middleware,
+                ],
+            )
+
+            await agent_engine.ainvoke(
                 input=initial_input,
-                config=config,
+                config={
+                    "configurable": {
+                        "thread_id": str(conversation_id),
+                    },
+                },
                 context=context,
+            )
+        except APIKeyNotFoundError:
+            await self.__notification.send_error(
+                client_id,
+                "No API key found for your account. Please set up your API key to continue using the service.",
+            )
+        except InvalidAPIKeyError:
+            await self.__notification.send_error(
+                client_id,
+                "Your API key is invalid. Please update your API key to continue using the service.",
             )
         except Exception as e:
             msg = f"Client: {client_id}, Conversation: {conversation_id}"

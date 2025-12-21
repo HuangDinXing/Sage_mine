@@ -4,3 +4,11 @@ class DocumentNotFoundError(Exception):
 
 class DocumentUploadError(Exception):
     pass
+
+
+class InvalidAPIKeyError(Exception):
+    pass
+
+
+class APIKeyNotFoundError(Exception):
+    pass
