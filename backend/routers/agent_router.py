@@ -1,22 +1,31 @@
+#!/usr/bin/env python3
+
 import asyncio
-from typing import Any
+from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
 from pydantic import BaseModel
 
 from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
+from db.database import Database
 from services.conversation_service import ConversationService
+from websocket.context import RPCContext
+from websocket.method_registry import MethodRegistry
 
 container = ApplicationContainer()
-method_registry = container.method_registry()
+method_registry: MethodRegistry = container.method_registry()
+
+# hold references to background tasks to prevent them being garbage collected
+_background_tasks: set[asyncio.Task] = set()
 
 
 class ChatRequest(BaseModel):
     message: str
-    conversation_id: str
-    thesis_id: str
-    client_id: str | None = None
+    conversation_id: UUID
+    thesis_id: UUID
+    user_id: UUID
+    client_id: UUID
 
 
 class Response(BaseModel):
@@ -31,106 +40,60 @@ async def _execute_chat_task(
         ApplicationContainer.conversation_service
     ],
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
-    database=Provide[ApplicationContainer.database],
+    database: Database = Provide[ApplicationContainer.database],
 ) -> None:
-    try:
-        task_manager.create_task(request.client_id)
-
-        task_manager.update_task_status(
+    async with (
+        task_manager.track_task(request.client_id),
+        database.get_session() as session,
+    ):
+        await conversation_service.chat(
+            conversation_id=request.conversation_id,
             client_id=request.client_id,
-            status=TaskStatus.RUNNING,
-        )
-
-        async for session in database.get_session():
-            await conversation_service.chat(
-                conversation_id=request.conversation_id,
-                client_id=request.client_id,
-                message=request.message,
-                thesis_id=request.thesis_id,
-                session=session,
-            )
-
-        task_manager.update_task_status(
-            client_id=request.client_id,
-            status=TaskStatus.COMPLETED,
-        )
-    except Exception as e:
-        print(f"Error in chat task: {e}")
-
-        task_manager.update_task_status(
-            client_id=request.client_id,
-            status=TaskStatus.FAILED,
+            message=request.message,
+            thesis_id=request.thesis_id,
+            user_id=request.user_id,
+            session=session,
         )
 
 
-@method_registry.register(
-    "chat",
-    description="Initiate async chat with the agent",
-    response_model=Response,
-    tags=["agent", "chat"],
-    prefix="agent",
-)
+@method_registry.register("agent.chat")
 @inject
 async def chat(
     message: str,
-    conversation_id: str,
-    thesis_id: str,
-    context: dict | None = None,
-) -> dict[str, Any]:
-    """Initiate async chat with the agent."""
-    try:
-        client_id = context.get("client_id") if context else None
-
-        if not client_id:
-            msg = "Missing client_id in context"
-            raise Exception(msg)
-
-        asyncio.create_task(
-            _execute_chat_task(
-                ChatRequest(
-                    client_id=client_id,
-                    message=message,
-                    conversation_id=conversation_id,
-                    thesis_id=thesis_id,
-                ),
+    conversation_id: UUID,
+    thesis_id: UUID,
+    context: RPCContext,
+) -> Response:
+    _task = asyncio.create_task(
+        _execute_chat_task(
+            ChatRequest(
+                client_id=context.client_id,
+                message=message,
+                conversation_id=conversation_id,
+                thesis_id=thesis_id,
+                user_id=context.user_id,
             ),
-        )
+        ),
+    )
+    _background_tasks.add(_task)
+    _task.add_done_callback(lambda t: _background_tasks.discard(t))
 
-        return Response(
-            success=True,
-            message="Chat task has been started. You will receive a notification when completed.",
-        )
-    except Exception as e:
-        return Response(
-            success=False,
-            message=str(e),
-        )
+    return Response(
+        success=True,
+        message="Chat task started",
+    )
 
 
-@method_registry.register(
-    "get_task_status",
-    description="Get status of a task",
-    response_model=TaskStatus,
-    tags=["task"],
-    prefix="agent",
-)
+@method_registry.register("agent.get_task_status")
 @inject
 async def get_task_status(
-    context: dict | None = None,
+    context: RPCContext,
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
-) -> dict[str, Any]:
-    """Get task status."""
-
-    client_id = context.get("client_id") if context else None
-
-    if not client_id:
-        msg = "Missing client_id in context"
-        raise Exception(msg)
-
-    task = task_manager.get_task(client_id)
+) -> TaskStatus:
+    task = await task_manager.get_task(context.client_id)
 
     if not task:
-        msg = "Task not found"
+        msg = f"Task not found for client_id={context.client_id}"
         raise Exception(msg)
 
     return task.status
