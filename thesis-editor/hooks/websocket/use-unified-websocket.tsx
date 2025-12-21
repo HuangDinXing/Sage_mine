@@ -5,11 +5,20 @@
 
 "use client"
 
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 
 import { WebSocketRPCClient } from "@/lib/websocket/rpc-client"
 import type { ChatWebSocketResponse } from "@/lib/websocket/types"
 import { TaskStatus, WebSocketConnectionState } from "@/lib/websocket/types"
+import { useAuthStore } from "@/store/auth-store"
 import type { ContentModification } from "@/types/operations"
 
 interface WebSocketContextValue {
@@ -37,6 +46,11 @@ interface WebSocketContextValue {
   // Operations methods
   onOperations: (callback: (operations: ContentModification[]) => void) => () => void
   onOperationsError: (callback: (error: string) => void) => () => void
+
+  // Optional debug info (opt-in)
+  debug?: {
+    connectCallCount: number
+  }
 }
 
 const WebSocketContext = createContext<WebSocketContextValue | null>(null)
@@ -44,22 +58,42 @@ const WebSocketContext = createContext<WebSocketContextValue | null>(null)
 interface WebSocketProviderProps {
   children: React.ReactNode
   enabled?: boolean
+  /** When true, expose lightweight debug info (e.g. connect call count) */
+  debug?: boolean
 }
 
-const getWebSocketUrl = (): string => {
+const getWebSocketUrl = (token: string | null): string => {
   if (typeof window === "undefined") {
     return ""
   }
 
   const { protocol, host } = window.location
 
-  // Default to localhost:8000 for development
+  // Build base URL
+  let baseUrl = ""
   if (host.includes("localhost") || host.includes("127.0.0.1")) {
-    return `${protocol === "https:" ? "wss:" : "ws:"}//localhost:8000/api/agent`
+    baseUrl = `${protocol === "https:" ? "wss:" : "ws:"}//localhost:8000/api/agent`
+  } else {
+    baseUrl = `${protocol === "https:" ? "wss:" : "ws:"}//${host}/api/agent`
   }
 
-  return `${protocol === "https:" ? "wss:" : "ws:"}//${host}/api/agent`
+  // Append token to URL if available (only when it's a non-empty string)
+  if (typeof token === "string" && token.length > 0) {
+    try {
+      const urlObj = new URL(baseUrl)
+      urlObj.searchParams.set("token", token)
+      baseUrl = urlObj.toString()
+    } catch {
+      // Fallback to manual append if URL constructor fails for some reason
+      baseUrl += `?token=${encodeURIComponent(String(token))}`
+    }
+  }
+
+  return baseUrl
 }
+
+// Browser-friendly alias for timer IDs returned by setInterval/setTimeout
+type TimerId = ReturnType<typeof setInterval>
 
 // Type guards
 const isTaskStatus = (value: unknown): value is TaskStatus =>
@@ -77,23 +111,31 @@ const isOperationsParams = (params: unknown): params is { operations: ContentMod
   "operations" in params &&
   Array.isArray((params as { operations: unknown }).operations)
 
-export function WebSocketProvider({ children, enabled = true }: WebSocketProviderProps) {
-  const [connectionState, setConnectionState] = useState<WebSocketConnectionState>(
-    WebSocketConnectionState.DISCONNECTED
-  )
+// Runtime type guard for ChatWebSocketResponse (make sendChatMessage safe)
+const isChatWebSocketResponse = (value: unknown): value is ChatWebSocketResponse => {
+  if (value === null || typeof value !== "object") return false
+  const v = value as { answer?: unknown; timestamp?: unknown; conversation?: unknown }
+  if (typeof v.answer !== "string" || typeof v.timestamp !== "number") return false
+  if (v.conversation === null || typeof v.conversation !== "object") return false
+  const conv = v.conversation as { id?: unknown; thesis_id?: unknown }
+  return typeof conv.id === "string" && typeof conv.thesis_id === "string"
+}
+
+/**
+ * Poll the agent task status periodically and expose helpers to start/reset polling.
+ * - `clientRef` should point to a connected `WebSocketRPCClient` instance
+ * - `mountedRef` ensures state updates only happen while the component is mounted
+ */
+export function useTaskStatusPolling({
+  clientRef,
+  mountedRef,
+}: {
+  clientRef: React.MutableRefObject<WebSocketRPCClient | null>
+  mountedRef: React.MutableRefObject<boolean>
+}) {
   const [taskStatus, setTaskStatus] = useState<TaskStatus | null>(null)
+  const pollIntervalRef = useRef<TimerId | null>(null)
 
-  const clientRef = useRef<WebSocketRPCClient | null>(null)
-  const mountedRef = useRef(true)
-  const pollIntervalRef = useRef<NodeJS.Timeout | null>(null)
-
-  // Callback refs
-  const chatMessageCallbacksRef = useRef<Array<(message: string) => void>>([])
-  const chatErrorCallbacksRef = useRef<Array<(error: string) => void>>([])
-  const operationsCallbacksRef = useRef<Array<(operations: ContentModification[]) => void>>([])
-  const operationsErrorCallbacksRef = useRef<Array<(error: string) => void>>([])
-
-  // Reset task status function
   const resetTaskStatus = useCallback(() => {
     setTaskStatus(null)
     if (pollIntervalRef.current !== null) {
@@ -102,7 +144,6 @@ export function WebSocketProvider({ children, enabled = true }: WebSocketProvide
     }
   }, [])
 
-  // Handle task status result
   const handleTaskStatusResult = useCallback(
     (result: unknown): void => {
       if (isTaskStatus(result) && mountedRef.current) {
@@ -112,10 +153,9 @@ export function WebSocketProvider({ children, enabled = true }: WebSocketProvide
         }
       }
     },
-    [resetTaskStatus]
+    [resetTaskStatus, mountedRef]
   )
 
-  // Handle polling error
   const handlePollingError = useCallback((error: unknown): void => {
     console.error("Failed to poll task status:", error)
     if (pollIntervalRef.current !== null) {
@@ -124,7 +164,6 @@ export function WebSocketProvider({ children, enabled = true }: WebSocketProvide
     }
   }, [])
 
-  // Poll task status function
   const pollTaskStatus = useCallback(async (): Promise<void> => {
     if (!(clientRef.current?.isConnected ?? false) || clientRef.current == null) {
       return
@@ -136,9 +175,8 @@ export function WebSocketProvider({ children, enabled = true }: WebSocketProvide
     } catch (error) {
       handlePollingError(error)
     }
-  }, [handleTaskStatusResult, handlePollingError])
+  }, [handleTaskStatusResult, handlePollingError, clientRef])
 
-  // Start polling task status
   const startPollingTaskStatus = useCallback(() => {
     if (pollIntervalRef.current !== null) {
       return
@@ -148,6 +186,143 @@ export function WebSocketProvider({ children, enabled = true }: WebSocketProvide
     const POLL_INTERVAL_MS = 1000
     pollIntervalRef.current = setInterval(pollTaskStatus, POLL_INTERVAL_MS)
   }, [pollTaskStatus])
+
+  useEffect(
+    () => () => {
+      if (pollIntervalRef.current !== null) {
+        clearInterval(pollIntervalRef.current)
+        pollIntervalRef.current = null
+      }
+    },
+    []
+  )
+
+  return { taskStatus, startPollingTaskStatus, resetTaskStatus }
+}
+
+/**
+ * Helper hook to initialize and manage the WebSocket client lifecycle.
+ * Kept outside the provider to keep the provider concise and testable.
+ */
+function useInitializeWebSocketClient({
+  clientRef,
+  mountedRef,
+  enabled,
+  hasHydrated,
+  token,
+  handleNotification,
+  setConnectionState,
+  debug = false,
+}: {
+  clientRef: React.MutableRefObject<WebSocketRPCClient | null>
+  mountedRef: React.MutableRefObject<boolean>
+  enabled: boolean
+  hasHydrated: boolean
+  token: string | null
+  handleNotification: (method: string, params: unknown) => void
+  setConnectionState: (state: WebSocketConnectionState) => void
+  debug?: boolean
+}) {
+  // Effect: create or destroy client based on token/enable/hydration
+  useEffect(() => {
+    if (!enabled || !hasHydrated || token == null) {
+      if (clientRef.current !== null) {
+        clientRef.current.disconnect()
+        clientRef.current = null
+      }
+
+      return
+    }
+
+    const wsUrl = getWebSocketUrl(token)
+    if (wsUrl === "") {
+      console.error("Unable to determine WebSocket URL")
+      return
+    }
+
+    clientRef.current = new WebSocketRPCClient({
+      url: wsUrl,
+      reconnectInterval: 3000,
+      maxReconnectAttempts: 5,
+      timeout: 600000, // 10 minutes for long AI processing
+      debug,
+    })
+
+    const unsubscribeStateChange = clientRef.current.onStateChange(state => {
+      if (mountedRef.current) {
+        setConnectionState(state)
+      }
+    })
+
+    const unsubscribeNotification = clientRef.current.onNotification(handleNotification)
+
+    clientRef.current.connect().catch(error => {
+      console.error("[WebSocket Effect] connect() failed:", error)
+    })
+
+    return () => {
+      unsubscribeStateChange()
+      unsubscribeNotification()
+      if (clientRef.current !== null) {
+        clientRef.current.disconnect()
+        clientRef.current = null
+      }
+    }
+  }, [
+    enabled,
+    hasHydrated,
+    token,
+    handleNotification,
+    setConnectionState,
+    mountedRef,
+    debug,
+    clientRef,
+  ])
+
+  // Effect: ensure auto-reconnect attempt when connection becomes DISCONNECTED
+  useEffect(() => {
+    if (clientRef.current !== null && enabled && clientRef.current.isDisconnected) {
+      clientRef.current.connect().catch(error => {
+        console.error("Auto-connect failed:", error)
+      })
+    }
+  }, [enabled, clientRef])
+}
+
+/**
+ * WebSocketProvider exposes a unified WebSocket context for thesis editor features.
+ * Keep the provider thin and readable — heavy lifting is delegated to helper hooks.
+ */
+export const WebSocketProvider = (props: WebSocketProviderProps) => (
+  <WebSocketProviderInner {...props} />
+)
+
+function WebSocketProviderInner({
+  children,
+  enabled = true,
+  debug = false,
+}: WebSocketProviderProps) {
+  const [connectionState, setConnectionState] = useState<WebSocketConnectionState>(
+    WebSocketConnectionState.DISCONNECTED
+  )
+  const token = useAuthStore(state => state.token)
+  const hasHydrated = useAuthStore(state => state._hasHydrated)
+  const clientRef = useRef<WebSocketRPCClient | null>(null)
+  const mountedRef = useRef(true)
+
+  // Callback refs
+  const chatMessageCallbacksRef = useRef<Array<(message: string) => void>>([])
+  const chatErrorCallbacksRef = useRef<Array<(error: string) => void>>([])
+  const operationsCallbacksRef = useRef<Array<(operations: ContentModification[]) => void>>([])
+  const operationsErrorCallbacksRef = useRef<Array<(error: string) => void>>([])
+
+  // Use the top-level `useTaskStatusPolling` hook (defined above)
+  // This prevents duplicate implementations and keeps the provider small.
+
+  const { taskStatus, startPollingTaskStatus, resetTaskStatus } = useTaskStatusPolling({
+    clientRef,
+    mountedRef,
+  })
 
   // Handle WebSocket notifications
   const handleNotification = useCallback((method: string, params: unknown): void => {
@@ -204,80 +379,46 @@ export function WebSocketProvider({ children, enabled = true }: WebSocketProvide
     }
   }, [])
 
-  // Initialize WebSocket client
-  useEffect(() => {
-    if (!enabled) {
-      return
-    }
+  // Initialize WebSocket client + auto-connect logic extracted to custom hook
+  useInitializeWebSocketClient({
+    clientRef,
+    mountedRef,
+    enabled,
+    hasHydrated,
+    token,
+    handleNotification,
+    setConnectionState,
+    debug,
+  })
 
-    const wsUrl = getWebSocketUrl()
-    if (wsUrl === "") {
-      console.error("Unable to determine WebSocket URL")
-      return
-    }
-
-    clientRef.current = new WebSocketRPCClient({
-      url: wsUrl,
-      reconnectInterval: 3000,
-      maxReconnectAttempts: 5,
-      timeout: 600000, // 10 minutes for long AI processing
-    })
-
-    const unsubscribeStateChange = clientRef.current.onStateChange(state => {
-      if (mountedRef.current) {
-        setConnectionState(state)
-      }
-    })
-
-    const unsubscribeNotification = clientRef.current.onNotification(handleNotification)
-
-    return () => {
-      unsubscribeStateChange()
-      unsubscribeNotification()
-      if (clientRef.current !== null) {
-        clientRef.current.disconnect()
-        clientRef.current = null
-      }
-    }
-  }, [enabled, handleNotification])
-
-  // Auto-connect when client is ready
-  useEffect(() => {
-    if (
-      clientRef.current !== null &&
-      enabled &&
-      connectionState === WebSocketConnectionState.DISCONNECTED
-    ) {
-      clientRef.current.connect().catch(error => {
-        console.error("Auto-connect failed:", error)
-      })
-    }
-  }, [enabled, connectionState])
-
-  // Cleanup on unmount
+  // Cleanup on unmount (kept here since it concerns polling/mounted refs)
   useEffect(
     () => () => {
       mountedRef.current = false
-      if (pollIntervalRef.current !== null) {
-        clearInterval(pollIntervalRef.current)
-        pollIntervalRef.current = null
-      }
+      // Ask the polling hook to stop (it manages its own interval)
+      resetTaskStatus()
     },
-    []
+    [resetTaskStatus]
   )
 
+  // Initialization logic is handled by the top-level `useInitializeWebSocketClient` helper
+  // (defined above) so we don't duplicate code here.
   // Connection methods
-  const connect = useCallback(async () => {
-    if (clientRef.current !== null) {
-      await clientRef.current.connect()
-    }
-  }, [])
-
-  const disconnect = useCallback(() => {
-    if (clientRef.current !== null) {
-      clientRef.current.disconnect()
-    }
-  }, [])
+  const { connect, disconnect } = useMemo(
+    () => ({
+      connect: async () => {
+        if (clientRef.current !== null) {
+          await clientRef.current.connect()
+        }
+      },
+      disconnect: () => {
+        if (clientRef.current !== null) {
+          clientRef.current.disconnect()
+        }
+      },
+    }),
+    [clientRef]
+  )
 
   // Chat methods
   const sendChatMessage = useCallback(
@@ -298,7 +439,13 @@ export function WebSocketProvider({ children, enabled = true }: WebSocketProvide
         })
 
         startPollingTaskStatus()
-        return result as ChatWebSocketResponse
+
+        if (isChatWebSocketResponse(result)) {
+          return result
+        }
+
+        console.warn("Unexpected chat response shape:", result)
+        return null
       } catch (error) {
         console.error("Failed to send chat message:", error)
         throw error
@@ -307,81 +454,90 @@ export function WebSocketProvider({ children, enabled = true }: WebSocketProvide
     [startPollingTaskStatus]
   )
 
-  const onChatMessage = useCallback((callback: (message: string) => void): (() => void) => {
-    chatMessageCallbacksRef.current.push(callback)
-    return () => {
-      const index = chatMessageCallbacksRef.current.indexOf(callback)
-      if (index > -1) {
-        chatMessageCallbacksRef.current.splice(index, 1)
-      }
-    }
-  }, [])
-
-  const onChatError = useCallback((callback: (error: string) => void): (() => void) => {
-    chatErrorCallbacksRef.current.push(callback)
-    return () => {
-      const index = chatErrorCallbacksRef.current.indexOf(callback)
-      if (index > -1) {
-        chatErrorCallbacksRef.current.splice(index, 1)
-      }
-    }
-  }, [])
-
-  const onOperations = useCallback(
-    (callback: (operations: ContentModification[]) => void): (() => void) => {
-      operationsCallbacksRef.current.push(callback)
-      return () => {
-        const index = operationsCallbacksRef.current.indexOf(callback)
-        if (index > -1) {
-          operationsCallbacksRef.current.splice(index, 1)
+  const { onChatMessage, onChatError, onOperations, onOperationsError } = useMemo(() => {
+    const makeRegistrar =
+      <T,>(ref: React.MutableRefObject<Array<(arg: T) => void>>) =>
+      (callback: (arg: T) => void) => {
+        ref.current.push(callback)
+        return () => {
+          const index = ref.current.indexOf(callback)
+          if (index > -1) ref.current.splice(index, 1)
         }
       }
-    },
-    []
-  )
 
-  const onOperationsError = useCallback((callback: (error: string) => void): (() => void) => {
-    operationsErrorCallbacksRef.current.push(callback)
-    return () => {
-      const index = operationsErrorCallbacksRef.current.indexOf(callback)
-      if (index > -1) {
-        operationsErrorCallbacksRef.current.splice(index, 1)
+    return {
+      onChatMessage: makeRegistrar<string>(chatMessageCallbacksRef),
+      onChatError: makeRegistrar<string>(chatErrorCallbacksRef),
+      onOperations: makeRegistrar<ContentModification[]>(operationsCallbacksRef),
+      onOperationsError: makeRegistrar<string>(operationsErrorCallbacksRef),
+    }
+  }, [
+    chatMessageCallbacksRef,
+    chatErrorCallbacksRef,
+    operationsCallbacksRef,
+    operationsErrorCallbacksRef,
+  ])
+
+  const contextValue = useMemo<WebSocketContextValue>(() => {
+    const base: WebSocketContextValue = {
+      // Connection state
+      connectionState,
+      isConnected: connectionState === WebSocketConnectionState.CONNECTED,
+      isConnecting:
+        connectionState === WebSocketConnectionState.CONNECTING ||
+        connectionState === WebSocketConnectionState.RECONNECTING,
+      isDisconnected:
+        connectionState === WebSocketConnectionState.DISCONNECTED ||
+        connectionState === WebSocketConnectionState.ERROR,
+
+      // Connection methods
+      connect,
+      disconnect,
+
+      // Chat methods
+      sendChatMessage,
+      taskStatus,
+      canSendMessage:
+        connectionState === WebSocketConnectionState.CONNECTED &&
+        (taskStatus === null || taskStatus === TaskStatus.COMPLETED),
+      onChatMessage,
+      onChatError,
+
+      // Operations methods
+      onOperations,
+      onOperationsError,
+    }
+
+    if (debug) {
+      return {
+        ...base,
+        debug: {
+          connectCallCount: clientRef.current?.connectCallCount ?? 0,
+        },
       }
     }
-  }, [])
 
-  const contextValue: WebSocketContextValue = {
-    // Connection state
+    return base
+  }, [
     connectionState,
-    isConnected: connectionState === WebSocketConnectionState.CONNECTED,
-    isConnecting:
-      connectionState === WebSocketConnectionState.CONNECTING ||
-      connectionState === WebSocketConnectionState.RECONNECTING,
-    isDisconnected:
-      connectionState === WebSocketConnectionState.DISCONNECTED ||
-      connectionState === WebSocketConnectionState.ERROR,
-
-    // Connection methods
+    taskStatus,
     connect,
     disconnect,
-
-    // Chat methods
     sendChatMessage,
-    taskStatus,
-    canSendMessage:
-      connectionState === WebSocketConnectionState.CONNECTED &&
-      (taskStatus === null || taskStatus === TaskStatus.COMPLETED),
     onChatMessage,
     onChatError,
-
-    // Operations methods
     onOperations,
     onOperationsError,
-  }
+    debug,
+    clientRef,
+  ])
 
   return <WebSocketContext.Provider value={contextValue}>{children}</WebSocketContext.Provider>
 }
 
+/**
+ * Hook to access the WebSocket context provided by `WebSocketProvider`.
+ */
 export function useWebSocket(): WebSocketContextValue {
   const context = useContext(WebSocketContext)
   if (context === null) {
