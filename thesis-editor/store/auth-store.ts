@@ -7,6 +7,7 @@ interface AuthState {
   token: string | null
   user: User | null
   isAuthenticated: boolean
+  _hasHydrated: boolean
 }
 
 interface AuthActions {
@@ -14,6 +15,7 @@ interface AuthActions {
   clearAuth: () => void
   setUser: (user: User) => void
   updateToken: (token: string) => void
+  setHasHydrated: (state: boolean) => void
 }
 
 type AuthStore = AuthState & AuthActions
@@ -22,6 +24,7 @@ const createInitialState = (): AuthState => ({
   token: null,
   user: null,
   isAuthenticated: false,
+  _hasHydrated: false,
 })
 
 export const useAuthStore = create<AuthStore>()(
@@ -37,6 +40,7 @@ export const useAuthStore = create<AuthStore>()(
       clearAuth: () => set(createInitialState()),
       setUser: user => set({ user }),
       updateToken: token => set({ token }),
+      setHasHydrated: (state: boolean) => set({ _hasHydrated: state }),
     }),
     {
       name: "auth-storage",
@@ -45,6 +49,9 @@ export const useAuthStore = create<AuthStore>()(
         user,
         isAuthenticated,
       }),
+      onRehydrateStorage: () => state => {
+        state?.setHasHydrated(true)
+      },
     }
   )
 )
