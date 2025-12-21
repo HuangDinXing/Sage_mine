@@ -102,7 +102,7 @@ class BenchmarkRunner:
         benchmark_image_dir.mkdir(parents=True, exist_ok=True)
 
     async def __ensure_user_exists(self) -> None:
-        async for db_session in self.__database.get_session():
+        async with self._database.get_session() as db_session:
             user_repo = UserRepository(db_session)
 
             existing_user = await user_repo.get_user_by_id(BENCHMARK_USER_ID)

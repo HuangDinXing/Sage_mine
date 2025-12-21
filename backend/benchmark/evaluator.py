@@ -81,9 +81,13 @@ class BenchmarkEvaluator:
             notification = container.notification()
             thesis_vector = container.thesis_vector()
 
+            config = container.config()
+
             detected_mistakes = await self.mistakes_analyzer.ainvoke(
                 context=AgentContext(
                     client_id="",
+                    user_id=BENCHMARK_USER_ID,
+                    api_key=config.api_key,
                     thesis=thesis,
                     thesis_vector=thesis_vector,
                     notification=notification,
@@ -132,7 +136,8 @@ class BenchmarkEvaluator:
         database = container.database()
 
         thesis = None
-        async for db_session in database.get_session():
+
+        async with database.get_session() as db_session:
             thesis_repository = ThesisRepository(db_session)
             thesis = await thesis_repository.update(
                 thesis_id=thesis_id,
