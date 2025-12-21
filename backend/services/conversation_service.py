@@ -72,20 +72,14 @@ class ConversationService:
         user_id: UUID,
         session: AsyncSession,
     ) -> None:
-        logger.info(
-            "Starting conversation chat - client_id=%s conversation_id=%s user_id=%s thesis_id=%s",
-            client_id,
-            conversation_id,
-            user_id,
-            thesis_id,
-        )
-
         thesis_repository = ThesisRepository(session=session)
         db_thesis = await thesis_repository.get_by_id(thesis_id)
 
         if not db_thesis:
             logger.warning(
-                "Thesis not found - thesis_id=%s client_id=%s", thesis_id, client_id
+                "Thesis not found - thesis_id=%s client_id=%s",
+                thesis_id,
+                client_id,
             )
             raise HTTPException(status_code=404, detail="論文不存在")
 
@@ -93,50 +87,19 @@ class ConversationService:
 
         conversation = await self.__get_conversation_by_id(conversation_id, session)
         if not conversation:
-            logger.debug(
-                "Creating new conversation for thesis_id=%s name=%s",
-                thesis_id,
-                thesis.title,
-            )
             conversation = await self.create_conversation(
                 thesis_id=thesis_id,
                 session=session,
                 name=thesis.title,
             )
 
-        # Get user's API key
         try:
-            api_key = await self.__api_key_service.get_api_key_for_user(
-                session=session,
-                user_id=user_id,
-            )
-        except Exception:
-            logger.exception(
-                "Failed to retrieve API key for user_id=%s client_id=%s",
-                user_id,
-                client_id,
-            )
-            raise
-
-        # Execute chat with singleton agent using runtime API key
-        try:
-            logger.debug(
-                "Calling agent.chat - client_id=%s conversation_id=%s",
-                client_id,
-                conversation_id,
-            )
             await self.__agent.chat(
                 message=message,
                 conversation_id=conversation_id,
                 client_id=client_id,
                 user_id=user_id,
                 thesis=thesis,
-                api_key=api_key,
-            )
-            logger.info(
-                "Agent chat finished - client_id=%s conversation_id=%s",
-                client_id,
-                conversation_id,
             )
         except Exception:
             logger.exception(
@@ -144,7 +107,6 @@ class ConversationService:
                 client_id,
                 conversation_id,
             )
-            raise
 
     async def get_conversation_history(
         self,

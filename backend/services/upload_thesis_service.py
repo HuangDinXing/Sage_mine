@@ -2,10 +2,13 @@ import tempfile
 from pathlib import Path
 from uuid import UUID
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from agents.extractor.thesis_extractor import ThesisExtractor
 from db.database import Database
 from models import Thesis, ThesisCreate
 from repositories.image_repository import ImageRepository
+from services.api_key_service import APIKeyService
 from services.thesis_service import ThesisService
 from utils import logger
 from utils.config import Config
@@ -28,12 +31,14 @@ class UploadThesisService:
         file_to_markdown: FileToMarkdown,
         database: Database,
         config: Config,
+        api_key_service: APIKeyService,
     ):
         self._thesis_service = thesis_service
         self._extractor = thesis_extractor
         self.__file_to_markdown = file_to_markdown
         self.__config = config
-        self.__database = database
+        self._database = database
+        self._api_key_service = api_key_service
 
     async def _validate_file(self, file_path: Path) -> None:
         filename = file_path.name
@@ -64,7 +69,13 @@ class UploadThesisService:
 
             content, images = await self.__file_to_markdown.convert(file_path)
 
-            thesis = await self.extract_thesis_metadata(file_path.name, content)
+            async with self._database.get_session() as session:
+                thesis = await self.extract_thesis_metadata(
+                    file_path.name,
+                    content,
+                    session,
+                    user_id,
+                )
         except Exception as e:
             thesis = ThesisCreate(
                 title=f"{file_path.name} - Conversion Failed",
@@ -97,6 +108,8 @@ class UploadThesisService:
         self,
         filename: str,
         content: str,
+        session: AsyncSession,
+        user_id: UUID,
     ) -> ThesisCreate:
         thesis = ThesisCreate(title=filename, content=content)
 
@@ -104,7 +117,14 @@ class UploadThesisService:
             if self.__config.environment == "testing":
                 thesis.title = f"{filename} - Test Mode"
             else:
-                thesis_extraction = await self._extractor.extract_thesis_data(content)
+                api_key = await self._api_key_service.get_api_key_for_user(
+                    session,
+                    user_id,
+                )
+                thesis_extraction = await self._extractor.extract_thesis_data(
+                    content,
+                    api_key,
+                )
 
                 thesis = ThesisCreate(
                     title=thesis_extraction.title,
