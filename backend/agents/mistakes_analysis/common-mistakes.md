@@ -14,10 +14,10 @@
 <name>圖片規範</name>
 <scope>整篇論文</scope>
 <description>
-1. 圖片內容不能模糊
-2. 架構圖不能只有單純的圖形，而沒有標示文字說明
-3. 圖片要容易閱讀，不能讓讀者看不懂
-4. 圖片中的內容大小不能占比太小
+1. 圖片內容不能模糊，可以接受中等畫質。
+2. 架構圖不能只有單純的圖形，而沒有標示文字說明。
+3. 圖片要容易閱讀，不能讓讀者看不懂。
+4. 圖片中的內容大小不能占比太小。
 </description>
 </rule>
 
@@ -25,8 +25,8 @@
 <name>圖片格式</name>
 <scope>整篇論文</scope>
 <description>
-1. 圖片的下方都需要有編號以及解釋
-2. 圖片附近的上下文要有對圖片的解釋或說明
+1. 圖片的下方都需要有編號以及解釋。
+2. 圖片附近的上下文要有對圖片的解釋或說明。
 </description>
 </rule>
 
@@ -34,9 +34,9 @@
 <name>數學公式格式</name>
 <scope>整篇論文</scope>
 <description>
-1. 數學公式需要有編號
-2. 數學公式附近的上下文要有對該公式的解釋或說明
-3. 若有公認或標準的數學符號，禁止自行定義
+1. 數學公式需要有編號。
+2. 數學公式附近的上下文要有對該公式的解釋或說明。
+3. 若有公認或標準的數學符號，禁止自行定義。
 </description>
 </rule>
 
@@ -44,15 +44,15 @@
 <name>表格格式</name>
 <scope>整篇論文</scope>
 <description>
-1. 表格上方需要有編號
-2. 表格附近的上下文要有對該表格的解釋或說明
+1. 表格上方需要有編號。
+2. 表格附近的上下文要有對該表格的解釋或說明。
 </description>
 </rule>
 
 <rule>
 <name>Reference格式</name>
 <scope>參考文獻</scope>
-<description>確保Reference的格式符合IEEE格式</description>
+<description>確保Reference的格式統一，並符合IEEE或APA格式。</description>
 </rule>
 
 <rule>
@@ -81,27 +81,39 @@
 <rule>
 <name>標點符號格式</name>
 <scope>整篇論文</scope>
-<description>所有標點符號要是全形</description>
+<description>
+當需要補充英文專有名詞時，確保整篇論文括號使用一致。
+</description>
+<example>
+- 錯誤(括號內字型不一致)：
+...會加入卷積層 (Convolutional Layer) 以及的池化層 (maxpooling layer)...
+
+- 錯誤(括號同時有半形及全形)：
+...會加入卷積層 （Convolutional Layer） 以及的池化層 (Maxpooling Layer)...
+
+- 正確：
+...會加入卷積層 (Convolutional Layer) 以及的池化層 (Maxpooling Layer)...
+</example>
 </rule>
 
 <rule>
-<name>圖表位置</name>
+<name>表格位置</name>
 <scope>整篇論文</scope>
 <description>
-圖片及表格皆不能跨頁
+表格不能跨頁。
 </description>
 </rule>
 
 <rule>
 <name>段落分配</name>
 <scope>整篇論文</scope>
-<description>確保內文段落適當，防止太少或太多</description>
+<description>確保內文段落適當，防止太少或太多。</description>
 </rule>
 
 <rule>
 <name>條列式呈現說明步驟</name>
 <scope>整篇論文</scope>
-<description>使用數字條列式呈現說明步驟</description>
+<description>使用數字條列式呈現說明步驟。</description>
 <example>
 1. step1...
 2. step2...
@@ -112,7 +124,7 @@
 <rule>
 <name>目錄編號格式要一致</name>
 <scope>整篇論文</scope>
-<description>目錄的標號跟內文中的章節編號必須一致</description>
+<description>目錄的標號跟內文中的章節編號必須一致。</description>
 </rule>
 
 <rule>
@@ -184,7 +196,7 @@
 <rule>
 <name>解決方案章節編排要對應流程圖或架構圖</name>
 <scope>解決方案, Proposed Method</scope>
-<description>解決方案的章節編排順序需與流程圖或架構圖相同</description>
+<description>解決方案的章節編排順序需與流程圖或架構圖相同。</description>
 <example>
 **目錄**
 ...
