@@ -9,6 +9,7 @@ from models import Thesis as PydanticThesis
 from models.analysis_task import AnalysisTaskResult, AnalysisTaskStatus
 from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
+from services.api_key_service import APIKeyService
 from utils import logger
 from utils.thesis_vector import ThesisVector
 
@@ -18,11 +19,13 @@ class ThesisAnalysisService:
         self,
         database: Database,
         mistakes_analyzer: MistakesAnalyzer,
+        api_key_service: APIKeyService,
         thesis_vector: ThesisVector,
         notification: Notification,
     ):
         self._database = database
         self._mistakes_analyzer = mistakes_analyzer
+        self._api_key_service = api_key_service
         self._thesis_vector = thesis_vector
         self._notification = notification
 
@@ -31,7 +34,7 @@ class ThesisAnalysisService:
         thesis_id: UUID,
         user_id: UUID,
     ) -> None:
-        async for session in self._database.get_session():
+        async with self._database.get_session() as session:
             thesis_repo = ThesisRepository(session)
             thesis = await thesis_repo.get_by_id_and_user(thesis_id, user_id)
             if thesis is None:
@@ -45,7 +48,7 @@ class ThesisAnalysisService:
         thesis_id: UUID,
         user_id: UUID,
     ) -> bool:
-        async for session in self._database.get_session():
+        async with self._database.get_session() as session:
             thesis_repo = ThesisRepository(session)
             thesis = await thesis_repo.get_by_id_and_user(thesis_id, user_id)
 
@@ -59,7 +62,7 @@ class ThesisAnalysisService:
         try:
             await self._verify_thesis_ownership(thesis_id, user_id)
 
-            async for session in self._database.get_session():
+            async with self._database.get_session() as session:
                 analysis_repo = AnalysisTaskRepository(session)
                 task = await analysis_repo.get_by_thesis_id(thesis_id)
 
@@ -78,10 +81,10 @@ class ThesisAnalysisService:
                 error_message=None,
             )
 
-            await self._run_analysis(thesis_id)
+            await self._run_analysis(thesis_id, user_id)
         except Exception as e:
             logger.error(f"Failed to trigger analysis for thesis {thesis_id}: {e}")
-            async for session in self._database.get_session():
+            async with self._database.get_session() as session:
                 analysis_repo = AnalysisTaskRepository(session)
                 await analysis_repo.update_status(
                     thesis_id=thesis_id,
@@ -100,7 +103,7 @@ class ThesisAnalysisService:
 
         task = None
 
-        async for session in self._database.get_session():
+        async with self._database.get_session() as session:
             analysis_repo = AnalysisTaskRepository(session)
             task = await analysis_repo.get_by_thesis_id(thesis_id)
 
@@ -126,15 +129,15 @@ class ThesisAnalysisService:
             return False
 
         deleted = False
-        async for session in self._database.get_session():
+        async with self._database.get_session() as session:
             analysis_repo = AnalysisTaskRepository(session)
             deleted = await analysis_repo.delete_by_thesis_id(thesis_id)
 
         return deleted
 
-    async def _run_analysis(self, thesis_id: UUID) -> None:
+    async def _run_analysis(self, thesis_id: UUID, user_id: UUID) -> None:
         try:
-            await self._execute_analysis(thesis_id)
+            await self._execute_analysis(thesis_id, user_id)
             logger.info(f"Analysis completed for thesis: {thesis_id}")
         except Exception as e:
             logger.error(
@@ -147,8 +150,8 @@ class ThesisAnalysisService:
                 error_message=str(e),
             )
 
-    async def _execute_analysis(self, thesis_id: UUID) -> None:
-        async for session in self._database.get_session():
+    async def _execute_analysis(self, thesis_id: UUID, user_id: UUID) -> None:
+        async with self._database.get_session() as session:
             thesis_repo = ThesisRepository(session)
             db_thesis = await thesis_repo.get_by_id(thesis_id)
 
@@ -161,9 +164,18 @@ class ThesisAnalysisService:
                 from_attributes=True,
             )
 
+            # Get user's API key
+            api_key = await self._api_key_service.get_api_key_for_user(
+                session=session,
+                user_id=user_id,
+            )
+
+        # Execute analysis with singleton mistakes_analyzer using runtime API key
         mistakes = await self._mistakes_analyzer.ainvoke(
             context=AgentContext(
                 client_id=f"analysis_{thesis_id}",
+                user_id=user_id,
+                api_key=api_key,
                 thesis=thesis,
                 thesis_vector=self._thesis_vector,
                 notification=self._notification,
@@ -185,7 +197,7 @@ class ThesisAnalysisService:
         result: str | None = None,
         error_message: str | None = None,
     ) -> None:
-        async for session in self._database.get_session():
+        async with self._database.get_session() as session:
             repo = AnalysisTaskRepository(session)
             await repo.update_status(
                 thesis_id=thesis_id,
