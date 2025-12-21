@@ -1,8 +1,9 @@
-from typing import Any
+import asyncio
 from uuid import UUID
 
 from fastapi import HTTPException
 from langchain_core.messages import SystemMessage
+from langchain_core.output_parsers import StrOutputParser
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.agent import Agent
@@ -12,6 +13,8 @@ from models.base import Conversation, Message
 from models.thesis.thesis import Thesis
 from repositories.conversation_repository import ConversationRepository
 from repositories.thesis_repository import ThesisRepository
+from services.api_key_service import APIKeyService
+from utils import logger
 
 
 class ConversationService:
@@ -19,9 +22,11 @@ class ConversationService:
         self,
         checkpoint_manager: CheckpointManager,
         agent: Agent,
+        api_key_service: APIKeyService,
     ) -> None:
         self.__checkpoint_manager = checkpoint_manager
         self.__agent = agent
+        self.__api_key_service = api_key_service
 
     async def create_conversation(
         self,
@@ -61,33 +66,85 @@ class ConversationService:
     async def chat(
         self,
         conversation_id: UUID,
-        client_id: str,
+        client_id: UUID,
         message: str,
         thesis_id: UUID,
+        user_id: UUID,
         session: AsyncSession,
     ) -> None:
+        logger.info(
+            "Starting conversation chat - client_id=%s conversation_id=%s user_id=%s thesis_id=%s",
+            client_id,
+            conversation_id,
+            user_id,
+            thesis_id,
+        )
+
         thesis_repository = ThesisRepository(session=session)
         db_thesis = await thesis_repository.get_by_id(thesis_id)
 
         if not db_thesis:
+            logger.warning(
+                "Thesis not found - thesis_id=%s client_id=%s", thesis_id, client_id
+            )
             raise HTTPException(status_code=404, detail="論文不存在")
 
         thesis = Thesis.model_validate(db_thesis)
 
         conversation = await self.__get_conversation_by_id(conversation_id, session)
         if not conversation:
+            logger.debug(
+                "Creating new conversation for thesis_id=%s name=%s",
+                thesis_id,
+                thesis.title,
+            )
             conversation = await self.create_conversation(
                 thesis_id=thesis_id,
                 session=session,
                 name=thesis.title,
             )
 
-        await self.__agent.chat(
-            message=message,
-            conversation_id=conversation_id,
-            client_id=client_id,
-            thesis=thesis,
-        )
+        # Get user's API key
+        try:
+            api_key = await self.__api_key_service.get_api_key_for_user(
+                session=session,
+                user_id=user_id,
+            )
+        except Exception:
+            logger.exception(
+                "Failed to retrieve API key for user_id=%s client_id=%s",
+                user_id,
+                client_id,
+            )
+            raise
+
+        # Execute chat with singleton agent using runtime API key
+        try:
+            logger.debug(
+                "Calling agent.chat - client_id=%s conversation_id=%s",
+                client_id,
+                conversation_id,
+            )
+            await self.__agent.chat(
+                message=message,
+                conversation_id=conversation_id,
+                client_id=client_id,
+                user_id=user_id,
+                thesis=thesis,
+                api_key=api_key,
+            )
+            logger.info(
+                "Agent chat finished - client_id=%s conversation_id=%s",
+                client_id,
+                conversation_id,
+            )
+        except Exception:
+            logger.exception(
+                "Agent.chat failed for client_id=%s conversation_id=%s",
+                client_id,
+                conversation_id,
+            )
+            raise
 
     async def get_conversation_history(
         self,
@@ -111,12 +168,18 @@ class ConversationService:
             if not is_tool_call_message(msg) and not isinstance(msg, SystemMessage)
         ]
 
+        if not filtered_messages:
+            return []
+
+        parser = StrOutputParser()
+
+        contents = await asyncio.gather(
+            *(parser.ainvoke(msg) for msg in filtered_messages),
+        )
+
         return [
-            Message(
-                type=msg.type,
-                content=self.__format_message_content(msg.content),
-            )
-            for msg in filtered_messages
+            Message(type=msg.type, content=content)
+            for msg, content in zip(filtered_messages, contents, strict=False)
         ]
 
     async def delete_conversation(
@@ -132,12 +195,3 @@ class ConversationService:
 
         conversation_repository = ConversationRepository(session=session)
         return await conversation_repository.delete(conversation_id)
-
-    def __format_message_content(
-        self,
-        content: str | list[str | dict[str, Any]],
-    ) -> str:
-        if isinstance(content, list):
-            return "\n".join(str(item) for item in content)
-
-        return content
