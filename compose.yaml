@@ -1,21 +1,26 @@
 services:
-  # frontend:
-  #   build:
-  #     context: .
-  #     dockerfile: .docker/frontend/Dockerfile.${APP_ENV:-dev}
-  #   ports:
-  #     - "5173:5173" # dev
-  #     - "80:80" # prod
-  #   volumes:
-  #     - ./frontend:/app
-  #     - /app/node_modules
-  #   env_file: .env
-  #   depends_on:
-  #     - backend
-  #   restart: unless-stopped
-  #   tty: true
-  #   networks:
-  #     - ask-my-thesis-network
+  thesis-editor:
+    build:
+      context: .
+      dockerfile: .docker/thesis-editor/Dockerfile.${APP_ENV:-dev}
+    ports:
+      - "3000:3000" # Next.js default port
+    volumes:
+      - ./thesis-editor:/app
+      - /app/node_modules
+      - /app/.next
+      - /app/.pnpm-store
+    env_file: .env
+    environment:
+      - API_URL=${API_URL}
+      - NODE_ENV=${NODE_ENV}
+      - NEXT_PUBLIC_API_URL=${API_URL}
+    depends_on:
+      - backend
+    restart: unless-stopped
+    tty: true
+    networks:
+      - ask-my-thesis-network
 
   backend:
     build:
@@ -46,29 +51,6 @@ services:
     depends_on:
       - chroma
       - postgres
-    restart: unless-stopped
-    tty: true
-    networks:
-      - ask-my-thesis-network
-
-  thesis-editor:
-    build:
-      context: .
-      dockerfile: .docker/thesis-editor/Dockerfile.${APP_ENV:-dev}
-    ports:
-      - "3000:3000" # Next.js default port
-    volumes:
-      - ./thesis-editor:/app
-      - /app/node_modules
-      - /app/.next
-      - /app/.pnpm-store
-    env_file: .env
-    environment:
-      - API_URL=${API_URL}
-      - NODE_ENV=${NODE_ENV}
-      - NEXT_PUBLIC_API_URL=${API_URL}
-    depends_on:
-      - backend
     restart: unless-stopped
     tty: true
     networks:
