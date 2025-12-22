@@ -11,7 +11,6 @@ import type { Thesis } from "@/types"
 
 import DeleteDialog from "./delete-dialog"
 import ThesisCard from "./thesis-card"
-import ThesisEmptyState from "./thesis-empty-state"
 import ThesisListSkeleton from "./thesis-list-skeleton"
 import ThesisToolbar from "./thesis-toolbar"
 
@@ -140,9 +139,7 @@ export function ThesisList() {
             onOpenChange={setDeleteDialogOpen}
           />
         </>
-      ) : (
-        <ThesisEmptyState isCreateLoading={isCreateLoading} onCreate={handleCreateThesis} />
-      )}
+      ) : null}
     </div>
   )
 }
