@@ -161,7 +161,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     agent = providers.Singleton(
         "agents.agent.Agent",
-        model_name=large_model_name,
+        model_name=medium_model_name,
         checkpoint_manager=checkpoint_manager,
         notification=notification,
         thesis_vector=thesis_vector,
@@ -198,6 +198,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
     rule_agent = providers.Factory(
         "agents.mistakes_analysis.RuleAgent",
         model_name=large_model_name,
+        sub_agent_model_name=medium_model_name,
+        thesis_vector=thesis_vector,
     )
     mistakes_analyzer = providers.Factory(
         "agents.mistakes_analysis.MistakesAnalyzer",

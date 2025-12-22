@@ -1,7 +1,16 @@
 from uuid import UUID
 
-from deepagents import CompiledSubAgent, create_deep_agent
+from deepagents.middleware.patch_tool_calls import PatchToolCallsMiddleware
+from deepagents.middleware.subagents import (
+    CompiledSubAgent,
+    SubAgentMiddleware,
+)
 from langchain.agents import create_agent
+from langchain.agents.middleware import (
+    TodoListMiddleware,
+)
+from langchain.agents.middleware.summarization import SummarizationMiddleware
+from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
@@ -10,10 +19,10 @@ from agents.common.context import AgentContext
 from agents.image_reader import assess_image_quality_tool, check_image_tool
 from agents.mistakes_analysis.models import Rule, ThesisMistake
 from agents.retrieval import (
+    read_lines,
+    semantic_search,
     thesis_formula_search_tool,
     thesis_image_search_tool,
-    thesis_line_context_tool,
-    thesis_retrieval_tool,
     thesis_toc_tool,
 )
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
@@ -255,9 +264,11 @@ class RuleAgent:
     def __init__(
         self,
         model_name: str,
+        sub_agent_model_name: str,
         thesis_vector: ThesisVector,
     ) -> None:
         self._model_name = model_name
+        self._sub_agent_model_name = sub_agent_model_name
         self._thesis_vector = thesis_vector
 
     def __build_analysis_message(self, rule: Rule) -> HumanMessage:
@@ -286,26 +297,31 @@ Analyze the thesis for violations of the following rule:
             api_key=api_key,
             temperature=0,
         )
+        sub_agent_model = ChatGoogleGenerativeAI(
+            model=self._sub_agent_model_name,
+            api_key=api_key,
+            temperature=0,
+        )
 
         task_executor_runnable = (
             create_agent(
-                model=model,
+                model=sub_agent_model,
                 tools=[
-                    thesis_retrieval_tool,
+                    semantic_search,
                     thesis_image_search_tool,
-                    thesis_line_context_tool,
+                    read_lines,
                     thesis_formula_search_tool,
                 ],
                 system_prompt=TASK_EXECUTOR_SYSTEM_PROMPT,
                 context_schema=AgentContext,
             )
-            .with_config({"recursion_limit": 50})
+            .with_config({"recursion_limit": 25})
             .with_retry()
         )
 
         style_checker_runnable = (
             create_agent(
-                model=model,
+                model=sub_agent_model,
                 tools=[
                     read_thesis_style_tool,
                     detect_cross_page_tables_tool,
@@ -313,13 +329,13 @@ Analyze the thesis for violations of the following rule:
                 system_prompt=STYLE_CHECKER_SYSTEM_PROMPT,
                 context_schema=AgentContext,
             )
-            .with_config({"recursion_limit": 50})
+            .with_config({"recursion_limit": 25})
             .with_retry()
         )
 
         image_checker_runnable = (
             create_agent(
-                model=model,
+                model=sub_agent_model,
                 tools=[
                     check_image_tool,
                     assess_image_quality_tool,
@@ -327,36 +343,68 @@ Analyze the thesis for violations of the following rule:
                 system_prompt=IMAGE_CHECKER_SYSTEM_PROMPT,
                 context_schema=AgentContext,
             )
-            .with_config({"recursion_limit": 30})
+            .with_config({"recursion_limit": 25})
             .with_retry()
         )
 
         agent = (
-            create_deep_agent(
-                model=model,
-                tools=[thesis_toc_tool],
+            create_agent(
+                model,
                 system_prompt=RULE_AGENT_PROMPT,
-                context_schema=AgentContext,
-                response_format=Response,
-                subagents=[
-                    CompiledSubAgent(
-                        name="task-executor",
-                        description=TASK_EXECUTOR_DESC,
-                        runnable=task_executor_runnable,
+                tools=[thesis_toc_tool],
+                middleware=[
+                    TodoListMiddleware(),
+                    SubAgentMiddleware(
+                        default_model=model,
+                        default_tools=[thesis_toc_tool],
+                        subagents=[
+                            CompiledSubAgent(
+                                name="task-executor",
+                                description=TASK_EXECUTOR_DESC,
+                                runnable=task_executor_runnable,
+                            ),
+                            CompiledSubAgent(
+                                name="style-checker",
+                                description=STYLE_CHECKER_DESC,
+                                runnable=style_checker_runnable,
+                            ),
+                            CompiledSubAgent(
+                                name="image-checker",
+                                description=IMAGE_CHECKER_DESC,
+                                runnable=image_checker_runnable,
+                            ),
+                        ],
+                        default_middleware=[
+                            TodoListMiddleware(),
+                            SummarizationMiddleware(
+                                model=model,
+                                trigger=("tokens", 170000),
+                                keep=("messages", 6),
+                                trim_tokens_to_summarize=None,
+                            ),
+                            AnthropicPromptCachingMiddleware(
+                                unsupported_model_behavior="ignore",
+                            ),
+                            PatchToolCallsMiddleware(),
+                        ],
+                        default_interrupt_on=None,
+                        general_purpose_agent=True,
                     ),
-                    CompiledSubAgent(
-                        name="style-checker",
-                        description=STYLE_CHECKER_DESC,
-                        runnable=style_checker_runnable,
+                    SummarizationMiddleware(
+                        model=model,
+                        trigger=("tokens", 170000),
+                        keep=("messages", 6),
+                        trim_tokens_to_summarize=None,
                     ),
-                    CompiledSubAgent(
-                        name="image-checker",
-                        description=IMAGE_CHECKER_DESC,
-                        runnable=image_checker_runnable,
+                    AnthropicPromptCachingMiddleware(
+                        unsupported_model_behavior="ignore",
                     ),
+                    PatchToolCallsMiddleware(),
                 ],
+                response_format=Response,
+                context_schema=AgentContext,
             )
-            .with_config({"recursion_limit": 100})
+            .with_config({"recursion_limit": 50})
             .with_retry()
         )
 
