@@ -20,9 +20,7 @@ Returns a list of TocItem with {level: int, text: str, line_number: int} where:
 - `line_number`: 1-based line position in source
 
 Example output:
-  [{level: 1, text: 'Introduction', line_number: 15}, {level: 2, text: 'Background', line_number: 23}, ...]
-
-Use returned line_number with `thesis_line_context_tool` to read section content."""
+  [{level: 1, text: 'Introduction', line_number: 15}, {level: 2, text: 'Background', line_number: 23}, ...]"""
 
 
 class TocItem(BaseModel):
@@ -46,7 +44,7 @@ class TocItem(BaseModel):
 
 def extract_toc(thesis: Thesis) -> list[TocItem]:
     markdown = mistune.create_markdown(renderer=None)
-    tokens, _state = markdown.parse(thesis.content)
+    tokens, _ = markdown.parse(thesis.content)
     return list(_iter_headings(tokens, thesis.content))
 
 

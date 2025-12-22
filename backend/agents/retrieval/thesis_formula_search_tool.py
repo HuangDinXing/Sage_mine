@@ -20,9 +20,7 @@ Returns a list of {formula: str, line_number: int} where:
 
 Limitations:
 - Only detects $$...$$ block formulas; inline $...$ math is NOT included
-- May miss formulas with nested $$ or unusual escaping
-
-Use `thesis_line_context_tool` with the returned line_number to view surrounding context."""
+- May miss formulas with nested $$ or unusual escaping"""
 
 
 @tool(description=THESIS_FORMULA_SEARCH_DESC)

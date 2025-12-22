@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 
-THESIS_RETRIEVAL_DESC = """\
+SEMANTIC_SEARCH_DESC = """\
 Perform semantic search to find relevant passages in the thesis.
 
 Use this tool when:
@@ -22,21 +22,19 @@ Returns a list of Document objects with:
 - `metadata`: Source information (e.g., section, page)
 
 Example: queries=['research methodology', 'data collection'], k=3
-→ Returns up to 6 passages (3 per query) most relevant to these topics.
-
-For exact text matching, use `thesis_line_context_tool` instead."""
+→ Returns up to 6 passages (3 per query) most relevant to these topics."""
 
 
-class ThesisRetrievalArgs(BaseModel):
+class SemanticSearchArgs(BaseModel):
     queries: list[str] = Field(..., description="List of query strings to search for")
     k: int = Field(4, description="Number of results to return per query")
 
 
 @tool(
-    description=THESIS_RETRIEVAL_DESC,
-    args_schema=ThesisRetrievalArgs,
+    description=SEMANTIC_SEARCH_DESC,
+    args_schema=SemanticSearchArgs,
 )
-async def thesis_retrieval_tool(
+async def semantic_search(
     queries: list[str],
     runtime: ToolRuntime[AgentContext],
     k: int = 4,

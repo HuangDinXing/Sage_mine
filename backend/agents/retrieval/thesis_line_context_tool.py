@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 
-THESIS_LINE_CONTEXT_DESC = """\
+READ_LINES_DESC = """\
 Retrieve specific lines from the thesis with surrounding context.
 
 Use this tool when:
@@ -19,12 +19,10 @@ Parameters:
 Returns {lines: list[str], start_line: int, end_line: int} where:
 - `lines`: List of text lines in the range
 - `start_line`: Actual starting line number (1-based)
-- `end_line`: Actual ending line number (inclusive)
-
-Automatically clamps to valid range if line_number or context exceeds document bounds."""
+- `end_line`: Actual ending line number (inclusive)"""
 
 
-class ThesisLineContextArgs(BaseModel):
+class ReadLinesArgs(BaseModel):
     line_number: int = Field(..., description="1-based line number to retrieve")
     context_lines: int = Field(
         default=0,
@@ -33,10 +31,10 @@ class ThesisLineContextArgs(BaseModel):
 
 
 @tool(
-    description=THESIS_LINE_CONTEXT_DESC,
-    args_schema=ThesisLineContextArgs,
+    description=READ_LINES_DESC,
+    args_schema=ReadLinesArgs,
 )
-async def thesis_line_context_tool(
+async def read_lines(
     line_number: int,
     runtime: ToolRuntime[AgentContext],
     context_lines: int = 0,
