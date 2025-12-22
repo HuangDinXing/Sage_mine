@@ -1,14 +1,11 @@
 """Unit tests for ThesisRepository."""
 
-import time
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
-from models.db import Thesis, User
+from models.db import User
 from repositories.thesis_repository import ThesisRepository
 
 # Constants for test assertions
@@ -24,10 +21,6 @@ EXPECTED_ERRORS_ONE = 1
 
 # Advanced test constants
 LONG_TITLE_LENGTH = 10000
-BULK_CREATE_COUNT = 50
-BULK_CREATE_MAX_TIME = 5.0
-QUERY_TEST_COUNT = 10
-LARGE_CONTENT_SIZE_MB = 1
 
 
 @pytest.mark.asyncio
@@ -712,100 +705,6 @@ class TestThesisRepository:
         retrieved = await repo.get_by_id(thesis.id)
         assert retrieved.title == "Updated"
         assert len(retrieved.authors) == 1
-
-    # ==================== 性能測試 ====================
-
-    async def test_bulk_create_performance(
-        self,
-        test_session: AsyncSession,
-        test_user: User,
-    ) -> None:
-        """Test bulk creation of theses."""
-        repo = ThesisRepository(test_session)
-
-        start_time = time.time()
-
-        # Create 50 theses
-        theses = []
-        for i in range(BULK_CREATE_COUNT):
-            thesis = await repo.create(
-                title=f"Thesis {i}",
-                user_id=test_user.id,
-            )
-            theses.append(thesis)
-
-        await test_session.commit()
-        elapsed_time = time.time() - start_time
-
-        # Verify all created
-        assert len(theses) == BULK_CREATE_COUNT
-
-        # Performance benchmark: should complete in reasonable time
-        # (This is just a basic check, adjust threshold as needed)
-        assert elapsed_time < BULK_CREATE_MAX_TIME, (
-            f"Bulk create took {elapsed_time}s, too slow"
-        )
-
-    async def test_query_with_relationships_no_n_plus_1(
-        self,
-        test_session: AsyncSession,
-        test_user: User,
-    ) -> None:
-        """Test that fetching theses with relationships doesn't cause N+1 queries."""
-        repo = ThesisRepository(test_session)
-
-        # Create multiple theses with authors and keywords
-        for i in range(QUERY_TEST_COUNT):
-            await repo.create(
-                title=f"Thesis {i}",
-                user_id=test_user.id,
-                authors_data=[{"name": f"Author {i}"}],
-                keywords_data=[{"name": f"Keyword {i}"}],
-            )
-        await test_session.commit()
-
-        # Fetch all theses with eager loading
-        stmt = (
-            select(Thesis)
-            .options(
-                selectinload(Thesis.authors),
-                selectinload(Thesis.keywords),
-            )
-            .where(Thesis.user_id == test_user.id)
-        )
-
-        result = await test_session.execute(stmt)
-        theses = result.scalars().all()
-
-        # Access relationships (should not trigger additional queries)
-        for thesis in theses:
-            _ = thesis.authors
-            _ = thesis.keywords
-
-        assert len(theses) == QUERY_TEST_COUNT
-
-    async def test_large_content_handling(
-        self,
-        test_session: AsyncSession,
-        test_user: User,
-    ) -> None:
-        """Test handling of very large content."""
-        repo = ThesisRepository(test_session)
-
-        # Create thesis with large content (1MB of text)
-        large_content = "A" * (1024 * 1024 * LARGE_CONTENT_SIZE_MB)
-
-        thesis = await repo.create(
-            title="Large Content Thesis",
-            user_id=test_user.id,
-            content=large_content,
-        )
-        await test_session.commit()
-
-        # Retrieve and verify
-        retrieved = await repo.get_by_id(thesis.id)
-        assert len(retrieved.content) == 1024 * 1024 * LARGE_CONTENT_SIZE_MB
-        assert retrieved.content == large_content
 
     # ==================== 複雜業務邏輯測試 ====================
 

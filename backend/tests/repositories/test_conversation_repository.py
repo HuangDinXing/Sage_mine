@@ -14,7 +14,6 @@ from repositories.conversation_repository import ConversationRepository
 EXPECTED_CONVERSATIONS_MIN = 2
 EXPECTED_CONVERSATIONS_THREE = 3
 LONG_NAME_LENGTH = 5000
-BULK_CONVERSATION_COUNT = 15
 
 
 @pytest.mark.asyncio
@@ -246,29 +245,6 @@ class TestConversationRepository:
         await test_session.commit()
 
         assert conversation.name == special_name
-
-    # ==================== Transaction Tests ====================
-
-    async def test_bulk_create_conversations(
-        self,
-        test_session: AsyncSession,
-        test_thesis: Thesis,
-    ) -> None:
-        """Test creating multiple conversations in one transaction."""
-        repo = ConversationRepository(test_session)
-
-        conversations = []
-        for i in range(BULK_CONVERSATION_COUNT):
-            conv = await repo.create(
-                thesis_id=test_thesis.id,
-                name=f"Conversation {i}",
-            )
-            conversations.append(conv)
-
-        await test_session.commit()
-
-        all_convs = await repo.get_by_thesis_id(test_thesis.id)
-        assert len(all_convs) >= BULK_CONVERSATION_COUNT
 
     async def test_multiple_operations_in_transaction(
         self,

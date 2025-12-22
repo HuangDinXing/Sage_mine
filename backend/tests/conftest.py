@@ -1,76 +1,71 @@
+#!/usr/bin/env python3
+
 """Pytest configuration and fixtures for testing."""
 
-import asyncio
 from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
 import pytest
 from faker import Faker
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
     AsyncSession,
     async_sessionmaker,
-    create_async_engine,
 )
 
-from models.db import Base as DBBase
-from models.db import Image, Thesis, User
-from services.thesis_analysis_service import ThesisAnalysisService
+from db.sqlite import SqliteDatabase
+from models.db import Thesis, User
 
-# Initialize Faker
 fake = Faker()
 
-# Test database URL (SQLite in-memory)
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
+@pytest.fixture
+async def sqlite_db() -> AsyncGenerator[SqliteDatabase]:
+    """Create a project SqliteDatabase instance and ensure schema exists."""
+    db = SqliteDatabase()
+    await db.migrate()
 
-@pytest.fixture(scope="session")
-def event_loop_policy() -> asyncio.AbstractEventLoopPolicy:
-    """Configure event loop policy for async tests."""
-    return asyncio.get_event_loop_policy()
+    yield db
+
+    await db.dispose()
 
 
 @pytest.fixture
-async def test_engine() -> AsyncGenerator[AsyncEngine]:
-    """Create a test database engine."""
-    engine = create_async_engine(
-        TEST_DATABASE_URL,
-        echo=False,
-        future=True,
-    )
-
-    async with engine.begin() as conn:
-        await conn.run_sync(DBBase.metadata.create_all)
-
-    yield engine
-
-    async with engine.begin() as conn:
-        await conn.run_sync(DBBase.metadata.drop_all)
-
-    await engine.dispose()
-
-
-@pytest.fixture
-async def test_session(test_engine: AsyncEngine) -> AsyncGenerator[AsyncSession]:
+async def test_session(sqlite_db: SqliteDatabase) -> AsyncGenerator[AsyncSession]:
     """
-    Create a test database session with transaction rollback.
-
-    This session is shared across all test fixtures and repository operations
-    in a single test, providing:
-    - Better performance (single connection per test)
-    - Proper test isolation (automatic rollback after each test)
-    - Support for session injection pattern
+    Create a test database session that uses a SAVEPOINT (nested transaction)
+    and rolls back after each test to guarantee isolation.
     """
-    async_session_maker: async_sessionmaker[AsyncSession] = async_sessionmaker(
-        test_engine,
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
+    engine = sqlite_db.async_engine
 
-    async with async_session_maker() as session:
-        yield session
-        # Note: Rollback is handled by test teardown if needed
+    async with engine.connect() as conn:
+        trans = await conn.begin()
+
+        async_session_maker: async_sessionmaker[AsyncSession] = async_sessionmaker(
+            bind=conn,
+            class_=AsyncSession,
+            expire_on_commit=False,
+        )
+
+        async with async_session_maker() as session:
+            await session.begin_nested()
+
+            def restart_savepoint(sess, trans_obj):
+                if trans_obj.nested and not sess.in_transaction():
+                    sess.begin_nested()
+
+            event.listen(
+                session.sync_session,
+                "after_transaction_end",
+                restart_savepoint,
+            )
+
+            try:
+                yield session
+            finally:
+                await session.rollback()
+                await trans.rollback()
 
 
 @pytest.fixture
@@ -104,33 +99,6 @@ async def test_thesis(test_session: AsyncSession, test_user: User) -> Thesis:
 
 
 @pytest.fixture
-async def test_image(test_session: AsyncSession, test_thesis: Thesis) -> Image:
-    """Create a test image."""
-    image = Image(
-        id=uuid4(),
-        alt=fake.word(),
-        path=fake.file_path(extension="png"),
-        thesis_id=test_thesis.id,
-    )
-    test_session.add(image)
-    await test_session.commit()
-    await test_session.refresh(image)
-    return image
-
-
-@pytest.fixture
-def mock_database(test_session: AsyncSession):
-    """Mock database that returns test session."""
-    db = MagicMock()
-
-    async def get_session():
-        yield test_session
-
-    db.get_session = get_session
-    return db
-
-
-@pytest.fixture
 def mock_mistakes_analyzer():
     """Mock mistakes analyzer."""
     analyzer = AsyncMock()
@@ -139,28 +107,29 @@ def mock_mistakes_analyzer():
 
 
 @pytest.fixture
-def mock_thesis_vector():
-    """Mock thesis vector."""
-    return MagicMock()
+async def thesis_analysis_service(test_session, mock_mistakes_analyzer):
+    """Create ThesisAnalysisService with test session and mocked dependencies."""
+    from contextlib import asynccontextmanager
 
+    from services.thesis_analysis_service import ThesisAnalysisService
 
-@pytest.fixture
-def mock_notification():
-    """Mock notification."""
-    return MagicMock()
+    mock_database = MagicMock()
 
+    @asynccontextmanager
+    async def mock_get_session():
+        yield test_session
 
-@pytest.fixture
-def thesis_analysis_service(
-    mock_database,
-    mock_mistakes_analyzer,
-    mock_thesis_vector,
-    mock_notification,
-):
-    """Create ThesisAnalysisService with mocked dependencies."""
+    mock_database.get_session = mock_get_session
+
+    mock_api_key_service = AsyncMock()
+    mock_api_key_service.get_api_key_for_user = AsyncMock(return_value="test-api-key")
+    mock_thesis_vector = MagicMock()
+    mock_notification = MagicMock()
+
     return ThesisAnalysisService(
         database=mock_database,
         mistakes_analyzer=mock_mistakes_analyzer,
+        api_key_service=mock_api_key_service,
         thesis_vector=mock_thesis_vector,
         notification=mock_notification,
     )

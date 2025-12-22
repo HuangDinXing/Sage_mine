@@ -1,5 +1,7 @@
 """Unit tests for BenchmarkEvaluator."""
 
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
@@ -10,14 +12,8 @@ from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
 
 
-async def mock_db_session_generator(session):
-    """Helper to create async generator for database session."""
-    yield session
-
-
 def create_mock_thesis():
     """Create a properly structured mock thesis that can pass Pydantic validation."""
-    from datetime import datetime, timezone
 
     from models.thesis.format import ThesisFormat
     from models.thesis.thesis import Thesis
@@ -34,8 +30,8 @@ def create_mock_thesis():
         figure_caption_prefix="Figure",
         table_caption_prefix="Table",
         equation_prefix="Equation",
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     )
 
     # Create a proper Thesis object
@@ -48,38 +44,26 @@ def create_mock_thesis():
         keywords=[],
         references=[],
         format_settings=format_settings,
-        created_at=datetime.now(timezone.utc),
-        updated_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
+        updated_at=datetime.now(UTC),
     )
 
 
-def create_mock_db_session(mock_thesis=None):
-    """Create a properly configured mock database session.
+@pytest.fixture(autouse=True)
+def patch_thesis_repository_update(monkeypatch):
+    """Auto-patch ThesisRepository.update to return a pydantic Thesis model.
 
-    Args:
-        mock_thesis: Optional mock thesis object to return from queries.
-                    If None, a default mock thesis is created.
-
-    Returns:
-        AsyncMock: A mock database session with properly configured execute method.
+    This prevents tests from triggering ORM lazy-loading (which can require
+    greenlet context) when converting to pydantic models.
     """
-    mock_db = AsyncMock()
-    mock_db.commit = AsyncMock()
-    mock_db.flush = AsyncMock()
-    mock_db.refresh = AsyncMock()
-    mock_db.rollback = AsyncMock()
 
-    # Create mock result for execute
-    mock_scalars = MagicMock()
-    mock_scalars.first.return_value = mock_thesis
-    mock_scalars.all.return_value = [mock_thesis] if mock_thesis else []
+    async def _fake_update(self, thesis_id, pdf_path):
+        return create_mock_thesis()
 
-    mock_result = MagicMock()
-    mock_result.scalars.return_value = mock_scalars
-
-    mock_db.execute = AsyncMock(return_value=mock_result)
-
-    return mock_db
+    monkeypatch.setattr(
+        "repositories.thesis_repository.ThesisRepository.update",
+        _fake_update,
+    )
 
 
 class TestBenchmarkEvaluator:
@@ -150,6 +134,8 @@ class TestBenchmarkEvaluator:
         sample_pdf,
         mock_mistakes_analyzer,
         mock_upload_service,
+        test_session,
+        test_user,
     ):
         """Test successful sample evaluation."""
         # Setup mock return values
@@ -163,21 +149,32 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        # Create a properly structured mock thesis
-        mock_thesis_obj = create_mock_thesis()
-
-        # Mock ApplicationContainer database
+        # Mock ApplicationContainer database to yield the real test session
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
-
             mock_database = MagicMock()
-            mock_database.get_session = MagicMock(
-                return_value=mock_db_session_generator(mock_db),
-            )
+
+            @asynccontextmanager
+            async def mock_get_session():
+                yield test_session
+
+            mock_database.get_session = mock_get_session
 
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
             mock_container.return_value = mock_container_instance
+
+            # Insert a thesis row matching the upload service's expected id
+            from models.db import Thesis as DBThesis
+
+            db_thesis = DBThesis(
+                id=UUID("12345678-1234-1234-1234-123456789abc"),
+                title="Test Thesis",
+                content="Test content",
+                user_id=test_user.id,
+            )
+            test_session.add(db_thesis)
+            await test_session.commit()
+            await test_session.refresh(db_thesis)
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
@@ -218,6 +215,7 @@ class TestBenchmarkEvaluator:
         benchmark_sample,
         sample_pdf,
         mock_upload_service,
+        test_session,
     ):
         """Test evaluation when thesis upload fails."""
         # Mock upload service to raise exception
@@ -226,12 +224,13 @@ class TestBenchmarkEvaluator:
         )
 
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = create_mock_db_session()
-
             mock_database = MagicMock()
-            mock_database.get_session = MagicMock(
-                return_value=mock_db_session_generator(mock_db),
-            )
+
+            @asynccontextmanager
+            async def mock_get_session():
+                yield test_session
+
+            mock_database.get_session = mock_get_session
 
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
@@ -252,25 +251,38 @@ class TestBenchmarkEvaluator:
         benchmark_sample,
         sample_pdf,
         mock_mistakes_analyzer,
+        test_session,
+        test_user,
     ):
         """Test evaluation when mistakes analyzer fails."""
         # Mock analyzer to raise exception
         mock_mistakes_analyzer.ainvoke.side_effect = Exception("Analysis failed")
 
-        # Create a properly structured mock thesis
-        mock_thesis_obj = create_mock_thesis()
-
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
-
             mock_database = MagicMock()
-            mock_database.get_session = MagicMock(
-                return_value=mock_db_session_generator(mock_db),
-            )
+
+            @asynccontextmanager
+            async def mock_get_session():
+                yield test_session
+
+            mock_database.get_session = mock_get_session
 
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
             mock_container.return_value = mock_container_instance
+
+            # Insert thesis row matching expected upload id
+            from models.db import Thesis as DBThesis
+
+            db_thesis = DBThesis(
+                id=UUID("12345678-1234-1234-1234-123456789abc"),
+                title="Test Thesis",
+                content="Test content",
+                user_id=test_user.id,
+            )
+            test_session.add(db_thesis)
+            await test_session.commit()
+            await test_session.refresh(db_thesis)
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
@@ -287,24 +299,37 @@ class TestBenchmarkEvaluator:
         benchmark_sample,
         sample_pdf,
         mock_mistakes_analyzer,
+        test_session,
+        test_user,
     ):
         """Test evaluation when no mistakes are detected."""
         mock_mistakes_analyzer.ainvoke.return_value = []
 
-        # Create a properly structured mock thesis
-        mock_thesis_obj = create_mock_thesis()
-
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
-
             mock_database = MagicMock()
-            mock_database.get_session = MagicMock(
-                return_value=mock_db_session_generator(mock_db),
-            )
+
+            @asynccontextmanager
+            async def mock_get_session():
+                yield test_session
+
+            mock_database.get_session = mock_get_session
 
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
             mock_container.return_value = mock_container_instance
+
+            # Insert thesis row matching expected upload id
+            from models.db import Thesis as DBThesis
+
+            db_thesis = DBThesis(
+                id=UUID("12345678-1234-1234-1234-123456789abc"),
+                title="Test Thesis",
+                content="Test content",
+                user_id=test_user.id,
+            )
+            test_session.add(db_thesis)
+            await test_session.commit()
+            await test_session.refresh(db_thesis)
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
@@ -323,22 +348,36 @@ class TestBenchmarkEvaluator:
         benchmark_sample,
         sample_pdf,
         mock_upload_service,
+        test_session,
+        test_user,
     ):
         """Test that benchmark user ID is used correctly."""
-        # Create a properly structured mock thesis
-        mock_thesis_obj = create_mock_thesis()
 
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
-
             mock_database = MagicMock()
-            mock_database.get_session = MagicMock(
-                return_value=mock_db_session_generator(mock_db),
-            )
+
+            @asynccontextmanager
+            async def mock_get_session():
+                yield test_session
+
+            mock_database.get_session = mock_get_session
 
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
             mock_container.return_value = mock_container_instance
+
+            # Insert thesis row matching upload id
+            from models.db import Thesis as DBThesis
+
+            db_thesis = DBThesis(
+                id=UUID("12345678-1234-1234-1234-123456789abc"),
+                title="Test Thesis",
+                content="Test content",
+                user_id=test_user.id,
+            )
+            test_session.add(db_thesis)
+            await test_session.commit()
+            await test_session.refresh(db_thesis)
 
             await evaluator.evaluate_sample(
                 sample=benchmark_sample,
@@ -356,6 +395,8 @@ class TestBenchmarkEvaluator:
         benchmark_sample,
         sample_pdf,
         mock_mistakes_analyzer,
+        test_session,
+        test_user,
     ):
         """Test that detected mistakes are formatted correctly."""
         mock_mistakes = [
@@ -368,20 +409,31 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        # Create a properly structured mock thesis
-        mock_thesis_obj = create_mock_thesis()
-
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
-
             mock_database = MagicMock()
-            mock_database.get_session = MagicMock(
-                return_value=mock_db_session_generator(mock_db),
-            )
+
+            @asynccontextmanager
+            async def mock_get_session():
+                yield test_session
+
+            mock_database.get_session = mock_get_session
 
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
             mock_container.return_value = mock_container_instance
+
+            # Insert thesis row matching expected upload id
+            from models.db import Thesis as DBThesis
+
+            db_thesis = DBThesis(
+                id=UUID("12345678-1234-1234-1234-123456789abc"),
+                title="Test Thesis",
+                content="Test content",
+                user_id=test_user.id,
+            )
+            test_session.add(db_thesis)
+            await test_session.commit()
+            await test_session.refresh(db_thesis)
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,
@@ -403,6 +455,8 @@ class TestBenchmarkEvaluator:
         benchmark_sample,
         sample_pdf,
         mock_mistakes_analyzer,
+        test_session,
+        test_user,
     ):
         """Test evaluation with multiple detected mistakes."""
         mock_mistakes = [
@@ -421,20 +475,31 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        # Create a properly structured mock thesis
-        mock_thesis_obj = create_mock_thesis()
-
         with patch("containers.ApplicationContainer") as mock_container:
-            mock_db = create_mock_db_session(mock_thesis=mock_thesis_obj)
-
             mock_database = MagicMock()
-            mock_database.get_session = MagicMock(
-                return_value=mock_db_session_generator(mock_db),
-            )
+
+            @asynccontextmanager
+            async def mock_get_session():
+                yield test_session
+
+            mock_database.get_session = mock_get_session
 
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
             mock_container.return_value = mock_container_instance
+
+            # Insert thesis row matching expected upload id
+            from models.db import Thesis as DBThesis
+
+            db_thesis = DBThesis(
+                id=UUID("12345678-1234-1234-1234-123456789abc"),
+                title="Test Thesis",
+                content="Test content",
+                user_id=test_user.id,
+            )
+            test_session.add(db_thesis)
+            await test_session.commit()
+            await test_session.refresh(db_thesis)
 
             result = await evaluator.evaluate_sample(
                 sample=benchmark_sample,

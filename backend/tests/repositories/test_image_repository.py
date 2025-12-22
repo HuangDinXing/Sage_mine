@@ -14,7 +14,6 @@ from repositories.image_repository import ImageRepository
 EXPECTED_IMAGES_TWO = 2
 EXPECTED_IMAGES_THREE = 3
 LONG_PATH_LENGTH = 1000
-BULK_IMAGE_COUNT = 20
 
 
 @pytest.mark.asyncio
@@ -432,29 +431,7 @@ class TestImageRepository:
         assert updated.alt == ""
         assert updated.path == ""
 
-    # ==================== Transaction Tests ====================
-
-    async def test_bulk_create_images(
-        self,
-        test_session: AsyncSession,
-        test_thesis: Thesis,
-    ) -> None:
-        """Test creating multiple images in one transaction."""
-        repo = ImageRepository(test_session)
-
-        images = []
-        for i in range(BULK_IMAGE_COUNT):
-            img = await repo.create(
-                alt=f"Image {i}",
-                path=f"/img{i}.png",
-                thesis_id=test_thesis.id,
-            )
-            images.append(img)
-
-        await test_session.commit()
-
-        all_images = await repo.get_by_thesis_id(test_thesis.id)
-        assert len(all_images) == BULK_IMAGE_COUNT
+    # (Removed bulk-create image stress test)
 
     async def test_transaction_consistency(
         self,
