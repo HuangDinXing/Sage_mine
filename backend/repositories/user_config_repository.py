@@ -1,4 +1,4 @@
-"""Repository for UserConfig model."""
+#!/usr/bin/env python3
 
 from uuid import UUID
 
@@ -68,4 +68,8 @@ class UserConfigRepository:
             )
             return result.scalar_one()
 
-        return await self.create(user_id=user_id, api_key=api_key)
+        return await self.create(
+            user_id=user_id,
+            language=Language.ZH_TW,
+            api_key=api_key,
+        )

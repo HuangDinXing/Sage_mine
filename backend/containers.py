@@ -68,6 +68,14 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
+    # User Config Service
+    # ==========================================================================
+    user_config_service = providers.Singleton(
+        "services.user_config_service.UserConfigService",
+        api_key_validator=api_key_validator,
+    )
+
+    # ==========================================================================
     # Checkpoint Manager
     # ==========================================================================
     checkpoint_manager = providers.Singleton(
