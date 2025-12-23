@@ -24,17 +24,30 @@ class UserConfigRepository:
         user_id: UUID,
         language: Language,
     ) -> UserConfig:
-        config = UserConfig(user_id=user_id, language=language.value, api_key=None)
+        config = UserConfig(
+            user_id=user_id,
+            language=language.value,
+            api_key=None,
+            custom_rules=None,
+        )
         self.session.add(config)
         await self.session.flush()
         await self.session.refresh(config)
         return config
 
-    async def update(self, config_id: UUID, language: Language) -> UserConfig:
+    async def update(
+        self,
+        config_id: UUID,
+        language: Language,
+        custom_rules: str | None = None,
+    ) -> UserConfig:
         await self.session.execute(
             update(UserConfig)
             .where(UserConfig.id == config_id)
-            .values(language=language),
+            .values(
+                language=language.value,
+                custom_rules=custom_rules,
+            ),
         )
         await self.session.flush()
 
