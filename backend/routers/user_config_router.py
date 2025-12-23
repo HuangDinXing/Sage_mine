@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from dependency_injector.wiring import Provide
+from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +21,7 @@ from services.user_config_service import UserConfigService
 router = APIRouter(prefix="/user-config", tags=["User Config"])
 
 
+@inject
 def get_user_config_service(
     service: Annotated[
         UserConfigService,
