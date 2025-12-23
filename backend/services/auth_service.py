@@ -128,10 +128,6 @@ class AuthService:
 
         user = await user_repository.create_user(user_data)
 
-        # 自動創建空的 UserConfig
-        user_config = UserConfig(user_id=user.id)
-        session.add(user_config)
-
         return UserResponse.model_validate(user)
 
     async def authenticate_user(
