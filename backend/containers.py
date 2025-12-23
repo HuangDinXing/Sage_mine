@@ -176,6 +176,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         database=database,
         api_key_service=api_key_service,
         api_key_validator=api_key_validator,
+        user_config_service=user_config_service,
     )
 
     # ==========================================================================
@@ -237,6 +238,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         api_key_service=api_key_service,
         thesis_vector=thesis_vector,
         notification=notification,
+        user_config_service=user_config_service,
     )
 
     # ==========================================================================
