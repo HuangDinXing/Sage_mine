@@ -5,6 +5,7 @@ from deepagents.middleware.subagents import (
     CompiledSubAgent,
     SubAgentMiddleware,
 )
+from google.genai.errors import ClientError
 from langchain.agents import create_agent
 from langchain.agents.middleware import (
     TodoListMiddleware,
@@ -13,6 +14,7 @@ from langchain.agents.middleware.summarization import SummarizationMiddleware
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
@@ -27,6 +29,7 @@ from agents.retrieval import (
 )
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
 from models.thesis.thesis import Thesis
+from utils import logger
 from utils.thesis_vector import ThesisVector
 
 
@@ -259,6 +262,8 @@ Always include:
 </guidelines>
 """
 
+HTTP_RATE_LIMIT_EXCEEDED = 429
+
 
 class RuleAgent:
     def __init__(
@@ -285,13 +290,7 @@ Analyze the thesis for violations of the following rule:
 </additional>
 """)
 
-    async def ainvoke(
-        self,
-        rule: Rule,
-        thesis: Thesis,
-        user_id: UUID,
-        api_key: str,
-    ) -> list[ThesisMistake]:
+    def __initialize_agent_client(self, api_key):
         model = ChatGoogleGenerativeAI(
             model=self._model_name,
             api_key=api_key,
@@ -347,7 +346,7 @@ Analyze the thesis for violations of the following rule:
             .with_retry()
         )
 
-        agent = (
+        return (
             create_agent(
                 model,
                 system_prompt=RULE_AGENT_PROMPT,
@@ -408,28 +407,150 @@ Analyze the thesis for violations of the following rule:
             .with_retry()
         )
 
-        result = await agent.ainvoke(
-            input={
-                "messages": [self.__build_analysis_message(rule)],
-            },
-            context=AgentContext(
-                client_id="",
-                user_id=user_id,
-                api_key=api_key,
-                thesis=thesis,
-                thesis_vector=self._thesis_vector,
-                notification=None,
-            ),
+    def __error_response_from_exception(
+        self,
+        rule: Rule,
+        e: Exception,
+        user_id: UUID,
+        thesis_id: UUID,
+    ) -> list[ThesisMistake]:
+        cause = getattr(e, "__cause__", None) or getattr(e, "__context__", None)
+
+        is_client_error: bool = isinstance(
+            e,
+            ChatGoogleGenerativeAIError,
+        ) and isinstance(
+            cause,
+            ClientError,
         )
 
-        response: Response = result["structured_response"]
+        if not is_client_error:
+            logger.exception(
+                "Rule analysis failed (unexpected error)",
+                extra={
+                    "rule": rule.name,
+                    "user_id": str(user_id) if user_id else None,
+                    "thesis_id": str(thesis_id) if thesis_id else None,
+                },
+                exc_info=True,
+            )
+            return [
+                ThesisMistake(
+                    rule_type=rule.name,
+                    location="未知位置",
+                    explanation="規則分析失敗，無法提供詳細資訊。",
+                    suggestion="請稍後重試或聯絡支援人員。",
+                ),
+            ]
 
+        http_code = cause.code
+        message = cause.message
+        if http_code == HTTP_RATE_LIMIT_EXCEEDED:
+            logger.warning(
+                "Rule analysis rate limited",
+                extra={
+                    "rule": rule.name,
+                    "user_id": str(user_id) if user_id else None,
+                    "thesis_id": str(thesis_id) if thesis_id else None,
+                    "http_code": http_code,
+                },
+            )
+            return [
+                ThesisMistake(
+                    rule_type=rule.name,
+                    location="未知位置",
+                    explanation="規則分析因流量限制而無法完成。",
+                    suggestion=message,
+                ),
+            ]
+
+        logger.error(
+            "Rule analysis failed with ClientError",
+            extra={
+                "rule": rule.name,
+                "user_id": str(user_id) if user_id else None,
+                "thesis_id": str(thesis_id) if thesis_id else None,
+                "http_code": http_code,
+                "message": message,
+            },
+            exc_info=True,
+        )
         return [
             ThesisMistake(
                 rule_type=rule.name,
-                location=mistake.location,
-                explanation=mistake.explanation,
-                suggestion=mistake.suggestion,
-            )
-            for mistake in response.mistakes
+                location="未知位置",
+                explanation="未知的用戶端錯誤導致規則分析失敗。",
+                suggestion=message,
+            ),
         ]
+
+    async def ainvoke(
+        self,
+        rule: Rule,
+        thesis: Thesis,
+        user_id: UUID,
+        api_key: str,
+    ) -> list[ThesisMistake]:
+        try:
+            logger.info(
+                "Start rule analysis",
+                extra={
+                    "rule": rule.name,
+                    "user_id": str(user_id),
+                    "thesis_id": str(getattr(thesis, "id", None)),
+                },
+            )
+
+            agent = self.__initialize_agent_client(api_key)
+
+            logger.debug(
+                "Agent client initialized",
+                extra={
+                    "model": self._model_name,
+                    "subagent_model": self._sub_agent_model_name,
+                    "rule": rule.name,
+                },
+            )
+
+            result = await agent.ainvoke(
+                input={
+                    "messages": [self.__build_analysis_message(rule)],
+                },
+                context=AgentContext(
+                    client_id="",
+                    user_id=user_id,
+                    api_key=api_key,
+                    thesis=thesis,
+                    thesis_vector=self._thesis_vector,
+                    notification=None,
+                ),
+            )
+
+            response: Response = result["structured_response"]
+
+            logger.info(
+                "Rule analysis finished",
+                extra={
+                    "rule": rule.name,
+                    "user_id": str(user_id),
+                    "thesis_id": str(getattr(thesis, "id", None)),
+                    "mistakes": len(response.mistakes),
+                },
+            )
+
+            return [
+                ThesisMistake(
+                    rule_type=rule.name,
+                    location=mistake.location,
+                    explanation=mistake.explanation,
+                    suggestion=mistake.suggestion,
+                )
+                for mistake in response.mistakes
+            ]
+        except Exception as e:
+            return self.__error_response_from_exception(
+                rule,
+                e,
+                user_id=user_id,
+                thesis_id=thesis.id,
+            )
