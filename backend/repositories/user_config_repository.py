@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from models.base import Language
 from models.db import UserConfig
 
 
@@ -18,16 +19,22 @@ class UserConfigRepository:
         )
         return result.scalar_one_or_none()
 
-    async def create(self, config_data: dict) -> UserConfig:
-        config = UserConfig(**config_data)
+    async def create(
+        self,
+        user_id: UUID,
+        language: Language,
+    ) -> UserConfig:
+        config = UserConfig(user_id=user_id, language=language.value, api_key=None)
         self.session.add(config)
         await self.session.flush()
         await self.session.refresh(config)
         return config
 
-    async def update(self, config_id: UUID, update_data: dict) -> UserConfig:
+    async def update(self, config_id: UUID, language: Language) -> UserConfig:
         await self.session.execute(
-            update(UserConfig).where(UserConfig.id == config_id).values(**update_data),
+            update(UserConfig)
+            .where(UserConfig.id == config_id)
+            .values(language=language),
         )
         await self.session.flush()
 
@@ -45,22 +52,20 @@ class UserConfigRepository:
             await self.session.delete(config)
             await self.session.flush()
 
-    async def create_or_update(
-        self,
-        user_id: UUID,
-        api_key: str,
-    ) -> UserConfig:
+    async def upsert_api_key(self, user_id: UUID, api_key: str | None) -> UserConfig:
         existing_config = await self.get_by_user_id(user_id)
 
         if existing_config:
-            return await self.update(
-                existing_config.id,
-                {"api_key": api_key},
+            await self.session.execute(
+                update(UserConfig)
+                .where(UserConfig.id == existing_config.id)
+                .values(api_key=api_key),
             )
+            await self.session.flush()
 
-        return await self.create(
-            {
-                "user_id": user_id,
-                "api_key": api_key,
-            },
-        )
+            result = await self.session.execute(
+                select(UserConfig).where(UserConfig.id == existing_config.id),
+            )
+            return result.scalar_one()
+
+        return await self.create(user_id=user_id, api_key=api_key)

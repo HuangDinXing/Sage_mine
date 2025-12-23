@@ -3,11 +3,11 @@
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.base import Language
 from models.db import UserConfig
+from repositories.user_config_repository import UserConfigRepository
 from services.api_key_validator import APIKeyValidator
 
 
@@ -15,16 +15,16 @@ class UserConfigService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.api_key_validator = APIKeyValidator()
+        self.repo = UserConfigRepository(session)
 
     async def get_or_create_config(self, user_id: UUID) -> UserConfig:
-        result = await self.session.execute(
-            select(UserConfig).where(UserConfig.user_id == user_id),
-        )
-        config = result.scalar_one_or_none()
+        config = await self.repo.get_by_user_id(user_id)
 
         if config is None:
-            config = UserConfig(user_id=user_id, language=Language.ZH_TW.value)
-            self.session.add(config)
+            config = await self.repo.create(
+                user_id=user_id,
+                language=Language.ZH_TW,
+            )
             await self.session.commit()
             await self.session.refresh(config)
 
@@ -33,35 +33,18 @@ class UserConfigService:
     async def update_config(
         self,
         user_id: UUID,
-        language: str,
+        language: Language,
     ) -> UserConfig:
-        if language is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="No update fields provided",
-            )
-
-        allowed = {l.value for l in Language}
-        if language not in allowed:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid language. Allowed values: {', '.join(sorted(allowed))}",
-            )
-
         config = await self.get_or_create_config(user_id)
 
-        config.language = language
-
+        updated = await self.repo.update(config.id, language=language)
         await self.session.commit()
-        await self.session.refresh(config)
+        await self.session.refresh(updated)
 
-        return config
+        return updated
 
     async def delete_api_key(self, user_id: UUID) -> None:
-        result = await self.session.execute(
-            select(UserConfig).where(UserConfig.user_id == user_id),
-        )
-        config = result.scalar_one_or_none()
+        config = await self.repo.get_by_user_id(user_id)
 
         if config is None:
             raise HTTPException(
@@ -69,12 +52,10 @@ class UserConfigService:
                 detail="User configuration not found",
             )
 
-        config.api_key = None
+        await self.repo.upsert_api_key(user_id, None)
         await self.session.commit()
-        await self.session.refresh(config)
 
     async def set_api_key(self, user_id: UUID, api_key: str) -> UserConfig:
-        """Validate and set API key for the given user."""
         is_valid = await self.api_key_validator.validate_api_key(api_key)
         if not is_valid:
             raise HTTPException(
@@ -82,9 +63,7 @@ class UserConfigService:
                 detail="Invalid API key or API key does not have required permissions",
             )
 
-        config = await self.get_or_create_config(user_id)
-        config.api_key = api_key
-
+        config = await self.repo.upsert_api_key(user_id, api_key)
         await self.session.commit()
         await self.session.refresh(config)
 
