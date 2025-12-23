@@ -1,16 +1,25 @@
 "use client"
 
-import { useState } from "react"
+import React, { useEffect, useState } from "react"
 
 import { Eye, EyeOff, Key, Save, Trash2 } from "lucide-react"
+import { useForm } from "react-hook-form"
 
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Form, FormControl, FormDescription, FormItem, FormLabel } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useUserConfig } from "@/hooks/use-user-config"
+import { isLanguage, Language, LANGUAGE_LABELS, LANGUAGE_OPTIONS } from "@/types/user-config"
 
 const ConfigSkeleton = () => (
   <div className="container mx-auto max-w-2xl p-6">
@@ -57,30 +66,187 @@ const InfoSection = () => (
   </div>
 )
 
+const LanguageSection = ({
+  language,
+  setLanguage,
+  isProcessing,
+  isUpdatingLanguage,
+  onSave,
+}: {
+  language: Language
+  setLanguage: (l: Language) => void
+  isProcessing: boolean
+  isUpdatingLanguage: boolean
+  onSave: () => Promise<void>
+}) => {
+  const form = useForm()
+
+  return (
+    <Form {...form}>
+      <div className="space-y-4">
+        <FormItem>
+          <div className="flex items-center justify-between">
+            <FormLabel>AI Agent Output Language</FormLabel>
+          </div>
+          <FormControl>
+            <div className="flex items-center gap-3">
+              <Select
+                value={language}
+                onValueChange={v => {
+                  if (isLanguage(v)) {
+                    setLanguage(v)
+                  }
+                }}
+              >
+                <SelectTrigger className="w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LANGUAGE_OPTIONS.map(key => (
+                    <SelectItem key={key} value={key}>
+                      {LANGUAGE_LABELS[key]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Button disabled={isProcessing} onClick={onSave}>
+                {isUpdatingLanguage ? (
+                  <>
+                    <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    Saving...
+                  </>
+                ) : (
+                  "Save Language"
+                )}
+              </Button>
+            </div>
+          </FormControl>
+          <FormDescription>Select the language the AI Agent will use for responses</FormDescription>
+        </FormItem>
+      </div>
+    </Form>
+  )
+}
+
+const ApiKeySection = ({
+  apiKey,
+  setApiKey,
+  showApiKey,
+  toggleApiKeyVisibility,
+  onSubmit,
+  onDelete,
+  isProcessing,
+  isSettingApiKey,
+  isDeletingApiKey,
+  hasApiKey,
+}: {
+  apiKey: string
+  setApiKey: (v: string) => void
+  showApiKey: boolean
+  toggleApiKeyVisibility: () => void
+  onSubmit: (e: React.FormEvent) => Promise<void>
+  onDelete: () => Promise<void>
+  isProcessing: boolean
+  isSettingApiKey: boolean
+  isDeletingApiKey: boolean
+  hasApiKey: boolean
+}) => (
+  <form className="space-y-4" onSubmit={onSubmit}>
+    <div className="space-y-2">
+      <Label htmlFor="api-key">API Key</Label>
+      <div className="relative">
+        <Input
+          className="pr-10"
+          disabled={isProcessing}
+          id="api-key"
+          placeholder="Enter your API key"
+          type={showApiKey ? "text" : "password"}
+          value={apiKey}
+          onChange={e => setApiKey(e.target.value)}
+        />
+        <Button
+          className="absolute right-0 top-0 h-full px-3"
+          disabled={isProcessing}
+          size="icon"
+          type="button"
+          variant="ghost"
+          onClick={toggleApiKeyVisibility}
+        >
+          {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Your API key will be securely stored and encrypted
+      </p>
+    </div>
+
+    <div className="flex gap-2">
+      <Button disabled={isProcessing || !apiKey.trim()} type="submit">
+        {isSettingApiKey ? (
+          <>
+            <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            Saving...
+          </>
+        ) : (
+          <>
+            <Save className="mr-2 h-4 w-4" />
+            {hasApiKey ? "Update API Key" : "Save API Key"}
+          </>
+        )}
+      </Button>
+
+      {hasApiKey ? (
+        <Button disabled={isProcessing} type="button" variant="destructive" onClick={onDelete}>
+          {isDeletingApiKey ? (
+            <>
+              <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Deleting...
+            </>
+          ) : (
+            <>
+              <Trash2 className="mr-2 h-4 w-4" />
+              Delete API Key
+            </>
+          )}
+        </Button>
+      ) : null}
+    </div>
+  </form>
+)
+
 export default function UserConfigPage() {
-  const { userConfig, isLoading, updateConfig, deleteConfig, isUpdating, isDeleting } =
-    useUserConfig()
+  const {
+    userConfig,
+    isLoading,
+    updateLanguage,
+    isUpdatingLanguage,
+    setApiKey: saveApiKey,
+    deleteApiKey,
+    isSettingApiKey,
+    isDeletingApiKey,
+  } = useUserConfig()
 
   const [apiKey, setApiKey] = useState("")
   const [showApiKey, setShowApiKey] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [language, setLanguage] = useState<Language>(userConfig?.language ?? Language.EN)
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    if (userConfig?.language) {
+      setLanguage(userConfig.language)
+    }
+  }, [userConfig?.language])
+
+  const handleApiKeySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError(null)
 
     if (!apiKey.trim()) {
-      setError("API Key cannot be empty")
       return
     }
 
-    try {
-      await updateConfig({ api_key: apiKey })
-      setApiKey("")
-      setShowApiKey(false)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update API key")
-    }
+    await saveApiKey({ api_key: apiKey })
+    setApiKey("")
+    setShowApiKey(false)
   }
 
   const handleDelete = async () => {
@@ -88,119 +254,78 @@ export default function UserConfigPage() {
       return
     }
 
-    setError(null)
-
-    try {
-      await deleteConfig()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete API key")
-    }
+    await deleteApiKey()
   }
 
   const toggleApiKeyVisibility = () => {
     setShowApiKey(!showApiKey)
   }
 
-  const handleApiKeyChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setApiKey(e.target.value)
+  const handleLanguageSave = async () => {
+    await updateLanguage({ language })
   }
 
   if (isLoading) {
     return <ConfigSkeleton />
   }
 
-  const isProcessing = isUpdating || isDeleting
+  const isProcessing = isSettingApiKey || isUpdatingLanguage || isDeletingApiKey
   const hasApiKey = Boolean(userConfig?.has_api_key)
 
   return (
-    <div className="container mx-auto max-w-2xl p-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Key className="h-5 w-5" />
-            User Configuration
-          </CardTitle>
-          <CardDescription>Manage your API key for accessing external services</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <StatusIndicator hasApiKey={hasApiKey} updatedAt={userConfig?.updated_at} />
+    <div className="container mx-auto max-w-4xl p-6">
+      <div className="mb-4">
+        <div className="flex items-center gap-2 text-lg font-semibold">
+          <Key className="h-5 w-5" />
+          <span>User Configuration</span>
+        </div>
+        <p className="text-sm text-muted-foreground">Manage your API key and user settings</p>
+      </div>
 
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div className="space-y-2">
-              <Label htmlFor="api-key">API Key</Label>
-              <div className="relative">
-                <Input
-                  className="pr-10"
-                  disabled={isProcessing}
-                  id="api-key"
-                  placeholder="Enter your API key"
-                  type={showApiKey ? "text" : "password"}
-                  value={apiKey}
-                  onChange={handleApiKeyChange}
-                />
-                <Button
-                  className="absolute right-0 top-0 h-full px-3"
-                  disabled={isProcessing}
-                  size="icon"
-                  type="button"
-                  variant="ghost"
-                  onClick={toggleApiKeyVisibility}
-                >
-                  {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Your API key will be securely stored and encrypted
-              </p>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>User Profile</CardTitle>
+            <CardDescription>Update your user settings</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <LanguageSection
+                isProcessing={isProcessing}
+                isUpdatingLanguage={isUpdatingLanguage}
+                language={language}
+                setLanguage={setLanguage}
+                onSave={handleLanguageSave}
+              />
             </div>
+          </CardContent>
+        </Card>
 
-            <div className="flex gap-2">
-              <Button disabled={isProcessing || !apiKey.trim()} type="submit">
-                {isUpdating ? (
-                  <>
-                    <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 h-4 w-4" />
-                    {hasApiKey ? "Update API Key" : "Save API Key"}
-                  </>
-                )}
-              </Button>
+        <Card className="h-full">
+          <CardHeader>
+            <CardTitle>API Key</CardTitle>
+            <CardDescription>Manage and secure your API key</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <StatusIndicator hasApiKey={hasApiKey} updatedAt={userConfig?.updated_at} />
 
-              {hasApiKey ? (
-                <Button
-                  disabled={isProcessing}
-                  type="button"
-                  variant="destructive"
-                  onClick={handleDelete}
-                >
-                  {isDeleting ? (
-                    <>
-                      <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                      Deleting...
-                    </>
-                  ) : (
-                    <>
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      Delete API Key
-                    </>
-                  )}
-                </Button>
-              ) : null}
-            </div>
-          </form>
+            <ApiKeySection
+              apiKey={apiKey}
+              hasApiKey={hasApiKey}
+              isDeletingApiKey={isDeletingApiKey}
+              isProcessing={isProcessing}
+              isSettingApiKey={isSettingApiKey}
+              setApiKey={setApiKey}
+              showApiKey={showApiKey}
+              toggleApiKeyVisibility={toggleApiKeyVisibility}
+              onDelete={handleDelete}
+              onSubmit={handleApiKeySubmit}
+            />
 
-          <InfoSection />
-        </CardContent>
-      </Card>
+            <InfoSection />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

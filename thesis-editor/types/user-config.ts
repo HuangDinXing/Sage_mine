@@ -1,6 +1,19 @@
 // User configuration types
 
-export type Language = "en" | "zh-TW"
+export enum Language {
+  EN = "en",
+  ZH_TW = "zh-TW",
+}
+
+export const LANGUAGE_LABELS: Record<Language, string> = {
+  [Language.EN]: "English",
+  [Language.ZH_TW]: "繁體中文",
+}
+
+export const LANGUAGE_OPTIONS = Object.values(Language) as Language[]
+
+export const isLanguage = (v: unknown): v is Language =>
+  typeof v === "string" && (Object.values(Language) as string[]).includes(v)
 
 export interface UserConfig {
   id: string
