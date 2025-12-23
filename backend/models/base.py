@@ -129,10 +129,14 @@ class Language(str, Enum):
     ZH_TW = "zh-TW"
 
 
+class ApiKeyUpdate(BaseModel):
+    api_key: str = Field(..., min_length=1, description="User's API key")
+
+
 class UserConfigUpdate(BaseModel):
-    api_key: str | None = Field(None, min_length=1, description="User's API key")
-    language: Language | None = Field(
-        None, description="Preferred language (en, zh-TW)"
+    language: Language = Field(
+        ...,
+        description="Preferred language (en, zh-TW)",
     )
 
 

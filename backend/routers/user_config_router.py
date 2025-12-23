@@ -7,7 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
-from models.base import APIResponse, UserConfigResponse, UserConfigUpdate
+from models.base import (
+    ApiKeyUpdate,
+    APIResponse,
+    Language,
+    UserConfigResponse,
+    UserConfigUpdate,
+)
 from services.user_config_service import UserConfigService
 
 router = APIRouter(prefix="/user-config", tags=["User Config"])
@@ -34,6 +40,7 @@ async def get_user_config(
         id=config.id,
         user_id=config.user_id,
         has_api_key=config.api_key is not None,
+        language=Language(config.language),
         created_at=config.created_at,
         updated_at=config.updated_at,
     )
@@ -54,12 +61,43 @@ async def update_user_config(
     current_user: CurrentUser,
     service: Annotated[UserConfigService, Depends(get_user_config_service)],
 ) -> APIResponse[UserConfigResponse]:
-    config = await service.update_api_key(current_user.id, config_update.api_key)
+    config = await service.update_config(
+        current_user.id,
+        language=config_update.language,
+    )
 
     config_response = UserConfigResponse(
         id=config.id,
         user_id=config.user_id,
-        has_api_key=True,
+        has_api_key=config.api_key is not None,
+        language=Language(config.language),
+        created_at=config.created_at,
+        updated_at=config.updated_at,
+    )
+
+    return APIResponse.success(
+        message="User config updated successfully",
+        data=config_response,
+    )
+
+
+@router.put(
+    "/api-key",
+    response_model=APIResponse[UserConfigResponse],
+    status_code=status.HTTP_200_OK,
+)
+async def update_api_key(
+    key_update: ApiKeyUpdate,
+    current_user: CurrentUser,
+    service: Annotated[UserConfigService, Depends(get_user_config_service)],
+) -> APIResponse[UserConfigResponse]:
+    config = await service.set_api_key(current_user.id, key_update.api_key)
+
+    config_response = UserConfigResponse(
+        id=config.id,
+        user_id=config.user_id,
+        has_api_key=config.api_key is not None,
+        language=Language(config.language),
         created_at=config.created_at,
         updated_at=config.updated_at,
     )
@@ -71,11 +109,11 @@ async def update_user_config(
 
 
 @router.delete(
-    "",
+    "/api-key",
     response_model=APIResponse[None],
     status_code=status.HTTP_200_OK,
 )
-async def delete_user_config(
+async def delete_api_key(
     current_user: CurrentUser,
     service: Annotated[UserConfigService, Depends(get_user_config_service)],
 ) -> APIResponse[None]:
