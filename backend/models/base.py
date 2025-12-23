@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+from enum import Enum
 from typing import TypeVar
 from uuid import UUID
 
@@ -123,8 +124,16 @@ class Image(ImageBase):
     updated_at: datetime.datetime | None = None
 
 
+class Language(str, Enum):
+    EN = "en"
+    ZH_TW = "zh-TW"
+
+
 class UserConfigUpdate(BaseModel):
-    api_key: str = Field(..., min_length=1, description="User's API key")
+    api_key: str | None = Field(None, min_length=1, description="User's API key")
+    language: Language | None = Field(
+        None, description="Preferred language (en, zh-TW)"
+    )
 
 
 class UserConfigResponse(BaseModel):
@@ -133,5 +142,6 @@ class UserConfigResponse(BaseModel):
     id: UUID
     user_id: UUID
     has_api_key: bool = Field(..., description="Whether user has configured API key")
+    language: Language = Field(..., description="User's preferred language")
     created_at: datetime.datetime
     updated_at: datetime.datetime

@@ -402,6 +402,10 @@ class ThesisFormat(Base):
         )
 
 
+LANGUAGE_CHOICES = ("en", "zh-TW")
+DEFAULT_LANGUAGE = "zh-TW"
+
+
 class UserConfig(Base):
     __tablename__ = "user_configs"
 
@@ -413,6 +417,13 @@ class UserConfig(Base):
         index=True,
     )
     api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    language: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default=DEFAULT_LANGUAGE,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utcnow,
@@ -426,4 +437,4 @@ class UserConfig(Base):
     user: Mapped["User"] = relationship(back_populates="config")
 
     def __repr__(self) -> str:
-        return f"<UserConfig(id={self.id}, user_id={self.user_id})>"
+        return f"<UserConfig(id={self.id}, user_id={self.user_id}, language={self.language})>"
