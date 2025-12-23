@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import ClassVar, Optional
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, TypeDecorator
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, TypeDecorator, event
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -402,6 +402,10 @@ class ThesisFormat(Base):
         )
 
 
+LANGUAGE_CHOICES = ("en", "zh-TW")
+DEFAULT_LANGUAGE = "zh-TW"
+
+
 class UserConfig(Base):
     __tablename__ = "user_configs"
 
@@ -413,6 +417,13 @@ class UserConfig(Base):
         index=True,
     )
     api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    language: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default=DEFAULT_LANGUAGE,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utcnow,
@@ -426,4 +437,16 @@ class UserConfig(Base):
     user: Mapped["User"] = relationship(back_populates="config")
 
     def __repr__(self) -> str:
-        return f"<UserConfig(id={self.id}, user_id={self.user_id})>"
+        return f"<UserConfig(id={self.id}, user_id={self.user_id}, language={self.language})>"
+
+
+@event.listens_for(User, "init")
+def _init_user(target, args, kwargs):
+    """Initialize a newly constructed User instance with a default UserConfig
+
+    This runs when `User()` is called by application code. It will not run
+    when instances are loaded from the database by the ORM loader.
+    """
+    # Only attach a config if one wasn't explicitly provided
+    if getattr(target, "config", None) is None:
+        target.config = UserConfig(language=DEFAULT_LANGUAGE)

@@ -107,7 +107,17 @@ def mock_mistakes_analyzer():
 
 
 @pytest.fixture
-async def thesis_analysis_service(test_session, mock_mistakes_analyzer):
+def mock_user_config_service():
+    """Mock user config service."""
+    service = AsyncMock()
+    service.get_or_create_config = AsyncMock(return_value=MagicMock(language="en"))
+    return service
+
+
+@pytest.fixture
+async def thesis_analysis_service(
+    test_session, mock_mistakes_analyzer, mock_user_config_service
+):
     """Create ThesisAnalysisService with test session and mocked dependencies."""
     from contextlib import asynccontextmanager
 
@@ -132,4 +142,5 @@ async def thesis_analysis_service(test_session, mock_mistakes_analyzer):
         api_key_service=mock_api_key_service,
         thesis_vector=mock_thesis_vector,
         notification=mock_notification,
+        user_config_service=mock_user_config_service,
     )

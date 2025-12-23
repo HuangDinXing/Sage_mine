@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from agents.common.notification import Notification
+from models.base import Language
 from models.thesis.thesis import Thesis
 from utils.thesis_vector import ThesisVector
 
@@ -14,3 +15,4 @@ class AgentContext:
     thesis: Thesis
     thesis_vector: ThesisVector
     notification: Notification
+    language: Language = Language.ZH_TW

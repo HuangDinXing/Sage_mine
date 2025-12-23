@@ -28,9 +28,15 @@ from agents.retrieval import (
     thesis_toc_tool,
 )
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
+from models.base import Language
 from models.thesis.thesis import Thesis
 from utils import logger
 from utils.thesis_vector import ThesisVector
+
+_LANGUAGE_LABEL_MAP = {
+    Language.EN: "English (en)",
+    Language.ZH_TW: "Traditional Chinese (繁體中文)",
+}
 
 
 class Mistake(BaseModel):
@@ -128,7 +134,7 @@ You can call subagents multiple times with different tasks.
 </workflow>
 
 <output_requirements>
-**Language**: All output MUST be in Traditional Chinese (繁體中文).
+**Language**: All output MUST be in {language_label}.
 
 For each violation found, provide:
 - **location**: The full chapter/section path (e.g., "第三章 > 第 3.2 節 > 圖 3-1"). **Do NOT use line numbers** (e.g., "Line 150") as they are not user-friendly. Always map them to the nearest Section Header or Figure/Table Number.
@@ -149,6 +155,7 @@ Use this subagent when:
 - Verifying content references and cross-references
 """
 TASK_EXECUTOR_SYSTEM_PROMPT = """\
+<output_language>All responses MUST be in {language_label}.</output_language>
 <role>
 You are a content analysis specialist. Your job is to execute specific
 analysis tasks delegated by the main agent and return detailed findings.
@@ -188,6 +195,7 @@ Use this subagent when:
 - Analyzing structural formatting elements
 """
 STYLE_CHECKER_SYSTEM_PROMPT = """\
+<output_language>All responses MUST be in {language_label}.</output_language>
 <role>
 You are a thesis formatting and style specialist. Your job is to analyze
 thesis formatting details that require examining the PDF structure directly.
@@ -233,6 +241,7 @@ Example delegation:
 "Analyze image at /files/images/thesis_123/fig_3_1.png to check if axis labels are in English."
 """
 IMAGE_CHECKER_SYSTEM_PROMPT = """\
+<output_language>All responses MUST be in {language_label}.</output_language>
 <role>
 You are a thesis image analysis specialist. Your job is to analyze images
 and report whether they comply with thesis formatting requirements.
@@ -290,7 +299,7 @@ Analyze the thesis for violations of the following rule:
 </additional>
 """)
 
-    def __initialize_agent_client(self, api_key):
+    def __initialize_agent_client(self, api_key, language: Language):
         model = ChatGoogleGenerativeAI(
             model=self._model_name,
             api_key=api_key,
@@ -302,6 +311,21 @@ Analyze the thesis for violations of the following rule:
             temperature=0,
         )
 
+        language_label = _LANGUAGE_LABEL_MAP.get(
+            language,
+            _LANGUAGE_LABEL_MAP[Language.ZH_TW],
+        )
+        task_executor_prompt = TASK_EXECUTOR_SYSTEM_PROMPT.format(
+            language_label=language_label,
+        )
+        style_checker_prompt = STYLE_CHECKER_SYSTEM_PROMPT.format(
+            language_label=language_label,
+        )
+        image_checker_prompt = IMAGE_CHECKER_SYSTEM_PROMPT.format(
+            language_label=language_label,
+        )
+        rule_agent_prompt = RULE_AGENT_PROMPT.format(language_label=language_label)
+
         task_executor_runnable = (
             create_agent(
                 model=sub_agent_model,
@@ -311,7 +335,7 @@ Analyze the thesis for violations of the following rule:
                     read_lines,
                     thesis_formula_search_tool,
                 ],
-                system_prompt=TASK_EXECUTOR_SYSTEM_PROMPT,
+                system_prompt=task_executor_prompt,
                 context_schema=AgentContext,
             )
             .with_config({"recursion_limit": 25})
@@ -325,7 +349,7 @@ Analyze the thesis for violations of the following rule:
                     read_thesis_style_tool,
                     detect_cross_page_tables_tool,
                 ],
-                system_prompt=STYLE_CHECKER_SYSTEM_PROMPT,
+                system_prompt=style_checker_prompt,
                 context_schema=AgentContext,
             )
             .with_config({"recursion_limit": 25})
@@ -339,7 +363,7 @@ Analyze the thesis for violations of the following rule:
                     check_image_tool,
                     assess_image_quality_tool,
                 ],
-                system_prompt=IMAGE_CHECKER_SYSTEM_PROMPT,
+                system_prompt=image_checker_prompt,
                 context_schema=AgentContext,
             )
             .with_config({"recursion_limit": 25})
@@ -349,7 +373,7 @@ Analyze the thesis for violations of the following rule:
         return (
             create_agent(
                 model,
-                system_prompt=RULE_AGENT_PROMPT,
+                system_prompt=rule_agent_prompt,
                 tools=[thesis_toc_tool],
                 middleware=[
                     TodoListMiddleware(),
@@ -490,6 +514,7 @@ Analyze the thesis for violations of the following rule:
         thesis: Thesis,
         user_id: UUID,
         api_key: str,
+        language: Language,
     ) -> list[ThesisMistake]:
         try:
             logger.info(
@@ -501,7 +526,7 @@ Analyze the thesis for violations of the following rule:
                 },
             )
 
-            agent = self.__initialize_agent_client(api_key)
+            agent = self.__initialize_agent_client(api_key, language)
 
             logger.debug(
                 "Agent client initialized",
@@ -523,6 +548,7 @@ Analyze the thesis for violations of the following rule:
                     thesis=thesis,
                     thesis_vector=self._thesis_vector,
                     notification=None,
+                    language=language,
                 ),
             )
 

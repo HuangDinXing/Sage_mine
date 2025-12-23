@@ -1,22 +1,34 @@
-"""Router for user configuration management."""
+#!/usr/bin/env python3
 
 from typing import Annotated
 
+from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
-from models.base import APIResponse, UserConfigResponse, UserConfigUpdate
+from models.base import (
+    ApiKeyUpdate,
+    APIResponse,
+    Language,
+    UserConfigResponse,
+    UserConfigUpdate,
+)
 from services.user_config_service import UserConfigService
 
 router = APIRouter(prefix="/user-config", tags=["User Config"])
 
 
+@inject
 def get_user_config_service(
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    service: Annotated[
+        UserConfigService,
+        Depends(Provide[ApplicationContainer.user_config_service]),
+    ],
 ) -> UserConfigService:
-    return UserConfigService(session)
+    return service
 
 
 @router.get(
@@ -26,14 +38,16 @@ def get_user_config_service(
 )
 async def get_user_config(
     current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     service: Annotated[UserConfigService, Depends(get_user_config_service)],
 ) -> APIResponse[UserConfigResponse]:
-    config = await service.get_or_create_config(current_user.id)
+    config = await service.get_or_create_config(session, current_user.id)
 
     config_response = UserConfigResponse(
         id=config.id,
         user_id=config.user_id,
         has_api_key=config.api_key is not None,
+        language=Language(config.language),
         created_at=config.created_at,
         updated_at=config.updated_at,
     )
@@ -52,14 +66,48 @@ async def get_user_config(
 async def update_user_config(
     config_update: UserConfigUpdate,
     current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     service: Annotated[UserConfigService, Depends(get_user_config_service)],
 ) -> APIResponse[UserConfigResponse]:
-    config = await service.update_api_key(current_user.id, config_update.api_key)
+    config = await service.update_config(
+        session,
+        current_user.id,
+        language=config_update.language,
+    )
 
     config_response = UserConfigResponse(
         id=config.id,
         user_id=config.user_id,
-        has_api_key=True,
+        has_api_key=config.api_key is not None,
+        language=Language(config.language),
+        created_at=config.created_at,
+        updated_at=config.updated_at,
+    )
+
+    return APIResponse.success(
+        message="User config updated successfully",
+        data=config_response,
+    )
+
+
+@router.put(
+    "/api-key",
+    response_model=APIResponse[UserConfigResponse],
+    status_code=status.HTTP_200_OK,
+)
+async def update_api_key(
+    key_update: ApiKeyUpdate,
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    service: Annotated[UserConfigService, Depends(get_user_config_service)],
+) -> APIResponse[UserConfigResponse]:
+    config = await service.set_api_key(session, current_user.id, key_update.api_key)
+
+    config_response = UserConfigResponse(
+        id=config.id,
+        user_id=config.user_id,
+        has_api_key=config.api_key is not None,
+        language=Language(config.language),
         created_at=config.created_at,
         updated_at=config.updated_at,
     )
@@ -71,14 +119,15 @@ async def update_user_config(
 
 
 @router.delete(
-    "",
+    "/api-key",
     response_model=APIResponse[None],
     status_code=status.HTTP_200_OK,
 )
-async def delete_user_config(
+async def delete_api_key(
     current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     service: Annotated[UserConfigService, Depends(get_user_config_service)],
 ) -> APIResponse[None]:
-    await service.delete_api_key(current_user.id)
+    await service.delete_api_key(session, current_user.id)
 
     return APIResponse.success(message="API key deleted successfully")
