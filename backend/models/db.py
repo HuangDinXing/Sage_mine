@@ -418,6 +418,10 @@ class UserConfig(Base):
     )
     api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    # User-provided custom rules (raw markdown content). Nullable means no custom
+    # rules set and default rules should be used.
+    custom_rules: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     language: Mapped[str] = mapped_column(
         String(10),
         nullable=False,

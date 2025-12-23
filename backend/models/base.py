@@ -139,6 +139,12 @@ class UserConfigUpdate(BaseModel):
         description="Preferred language (en, zh-TW)",
     )
 
+    # Raw custom rules markdown content. If omitted, no changes will be made.
+    custom_rules: str | None = Field(
+        None,
+        description="User-provided custom rules (markdown with <rule> blocks)",
+    )
+
 
 class UserConfigResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -147,5 +153,6 @@ class UserConfigResponse(BaseModel):
     user_id: UUID
     has_api_key: bool = Field(..., description="Whether user has configured API key")
     language: Language = Field(..., description="User's preferred language")
+    custom_rules: str | None = Field(None, description="User's custom rules (raw)")
     created_at: datetime.datetime
     updated_at: datetime.datetime
