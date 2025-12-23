@@ -3,15 +3,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { sendApiRequest } from "@/lib/api/client"
-import type { UserConfigResponse, UserConfigUpdate } from "@/types/user-config"
+import type { ApiKeyUpdate, UserConfigResponse, UserConfigUpdate } from "@/types/user-config"
 
 const BASE_URL = "/user-config"
+const API_KEY_URL = "/user-config/api-key"
 const USER_CONFIG_QUERY_KEY = ["user-config"]
 
 export function useUserConfig() {
   const queryClient = useQueryClient()
 
-  // Query for user config
   const {
     data: userConfig,
     isLoading,
@@ -25,8 +25,7 @@ export function useUserConfig() {
       }),
   })
 
-  // Update user config mutation
-  const updateConfigMutation = useMutation({
+  const updateLanguageMutation = useMutation({
     mutationFn: async (configData: UserConfigUpdate) =>
       await sendApiRequest<UserConfigResponse>(
         BASE_URL,
@@ -41,11 +40,25 @@ export function useUserConfig() {
     },
   })
 
-  // Delete user config mutation
-  const deleteConfigMutation = useMutation({
+  const setApiKeyMutation = useMutation({
+    mutationFn: async (data: ApiKeyUpdate) =>
+      await sendApiRequest<UserConfigResponse>(
+        API_KEY_URL,
+        {
+          method: "PUT",
+          data,
+        },
+        true
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: USER_CONFIG_QUERY_KEY })
+    },
+  })
+
+  const deleteApiKeyMutation = useMutation({
     mutationFn: async () =>
       await sendApiRequest<null>(
-        BASE_URL,
+        API_KEY_URL,
         {
           method: "DELETE",
         },
@@ -61,9 +74,13 @@ export function useUserConfig() {
     isLoading,
     error,
     refetch,
-    updateConfig: updateConfigMutation.mutateAsync,
-    deleteConfig: deleteConfigMutation.mutateAsync,
-    isUpdating: updateConfigMutation.isPending,
-    isDeleting: deleteConfigMutation.isPending,
+    // language update
+    updateLanguage: updateLanguageMutation.mutateAsync,
+    isUpdatingLanguage: updateLanguageMutation.isPending,
+    // api key mutations
+    setApiKey: setApiKeyMutation.mutateAsync,
+    deleteApiKey: deleteApiKeyMutation.mutateAsync,
+    isSettingApiKey: setApiKeyMutation.isPending,
+    isDeletingApiKey: deleteApiKeyMutation.isPending,
   }
 }
