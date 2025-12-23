@@ -61,6 +61,18 @@ const shouldNotifySuccess = (message: string | null): boolean =>
 async function handleUnauthorizedError(): Promise<void> {
   const { clearAuth } = useAuthStore.getState()
   clearAuth()
-  const router = (await import("next/navigation")).useRouter()
-  router.push("/login")
+
+  // Avoid calling React hooks (e.g., useRouter) outside of components.
+  // Dispatch a global event so a client component can handle SPA navigation
+  // using `useRouter()`. Also fall back to a full page redirect for safety.
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new CustomEvent("unauthorized"))
+    } catch {
+      // ignore if CustomEvent isn't supported
+    }
+
+    // Use replace to avoid polluting browser history.
+    window.location.replace("/login")
+  }
 }
