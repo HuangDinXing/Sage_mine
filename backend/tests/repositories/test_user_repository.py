@@ -3,9 +3,10 @@
 from uuid import uuid4
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import User
+from models.db import User, UserConfig
 from repositories.user_repository import UserRepository
 
 # Constants for test assertions
@@ -141,6 +142,14 @@ class TestUserRepository:
         retrieved_user = await repo.get_user_by_id(created_user.id)
         assert retrieved_user is not None
         assert retrieved_user.email == user_data["email"]
+
+        # Verify default UserConfig was created
+        result = await test_session.execute(
+            select(UserConfig).where(UserConfig.user_id == created_user.id),
+        )
+        config = result.scalar_one_or_none()
+        assert config is not None
+        assert config.language == "zh-TW"
 
     async def test_create_user_minimal_fields(
         self,
