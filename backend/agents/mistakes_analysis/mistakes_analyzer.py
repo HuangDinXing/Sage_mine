@@ -8,14 +8,19 @@ from langgraph.runtime import Runtime
 from langgraph.types import Send
 
 from agents.common.context import AgentContext
-from agents.mistakes_analysis.models import Rule, ThesisMistake
+from agents.mistakes_analysis.exceptions import RuleConversionError
+from agents.mistakes_analysis.models import ThesisMistake
 from agents.mistakes_analysis.rule_agent import RuleAgent
-from agents.mistakes_analysis.rule_parser import parse_rules
+from agents.mistakes_analysis.rule_parser import (
+    parse_rules,
+    parse_rules_from_string,
+)
+from models.rules import Rule
 from models.thesis.thesis import Thesis
-from utils import logger
 
 
 class MistakesAnalysisState(TypedDict):
+    rules: list[Rule]
     result: Annotated[list[ThesisMistake], operator.add]
 
 
@@ -25,11 +30,6 @@ class MistakesAnalyzer:
         rule_agent: RuleAgent,
     ) -> None:
         self.__rule_agent = rule_agent
-        self.__rules = parse_rules()
-
-        if not self.__rules:
-            logger.warning("No rules to process")
-
         self.__workflow = self.__create_workflow()
 
     def __create_workflow(self) -> CompiledStateGraph:
@@ -38,22 +38,48 @@ class MistakesAnalyzer:
             context_schema=AgentContext,
         )
 
+        workflow_builder.add_node("transform_rules", self.__transform_rules)
+        workflow_builder.add_node("map_rules", self.__map_rules)
         workflow_builder.add_node("check_rule", self.__check_rule)
 
         workflow_builder.add_conditional_edges(
             START,
+            self.__transform_rules,
+            ["map_rules"],
+        )
+
+        workflow_builder.add_conditional_edges(
+            "map_rules",
             self.__map_rules,
             ["check_rule"],
         )
+
         workflow_builder.add_edge("check_rule", END)
 
         return workflow_builder.compile()
 
-    def __map_rules(
+    def __transform_rules(
         self,
-        _state: MistakesAnalysisState,
+        _: MistakesAnalysisState,
         runtime: Runtime[AgentContext],
     ) -> list[Send]:
+        custom = runtime.context.custom_rules
+
+        try:
+            rules = parse_rules_from_string(custom) if custom else parse_rules()
+        except Exception as exc:
+            msg = "Unable to convert rules"
+            raise RuleConversionError(msg) from exc
+
+        return [Send("map_rules", {"rules": rules})]
+
+    def __map_rules(
+        self,
+        state: MistakesAnalysisState,
+        runtime: Runtime[AgentContext],
+    ) -> list[Send]:
+        rules = state.get("rules", [])
+
         return [
             Send(
                 "check_rule",
@@ -65,7 +91,7 @@ class MistakesAnalyzer:
                     "language": runtime.context.language,
                 },
             )
-            for rule in self.__rules
+            for rule in rules
         ]
 
     async def __check_rule(
@@ -92,6 +118,7 @@ class MistakesAnalyzer:
         response = await self.__workflow.ainvoke(
             input={
                 "result": [],
+                "rules": [],
             },
             context=context,
             config={

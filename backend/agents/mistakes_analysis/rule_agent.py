@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.image_reader import assess_image_quality_tool, check_image_tool
-from agents.mistakes_analysis.models import Rule, ThesisMistake
+from agents.mistakes_analysis.models import ThesisMistake
 from agents.retrieval import (
     read_lines,
     semantic_search,
@@ -29,6 +29,7 @@ from agents.retrieval import (
 )
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
 from models.base import Language
+from models.rules import Rule
 from models.thesis.thesis import Thesis
 from utils import logger
 from utils.thesis_vector import ThesisVector
