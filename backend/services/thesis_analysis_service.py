@@ -10,6 +10,7 @@ from models.analysis_task import AnalysisTaskResult, AnalysisTaskStatus
 from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
 from services.api_key_service import APIKeyService
+from services.user_config_service import UserConfigService
 from utils import logger
 from utils.thesis_vector import ThesisVector
 
@@ -22,12 +23,14 @@ class ThesisAnalysisService:
         api_key_service: APIKeyService,
         thesis_vector: ThesisVector,
         notification: Notification,
+        user_config_service: UserConfigService,
     ):
         self._database = database
         self._mistakes_analyzer = mistakes_analyzer
         self._api_key_service = api_key_service
         self._thesis_vector = thesis_vector
         self._notification = notification
+        self._user_config_service = user_config_service
 
     async def _verify_thesis_ownership(
         self,
@@ -170,6 +173,11 @@ class ThesisAnalysisService:
                 user_id=user_id,
             )
 
+            user_config = await self._user_config_service.get_or_create_config(
+                session=session,
+                user_id=user_id,
+            )
+
         # Execute analysis with singleton mistakes_analyzer using runtime API key
         mistakes = await self._mistakes_analyzer.ainvoke(
             context=AgentContext(
@@ -179,6 +187,7 @@ class ThesisAnalysisService:
                 thesis=thesis,
                 thesis_vector=self._thesis_vector,
                 notification=self._notification,
+                language=user_config.language,
             ),
         )
 

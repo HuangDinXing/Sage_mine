@@ -62,6 +62,7 @@ class MistakesAnalyzer:
                     "thesis": runtime.context.thesis,
                     "user_id": runtime.context.user_id,
                     "api_key": runtime.context.api_key,
+                    "language": runtime.context.language,
                 },
             )
             for rule in self.__rules
@@ -75,12 +76,14 @@ class MistakesAnalyzer:
         thesis: Thesis = state.get("thesis")
         user_id: UUID = state.get("user_id")
         api_key: str = state.get("api_key")
+        language = state.get("language")
 
         result = await self.__rule_agent.ainvoke(
             rule=rule,
             thesis=thesis,
             user_id=user_id,
             api_key=api_key,
+            language=language,
         )
 
         return {"result": result}

@@ -15,11 +15,18 @@ from agents.common.notification_middleware import (
 from agents.mistakes_analysis import mistakes_analysis_tool
 from db.database import Database
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
+from models.base import Language
 from models.thesis.thesis import Thesis
 from services.api_key_service import APIKeyService
 from services.api_key_validator import APIKeyValidator
+from services.user_config_service import UserConfigService
 from utils import logger
 from utils.thesis_vector import ThesisVector
+
+_LANGUAGE_LABEL_MAP = {
+    Language.EN: "English (en)",
+    Language.ZH_TW: "Traditional Chinese (繁體中文)",
+}
 
 DEEP_AGENT_SYSTEM_PROMPT = """<role>
 You are a thesis writing assistant responsible for helping users improve their academic documents.
@@ -35,12 +42,12 @@ You have access to a mistake analysis tool that checks the thesis against predef
 <workflow>
 1. **Understand Request**: Determine if the user wants thesis analysis or general advice
 2. **Execute Analysis**: When analysis is needed, use the mistakes_analysis_tool to check the thesis
-3. **Present Results**: The tool returns a detailed Chinese report with rule violations found
+3. **Present Results**: The tool returns a detailed report with rule violations found
 4. **Follow Up**: Summarize key findings and ask if the user needs clarification or further help
 </workflow>
 
 <output_requirements>
-**Language**: Respond in the same language as the user (Traditional Chinese if they use Chinese).
+**Language**: All responses MUST be in {language_label}.
 
 When presenting analysis results:
 - Highlight the most critical issues first
@@ -69,6 +76,7 @@ class Agent:
         database: Database,
         api_key_service: APIKeyService,
         api_key_validator: APIKeyValidator,
+        user_config_service: UserConfigService,
     ) -> None:
         self.__notification = notification
         self._model_name = model_name
@@ -77,6 +85,7 @@ class Agent:
         self._database = database
         self._api_key_service = api_key_service
         self._api_key_validator = api_key_validator
+        self._user_config_service = user_config_service
 
     async def get_user_api_key(self, user_id: UUID) -> str:
         try:
@@ -106,6 +115,17 @@ class Agent:
         try:
             api_key = await self.get_user_api_key(user_id=user_id)
 
+            async with self._database.get_session() as session:
+                user_config = await self._user_config_service.get_or_create_config(
+                    session=session,
+                    user_id=user_id,
+                )
+
+            language_label = _LANGUAGE_LABEL_MAP.get(
+                user_config.language,
+                _LANGUAGE_LABEL_MAP[Language.ZH_TW],
+            )
+
             context = AgentContext(
                 client_id=client_id,
                 user_id=user_id,
@@ -113,6 +133,7 @@ class Agent:
                 thesis=thesis,
                 thesis_vector=self._thesis_vector,
                 notification=self.__notification,
+                language=user_config.language,
             )
 
             initial_input = {
@@ -128,7 +149,9 @@ class Agent:
             agent_engine = create_deep_agent(
                 model=model,
                 tools=[mistakes_analysis_tool],
-                system_prompt=DEEP_AGENT_SYSTEM_PROMPT,
+                system_prompt=DEEP_AGENT_SYSTEM_PROMPT.format(
+                    language_label=language_label,
+                ),
                 checkpointer=self._checkpoint_manager.get_checkpointer(),
                 context_schema=AgentContext,
                 middleware=[
