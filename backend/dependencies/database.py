@@ -1,15 +1,19 @@
+#! /usr/bin/env python3
+
 from collections.abc import AsyncGenerator
+from typing import Annotated
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
+from db import Database
 
 
 @inject
 async def get_db_session_dependency(
-    database=Depends(Provide[ApplicationContainer.database]),
+    database: Annotated[Database, Depends(Provide[ApplicationContainer.database])],
 ) -> AsyncGenerator[AsyncSession]:
     """
     FastAPI dependency to provide database session with proper DI.
