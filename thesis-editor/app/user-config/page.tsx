@@ -18,7 +18,9 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import CustomRulesEditor from "@/components/user-config/custom-rules-editor"
 import { useUserConfig } from "@/hooks/use-user-config"
+import type { Rule } from "@/types/user-config"
 import { isLanguage, Language, LANGUAGE_LABELS, LANGUAGE_OPTIONS } from "@/types/user-config"
 
 const ConfigSkeleton = () => (
@@ -104,7 +106,7 @@ const LanguageSection = ({
                 <SelectContent>
                   {LANGUAGE_OPTIONS.map(key => (
                     <SelectItem key={key} value={key}>
-                      {LANGUAGE_LABELS[key]}
+                      {LANGUAGE_LABELS[key as Language]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -181,8 +183,8 @@ const ApiKeySection = ({
       </p>
     </div>
 
-    <div className="flex gap-2">
-      <Button disabled={isProcessing || !apiKey.trim()} type="submit">
+    <div className="flex flex-wrap gap-2">
+      <Button className="w-auto flex-shrink-0" disabled={isProcessing || !apiKey.trim()} type="submit">
         {isSettingApiKey ? (
           <>
             <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -197,7 +199,13 @@ const ApiKeySection = ({
       </Button>
 
       {hasApiKey ? (
-        <Button disabled={isProcessing} type="button" variant="destructive" onClick={onDelete}>
+        <Button
+          className="w-auto flex-shrink-0"
+          disabled={isProcessing}
+          type="button"
+          variant="destructive"
+          onClick={onDelete}
+        >
           {isDeletingApiKey ? (
             <>
               <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -219,8 +227,10 @@ export default function UserConfigPage() {
   const {
     userConfig,
     isLoading,
-    updateLanguage,
-    isUpdatingLanguage,
+    updateUserConfig,
+    isUpdatingUserConfig,
+    defaultRules,
+    isLoadingDefaultRules,
     setApiKey: saveApiKey,
     deleteApiKey,
     isSettingApiKey,
@@ -231,11 +241,31 @@ export default function UserConfigPage() {
   const [showApiKey, setShowApiKey] = useState(false)
   const [language, setLanguage] = useState<Language>(userConfig?.language ?? Language.EN)
 
+  const [customRulesState, setCustomRulesState] = useState<Rule[]>(
+    userConfig?.custom_rules ?? defaultRules ?? []
+  )
+
   useEffect(() => {
     if (userConfig?.language) {
       setLanguage(userConfig.language)
     }
   }, [userConfig?.language])
+
+  useEffect(() => {
+    // Keep local custom rules in sync with server/defaults
+    if (userConfig?.custom_rules) {
+      setCustomRulesState(userConfig.custom_rules)
+    } else if (
+      defaultRules &&
+      (!userConfig?.custom_rules || userConfig.custom_rules.length === 0)
+    ) {
+      setCustomRulesState(defaultRules)
+    }
+  }, [userConfig?.custom_rules, defaultRules])
+
+  const handleSaveCustomRules = async (rules: Rule[]) => {
+    await updateUserConfig({ language, custom_rules: rules })
+  }
 
   const handleApiKeySubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -262,14 +292,14 @@ export default function UserConfigPage() {
   }
 
   const handleLanguageSave = async () => {
-    await updateLanguage({ language })
+    await updateUserConfig({ language, custom_rules: customRulesState })
   }
 
   if (isLoading) {
     return <ConfigSkeleton />
   }
 
-  const isProcessing = isSettingApiKey || isUpdatingLanguage || isDeletingApiKey
+  const isProcessing = isSettingApiKey || isUpdatingUserConfig || isDeletingApiKey
   const hasApiKey = Boolean(userConfig?.has_api_key)
 
   return (
@@ -292,7 +322,7 @@ export default function UserConfigPage() {
             <div className="space-y-4">
               <LanguageSection
                 isProcessing={isProcessing}
-                isUpdatingLanguage={isUpdatingLanguage}
+                isUpdatingLanguage={isUpdatingUserConfig}
                 language={language}
                 setLanguage={setLanguage}
                 onSave={handleLanguageSave}
@@ -325,6 +355,17 @@ export default function UserConfigPage() {
             <InfoSection />
           </CardContent>
         </Card>
+
+        <div className="md:col-span-2">
+          <CustomRulesEditor
+            defaultRules={defaultRules}
+            isLoadingDefaults={isLoadingDefaultRules}
+            isSaving={isUpdatingUserConfig}
+            rules={customRulesState}
+            onChange={setCustomRulesState}
+            onSave={handleSaveCustomRules}
+          />
+        </div>
       </div>
     </div>
   )
