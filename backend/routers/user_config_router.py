@@ -6,7 +6,10 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.mistakes_analysis.rule_parser import parse_rules
+from agents.mistakes_analysis.rule_parser import (
+    parse_rules,
+    parse_rules_from_string,
+)
 from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
@@ -45,12 +48,21 @@ async def get_user_config(
 ) -> APIResponse[UserConfigResponse]:
     config = await service.get_or_create_config(session, current_user.id)
 
+    if config.custom_rules is None or config.custom_rules.strip() == "":
+        custom_rules_list: list[Rule] | None = None
+    else:
+        parsed = parse_rules_from_string(config.custom_rules)
+        custom_rules_list = [
+            Rule(name=r.name, description=r.description, additional=r.additional)
+            for r in parsed
+        ]
+
     config_response = UserConfigResponse(
         id=config.id,
         user_id=config.user_id,
         has_api_key=config.api_key is not None,
         language=Language(config.language),
-        custom_rules=config.custom_rules,
+        custom_rules=custom_rules_list,
         created_at=config.created_at,
         updated_at=config.updated_at,
     )
@@ -79,12 +91,21 @@ async def update_user_config(
         custom_rules=config_update.custom_rules,
     )
 
+    if config.custom_rules is None or config.custom_rules.strip() == "":
+        custom_rules_list: list[Rule] | None = None
+    else:
+        parsed = parse_rules_from_string(config.custom_rules)
+        custom_rules_list = [
+            Rule(name=r.name, description=r.description, additional=r.additional)
+            for r in parsed
+        ]
+
     config_response = UserConfigResponse(
         id=config.id,
         user_id=config.user_id,
         has_api_key=config.api_key is not None,
         language=Language(config.language),
-        custom_rules=config.custom_rules,
+        custom_rules=custom_rules_list,
         created_at=config.created_at,
         updated_at=config.updated_at,
     )
@@ -108,11 +129,23 @@ async def update_api_key(
 ) -> APIResponse[UserConfigResponse]:
     config = await service.set_api_key(session, current_user.id, key_update.api_key)
 
+    if config.custom_rules is None:
+        custom_rules_list: list[Rule] | None = None
+    elif config.custom_rules.strip() == "":
+        custom_rules_list = []
+    else:
+        parsed = parse_rules_from_string(config.custom_rules)
+        custom_rules_list = [
+            Rule(name=r.name, description=r.description, additional=r.additional)
+            for r in parsed
+        ]
+
     config_response = UserConfigResponse(
         id=config.id,
         user_id=config.user_id,
         has_api_key=config.api_key is not None,
         language=Language(config.language),
+        custom_rules=custom_rules_list,
         created_at=config.created_at,
         updated_at=config.updated_at,
     )
