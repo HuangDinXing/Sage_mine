@@ -61,10 +61,8 @@ class TestThesisAnalysisService:
 
         snapshot = await _get_task_snapshot(session=test_session, thesis_id=thesis.id)
         assert snapshot is not None
-        assert snapshot.status in {
-            AnalysisTaskStatus.PROCESSING.value,
-            AnalysisTaskStatus.COMPLETED.value,
-        }
+        # Ensure analysis actually completes and task is updated
+        assert snapshot.status == AnalysisTaskStatus.COMPLETED.value
 
     async def test_trigger_analysis_returns_when_processing(
         self,

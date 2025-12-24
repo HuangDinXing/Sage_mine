@@ -72,17 +72,17 @@ class ThesisAnalysisService:
                 if task is None:
                     task = await analysis_repo.create(thesis_id)
 
-            if task.status == AnalysisTaskStatus.PROCESSING.value:
-                msg = f"Analysis for thesis {thesis_id} is already in progress"
-                logger.warning(msg)
-                return
+                if task.status == AnalysisTaskStatus.PROCESSING.value:
+                    msg = f"Analysis for thesis {thesis_id} is already in progress"
+                    logger.warning(msg)
+                    return
 
-            await analysis_repo.update_status(
-                thesis_id,
-                AnalysisTaskStatus.PROCESSING.value,
-                result=None,
-                error_message=None,
-            )
+                await analysis_repo.update_status(
+                    thesis_id,
+                    AnalysisTaskStatus.PROCESSING.value,
+                    result=None,
+                    error_message=None,
+                )
 
             await self._run_analysis(thesis_id, user_id)
         except Exception as e:
