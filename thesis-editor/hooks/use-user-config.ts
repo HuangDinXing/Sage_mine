@@ -3,11 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { sendApiRequest } from "@/lib/api/client"
-import type { ApiKeyUpdate, UserConfigResponse, UserConfigUpdate } from "@/types/user-config"
+import type { ApiKeyUpdate, Rule, UserConfigResponse, UserConfigUpdate } from "@/types/user-config"
 
 const BASE_URL = "/user-config"
 const API_KEY_URL = "/user-config/api-key"
 const USER_CONFIG_QUERY_KEY = ["user-config"]
+const RULES_DEFAULT_QUERY_KEY = ["rules", "default"]
 
 export function useUserConfig() {
   const queryClient = useQueryClient()
@@ -25,7 +26,19 @@ export function useUserConfig() {
       }),
   })
 
-  const updateLanguageMutation = useMutation({
+  const {
+    data: defaultRules,
+    isLoading: isLoadingDefaultRules,
+    refetch: refetchDefaultRules,
+  } = useQuery({
+    queryKey: RULES_DEFAULT_QUERY_KEY,
+    queryFn: async () =>
+      await sendApiRequest<Rule[]>("/user-config/rules/default", {
+        method: "GET",
+      }),
+  })
+
+  const updateUserConfigMutation = useMutation({
     mutationFn: async (configData: UserConfigUpdate) =>
       await sendApiRequest<UserConfigResponse>(
         BASE_URL,
@@ -74,9 +87,13 @@ export function useUserConfig() {
     isLoading,
     error,
     refetch,
-    // language update
-    updateLanguage: updateLanguageMutation.mutateAsync,
-    isUpdatingLanguage: updateLanguageMutation.isPending,
+    // update user-config
+    updateUserConfig: updateUserConfigMutation.mutateAsync,
+    isUpdatingUserConfig: updateUserConfigMutation.isPending,
+    // custom rules defaults
+    defaultRules,
+    isLoadingDefaultRules,
+    refetchDefaultRules,
     // api key mutations
     setApiKey: setApiKeyMutation.mutateAsync,
     deleteApiKey: deleteApiKeyMutation.mutateAsync,

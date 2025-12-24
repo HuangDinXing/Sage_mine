@@ -134,6 +134,7 @@ class Agent:
                 thesis_vector=self._thesis_vector,
                 notification=self.__notification,
                 language=user_config.language,
+                custom_rules=user_config.custom_rules,
             )
 
             initial_input = {

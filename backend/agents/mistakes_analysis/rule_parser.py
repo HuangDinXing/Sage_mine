@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-from agents.mistakes_analysis.models import Rule
+from models.rules import Rule
 
 COMMON_MISTAKES_RULES_PATH = "/app/agents/mistakes_analysis/common-mistakes.md"
 
@@ -30,6 +30,23 @@ def _parse_rule(content: str) -> Rule:
     return Rule(name=name, description=description, additional=additional)
 
 
+def parse_rules_from_string(content: str) -> list[Rule]:
+    """Parse rules from a string containing <rule> blocks.
+
+    Raises ValueError when content is empty or no rules found, and propagates
+    ValueError for individual rule validation.
+    """
+    if not content or not content.strip():
+        raise ValueError("Rules content is empty")
+
+    matches = re.findall(r"<rule>(.*?)</rule>", content, re.DOTALL)
+
+    if not matches:
+        raise ValueError("No rules found in provided content")
+
+    return [_parse_rule(m) for m in matches]
+
+
 def parse_rules(rules_file_path: str = COMMON_MISTAKES_RULES_PATH) -> list[Rule]:
     """Parse rules from markdown file containing <rule> blocks."""
     path = Path(rules_file_path)
@@ -40,14 +57,26 @@ def parse_rules(rules_file_path: str = COMMON_MISTAKES_RULES_PATH) -> list[Rule]
 
     content = path.read_text(encoding="utf-8")
 
-    if not content.strip():
-        msg = f"Rules file is empty: {rules_file_path}"
-        raise ValueError(msg)
+    return parse_rules_from_string(content)
 
-    matches = re.findall(r"<rule>(.*?)</rule>", content, re.DOTALL)
 
-    if not matches:
-        msg = f"No rules found in file: {rules_file_path}"
-        raise ValueError(msg)
+def rules_to_string(rules: list[Rule]) -> str:
+    """Serialize a list of Rule objects back into the internal <rule>... XML-like format.
 
-    return [_parse_rule(m) for m in matches]
+    This produces the same structure expected by parse_rules_from_string so that
+    round-trip conversions preserve content.
+    """
+    parts: list[str] = []
+
+    for r in rules:
+        block_lines = ["<rule>"]
+        block_lines.append(f"  <name>{r.name}</name>")
+        block_lines.append(f"  <description>{r.description}</description>")
+        if r.additional:
+            # Keep additional content as-is (may include markdown or other tags)
+            block_lines.append("")
+            block_lines.append(r.additional.strip())
+        block_lines.append("</rule>")
+        parts.append("\n".join(block_lines))
+
+    return "\n\n".join(parts)

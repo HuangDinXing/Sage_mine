@@ -7,6 +7,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from models.rules import Rule
+
 DataT = TypeVar("DataT")
 
 
@@ -139,6 +141,12 @@ class UserConfigUpdate(BaseModel):
         description="Preferred language (en, zh-TW)",
     )
 
+    # User-provided custom rules as a list of Rule objects. If omitted, no changes will be made.
+    custom_rules: list[Rule] | None = Field(
+        None,
+        description="User-provided custom rules as list of Rule objects",
+    )
+
 
 class UserConfigResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -147,5 +155,8 @@ class UserConfigResponse(BaseModel):
     user_id: UUID
     has_api_key: bool = Field(..., description="Whether user has configured API key")
     language: Language = Field(..., description="User's preferred language")
+    custom_rules: list[Rule] | None = Field(
+        None, description="User's custom rules as list of Rule objects"
+    )
     created_at: datetime.datetime
     updated_at: datetime.datetime

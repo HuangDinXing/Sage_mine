@@ -188,6 +188,7 @@ class ThesisAnalysisService:
                 thesis_vector=self._thesis_vector,
                 notification=self._notification,
                 language=user_config.language,
+                custom_rules=user_config.custom_rules,
             ),
         )
 

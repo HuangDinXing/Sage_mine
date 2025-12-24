@@ -16,3 +16,7 @@ class AgentContext:
     thesis_vector: ThesisVector
     notification: Notification
     language: Language = Language.ZH_TW
+
+    # Optional user-provided custom rules (raw markdown). When present, these
+    # rules should be used instead of the defaults for analysis.
+    custom_rules: str | None = None
