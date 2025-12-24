@@ -39,19 +39,14 @@ class MistakesAnalyzer:
         )
 
         workflow_builder.add_node("transform_rules", self.__transform_rules)
-        workflow_builder.add_node("map_rules", self.__map_rules)
         workflow_builder.add_node("check_rule", self.__check_rule)
 
-        workflow_builder.add_conditional_edges(
-            START,
-            self.__transform_rules,
-            ["map_rules"],
-        )
+        workflow_builder.add_edge(START, "transform_rules")
 
         workflow_builder.add_conditional_edges(
-            "map_rules",
+            "transform_rules",
             self.__map_rules,
-            ["check_rule"],
+            "check_rule",
         )
 
         workflow_builder.add_edge("check_rule", END)
@@ -62,7 +57,7 @@ class MistakesAnalyzer:
         self,
         _: MistakesAnalysisState,
         runtime: Runtime[AgentContext],
-    ) -> list[Send]:
+    ) -> MistakesAnalysisState:
         custom = runtime.context.custom_rules
 
         try:
@@ -71,7 +66,10 @@ class MistakesAnalyzer:
             msg = "Unable to convert rules"
             raise RuleConversionError(msg) from exc
 
-        return [Send("map_rules", {"rules": rules})]
+        return {
+            "rules": rules,
+            "result": [],
+        }
 
     def __map_rules(
         self,
@@ -122,7 +120,7 @@ class MistakesAnalyzer:
             },
             context=context,
             config={
-                "max_concurrency": 5,
+                "max_concurrency": 3,
             },
         )
 

@@ -58,3 +58,25 @@ def parse_rules(rules_file_path: str = COMMON_MISTAKES_RULES_PATH) -> list[Rule]
     content = path.read_text(encoding="utf-8")
 
     return parse_rules_from_string(content)
+
+
+def rules_to_string(rules: list[Rule]) -> str:
+    """Serialize a list of Rule objects back into the internal <rule>... XML-like format.
+
+    This produces the same structure expected by parse_rules_from_string so that
+    round-trip conversions preserve content.
+    """
+    parts: list[str] = []
+
+    for r in rules:
+        block_lines = ["<rule>"]
+        block_lines.append(f"  <name>{r.name}</name>")
+        block_lines.append(f"  <description>{r.description}</description>")
+        if r.additional:
+            # Keep additional content as-is (may include markdown or other tags)
+            block_lines.append("")
+            block_lines.append(r.additional.strip())
+        block_lines.append("</rule>")
+        parts.append("\n".join(block_lines))
+
+    return "\n\n".join(parts)
