@@ -73,12 +73,12 @@ Cross-page tables may be acceptable if properly formatted with repeated headers.
 
 def _get_thesis_pdf_path(thesis: Thesis) -> str:
     if thesis.pdf_path is None:
-        msg = "Thesis PDF path is required for analysis"
+        msg = "Without a PDF of the thesis."
         raise ValueError(msg)
 
     pdf_path = thesis.absolute_pdf_path
     if not pdf_path or not Path(pdf_path).exists():
-        msg = f"PDF file not found: {thesis.pdf_path}"
+        msg = "Cannot find the PDF of the thesis."
         raise FileNotFoundError(msg)
 
     return pdf_path
