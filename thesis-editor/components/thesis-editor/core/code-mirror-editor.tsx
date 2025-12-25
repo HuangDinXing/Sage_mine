@@ -179,7 +179,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
           style={{ height: "100%", width: "100%" }}
           theme={theme}
           value={content}
-          onBlur={handleSave}
+          // onBlur={handleSave}
           onChange={handleChange}
         />
       </div>
