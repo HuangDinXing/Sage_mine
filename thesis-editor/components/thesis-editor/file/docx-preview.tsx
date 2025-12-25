@@ -27,7 +27,6 @@ interface DocxPreviewProps {
 export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
   const [numPages, setNumPages] = useState<number>(0)
   const [loading, setLoading] = useState<boolean>(true)
-  const [autoGenerating, setAutoGenerating] = useState<boolean>(false)
   const { generatePdf, isGeneratePdfLoading } = useThesisApi()
 
   const pdfFileUrl = useMemo(
@@ -40,24 +39,6 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
     setLoading(true)
   }, [thesis.pdf_path])
 
-  // Auto-generate PDF if no PDF exists
-  useEffect(() => {
-    const autoGeneratePdf = async () => {
-      if (!thesis.pdf_path && !autoGenerating && !isGeneratePdfLoading) {
-        setAutoGenerating(true)
-        try {
-          await generatePdf(thesis.id)
-        } catch {
-          // Handle error silently or show notification
-        } finally {
-          setAutoGenerating(false)
-        }
-      }
-    }
-
-    autoGeneratePdf()
-  }, [thesis.pdf_path, thesis.id, generatePdf, autoGenerating, isGeneratePdfLoading])
-
   const onDocumentLoadSuccess = useCallback(({ numPages }: { numPages: number }) => {
     setLoading(false)
     setNumPages(numPages)
@@ -68,12 +49,12 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
   }
 
   if (!pdfFileUrl) {
-    if (isGeneratePdfLoading || autoGenerating) {
+    if (isGeneratePdfLoading) {
       return (
         <div className="flex h-full items-center justify-center p-8">
           <div className="flex flex-col items-center space-y-4">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <p className="text-sm text-muted-foreground">生成 PDF 中...</p>
+            <p className="text-sm text-muted-foreground">Generating PDF...</p>
           </div>
         </div>
       )
@@ -81,7 +62,18 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
 
     return (
       <div className="flex h-full items-center justify-center p-8">
-        <p className="text-sm text-muted-foreground">No PDF available for this thesis.</p>
+        <div className="flex flex-col items-center space-y-4">
+          <p className="text-sm text-muted-foreground">No PDF available for this thesis.</p>
+          <Button
+            disabled={isGeneratePdfLoading}
+            size="sm"
+            title="Generate PDF"
+            variant="outline"
+            onClick={handleReloadPdf}
+          >
+            Generate PDF
+          </Button>
+        </div>
       </div>
     )
   }
@@ -134,7 +126,7 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
 const LoadingPdf = () => (
   <div className="flex min-h-[600px] flex-col items-center justify-center space-y-4 p-8">
     <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-    <p className="text-sm text-muted-foreground">載入 PDF 中...</p>
+    <p className="text-sm text-muted-foreground">Loading PDF...</p>
   </div>
 )
 
