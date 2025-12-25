@@ -8,7 +8,7 @@ export interface AutoSaveOptions {
 }
 
 // Default auto-save delay in milliseconds
-const DEFAULT_AUTO_SAVE_DELAY = 3000
+const DEFAULT_AUTO_SAVE_DELAY = 60000
 
 export const useAutoSave = ({ onSave, defaultContent }: AutoSaveOptions) => {
   const { enqueueSave } = useSaveQueue({ onSave, defaultContent })
