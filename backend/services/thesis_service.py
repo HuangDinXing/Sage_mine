@@ -325,7 +325,10 @@ class ThesisService(BaseService):
             return None
 
         # 更新向量資料庫
-        await self.thesis_vector.add_thesis(updated_db_thesis)
+        try:
+            await self.thesis_vector.add_thesis(updated_db_thesis)
+        except Exception as e:
+            logger.error(f"Failed to update thesis vector data: {e}")
 
         return PydanticThesis.model_validate(updated_db_thesis)
 
