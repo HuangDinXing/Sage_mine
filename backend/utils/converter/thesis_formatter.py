@@ -29,6 +29,9 @@ class ThesisFormatter:
             if src.startswith("/files/"):
                 src = f"/app{src}"
 
+            if src.startswith("files/"):
+                src = f"/app/{src}"
+
             label = f"{{#fig:{self.figure_counter:03d}}}"
 
             return f"![{alt}]({src}){label}\n\n"

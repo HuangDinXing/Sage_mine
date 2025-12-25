@@ -60,9 +60,10 @@ class PdfConverter:
             convert_text(
                 metadata + content,
                 "pdf",
-                format="markdown",
+                format="markdown-raw_tex",
                 outputfile=absolute_path,
                 extra_args=[
+                    "--from=markdown-raw_tex",
                     "--standalone",
                     "--citeproc",
                     "--pdf-engine=xelatex",
@@ -157,6 +158,17 @@ class PdfConverter:
         metadata_lines = ["---"]
 
         for key, value in metadata.items():
+            # Special-case `header-includes` so LaTeX lines are embedded verbatim as a YAML literal
+            if key == "header-includes" and isinstance(value, list):
+                metadata_lines.append(f"{key}:")
+                metadata_lines.append("  - |")
+                metadata_lines.append("    ```{=latex}")
+                for item in value:
+                    for line in str(item).splitlines():
+                        metadata_lines.append("    " + line)
+                metadata_lines.append("    ```")
+                continue
+
             if isinstance(value, list):
                 if len(value) == 1:
                     metadata_lines.append(f"{key}: {value[0]}")
