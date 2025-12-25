@@ -315,6 +315,27 @@ class TestThesisRepository:
         assert updated_thesis is not None
         assert updated_thesis.pdf_path == pdf_path
 
+    async def test_update_thesis_pdf_path_pydantic_from_orm(
+        self,
+        test_session: AsyncSession,
+        test_user: User,
+    ) -> None:
+        """Ensure Pydantic model creation from updated thesis works (regression for lazy-loading error)."""
+        from models.thesis import Thesis as PydanticThesis
+
+        repo = ThesisRepository(test_session)
+
+        thesis = await repo.create(title="Test", user_id=test_user.id)
+        await test_session.commit()
+        pdf_path = "/path/to/thesis.pdf"
+
+        updated_thesis = await repo.update(thesis.id, pdf_path=pdf_path)
+        await test_session.commit()
+
+        # Creating a Pydantic model from the returned ORM object should not trigger lazy IO
+        pydantic_thesis = PydanticThesis.from_orm(updated_thesis)
+        assert pydantic_thesis.pdf_path == pdf_path
+
     async def test_update_thesis_authors(
         self,
         test_session: AsyncSession,

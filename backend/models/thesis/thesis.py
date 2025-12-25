@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 class ThesisBase(BaseModel):
     title: str = Field(..., min_length=1, description="Thesis title")
-    content: str = Field("", description="Thesis content in Markdown format")
+    content: str | None = Field(None, description="Thesis content in Markdown format")
     authors: list[AuthorBase] = Field(
         default_factory=list,
         description="List of authors",

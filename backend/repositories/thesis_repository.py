@@ -211,6 +211,7 @@ class ThesisRepository:
                 "references",
                 "format_settings",
                 "conversations",
+                "analysis_task",
             ],
         )
 
