@@ -38,15 +38,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && ln -sf /usr/bin/python3.13 /usr/bin/python \
     && curl -sS https://bootstrap.pypa.io/get-pip.py | python3.13
 
-# 安裝 TeXLive (很少變動)
+# 安裝 TeXLive
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    lmodern \
     texlive \
     texlive-xetex \
     texlive-latex-extra \
     texlive-fonts-recommended \
     texlive-lang-chinese \
-    fonts-noto-cjk \
-    fonts-noto-cjk-extra \
     && rm -rf /var/lib/apt/lists/*
 
 # 安裝 Pandoc (很少變動)
@@ -112,6 +111,17 @@ COPY --from=base-deps /usr /usr
 COPY --from=base-deps /etc /etc
 COPY --from=base-deps /lib /lib
 COPY --from=base-deps /var /var
+
+# 確保 fontconfig 存在並重建字體快取，讓剛安裝的字體可用
+RUN apt-get update && apt-get install -y --no-install-recommends fontconfig \
+    && fc-cache -f -v \
+    && fc-list | head -n 20 \
+    && rm -rf /var/lib/apt/lists/*
+
+# 將專案字體複製到系統字體目錄並更新快取
+COPY ./backend/static/fonts /usr/local/share/fonts/ask-my-thesis
+RUN chmod -R 755 /usr/local/share/fonts/ask-my-thesis \
+    && fc-cache -f -v
 
 # 從 python-deps 複製已安裝的 Python 套件
 COPY --from=python-deps /usr/local/lib/python3.13 /usr/local/lib/python3.13

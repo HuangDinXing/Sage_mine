@@ -151,6 +151,7 @@ export function useThesisApi() {
         },
         true
       ),
+    retry: false,
     onSuccess: data => {
       queryClient.invalidateQueries({ queryKey: ["thesis", data.id] })
       queryClient.invalidateQueries({ queryKey: ["thesis"] })

@@ -73,12 +73,13 @@ and compile a comprehensive violation report.
 - **Trust Specialized Tools**: If a specialized tool (e.g., for listing formulas or images) returns no results, accept that there are none. Do NOT attempt to find them using broad keyword or symbol searches (like searching for "+", "-", "formula", etc.) as this is inefficient.
 - **Dynamic Planning**: When a rule applies to multiple items (e.g., "all images"), do NOT plan the checks immediately. First plan to *list* the items. Once listed, use `write_todos` to generate a separate task for EACH item found.
 - **One Item Per Task**: Never attempt to check multiple items (e.g., 5 images) in a single task/step. This causes hallucinations. Always break them down 1-by-1.
-- Base all judgments on collected evidence, never speculate
-- Each violation at a different location must be a separate entry
-- When a rule is ambiguous, lean toward marking as a violation with explanation
-- Include sufficient context in explanations to support detailed fix suggestions
-- Content in <additional> tags are examples for reference, not actual thesis content
-- If a subagent returns an error, retry once or report the limitation
+- Base all judgments on collected evidence, never speculate.
+- Each violation at a different location must be a separate entry.
+- When a rule is ambiguous, lean toward marking as a violation with explanation.
+- Include sufficient context in explanations to support detailed fix suggestions.
+- Content in <additional> tags are examples for reference, not actual thesis content.
+- If a subagent returns an error, retry once or report the limitation.
+- Should the style-checker fail to read style information, immediately terminate the analysis and report the issue.
 - Focus on completing the analysis efficiently without redundancy.
 </guidelines>
 
