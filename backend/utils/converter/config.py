@@ -25,7 +25,7 @@ class TemplateConfig:
     line_stretch: str = "2.0"
     margin: str = "2.54cm"
     main_font: str = "Times New Roman"
-    cjk_font: str = "AR PL UKai TW"
+    cjk_font: str = "DFKai-SB"
     enable_toc: bool = True
     toc_depth: int = 4
     section_numbering_depth: int = 4
@@ -83,7 +83,7 @@ class TemplateConfig:
             "\\setlength{\\extrarowheight}{2pt}",
             "\\setlength{\\tabcolsep}{6pt}",
             # Font settings - 字體設置
-            "\\setCJKmainfont[AutoFakeBold=true]{AR PL UKai TW}",
+            "\\setCJKmainfont[AutoFakeBold=true]{DFKai-SB}",
             # Table of contents - 目錄設置
             "\\AtBeginDocument{\\renewcommand{\\contentsname}{目錄}}",
             # Section formatting - 章節格式
