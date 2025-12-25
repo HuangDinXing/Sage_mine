@@ -11,14 +11,12 @@ import { useThesisApi } from "@/hooks/use-thesis-api"
 import { createApiEndpoint } from "@/lib/api/core"
 import type { Thesis } from "@/types"
 
-import "react-pdf/dist/Page/AnnotationLayer.css"
-import "react-pdf/dist/Page/TextLayer.css"
 import { ThesisFormatDialog } from "./thesis-format-dialog"
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  "pdfjs-dist/build/pdf.worker.min.mjs",
-  import.meta.url
-).toString()
+import "react-pdf/dist/esm/Page/AnnotationLayer.css"
+import "react-pdf/dist/esm/Page/TextLayer.css"
+
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
 
 interface DocxPreviewProps {
   thesis: Thesis

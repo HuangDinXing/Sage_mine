@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-export const middleware = () => NextResponse.next()
+export const proxy = () => NextResponse.next()
 
 // Specify which paths should be handled by middleware
 export const config = {

@@ -1,3 +1,6 @@
+import next from "eslint-config-next";
+import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
+import nextTypescript from "eslint-config-next/typescript";
 import { fixupPluginRules } from "@eslint/compat"
 import js from "@eslint/js"
 import nextPlugin from "@next/eslint-plugin-next"
@@ -17,6 +20,9 @@ import unusedImports from "eslint-plugin-unused-imports"
 
 /** @type {import('eslint').Linter.Config[]} */
 export default [
+  ...next,
+  ...nextCoreWebVitals,
+  ...nextTypescript,
   js.configs.recommended,
   {
     files: ["**/*.{js,jsx,ts,tsx}"],
@@ -581,5 +587,5 @@ export default [
       ".DS_Store",
       "Thumbs.db",
     ],
-  },
-]
+  }
+];
