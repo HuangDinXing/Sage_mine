@@ -113,6 +113,12 @@ COPY --from=base-deps /etc /etc
 COPY --from=base-deps /lib /lib
 COPY --from=base-deps /var /var
 
+# 確保 fontconfig 存在並重建字體快取，讓剛安裝的字體可用
+RUN apt-get update && apt-get install -y --no-install-recommends fontconfig \
+    && fc-cache -f -v \
+    && fc-list | head -n 20 \
+    && rm -rf /var/lib/apt/lists/*
+
 # 從 python-deps 複製已安裝的 Python 套件
 COPY --from=python-deps /usr/local/lib/python3.13 /usr/local/lib/python3.13
 COPY --from=python-deps /usr/local/bin /usr/local/bin
