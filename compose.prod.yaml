@@ -1,0 +1,124 @@
+services:
+  thesis-editor:
+    build:
+      context: .
+      dockerfile: .docker/thesis-editor/Dockerfile.prod
+    ports:
+      - "3000:3000"
+    env_file: .env
+    environment:
+      - API_URL=${API_URL}
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=${API_URL}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - ask-my-thesis-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+
+  backend:
+    build:
+      context: .
+      dockerfile: .docker/backend/Dockerfile.prod
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      # Docling GPU settings
+      - DOCLING_DEVICE=cuda
+      - DOCLING_NUM_THREADS=4
+      - OMP_NUM_THREADS=4
+      # Flash Attention 2 (if installed)
+      - DOCLING_CUDA_USE_FLASH_ATTENTION2=1
+      # Cache directories
+      - HF_HOME=/app/.cache/huggingface
+      - TORCH_HOME=/app/.cache/torch
+    depends_on:
+      chroma:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - ask-my-thesis-network
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import requests; requests.get('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+
+  chroma:
+    image: chromadb/chroma:1.1.1
+    volumes:
+      - chroma-data:/chroma/chroma
+    ports:
+      - "8001:8000"
+    networks:
+      - ask-my-thesis-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+        compress: "true"
+
+  postgres:
+    image: postgres:16
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    env_file: .env
+    ports:
+      - "5432:5432"
+    networks:
+      - ask-my-thesis-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-user} -d ${POSTGRES_DB:-ask_my_thesis_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+        compress: "true"
+
+volumes:
+  chroma-data:
+    driver: local
+  postgres-data:
+    driver: local
+
+networks:
+  ask-my-thesis-network:
+    driver: bridge

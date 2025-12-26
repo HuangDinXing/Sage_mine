@@ -1,0 +1,114 @@
+services:
+  thesis-editor:
+    build:
+      context: .
+      dockerfile: .docker/thesis-editor/Dockerfile.dev
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./thesis-editor:/app
+      - /app/node_modules
+      - /app/.next
+      - /app/.pnpm-store
+    env_file: .env
+    environment:
+      - API_URL=${API_URL}
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=${API_URL}
+    depends_on:
+      - backend
+    restart: unless-stopped
+    tty: true
+    networks:
+      - ask-my-thesis-network
+    command: pnpm dev
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+        compress: "true"
+
+  backend:
+    build:
+      context: .
+      dockerfile: .docker/backend/Dockerfile.dev
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    env_file: .env
+    environment:
+      # Docling GPU settings
+      - DOCLING_DEVICE=cuda
+      - DOCLING_NUM_THREADS=4
+      - OMP_NUM_THREADS=4
+      # Flash Attention 2 (if installed)
+      - DOCLING_CUDA_USE_FLASH_ATTENTION2=1
+      # Cache directories
+      - HF_HOME=/app/.cache/huggingface
+      - TORCH_HOME=/app/.cache/torch
+    depends_on:
+      - chroma
+      - postgres
+    restart: unless-stopped
+    tty: true
+    networks:
+      - ask-my-thesis-network
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+        compress: "true"
+
+  chroma:
+    image: chromadb/chroma:1.1.1
+    volumes:
+      - chroma-data:/chroma/chroma
+    ports:
+      - "8001:8000"
+    networks:
+      - ask-my-thesis-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+        compress: "true"
+
+  postgres:
+    image: postgres:16
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    env_file: .env
+    ports:
+      - "5432:5432"
+    networks:
+      - ask-my-thesis-network
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+        compress: "true"
+
+volumes:
+  chroma-data:
+    driver: local
+  postgres-data:
+    driver: local
+
+networks:
+  ask-my-thesis-network:
+    driver: bridge

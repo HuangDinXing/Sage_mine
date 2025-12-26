@@ -13,9 +13,6 @@ import type { Thesis } from "@/types"
 
 import { ThesisFormatDialog } from "./thesis-format-dialog"
 
-import "react-pdf/dist/esm/Page/AnnotationLayer.css"
-import "react-pdf/dist/esm/Page/TextLayer.css"
-
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
 
 interface DocxPreviewProps {

@@ -1,13 +1,85 @@
-node_modules
-npm-debug.log
-Dockerfile*
-.dockerignore
+# Git
 .git
 .gitignore
-README.md
+.gitattributes
+
+# Environment
 .env
+.env.local
+.env.*.local
+
+# Node.js
+node_modules
+npm-debug.log
+yarn-error.log
+.pnpm-store
+.next
+.turbo
+
+# Python
 *.pyc
 __pycache__
 .pytest_cache
-.pnpm-store
-pnpm-lock.yaml
+.mypy_cache
+.ruff_cache
+*.egg-info
+dist
+build
+.venv
+venv
+*.pyo
+*.pyd
+.coverage
+htmlcov
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Documentation
+README.md
+*.md
+docs
+
+# Docker
+Dockerfile*
+docker-compose*.yml
+compose*.yaml
+.dockerignore
+
+# CI/CD
+.github
+.gitlab-ci.yml
+
+# Logs
+*.log
+logs
+
+# Temporary files
+tmp
+temp
+*.tmp
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Cache - Hugging Face and ML Models
+.cache
+*.cache
+**/.cache
+backend/.cache
+thesis-editor/.next/cache
+
+# Hugging Face specific
+**/hub
+**/models--*
+**/.huggingface
+
+# PyTorch cache
+**/.torch
