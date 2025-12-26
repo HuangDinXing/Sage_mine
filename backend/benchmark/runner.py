@@ -20,7 +20,7 @@ from benchmark.metrics import BenchmarkMetrics, BenchmarkResults
 from benchmark.reporter import BenchmarkReporter
 from db.database import Database
 from repositories.user_repository import UserRepository
-from utils import logger
+from utils import Config, logger
 from utils.thesis_vector import ThesisVector
 
 BENCHMARK_USER_ID = UUID("00000000-0000-0000-0000-000000000001")
@@ -33,11 +33,11 @@ class BenchmarkRunner:
         self,
         evaluator: BenchmarkEvaluator,
         database: Database,
-        thesis_vector: ThesisVector,
+        config: Config,
     ):
         self.__evaluator = evaluator
         self.__database = database
-        self.__thesis_vector = thesis_vector
+        self.__config = config
 
     async def run(
         self,
@@ -73,7 +73,9 @@ class BenchmarkRunner:
                 "report_paths": report_paths,
             }
         finally:
-            self.__thesis_vector.reset()
+            # Create system ThesisVector instance for cleanup
+            thesis_vector = ThesisVector(config=self.__config)
+            thesis_vector.reset()
             await self.__cleanup_benchmark_images()
 
     def __ensure_output_directory_exists(

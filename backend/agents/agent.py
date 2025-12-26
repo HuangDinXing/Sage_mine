@@ -20,7 +20,7 @@ from models.thesis.thesis import Thesis
 from services.api_key_service import APIKeyService
 from services.api_key_validator import APIKeyValidator
 from services.user_config_service import UserConfigService
-from utils import logger
+from utils import Config, logger
 from utils.thesis_vector import ThesisVector
 
 _LANGUAGE_LABEL_MAP = {
@@ -71,7 +71,7 @@ class Agent:
         self,
         model_name: str,
         checkpoint_manager: CheckpointManager,
-        thesis_vector: ThesisVector,
+        config: Config,
         notification: Notification,
         database: Database,
         api_key_service: APIKeyService,
@@ -81,7 +81,7 @@ class Agent:
         self.__notification = notification
         self._model_name = model_name
         self._checkpoint_manager = checkpoint_manager
-        self._thesis_vector = thesis_vector
+        self._config = config
         self._database = database
         self._api_key_service = api_key_service
         self._api_key_validator = api_key_validator
@@ -126,12 +126,15 @@ class Agent:
                 _LANGUAGE_LABEL_MAP[Language.ZH_TW],
             )
 
+            # Create user-specific ThesisVector instance
+            thesis_vector = ThesisVector(config=self._config, api_key=api_key)
+
             context = AgentContext(
                 client_id=client_id,
                 user_id=user_id,
                 api_key=api_key,
                 thesis=thesis,
-                thesis_vector=self._thesis_vector,
+                thesis_vector=thesis_vector,
                 notification=self.__notification,
                 language=user_config.language,
                 custom_rules=user_config.custom_rules,

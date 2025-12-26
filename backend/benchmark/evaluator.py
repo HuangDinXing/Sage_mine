@@ -12,6 +12,7 @@ from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
 from utils import logger
+from utils.thesis_vector import ThesisVector
 
 BENCHMARK_USER_ID = UUID("00000000-0000-0000-0000-000000000001")
 
@@ -79,9 +80,10 @@ class BenchmarkEvaluator:
 
             container = ApplicationContainer()
             notification = container.notification()
-            thesis_vector = container.thesis_vector()
-
             config = container.config()
+
+            # Create system ThesisVector instance for benchmark (uses system API key)
+            thesis_vector = ThesisVector(config=config)
 
             detected_mistakes = await self.mistakes_analyzer.ainvoke(
                 context=AgentContext(

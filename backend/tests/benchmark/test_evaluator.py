@@ -150,7 +150,9 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
         # Mock ApplicationContainer database to yield the real test session
-        with patch("containers.ApplicationContainer") as mock_container:
+        with patch("containers.ApplicationContainer") as mock_container, patch(
+            "benchmark.evaluator.ThesisVector"
+        ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
             @asynccontextmanager
@@ -159,8 +161,19 @@ class TestBenchmarkEvaluator:
 
             mock_database.get_session = mock_get_session
 
+            # Mock config with proper api_key
+            mock_config = MagicMock()
+            mock_config.api_key = "test-api-key"
+            mock_config.chroma_host = "localhost"
+            mock_config.environment = "testing"
+
+            # Mock notification
+            mock_notification = MagicMock()
+
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
+            mock_container_instance.config.return_value = mock_config
+            mock_container_instance.notification.return_value = mock_notification
             mock_container.return_value = mock_container_instance
 
             # Insert a thesis row matching the upload service's expected id
@@ -258,7 +271,9 @@ class TestBenchmarkEvaluator:
         # Mock analyzer to raise exception
         mock_mistakes_analyzer.ainvoke.side_effect = Exception("Analysis failed")
 
-        with patch("containers.ApplicationContainer") as mock_container:
+        with patch("containers.ApplicationContainer") as mock_container, patch(
+            "benchmark.evaluator.ThesisVector"
+        ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
             @asynccontextmanager
@@ -267,8 +282,19 @@ class TestBenchmarkEvaluator:
 
             mock_database.get_session = mock_get_session
 
+            # Mock config with proper api_key
+            mock_config = MagicMock()
+            mock_config.api_key = "test-api-key"
+            mock_config.chroma_host = "localhost"
+            mock_config.environment = "testing"
+
+            # Mock notification
+            mock_notification = MagicMock()
+
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
+            mock_container_instance.config.return_value = mock_config
+            mock_container_instance.notification.return_value = mock_notification
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
@@ -305,7 +331,9 @@ class TestBenchmarkEvaluator:
         """Test evaluation when no mistakes are detected."""
         mock_mistakes_analyzer.ainvoke.return_value = []
 
-        with patch("containers.ApplicationContainer") as mock_container:
+        with patch("containers.ApplicationContainer") as mock_container, patch(
+            "benchmark.evaluator.ThesisVector"
+        ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
             @asynccontextmanager
@@ -314,8 +342,19 @@ class TestBenchmarkEvaluator:
 
             mock_database.get_session = mock_get_session
 
+            # Mock config with proper api_key
+            mock_config = MagicMock()
+            mock_config.api_key = "test-api-key"
+            mock_config.chroma_host = "localhost"
+            mock_config.environment = "testing"
+
+            # Mock notification
+            mock_notification = MagicMock()
+
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
+            mock_container_instance.config.return_value = mock_config
+            mock_container_instance.notification.return_value = mock_notification
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
@@ -409,7 +448,9 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        with patch("containers.ApplicationContainer") as mock_container:
+        with patch("containers.ApplicationContainer") as mock_container, patch(
+            "benchmark.evaluator.ThesisVector"
+        ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
             @asynccontextmanager
@@ -418,8 +459,19 @@ class TestBenchmarkEvaluator:
 
             mock_database.get_session = mock_get_session
 
+            # Mock config with proper api_key
+            mock_config = MagicMock()
+            mock_config.api_key = "test-api-key"
+            mock_config.chroma_host = "localhost"
+            mock_config.environment = "testing"
+
+            # Mock notification
+            mock_notification = MagicMock()
+
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
+            mock_container_instance.config.return_value = mock_config
+            mock_container_instance.notification.return_value = mock_notification
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
@@ -475,7 +527,9 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        with patch("containers.ApplicationContainer") as mock_container:
+        with patch("containers.ApplicationContainer") as mock_container, patch(
+            "benchmark.evaluator.ThesisVector"
+        ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
             @asynccontextmanager
@@ -484,8 +538,19 @@ class TestBenchmarkEvaluator:
 
             mock_database.get_session = mock_get_session
 
+            # Mock config with proper api_key
+            mock_config = MagicMock()
+            mock_config.api_key = "test-api-key"
+            mock_config.chroma_host = "localhost"
+            mock_config.environment = "testing"
+
+            # Mock notification
+            mock_notification = MagicMock()
+
             mock_container_instance = MagicMock()
             mock_container_instance.database.return_value = mock_database
+            mock_container_instance.config.return_value = mock_config
+            mock_container_instance.notification.return_value = mock_notification
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id

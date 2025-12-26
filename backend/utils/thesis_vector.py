@@ -4,8 +4,8 @@ from uuid import UUID
 
 from chromadb import HttpClient
 from chromadb.config import Settings
-from langchain_classic.retrievers import EnsembleRetriever
 from langchain_chroma import Chroma
+from langchain_classic.retrievers import EnsembleRetriever
 from langchain_core.documents import Document
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import MarkdownHeaderTextSplitter
@@ -22,11 +22,23 @@ class ThesisVector:
         ("####", "Header 4"),
     ]
 
-    def __init__(self, config: Config):
+    def __init__(self, config: Config, api_key: str | None = None):
+        """
+        Initialize ThesisVector with configuration and optional API key.
+
+        Args:
+            config: Application configuration
+            api_key: User's API key. If None, uses config.api_key (for testing/system use)
+        """
         self.config = config
+
+        # Use provided api_key if available, otherwise fall back to system key
+        # This maintains backward compatibility for testing environment
+        effective_api_key = api_key if api_key is not None else config.api_key
+
         embeddings = GoogleGenerativeAIEmbeddings(
             model="models/gemini-embedding-001",
-            google_api_key=config.api_key,
+            google_api_key=effective_api_key,
         )
 
         collection_name = self._get_collection_name(config.environment)

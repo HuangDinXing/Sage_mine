@@ -11,7 +11,7 @@ from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
 from services.api_key_service import APIKeyService
 from services.user_config_service import UserConfigService
-from utils import logger
+from utils import Config, logger
 from utils.thesis_vector import ThesisVector
 
 
@@ -21,14 +21,14 @@ class ThesisAnalysisService:
         database: Database,
         mistakes_analyzer: MistakesAnalyzer,
         api_key_service: APIKeyService,
-        thesis_vector: ThesisVector,
+        config: Config,
         notification: Notification,
         user_config_service: UserConfigService,
     ):
         self._database = database
         self._mistakes_analyzer = mistakes_analyzer
         self._api_key_service = api_key_service
-        self._thesis_vector = thesis_vector
+        self._config = config
         self._notification = notification
         self._user_config_service = user_config_service
 
@@ -178,14 +178,17 @@ class ThesisAnalysisService:
                 user_id=user_id,
             )
 
-        # Execute analysis with singleton mistakes_analyzer using runtime API key
+        # Create user-specific ThesisVector instance
+        thesis_vector = ThesisVector(config=self._config, api_key=api_key)
+
+        # Execute analysis with user-specific instance
         mistakes = await self._mistakes_analyzer.ainvoke(
             context=AgentContext(
                 client_id=f"analysis_{thesis_id}",
                 user_id=user_id,
                 api_key=api_key,
                 thesis=thesis,
-                thesis_vector=self._thesis_vector,
+                thesis_vector=thesis_vector,
                 notification=self._notification,
                 language=user_config.language,
                 custom_rules=user_config.custom_rules,

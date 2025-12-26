@@ -98,14 +98,21 @@ async def update_thesis(
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
+    api_key_service: APIKeyService = Depends(
+        Provide[ApplicationContainer.api_key_service],
+    ),
 ):
     """Updates a thesis for the current user."""
     try:
+        # Fetch user's API key
+        api_key = await api_key_service.get_api_key_for_user(session, current_user.id)
+
         updated_thesis = await thesis_service.update_user_thesis(
             session,
             thesis_id,
             thesis_data,
             current_user.id,
+            api_key,
         )
         if updated_thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -146,12 +153,19 @@ async def delete_thesis(
     thesis_service: ThesisService = Depends(
         Provide[ApplicationContainer.thesis_service],
     ),
+    api_key_service: APIKeyService = Depends(
+        Provide[ApplicationContainer.api_key_service],
+    ),
 ):
     """Deletes a thesis for the current user."""
+    # Fetch user's API key
+    api_key = await api_key_service.get_api_key_for_user(session, current_user.id)
+
     deleted = await thesis_service.delete_user_thesis(
         session,
         thesis_id,
         current_user.id,
+        api_key,
     )
     if not deleted:
         raise HTTPException(status_code=404, detail="Thesis not found")

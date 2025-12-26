@@ -39,14 +39,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Vector Store & Extractors
-    # ==========================================================================
-    thesis_vector = providers.Singleton(
-        "utils.thesis_vector.ThesisVector",
-        config=config,
-    )
-
-    # ==========================================================================
     # Auth Service
     # ==========================================================================
     auth_service = providers.Singleton(
@@ -88,7 +80,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     thesis_service = providers.Singleton(
         "services.thesis_service.ThesisService",
-        thesis_vector=thesis_vector,
+        config=config,
     )
     image_service = providers.Singleton(
         "services.image_service.ImageService",
@@ -148,7 +140,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # Model name providers for runtime per-user model creation
-    large_model_name = providers.Callable(lambda cfg: cfg.large_llm_model, config)
+    large_model_name = "gemini-2.5-pro"
+    # large_model_name = providers.Callable(lambda cfg: cfg.large_llm_model, config)
     medium_model_name = providers.Callable(lambda cfg: cfg.medium_llm_model, config)
     small_model_name = providers.Callable(lambda cfg: cfg.small_llm_model, config)
     summarization_model_name = providers.Callable(
@@ -172,7 +165,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         model_name=medium_model_name,
         checkpoint_manager=checkpoint_manager,
         notification=notification,
-        thesis_vector=thesis_vector,
+        config=config,
         database=database,
         api_key_service=api_key_service,
         api_key_validator=api_key_validator,
@@ -208,7 +201,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "agents.mistakes_analysis.RuleAgent",
         model_name=large_model_name,
         sub_agent_model_name=medium_model_name,
-        thesis_vector=thesis_vector,
+        config=config,
     )
     mistakes_analyzer = providers.Factory(
         "agents.mistakes_analysis.MistakesAnalyzer",
@@ -236,7 +229,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         database=database,
         mistakes_analyzer=mistakes_analyzer,
         api_key_service=api_key_service,
-        thesis_vector=thesis_vector,
+        config=config,
         notification=notification,
         user_config_service=user_config_service,
     )
@@ -255,7 +248,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "benchmark.runner.BenchmarkRunner",
         evaluator=benchmark_evaluator,
         database=database,
-        thesis_vector=thesis_vector,
+        config=config,
     )
 
     # ==========================================================================

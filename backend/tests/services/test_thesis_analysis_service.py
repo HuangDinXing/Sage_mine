@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -57,7 +57,9 @@ class TestThesisAnalysisService:
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
-        await thesis_analysis_service.trigger_analysis(thesis.id, test_user.id)
+        with patch("services.thesis_analysis_service.ThesisVector") as mock_tv:
+            mock_tv.return_value = MagicMock()
+            await thesis_analysis_service.trigger_analysis(thesis.id, test_user.id)
 
         snapshot = await _get_task_snapshot(session=test_session, thesis_id=thesis.id)
         assert snapshot is not None
@@ -106,7 +108,9 @@ class TestThesisAnalysisService:
         )
         await test_session.commit()
 
-        await thesis_analysis_service.trigger_analysis(thesis.id, test_user.id)
+        with patch("services.thesis_analysis_service.ThesisVector") as mock_tv:
+            mock_tv.return_value = MagicMock()
+            await thesis_analysis_service.trigger_analysis(thesis.id, test_user.id)
 
         snapshot = await _get_task_snapshot(session=test_session, thesis_id=thesis.id)
         assert snapshot is not None
@@ -131,7 +135,9 @@ class TestThesisAnalysisService:
         )
         await test_session.commit()
 
-        await thesis_analysis_service.trigger_analysis(thesis.id, test_user.id)
+        with patch("services.thesis_analysis_service.ThesisVector") as mock_tv:
+            mock_tv.return_value = MagicMock()
+            await thesis_analysis_service.trigger_analysis(thesis.id, test_user.id)
 
         snapshot = await _get_task_snapshot(session=test_session, thesis_id=thesis.id)
         assert snapshot is not None

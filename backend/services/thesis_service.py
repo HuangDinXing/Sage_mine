@@ -15,13 +15,13 @@ from models import ThesisFormat as PydanticThesisFormat
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
-from utils import FileUtil, ThesisVector, logger
+from utils import Config, FileUtil, ThesisVector, logger
 
 
 class ThesisService(BaseService):
-    def __init__(self, thesis_vector: ThesisVector):
+    def __init__(self, config: Config):
         super().__init__()
-        self.thesis_vector = thesis_vector
+        self.config = config
 
     def _deduplicate_authors(self, authors: list[AuthorCreate]) -> None:
         """去除重複作者"""
@@ -264,7 +264,9 @@ class ThesisService(BaseService):
         # 刪除論文相關的所有檔案
         await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
-        await self.thesis_vector.delete_thesis(thesis_id)
+        # Use system API key for admin operations
+        thesis_vector = ThesisVector(config=self.config)
+        await thesis_vector.delete_thesis(thesis_id)
 
         return await thesis_repository.delete(thesis_id)
 
@@ -302,6 +304,7 @@ class ThesisService(BaseService):
         thesis_id: UUID,
         thesis_data: ThesisUpdate,
         user_id: UUID,
+        api_key: str,
     ) -> PydanticThesis | None:
         """Updates a thesis for a specific user with validation."""
         thesis_repository = ThesisRepository(session=session)
@@ -326,7 +329,9 @@ class ThesisService(BaseService):
 
         # 更新向量資料庫
         try:
-            await self.thesis_vector.add_thesis(updated_db_thesis)
+            # Create user-specific ThesisVector instance
+            thesis_vector = ThesisVector(config=self.config, api_key=api_key)
+            await thesis_vector.add_thesis(updated_db_thesis)
         except Exception as e:
             logger.error(f"Failed to update thesis vector data: {e}")
 
@@ -337,6 +342,7 @@ class ThesisService(BaseService):
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
+        api_key: str,
     ) -> bool:
         """Deletes a thesis for a specific user."""
         thesis_repository = ThesisRepository(session=session)
@@ -349,7 +355,9 @@ class ThesisService(BaseService):
 
         await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
-        await self.thesis_vector.delete_thesis(thesis_id)
+        # Create user-specific ThesisVector instance
+        thesis_vector = ThesisVector(config=self.config, api_key=api_key)
+        await thesis_vector.delete_thesis(thesis_id)
 
         return await thesis_repository.delete(thesis_id)
 

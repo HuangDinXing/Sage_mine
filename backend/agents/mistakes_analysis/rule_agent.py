@@ -31,7 +31,7 @@ from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style
 from models.base import Language
 from models.rules import Rule
 from models.thesis.thesis import Thesis
-from utils import logger
+from utils import Config, logger
 from utils.thesis_vector import ThesisVector
 
 _LANGUAGE_LABEL_MAP = {
@@ -281,11 +281,11 @@ class RuleAgent:
         self,
         model_name: str,
         sub_agent_model_name: str,
-        thesis_vector: ThesisVector,
+        config: Config,
     ) -> None:
         self._model_name = model_name
         self._sub_agent_model_name = sub_agent_model_name
-        self._thesis_vector = thesis_vector
+        self._config = config
 
     def __build_analysis_message(self, rule: Rule) -> HumanMessage:
         return HumanMessage(f"""\
@@ -539,6 +539,9 @@ Analyze the thesis for violations of the following rule:
                 },
             )
 
+            # Create user-specific ThesisVector instance
+            thesis_vector = ThesisVector(config=self._config, api_key=api_key)
+
             result = await agent.ainvoke(
                 input={
                     "messages": [self.__build_analysis_message(rule)],
@@ -548,7 +551,7 @@ Analyze the thesis for violations of the following rule:
                     user_id=user_id,
                     api_key=api_key,
                     thesis=thesis,
-                    thesis_vector=self._thesis_vector,
+                    thesis_vector=thesis_vector,
                     notification=None,
                     language=language,
                 ),

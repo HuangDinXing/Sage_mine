@@ -133,14 +133,17 @@ async def thesis_analysis_service(
 
     mock_api_key_service = AsyncMock()
     mock_api_key_service.get_api_key_for_user = AsyncMock(return_value="test-api-key")
-    mock_thesis_vector = MagicMock()
+    mock_config = MagicMock()
+    mock_config.api_key = "test-api-key"
+    mock_config.chroma_host = "localhost"
+    mock_config.environment = "testing"
     mock_notification = MagicMock()
 
     return ThesisAnalysisService(
         database=mock_database,
         mistakes_analyzer=mock_mistakes_analyzer,
         api_key_service=mock_api_key_service,
-        thesis_vector=mock_thesis_vector,
+        config=mock_config,
         notification=mock_notification,
         user_config_service=mock_user_config_service,
     )
