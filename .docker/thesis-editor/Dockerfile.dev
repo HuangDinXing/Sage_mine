@@ -7,21 +7,13 @@ WORKDIR /app
 # Install libc6-compat for better compatibility
 RUN apk add --no-cache libc6-compat
 
-# Enable corepack for pnpm
-RUN corepack enable pnpm
+# Enable corepack and install pnpm with the version specified in package.json
+RUN corepack enable && corepack prepare pnpm@10.26.2 --activate
 
 # Development stage
 FROM base AS dev
 
 WORKDIR /app
-
-# Copy dependency files first (better layer caching)
-COPY ./thesis-editor/package*.json ./
-COPY ./thesis-editor/pnpm-lock.yaml ./
-
-# Use BuildKit cache for pnpm store (speeds up rebuilds)
-RUN --mount=type=cache,target=/root/.pnpm-store \
-    pnpm install
 
 # Set development environment variables
 ENV NODE_ENV=development \
