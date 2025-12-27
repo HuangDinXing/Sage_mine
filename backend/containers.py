@@ -22,7 +22,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         if self._initialized:
             return
         super().__init__()
-        self.__class__._initialized = True
+        self.__class__._initialized = True  # noqa: SLF001
 
     # ==========================================================================
     # Core Services
