@@ -70,7 +70,7 @@ class AuthService:
             algorithm=self.config.jwt_algorithm,
         )
 
-    def verify_token(self, token: str, token_type: str = "access") -> dict:
+    def verify_token(self, token: str, token_type: str) -> dict:
         """驗證 token"""
         try:
             payload = jwt.decode(
