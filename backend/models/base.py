@@ -1,13 +1,15 @@
 from __future__ import annotations
 
-import datetime
 from enum import Enum
-from typing import TypeVar
-from uuid import UUID
+from typing import TYPE_CHECKING, TypeVar
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from models.rules import Rule
+if TYPE_CHECKING:
+    import datetime
+    from uuid import UUID
+
+    from models.rules import Rule
 
 DataT = TypeVar("DataT")
 

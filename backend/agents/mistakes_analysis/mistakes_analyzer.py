@@ -1,6 +1,5 @@
 import operator
-from typing import Annotated, TypedDict
-from uuid import UUID
+from typing import TYPE_CHECKING, Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -16,7 +15,11 @@ from agents.mistakes_analysis.rule_parser import (
     parse_rules_from_string,
 )
 from models.rules import Rule
-from models.thesis.thesis import Thesis
+
+if TYPE_CHECKING:
+    from uuid import UUID
+
+    from models.thesis.thesis import Thesis
 
 
 class MistakesAnalysisState(TypedDict):

@@ -13,6 +13,7 @@ from .reference import Reference, ReferenceBase
 
 if TYPE_CHECKING:
     from models.analysis_task import AnalysisTaskResult
+    from utils.file_util import FileUtil
 
 
 class ThesisBase(BaseModel):
@@ -67,7 +68,10 @@ class Thesis(ThesisBase):
     @property
     def absolute_pdf_path(self) -> str | None:
         """Get the absolute path to the PDF file."""
-        # Import here to avoid circular import
-        from utils.file_util import FileUtil
+        if not self.pdf_path:
+            return None
 
-        return FileUtil.get_absolute_path(self.pdf_path) if self.pdf_path else None
+        # Import here to avoid circular import at runtime
+        from utils.file_util import FileUtil  # noqa: PLC0415
+
+        return FileUtil.get_absolute_path(self.pdf_path)
