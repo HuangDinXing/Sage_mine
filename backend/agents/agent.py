@@ -94,8 +94,8 @@ class Agent:
                     session=session,
                     user_id=user_id,
                 )
-        except Exception:
-            raise APIKeyNotFoundError
+        except Exception as e:
+            raise APIKeyNotFoundError from e
 
         valid = await self._api_key_validator.validate_api_key(api_key)
 
