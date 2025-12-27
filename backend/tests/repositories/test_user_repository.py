@@ -195,11 +195,12 @@ class TestUserRepository:
         self,
         test_session: AsyncSession,
         test_user: User,
+        faker,
     ) -> None:
         """Test updating a user's password."""
         repo = UserRepository(session=test_session)
         old_password = test_user.hashed_password
-        new_hashed_password = "newhashed_password_123_xyz"
+        new_hashed_password = faker.password()
 
         await repo.update_user_password(
             test_user.id,
@@ -218,11 +219,12 @@ class TestUserRepository:
     async def test_update_user_password_non_existing(
         self,
         test_session: AsyncSession,
+        faker,
     ) -> None:
         """Test updating password for a non-existing user."""
         repo = UserRepository(session=test_session)
         non_existing_id = uuid4()
-        new_password = "newpassword"
+        new_password = faker.password()
 
         # This should not raise an error, but won't update anything
         await repo.update_user_password(
@@ -295,10 +297,11 @@ class TestUserRepository:
         self,
         test_session: AsyncSession,
         test_user: User,
+        faker,
     ) -> None:
         """Test updating password with special characters."""
         repo = UserRepository(session=test_session)
-        special_password = "p@$$w0rd!#%^&*()_+-=[]{}|;:',.<>?/~`"
+        special_password = faker.password(length=20, special_chars=True, upper_case=True, lower_case=True)
 
         await repo.update_user_password(
             test_user.id,
@@ -331,6 +334,7 @@ class TestUserRepository:
     async def test_multiple_operations_in_transaction(
         self,
         test_session: AsyncSession,
+        faker,
     ) -> None:
         """Test multiple operations in a single transaction."""
         repo = UserRepository(session=test_session)
@@ -340,12 +344,12 @@ class TestUserRepository:
             "id": uuid4(),
             "email": "transaction@example.com",
             "username": "transactionuser",
-            "hashed_password": "password1",
+            "hashed_password": faker.password(),
         }
         created_user = await repo.create_user(user_data)
 
         # Update password
-        new_password = "password2"
+        new_password = faker.password()
         await repo.update_user_password(
             created_user.id,
             new_password,

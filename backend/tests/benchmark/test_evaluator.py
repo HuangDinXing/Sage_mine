@@ -1,7 +1,9 @@
 """Unit tests for BenchmarkEvaluator."""
 
+import tempfile
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
@@ -38,7 +40,7 @@ def create_mock_thesis():
         id=thesis_id,
         title="Test Thesis",
         content="Test content",
-        pdf_path="/tmp/test.pdf",
+        pdf_path=str(Path(tempfile.gettempdir()) / "test_thesis.pdf"),
         authors=[],
         keywords=[],
         references=[],
