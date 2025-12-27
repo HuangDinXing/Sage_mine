@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from benchmark.dataset import BenchmarkDataset
@@ -19,7 +19,7 @@ class BenchmarkReporter:
         evaluation_results: list[EvaluationResult],
         metrics: BenchmarkResults,
     ) -> dict[str, Path]:
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now(UTC).strftime("%Y%m%d_%H%M%S")
 
         report_paths = {}
 
@@ -61,7 +61,7 @@ class BenchmarkReporter:
     ) -> None:
         report = {
             "metadata": {
-                "timestamp": datetime.now().isoformat(),
+                "timestamp": datetime.now(UTC).isoformat(),
                 "dataset_path": str(dataset.dataset_path),
                 "total_samples": len(dataset),
             },
@@ -91,7 +91,7 @@ class BenchmarkReporter:
         lines.append("# Benchmark Evaluation Report")
         lines.append("")
         lines.append(
-            f"**Generated at:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+            f"**Generated at:** {datetime.now(UTC).strftime('%Y-%m-%d %H:%M:%S')}",
         )
         lines.append(f"**Dataset:** {dataset.dataset_path}")
         lines.append("")
@@ -194,16 +194,16 @@ class BenchmarkReporter:
                 "|-----------|-----------|--------|----------|----|----|-----|",
             )
 
-            for sample_metric in metrics.per_sample:
-                lines.append(
-                    f"| {sample_metric.sample_id} | "
-                    f"{sample_metric.precision:.4f} | "
-                    f"{sample_metric.recall:.4f} | "
-                    f"{sample_metric.f1:.4f} | "
-                    f"{sample_metric.confusion_matrix.true_positives} | "
-                    f"{sample_metric.confusion_matrix.false_positives} | "
-                    f"{sample_metric.confusion_matrix.false_negatives} |",
-                )
+            lines.extend(
+                f"| {sample_metric.sample_id} | "
+                f"{sample_metric.precision:.4f} | "
+                f"{sample_metric.recall:.4f} | "
+                f"{sample_metric.f1:.4f} | "
+                f"{sample_metric.confusion_matrix.true_positives} | "
+                f"{sample_metric.confusion_matrix.false_positives} | "
+                f"{sample_metric.confusion_matrix.false_negatives} |"
+                for sample_metric in metrics.per_sample
+            )
 
             lines.append("")
 
@@ -224,10 +224,10 @@ class BenchmarkReporter:
         if failed:
             lines.append("### Failed Samples")
             lines.append("")
-            for result in failed:
-                lines.append(
-                    f"- **{result.sample_id}**: {result.error or 'Unknown error'}",
-                )
+            lines.extend(
+                f"- **{result.sample_id}**: {result.error or 'Unknown error'}"
+                for result in failed
+            )
             lines.append("")
 
         # Write to file
