@@ -7,8 +7,11 @@ from rich.logging import RichHandler
 # Disable gRPC verbose logging
 os.environ["GRPC_VERBOSITY"] = "NONE"
 
-# Global flag to ensure setup is only done once
-_logging_configured = False
+
+def _is_logging_configured() -> bool:
+    """Check if logging has been configured by checking for RichHandler."""
+    root_logger = logging.getLogger()
+    return any(isinstance(h, RichHandler) for h in root_logger.handlers)
 
 
 def setup_logging(level: int = logging.DEBUG) -> None:
@@ -20,9 +23,7 @@ def setup_logging(level: int = logging.DEBUG) -> None:
     Args:
         level: The logging level to set (default: logging.DEBUG)
     """
-    global _logging_configured
-
-    if _logging_configured:
+    if _is_logging_configured():
         return
 
     # Get root logger and clear any existing handlers
@@ -44,8 +45,6 @@ def setup_logging(level: int = logging.DEBUG) -> None:
 
     # Configure third-party loggers
     configure_third_party_loggers()
-
-    _logging_configured = True
 
 
 def configure_third_party_loggers() -> None:
@@ -73,7 +72,7 @@ def get_logger(name: str | None = None) -> logging.Logger:
         A configured logger instance.
     """
     # Ensure logging is configured before returning a logger
-    if not _logging_configured:
+    if not _is_logging_configured():
         setup_logging()
 
     return logging.getLogger(name or __name__)
