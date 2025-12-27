@@ -7,6 +7,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from containers import ApplicationContainer
+from exceptions import (
+    general_exception_handler,
+    http_exception_handler,
+    validation_exception_handler,
+)
+from routers import (
+    auth_router,
+    conversation_router,
+    image_router,
+    system_router,
+    thesis_router,
+    user_config_router,
+)
 from utils import logger
 
 
@@ -47,7 +60,7 @@ class APIApplication:
         )
 
     @asynccontextmanager
-    async def _lifespan(self, app: FastAPI):
+    async def _lifespan(self, _app: FastAPI):
         """Application lifecycle management."""
         await self._startup()
         yield
@@ -98,7 +111,7 @@ class APIApplication:
     def _register_rpc_methods(self):
         """Register all RPC method modules."""
         try:
-            import routers.agent_router
+            import routers.agent_router  # noqa: PLC0415
 
             logger.info("All RPC methods registered successfully.")
         except Exception as e:
@@ -106,13 +119,6 @@ class APIApplication:
 
     def _setup_exception_handlers(self):
         """Setup exception handlers."""
-
-        from exceptions import (
-            general_exception_handler,
-            http_exception_handler,
-            validation_exception_handler,
-        )
-
         handlers = [
             (HTTPException, http_exception_handler),
             (RequestValidationError, validation_exception_handler),
@@ -133,16 +139,6 @@ class APIApplication:
 
     def _setup_routers(self):
         """Setup routers."""
-
-        from routers import (
-            auth_router,
-            conversation_router,
-            image_router,
-            system_router,
-            thesis_router,
-            user_config_router,
-        )
-
         routers = [
             conversation_router,
             thesis_router,
@@ -179,7 +175,7 @@ if __name__ == "__main__":
 
     # Run migrations before starting the server
     async def run_migrations():
-        from containers import ApplicationContainer
+        from containers import ApplicationContainer  # noqa: PLC0415
 
         container = ApplicationContainer()
         database = container.database()
