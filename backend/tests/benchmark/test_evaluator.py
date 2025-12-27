@@ -10,14 +10,13 @@ import pytest
 from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
+from models.db import Thesis as DBThesis
+from models.thesis.format import ThesisFormat
+from models.thesis.thesis import Thesis
 
 
 def create_mock_thesis():
     """Create a properly structured mock thesis that can pass Pydantic validation."""
-
-    from models.thesis.format import ThesisFormat
-    from models.thesis.thesis import Thesis
-
     thesis_id = UUID("12345678-1234-1234-1234-123456789abc")
     format_id = UUID("87654321-4321-4321-4321-cba987654321")
 
@@ -57,7 +56,7 @@ def patch_thesis_repository_update(monkeypatch):
     greenlet context) when converting to pydantic models.
     """
 
-    async def _fake_update(self, thesis_id, pdf_path):
+    async def _fake_update(_self, **_kwargs):
         return create_mock_thesis()
 
     monkeypatch.setattr(
@@ -177,8 +176,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert a thesis row matching the upload service's expected id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -298,8 +295,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -358,8 +353,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -406,8 +399,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -475,8 +466,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -554,8 +543,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
