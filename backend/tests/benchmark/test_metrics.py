@@ -5,6 +5,23 @@ import pytest
 
 from benchmark.metrics import BenchmarkMetrics
 
+# Test constants for metrics
+EXPECTED_RULE_COUNT = 3
+EXPECTED_TRUE_POSITIVES = 2
+EXPECTED_FALSE_NEGATIVES = 2
+EXPECTED_FALSE_POSITIVES = 2
+EXPECTED_TOTAL_TP_PERFECT = 3
+EXPECTED_PRECISION_HALF = 0.5
+EXPECTED_RECALL_HALF = 0.5
+EXPECTED_F1_HALF = 0.5
+EXPECTED_JACCARD_THIRD = 0.333
+EXPECTED_HAMMING_LOSS_TWO_THIRDS = 0.667
+EXPECTED_F1_TWO_THIRDS = 0.667
+EXPECTED_CONFUSION_MATRIX_ONE = 1
+LARGE_RULE_COUNT = 100
+LARGE_RULE_HALF = 50
+EXPECTED_PRECISION_TOLERANCE = 0.01
+
 
 class TestBenchmarkMetrics:
     """Test suite for BenchmarkMetrics."""
@@ -21,7 +38,7 @@ class TestBenchmarkMetrics:
         rules = ["Rule A", "Rule B", "Rule C"]
         calc = BenchmarkMetrics(rules)
 
-        assert len(calc.rule_names) == 3
+        assert len(calc.rule_names) == EXPECTED_RULE_COUNT
         assert calc.rule_names == sorted(rules)
         assert all(rule in calc.rule_to_idx for rule in rules)
 
@@ -80,7 +97,7 @@ class TestBenchmarkMetrics:
         assert sample_metrics.f1 == 1.0
         assert sample_metrics.jaccard == 1.0
         assert sample_metrics.hamming_loss == 0.0
-        assert sample_metrics.confusion_matrix.true_positives == 2
+        assert sample_metrics.confusion_matrix.true_positives == EXPECTED_TRUE_POSITIVES
         assert sample_metrics.confusion_matrix.false_positives == 0
         assert sample_metrics.confusion_matrix.false_negatives == 0
 
@@ -97,7 +114,7 @@ class TestBenchmarkMetrics:
         assert sample_metrics.recall == 0.0
         assert sample_metrics.f1 == 0.0
         assert sample_metrics.confusion_matrix.true_positives == 0
-        assert sample_metrics.confusion_matrix.false_negatives == 2
+        assert sample_metrics.confusion_matrix.false_negatives == EXPECTED_FALSE_NEGATIVES
 
     def test_calculate_sample_metrics_all_false_positives(self, metrics_calculator):
         """Test metrics with only false positives."""
@@ -111,7 +128,7 @@ class TestBenchmarkMetrics:
         assert sample_metrics.precision == 0.0
         assert sample_metrics.recall == 0.0
         assert sample_metrics.f1 == 0.0
-        assert sample_metrics.confusion_matrix.false_positives == 2
+        assert sample_metrics.confusion_matrix.false_positives == EXPECTED_FALSE_POSITIVES
         assert sample_metrics.confusion_matrix.true_positives == 0
 
     def test_calculate_sample_metrics_partial(self, metrics_calculator):
@@ -124,12 +141,12 @@ class TestBenchmarkMetrics:
         sample_metrics = result.per_sample[0]
 
         # TP=1 (字體格式), FP=1 (圖片格式), FN=1 (數學公式格式)
-        assert sample_metrics.confusion_matrix.true_positives == 1
-        assert sample_metrics.confusion_matrix.false_positives == 1
-        assert sample_metrics.confusion_matrix.false_negatives == 1
-        assert sample_metrics.precision == 0.5  # 1/(1+1)
-        assert sample_metrics.recall == 0.5  # 1/(1+1)
-        assert pytest.approx(sample_metrics.f1, 0.01) == 0.5
+        assert sample_metrics.confusion_matrix.true_positives == EXPECTED_CONFUSION_MATRIX_ONE
+        assert sample_metrics.confusion_matrix.false_positives == EXPECTED_CONFUSION_MATRIX_ONE
+        assert sample_metrics.confusion_matrix.false_negatives == EXPECTED_CONFUSION_MATRIX_ONE
+        assert sample_metrics.precision == EXPECTED_PRECISION_HALF  # 1/(1+1)
+        assert sample_metrics.recall == EXPECTED_RECALL_HALF  # 1/(1+1)
+        assert pytest.approx(sample_metrics.f1, EXPECTED_PRECISION_TOLERANCE) == EXPECTED_F1_HALF
 
     def test_calculate_sample_metrics_jaccard(self, metrics_calculator):
         """Test Jaccard similarity calculation."""
@@ -143,7 +160,7 @@ class TestBenchmarkMetrics:
         # Intersection: {字體格式} = 1
         # Union: {字體格式, 圖片格式, 數學公式格式} = 3
         # Jaccard = 1/3 ≈ 0.333
-        assert pytest.approx(sample_metrics.jaccard, 0.01) == 0.333
+        assert pytest.approx(sample_metrics.jaccard, EXPECTED_PRECISION_TOLERANCE) == EXPECTED_JACCARD_THIRD
 
     def test_aggregate_metrics_empty_list(self, metrics_calculator):
         """Test aggregation with empty lists."""
@@ -235,7 +252,7 @@ class TestBenchmarkMetrics:
         sample_ids = ["sample_1"]
 
         result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
-        assert pytest.approx(result.hamming_loss, 0.01) == 0.667
+        assert pytest.approx(result.hamming_loss, EXPECTED_PRECISION_TOLERANCE) == EXPECTED_HAMMING_LOSS_TWO_THIRDS
 
     def test_zero_division_handling(self, metrics_calculator):
         """Test handling of zero division scenarios."""
@@ -264,7 +281,7 @@ class TestBenchmarkMetrics:
         assert result.overall.precision == 1.0
         assert result.overall.recall == 1.0
         assert result.overall.f1 == 1.0
-        assert result.total_confusion_matrix.true_positives == 3
+        assert result.total_confusion_matrix.true_positives == EXPECTED_TOTAL_TP_PERFECT
 
     def test_metrics_consistency(self, metrics_calculator):
         """Test that metrics are consistent across calls."""
@@ -293,8 +310,8 @@ class TestBenchmarkMetrics:
         # Recall = 1/(1+1) = 0.5
         # F1 = 2 * (1.0 * 0.5) / (1.0 + 0.5) = 0.667
         assert result.overall.precision == 1.0
-        assert result.overall.recall == 0.5
-        assert pytest.approx(result.overall.f1, 0.01) == 0.667
+        assert result.overall.recall == EXPECTED_RECALL_HALF
+        assert pytest.approx(result.overall.f1, EXPECTED_PRECISION_TOLERANCE) == EXPECTED_F1_TWO_THIRDS
 
     def test_duplicate_rules_in_lists(self, metrics_calculator):
         """Test handling of duplicate rules in detected/expected lists."""
@@ -307,7 +324,7 @@ class TestBenchmarkMetrics:
 
         # Should deduplicate: detected={字體格式, 圖片格式}, expected={字體格式, 圖片格式}
         # Perfect match after deduplication
-        assert result.per_sample[0].confusion_matrix.true_positives == 2
+        assert result.per_sample[0].confusion_matrix.true_positives == EXPECTED_TRUE_POSITIVES
         assert result.per_sample[0].confusion_matrix.false_positives == 0
         assert result.per_sample[0].confusion_matrix.false_negatives == 0
         assert result.per_sample[0].precision == 1.0
@@ -357,9 +374,9 @@ class TestBenchmarkMetrics:
         )
         # First sample: FP=1, second sample: TP=1
         # Overall: precision = 1/(1+1) = 0.5
-        assert result.overall.precision == 0.5
-        assert result.per_sample[0].confusion_matrix.false_positives == 1
-        assert result.per_sample[1].confusion_matrix.true_positives == 1
+        assert result.overall.precision == EXPECTED_PRECISION_HALF
+        assert result.per_sample[0].confusion_matrix.false_positives == EXPECTED_CONFUSION_MATRIX_ONE
+        assert result.per_sample[1].confusion_matrix.true_positives == EXPECTED_CONFUSION_MATRIX_ONE
 
         # Scenario 3: False negative
         result = calc.compute(
@@ -369,26 +386,26 @@ class TestBenchmarkMetrics:
         )
         # First sample: FN=1, second sample: TP=1
         # Overall: recall = 1/(1+1) = 0.5
-        assert result.overall.recall == 0.5
-        assert result.per_sample[0].confusion_matrix.false_negatives == 1
-        assert result.per_sample[1].confusion_matrix.true_positives == 1
+        assert result.overall.recall == EXPECTED_RECALL_HALF
+        assert result.per_sample[0].confusion_matrix.false_negatives == EXPECTED_CONFUSION_MATRIX_ONE
+        assert result.per_sample[1].confusion_matrix.true_positives == EXPECTED_CONFUSION_MATRIX_ONE
 
     def test_large_number_of_rules(self):
         """Test metrics computation with large number of rules."""
         # Create 100 rules
-        rules = [f"Rule_{i:03d}" for i in range(100)]
+        rules = [f"Rule_{i:03d}" for i in range(LARGE_RULE_COUNT)]
         calc = BenchmarkMetrics(rules)
 
         # Detect first 50, expect last 50
-        detected = [rules[:50]]
-        expected = [rules[50:]]
+        detected = [rules[:LARGE_RULE_HALF]]
+        expected = [rules[LARGE_RULE_HALF:]]
         sample_ids = ["sample_1"]
 
         result = calc.compute(detected, expected, sample_ids)
 
         # All detections are FP, all expectations are FN
         assert result.per_sample[0].confusion_matrix.true_positives == 0
-        assert result.per_sample[0].confusion_matrix.false_positives == 50
-        assert result.per_sample[0].confusion_matrix.false_negatives == 50
+        assert result.per_sample[0].confusion_matrix.false_positives == LARGE_RULE_HALF
+        assert result.per_sample[0].confusion_matrix.false_negatives == LARGE_RULE_HALF
         assert result.overall.precision == 0.0
         assert result.overall.recall == 0.0

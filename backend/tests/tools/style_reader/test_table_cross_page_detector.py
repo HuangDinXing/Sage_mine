@@ -19,6 +19,15 @@ CUSTOM_X_TOLERANCE = 15.0
 CUSTOM_COL_WIDTH_TOLERANCE = 8.0
 DEFAULT_PAGE_HEIGHT = 842.0
 
+# Expected counts
+EXPECTED_TABLE_COUNT_TWO = 2
+EXPECTED_TABLE_COUNT_THREE = 3
+EXPECTED_TABLE_COUNT_FIVE = 5
+
+# Table properties
+TABLE_END_PAGE_TWO = 2
+TABLE_START_PAGE_ONE = 1
+
 
 # =============================================================================
 # Mock Helpers
@@ -160,7 +169,7 @@ class TestDetectCrossPageTables:
 
         cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
 
-        assert total_tables == 2
+        assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 0
 
     @patch("agents.style_reader.detect_cross_page_tables_tool.pymupdf.open")
@@ -200,11 +209,11 @@ class TestDetectCrossPageTables:
 
         cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
 
-        assert total_tables == 2
+        assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 1
         assert cross_page_tables[0].element_type == ElementType.TABLE
-        assert cross_page_tables[0].start_page == 1
-        assert cross_page_tables[0].end_page == 2
+        assert cross_page_tables[0].start_page == TABLE_START_PAGE_ONE
+        assert cross_page_tables[0].end_page == TABLE_END_PAGE_TWO
 
     @patch("agents.style_reader.detect_cross_page_tables_tool.pymupdf.open")
     def test_detect_no_cross_page_different_columns(
@@ -237,7 +246,7 @@ class TestDetectCrossPageTables:
 
         cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
 
-        assert total_tables == 2
+        assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 0
 
     @patch("agents.style_reader.detect_cross_page_tables_tool.pymupdf.open")
@@ -271,7 +280,7 @@ class TestDetectCrossPageTables:
 
         cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
 
-        assert total_tables == 2
+        assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 0
 
 
@@ -445,8 +454,8 @@ class TestFindMatchingTables:
         matches = _find_matching_tables(current, next_page, DEFAULT_PAGE_HEIGHT)
 
         assert len(matches) == 1
-        assert matches[0][0].col_count == 3
-        assert matches[0][1].col_count == 3
+        assert matches[0][0].col_count == EXPECTED_TABLE_COUNT_THREE
+        assert matches[0][1].col_count == EXPECTED_TABLE_COUNT_THREE
 
 
 class TestExtractAllTables:
@@ -492,11 +501,11 @@ class TestExtractAllTables:
 
         tables = _extract_all_tables(mock_doc)
 
-        assert len(tables) == 2
-        assert tables[0].page == 1
-        assert tables[0].col_count == 3
-        assert tables[0].row_count == 5
-        assert tables[1].col_count == 2
+        assert len(tables) == EXPECTED_TABLE_COUNT_TWO
+        assert tables[0].page == TABLE_START_PAGE_ONE
+        assert tables[0].col_count == EXPECTED_TABLE_COUNT_THREE
+        assert tables[0].row_count == EXPECTED_TABLE_COUNT_FIVE
+        assert tables[1].col_count == TABLE_END_PAGE_TWO
 
 
 class TestExtractColPositions:

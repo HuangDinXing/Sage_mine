@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import User
+from models.thesis import Thesis as PydanticThesis
 from repositories.thesis_repository import ThesisRepository
 
 # Constants for test assertions
@@ -321,8 +322,6 @@ class TestThesisRepository:
         test_user: User,
     ) -> None:
         """Ensure Pydantic model creation from updated thesis works (regression for lazy-loading error)."""
-        from models.thesis import Thesis as PydanticThesis
-
         repo = ThesisRepository(test_session)
 
         thesis = await repo.create(title="Test", user_id=test_user.id)

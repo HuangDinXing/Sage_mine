@@ -11,6 +11,9 @@ from repositories.user_repository import UserRepository
 
 # Constants for test assertions
 EXPECTED_USER_COUNT_ONE = 1
+EXPECTED_USER_COUNT_FIVE = 5
+LONG_EMAIL_LOCAL_PART_LENGTH = 100
+LONG_PASSWORD_LENGTH = 1000
 
 
 @pytest.mark.asyncio
@@ -257,7 +260,7 @@ class TestUserRepository:
     ) -> None:
         """Test creating a user with very long email."""
         repo = UserRepository(session=test_session)
-        long_local = "a" * 100
+        long_local = "a" * LONG_EMAIL_LOCAL_PART_LENGTH
         user_data = {
             "id": uuid4(),
             "email": f"{long_local}@example.com",
@@ -268,7 +271,7 @@ class TestUserRepository:
         created_user = await repo.create_user(user_data)
 
         assert created_user is not None
-        assert len(created_user.email) > 100
+        assert len(created_user.email) > LONG_EMAIL_LOCAL_PART_LENGTH
 
     async def test_create_user_with_unicode_username(
         self,
@@ -312,7 +315,7 @@ class TestUserRepository:
     ) -> None:
         """Test updating password with very long hash string."""
         repo = UserRepository(session=test_session)
-        long_hash = "x" * 1000
+        long_hash = "x" * LONG_PASSWORD_LENGTH
 
         await repo.update_user_password(
             test_user.id,
@@ -321,7 +324,7 @@ class TestUserRepository:
 
         updated_user = await repo.get_user_by_id(test_user.id)
         assert updated_user.hashed_password == long_hash
-        assert len(updated_user.hashed_password) == 1000
+        assert len(updated_user.hashed_password) == LONG_PASSWORD_LENGTH
 
     # ==================== Transaction Tests ====================
 
@@ -363,7 +366,7 @@ class TestUserRepository:
 
         # Create multiple users
         users_data = []
-        for i in range(5):
+        for i in range(EXPECTED_USER_COUNT_FIVE):
             user_data = {
                 "id": uuid4(),
                 "email": f"bulkuser{i}@example.com",
