@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import logging
 import os
 import sys
 from pathlib import Path
@@ -65,8 +66,6 @@ async def main() -> int:
 
     # Configure logging
     if args.verbose:
-        import logging  # noqa: PLC0415
-
         logging.getLogger().setLevel(logging.DEBUG)
 
     console = Console()
@@ -75,13 +74,13 @@ async def main() -> int:
     dataset_path = Path(args.dataset)
     output_dir = "datasets/benchmark/results/"
 
-    logger.debug(f"Dataset: {dataset_path}")
-    logger.debug(f"Output: {output_dir}")
+    logger.debug("Dataset: %s", dataset_path)
+    logger.debug("Output: %s", output_dir)
 
     try:
         # Validate dataset path
         if not dataset_path.exists():
-            logger.error(f"Dataset file not found: {dataset_path}")
+            logger.error("Dataset file not found: %s", dataset_path)
             return 1
 
         container = ApplicationContainer()
@@ -156,14 +155,14 @@ async def main() -> int:
         try:
             await container.database().dispose()
         except Exception as e:
-            logger.warning(f"Error during container cleanup: {e}")
+            logger.warning("Error during container cleanup: %s", e)
     except KeyboardInterrupt:
         console.print("\n[yellow]Benchmark interrupted by user[/yellow]")
         return 130  # Standard exit code for SIGINT
 
     except Exception as e:
         console.print(f"\n[bold red]Benchmark failed:[/bold red] {e}")
-        logger.error(f"Benchmark failed: {e}", exc_info=True)
+        logger.error("Benchmark failed: %s", e, exc_info=True)
         return 1
     else:
         return 0
