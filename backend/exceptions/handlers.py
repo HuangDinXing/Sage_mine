@@ -5,9 +5,9 @@ from fastapi.responses import JSONResponse
 from models.base import APIResponse
 
 
-async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
     """
-    統一處理 HTTPException，將其包裝成 APIResponse 格式
+    統一處理 HTTPException,將其包裝成 APIResponse 格式
     """
     # 創建 APIResponse 格式的錯誤響應
     error_response = APIResponse.error(message=str(exc.detail), data=None)
@@ -18,7 +18,7 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
 
 
 async def validation_exception_handler(
-    request: Request, exc: Exception,
+    _request: Request, exc: Exception,
 ) -> JSONResponse:
     """
     處理驗證異常
@@ -34,7 +34,7 @@ async def validation_exception_handler(
     )
 
 
-async def general_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+async def general_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
     """
     處理所有其他未捕獲的異常
     """

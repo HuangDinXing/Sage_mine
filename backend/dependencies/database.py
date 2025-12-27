@@ -1,4 +1,3 @@
-#! /usr/bin/env python3
 
 from collections.abc import AsyncGenerator
 from typing import Annotated

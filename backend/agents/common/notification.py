@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 
 from typing import Any
 from uuid import UUID
@@ -16,14 +15,14 @@ class Notification:
     async def notify_client(
         self,
         client_id: UUID,
-        type: str,
+        notification_type: str,
         data: dict[str, Any],
     ) -> bool:
         """Send a notification to a specific client.
 
         Args:
             client_id (UUID): WebSocket client identifier.
-            type (str): Notification type/method name.
+            notification_type (str): Notification type/method name.
             data (dict[str, Any]): Notification payload data.
 
         Returns:
@@ -32,7 +31,7 @@ class Notification:
         Raises:
             Exception: If notification creation or sending fails.
         """
-        request = JSONRPCHandler.create_notification(method=type, params=data)
+        request = JSONRPCHandler.create_notification(method=notification_type, params=data)
 
         await self.__connection_manager.send_message(
             client_id=client_id,
@@ -55,7 +54,7 @@ class Notification:
         """
         return await self.notify_client(
             client_id=client_id,
-            type="message",
+            notification_type="message",
             data={"message": message},
         )
 
@@ -74,7 +73,7 @@ class Notification:
         """
         return await self.notify_client(
             client_id=client_id,
-            type="error",
+            notification_type="error",
             data={"message": error_message},
         )
 
@@ -97,6 +96,6 @@ class Notification:
         """
         return await self.notify_client(
             client_id=client_id,
-            type="operations",
+            notification_type="operations",
             data={"operations": operations},
         )
