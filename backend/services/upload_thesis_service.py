@@ -83,13 +83,15 @@ class UploadThesisService:
             )
 
             logger.error(
-                f"Failed to process thesis upload - "
-                f"file: {file_path.name}, user_id: {user_id}, error: {e}",
+                "Failed to process thesis upload - file: %s, user_id: %s, error: %s",
+                file_path.name,
+                user_id,
+                e,
             )
         finally:
             theiss = await self.save_thesis(thesis, images, user_id)
 
-            logger.info(f"Thesis upload process completed - file: {file_path.name}")
+            logger.info("Thesis upload process completed - file: %s", file_path.name)
 
             # Cleanup temporary file (only if it's in temp directory)
             if file_path.exists():
@@ -135,8 +137,10 @@ class UploadThesisService:
                 )
         except Exception as e:
             logger.warning(
-                f"Failed to extract thesis metadata, using fallback title - "
-                f"file: {filename}, content: {len(content)} chars, error: {e}",
+                "Failed to extract thesis metadata, using fallback title - file: %s, content: %d chars, error: %s",
+                filename,
+                len(content),
+                e,
             )
             thesis.title = f"{filename} - Metadata Extraction Failed"
 
@@ -168,8 +172,11 @@ class UploadThesisService:
                     )
         except Exception as e:
             logger.error(
-                f"Failed to save thesis to database, initiating cleanup - "
-                f"title: {thesis.title}, images: {len(images)}, user_id: {user_id}, error: {e}",
+                "Failed to save thesis to database, initiating cleanup - title: %s, images: %d, user_id: %s, error: %s",
+                thesis.title,
+                len(images),
+                user_id,
+                e,
                 exc_info=True,
             )
 
@@ -180,8 +187,9 @@ class UploadThesisService:
                 FileUtil.delete_files(image_file_paths)
             except Exception as cleanup_error:
                 logger.warning(
-                    f"Failed to clean up some image files - "
-                    f"files: {len(image_file_paths)}, error: {cleanup_error}",
+                    "Failed to clean up some image files - files: %d, error: %s",
+                    len(image_file_paths),
+                    cleanup_error,
                 )
 
         return created_thesis

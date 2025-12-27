@@ -44,7 +44,7 @@ class DocxConverter:
         return await asyncio.to_thread(self.convert_to_docx, thesis)
 
     def convert_to_docx(self, thesis: Thesis) -> str:
-        logger.info(f"Thesis {thesis.id} DOCX conversion starting")
+        logger.info("Thesis %s DOCX conversion starting", thesis.id)
 
         bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
         absolute_path = self.__create_docx_file_path()
@@ -80,7 +80,7 @@ class DocxConverter:
                 msg = f"Thesis {thesis.id} DOCX conversion failed"
                 raise DocxConversionError(msg)
 
-            logger.info(f"Thesis {thesis.id} DOCX conversion completed")
+            logger.info("Thesis %s DOCX conversion completed", thesis.id)
 
             return absolute_path
         finally:

@@ -55,7 +55,7 @@ class APIKeyService:
         config = result.scalar_one_or_none()
 
         if config is None or config.api_key is None:
-            logger.warning(f"User {user_id} has no API key configured")
+            logger.warning("User %s has no API key configured", user_id)
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Please configure your Gemini API key in settings before using AI features. "
@@ -105,7 +105,7 @@ class APIKeyService:
         # Validate API key
         is_valid = await self._api_key_validator.validate_api_key(config.api_key)
         if not is_valid:
-            logger.error(f"Invalid API key for user {user_id}")
+            logger.error("Invalid API key for user %s", user_id)
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Your API key is invalid or has insufficient permissions. "

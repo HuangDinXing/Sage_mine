@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 
 import asyncio
 from pathlib import Path
@@ -46,7 +45,7 @@ class PdfConverter:
         return await asyncio.to_thread(self.convert_to_pdf, thesis)
 
     def convert_to_pdf(self, thesis: Thesis) -> str:
-        logger.info(f"Thesis {thesis.id} PDF conversion starting")
+        logger.info("Thesis %s PDF conversion starting", thesis.id)
 
         bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
         relative_path, absolute_path = self.__create_pdf_file_paths()
@@ -79,7 +78,7 @@ class PdfConverter:
                 msg = f"Thesis {thesis.id} PDF conversion failed"
                 raise PdfConversionError(msg)
 
-            logger.info(f"Thesis {thesis.id} PDF conversion completed")
+            logger.info("Thesis %s PDF conversion completed", thesis.id)
 
             return relative_path
         finally:
@@ -164,8 +163,9 @@ class PdfConverter:
                 metadata_lines.append("  - |")
                 metadata_lines.append("    ```{=latex}")
                 for item in value:
-                    for line in str(item).splitlines():
-                        metadata_lines.append("    " + line)
+                    metadata_lines.extend(
+                        "    " + line for line in str(item).splitlines()
+                    )
                 metadata_lines.append("    ```")
                 continue
 

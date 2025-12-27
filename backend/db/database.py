@@ -50,7 +50,7 @@ class Database(ABC):
             try:
                 await session.close()
             except Exception as e:
-                logger.error(f"Error closing database session: {e}")
+                logger.error("Error closing database session: %s", e)
 
     async def dispose(self) -> None:
         if not hasattr(self, "async_engine") or self.async_engine is None:
@@ -61,4 +61,4 @@ class Database(ABC):
             await self.async_engine.dispose()
             logger.info("Database connections cleaned up successfully.")
         except Exception as e:
-            logger.error(f"Error during database cleanup: {e}")
+            logger.error("Error during database cleanup: %s", e)

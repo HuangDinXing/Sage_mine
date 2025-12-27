@@ -126,14 +126,14 @@ class ThesisService(BaseService):
             try:
                 FileUtil.delete_file(image.path)
             except Exception as e:
-                logger.error(f"Failed to delete image file {image.path}: {e}")
+                logger.error("Failed to delete image file %s: %s", image.path, e)
 
         # Delete PDF file
         if thesis.pdf_path:
             try:
                 FileUtil.delete_file(thesis.absolute_pdf_path)
             except Exception as e:
-                logger.error(f"Failed to delete PDF file {thesis.pdf_path}: {e}")
+                logger.error("Failed to delete PDF file %s: %s", thesis.pdf_path, e)
 
     async def _validate_and_prepare_update_data(
         self,
@@ -333,7 +333,7 @@ class ThesisService(BaseService):
             thesis_vector = ThesisVector(config=self.config, api_key=api_key)
             await thesis_vector.add_thesis(updated_db_thesis)
         except Exception as e:
-            logger.error(f"Failed to update thesis vector data: {e}")
+            logger.error("Failed to update thesis vector data: %s", e)
 
         return PydanticThesis.model_validate(updated_db_thesis)
 
