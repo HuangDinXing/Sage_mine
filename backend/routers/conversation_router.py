@@ -1,3 +1,4 @@
+from typing import Annotated
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
@@ -30,10 +31,10 @@ class ConversationCreateRequest(BaseModel):
 @inject
 async def create_conversation(
     request: ConversationCreateRequest,
-    session: AsyncSession = Depends(get_db_session_dependency),
-    conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service],
-    ),
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    conversation_service: Annotated[
+        ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
+    ],
 ) -> APIResponse:
     """創建新的對話"""
     conversation = await conversation_service.create_conversation(
@@ -52,10 +53,10 @@ async def create_conversation(
 @inject
 async def get_conversation_history(
     conversation_id: UUID,
-    session: AsyncSession = Depends(get_db_session_dependency),
-    conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service],
-    ),
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    conversation_service: Annotated[
+        ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
+    ],
 ) -> APIResponse:
     """獲取對話歷史記錄"""
     history = await conversation_service.get_conversation_history(
@@ -69,10 +70,10 @@ async def get_conversation_history(
 @inject
 async def delete_conversation(
     conversation_id: UUID,
-    session: AsyncSession = Depends(get_db_session_dependency),
-    conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service],
-    ),
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    conversation_service: Annotated[
+        ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
+    ],
 ) -> APIResponse:
     """刪除對話及其歷史記錄"""
     success = await conversation_service.delete_conversation(
@@ -92,10 +93,10 @@ async def delete_conversation(
 @inject
 async def get_conversations_by_thesis(
     thesis_id: UUID,
-    session: AsyncSession = Depends(get_db_session_dependency),
-    conversation_service: ConversationService = Depends(
-        Provide[ApplicationContainer.conversation_service],
-    ),
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    conversation_service: Annotated[
+        ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
+    ],
 ) -> APIResponse:
     """取得特定論文的所有對話"""
     conversations = await conversation_service.get_conversations_by_thesis_id(

@@ -18,7 +18,7 @@ security = HTTPBearer()
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(security)],
     db: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
+    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
 ) -> User:
     """獲取當前登入用戶的依賴注入函數"""
     if not credentials:
@@ -31,5 +31,5 @@ async def get_current_user(
     return await auth_service.get_current_user(credentials.credentials, db)
 
 
-# 類型別名，方便在路由中使用
+# 類型別名,方便在路由中使用
 CurrentUser = Annotated[User, Depends(get_current_user)]

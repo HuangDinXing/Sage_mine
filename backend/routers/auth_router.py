@@ -31,7 +31,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 async def register(
     user_create: UserCreate,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
+    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
 ):
     """註冊新用戶"""
     user = await auth_service.register_user(user_create, session)
@@ -43,7 +43,7 @@ async def register(
 async def login(
     user_login: UserLogin,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
+    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
 ):
     """用戶登入"""
     result = await auth_service.login_user(user_login, session)
@@ -60,7 +60,7 @@ async def login(
 async def refresh_token(
     token_refresh: TokenRefresh,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
+    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
 ):
     """刷新 access token"""
     result = await auth_service.refresh_access_token(
@@ -81,7 +81,7 @@ async def get_current_user_info(current_user: CurrentUser):
 async def request_password_reset(
     password_reset: PasswordReset,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
+    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
 ):
     """請求密碼重置"""
     result = await auth_service.reset_password_request(password_reset.email, session)
@@ -93,7 +93,7 @@ async def request_password_reset(
 async def confirm_password_reset(
     reset_data: PasswordResetConfirm,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: AuthService = Depends(Provide[ApplicationContainer.auth_service]),
+    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
 ):
     """確認密碼重置"""
     result = await auth_service.reset_password_confirm(
