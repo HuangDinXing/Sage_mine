@@ -179,7 +179,7 @@ class TestReadThesisStyle:
                     bottom=112.0,
                     chars=[create_char("H", "Arial", 12.0, x0=50.0, x1=60.0)],
                 ),
-            ]
+            ],
         )
 
         mock_pdf = MagicMock()
@@ -222,7 +222,7 @@ class TestReadPage:
                     bottom=112.0,
                     chars=[create_char("P", "Times", 14.0, x0=50.0, x1=60.0)],
                 ),
-            ]
+            ],
         )
 
         result = read_page(mock_page, 3, default_config)
@@ -419,7 +419,7 @@ class TestCreateParagraph:
                         create_char("e", "Arial", 12.0, x0=60.0, x1=70.0),
                     ],
                 ),
-            ]
+            ],
         ]
 
         paragraph = create_paragraph(para_lines)
@@ -434,8 +434,8 @@ class TestCreateParagraph:
         para_lines = [
             [
                 create_word(
-                    "First", top=100.0, x0=50.0, chars=[create_char("F", "Times", 14.0)]
-                )
+                    "First", top=100.0, x0=50.0, chars=[create_char("F", "Times", 14.0)],
+                ),
             ],
             [
                 create_word(
@@ -443,7 +443,7 @@ class TestCreateParagraph:
                     top=120.0,
                     x0=50.0,
                     chars=[create_char("S", "Times", 14.0)],
-                )
+                ),
             ],
         ]
 
@@ -467,7 +467,7 @@ class TestCreateParagraph:
                         create_char("x", "Arial", 14.0),
                     ],
                 ),
-            ]
+            ],
         ]
 
         paragraph = create_paragraph(para_lines)

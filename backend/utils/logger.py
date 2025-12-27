@@ -63,7 +63,7 @@ def configure_third_party_loggers() -> None:
     logging.getLogger("chromadb").setLevel(logging.WARNING)
 
 
-def get_logger(name: Optional[str] = None) -> logging.Logger:
+def get_logger(name: str | None = None) -> logging.Logger:
     """Get a logger instance with the specified name.
 
     Args:

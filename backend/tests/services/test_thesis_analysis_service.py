@@ -195,7 +195,7 @@ class TestThesisAnalysisService:
 
         other_user_id = uuid4()
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, other_user_id
+            thesis.id, other_user_id,
         )
         assert result is None
 
@@ -208,7 +208,7 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, test_user.id
+            thesis.id, test_user.id,
         )
         assert result is None
 
@@ -231,7 +231,7 @@ class TestThesisAnalysisService:
         await test_session.commit()
 
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, test_user.id
+            thesis.id, test_user.id,
         )
 
         assert result is not None

@@ -116,7 +116,7 @@ def mock_user_config_service():
 
 @pytest.fixture
 async def thesis_analysis_service(
-    test_session, mock_mistakes_analyzer, mock_user_config_service
+    test_session, mock_mistakes_analyzer, mock_user_config_service,
 ):
     """Create ThesisAnalysisService with test session and mocked dependencies."""
     from contextlib import asynccontextmanager

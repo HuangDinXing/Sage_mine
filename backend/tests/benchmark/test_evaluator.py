@@ -151,7 +151,7 @@ class TestBenchmarkEvaluator:
 
         # Mock ApplicationContainer database to yield the real test session
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -272,7 +272,7 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.side_effect = Exception("Analysis failed")
 
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -332,7 +332,7 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.return_value = []
 
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -449,7 +449,7 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -528,7 +528,7 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 

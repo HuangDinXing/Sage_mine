@@ -281,10 +281,10 @@ class TestIsCrossPageTable:
     def test_same_columns(self) -> None:
         """測試相同欄位數的表格判斷"""
         tbl1 = create_table_info(
-            page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5
+            page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5,
         )
         tbl2 = create_table_info(
-            page=2, bbox=(100, 0, 400, 200), col_count=3, row_count=4
+            page=2, bbox=(100, 0, 400, 200), col_count=3, row_count=4,
         )
 
         assert _is_cross_page_table(tbl1, tbl2) is True
@@ -292,10 +292,10 @@ class TestIsCrossPageTable:
     def test_different_columns(self) -> None:
         """測試不同欄位數的表格判斷"""
         tbl1 = create_table_info(
-            page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5
+            page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5,
         )
         tbl2 = create_table_info(
-            page=2, bbox=(100, 0, 400, 200), col_count=4, row_count=4
+            page=2, bbox=(100, 0, 400, 200), col_count=4, row_count=4,
         )
 
         assert _is_cross_page_table(tbl1, tbl2) is False
@@ -303,10 +303,10 @@ class TestIsCrossPageTable:
     def test_misaligned_x(self) -> None:
         """測試 x 位置不對齊的表格判斷"""
         tbl1 = create_table_info(
-            page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5
+            page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5,
         )
         tbl2 = create_table_info(
-            page=2, bbox=(200, 0, 500, 200), col_count=3, row_count=4
+            page=2, bbox=(200, 0, 500, 200), col_count=3, row_count=4,
         )
 
         assert _is_cross_page_table(tbl1, tbl2) is False
@@ -403,11 +403,11 @@ class TestFindMatchingTables:
         """測試當前頁無底部表格"""
         current = [
             create_table_info(
-                page=1, bbox=(100, 200, 400, 400), col_count=3, row_count=5
-            )
+                page=1, bbox=(100, 200, 400, 400), col_count=3, row_count=5,
+            ),
         ]
         next_page = [
-            create_table_info(page=2, bbox=(100, 0, 400, 200), col_count=3, row_count=4)
+            create_table_info(page=2, bbox=(100, 0, 400, 200), col_count=3, row_count=4),
         ]
 
         matches = _find_matching_tables(current, next_page, DEFAULT_PAGE_HEIGHT)
@@ -418,13 +418,13 @@ class TestFindMatchingTables:
         """測試下一頁無頂部表格"""
         current = [
             create_table_info(
-                page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5
-            )
+                page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5,
+            ),
         ]
         next_page = [
             create_table_info(
-                page=2, bbox=(100, 400, 400, 600), col_count=3, row_count=4
-            )
+                page=2, bbox=(100, 400, 400, 600), col_count=3, row_count=4,
+            ),
         ]
 
         matches = _find_matching_tables(current, next_page, DEFAULT_PAGE_HEIGHT)
@@ -435,11 +435,11 @@ class TestFindMatchingTables:
         """測試成功找到匹配的表格對"""
         current = [
             create_table_info(
-                page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5
-            )
+                page=1, bbox=(100, 600, 400, 842), col_count=3, row_count=5,
+            ),
         ]
         next_page = [
-            create_table_info(page=2, bbox=(100, 0, 400, 200), col_count=3, row_count=4)
+            create_table_info(page=2, bbox=(100, 0, 400, 200), col_count=3, row_count=4),
         ]
 
         matches = _find_matching_tables(current, next_page, DEFAULT_PAGE_HEIGHT)

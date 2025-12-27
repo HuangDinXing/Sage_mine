@@ -110,7 +110,7 @@ You are a thesis image reviewer. Analyze the provided image and respond to the c
 
             return response
         except Exception as e:
-            return f"ERROR [Vision Analysis Failed]: The AI vision model encountered an error while analyzing the image. This could be due to API issues, service unavailability, or model processing errors. Technical details: {type(e).__name__}: {str(e)}"
+            return f"ERROR [Vision Analysis Failed]: The AI vision model encountered an error while analyzing the image. This could be due to API issues, service unavailability, or model processing errors. Technical details: {type(e).__name__}: {e!s}"
 
     except Exception as e:
         return f"ERROR [Unexpected Tool Error]: An unexpected error occurred in the image checking process. Technical details: {type(e).__name__}: {e!s}"

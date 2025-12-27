@@ -23,7 +23,7 @@ class AnalysisTaskResult(BaseModel):
 
     thesis_id: UUID = Field(..., description="The thesis ID")
     status: AnalysisTaskStatus = Field(
-        ..., description="Current status of the analysis"
+        ..., description="Current status of the analysis",
     )
     result: str | None = Field(None, description="Analysis result report")
     error_message: str | None = Field(None, description="Error message if failed")

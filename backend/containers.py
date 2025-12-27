@@ -145,7 +145,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     medium_model_name = providers.Callable(lambda cfg: cfg.medium_llm_model, config)
     small_model_name = providers.Callable(lambda cfg: cfg.small_llm_model, config)
     summarization_model_name = providers.Callable(
-        lambda cfg: cfg.small_llm_model, config
+        lambda cfg: cfg.small_llm_model, config,
     )
 
     # ==========================================================================

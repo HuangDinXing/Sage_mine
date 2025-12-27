@@ -93,7 +93,7 @@ class TaskManager:
                     self._on_status_change(client_id, old_status, status, task)
             except Exception:  # pragma: no cover - defensive logging
                 logger.exception(
-                    "on_status_change hook raised for client %s", client_id
+                    "on_status_change hook raised for client %s", client_id,
                 )
 
         logger.info(
