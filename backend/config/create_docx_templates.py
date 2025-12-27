@@ -21,7 +21,7 @@ def _reset_paragraph_borders(style):
         if hasattr(style, "paragraph_format"):
             p_format = style.paragraph_format
             if hasattr(p_format, "_element"):
-                p_pr = p_format._element
+                p_pr = p_format._element  # noqa: SLF001
 
                 # 移除所有 pBdr 元素
                 p_bdr_elements = p_pr.xpath(".//w:pBdr")
@@ -45,7 +45,7 @@ def _force_remove_all_borders(style):
         if hasattr(style, "paragraph_format") and hasattr(
             style.paragraph_format, "_element",
         ):
-            p_pr = style.paragraph_format._element
+            p_pr = style.paragraph_format._element  # noqa: SLF001
 
             # 移除所有 pBdr 元素及其子元素
             while True:
