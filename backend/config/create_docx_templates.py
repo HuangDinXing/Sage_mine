@@ -1,39 +1,42 @@
-#!/usr/bin/env python3
 """
 建立 Thesis Template 和 Conference Template 的 DOCX 模板文件
 根據 template.md 中的更新配置來設定樣式
 """
+
+import logging
 
 from docx import Document
 from docx.enum.style import WD_STYLE_TYPE
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt
+from docx.shared import Cm, Pt, RGBColor
+
+logger = logging.getLogger(__name__)
 
 
 def _reset_paragraph_borders(style):
-    """重置段落邊框，移除標題可能存在的框線"""
+    """重置段落邊框,移除標題可能存在的框線"""
     try:
         if hasattr(style, "paragraph_format"):
             p_format = style.paragraph_format
             if hasattr(p_format, "_element"):
-                pPr = p_format._element
+                p_pr = p_format._element
 
                 # 移除所有 pBdr 元素
-                pBdr_elements = pPr.xpath(".//w:pBdr")
-                for pBdr in pBdr_elements:
-                    pPr.remove(pBdr)
+                p_bdr_elements = p_pr.xpath(".//w:pBdr")
+                for p_bdr in p_bdr_elements:
+                    p_pr.remove(p_bdr)
 
                 # 移除單獨的邊框元素
                 border_types = ["w:top", "w:bottom", "w:left", "w:right"]
                 for border_type in border_types:
-                    border_elements = pPr.xpath(f".//{border_type}")
+                    border_elements = p_pr.xpath(f".//{border_type}")
                     for border in border_elements:
                         if border.getparent() is not None:
                             border.getparent().remove(border)
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("Failed to reset paragraph borders: %s", e)
 
 
 def _force_remove_all_borders(style):
@@ -42,42 +45,42 @@ def _force_remove_all_borders(style):
         if hasattr(style, "paragraph_format") and hasattr(
             style.paragraph_format, "_element",
         ):
-            pPr = style.paragraph_format._element
+            p_pr = style.paragraph_format._element
 
             # 移除所有 pBdr 元素及其子元素
             while True:
-                pBdr_elements = pPr.xpath(".//w:pBdr")
-                if not pBdr_elements:
+                p_bdr_elements = p_pr.xpath(".//w:pBdr")
+                if not p_bdr_elements:
                     break
-                for pBdr in pBdr_elements:
-                    parent = pBdr.getparent()
+                for p_bdr in p_bdr_elements:
+                    parent = p_bdr.getparent()
                     if parent is not None:
-                        parent.remove(pBdr)
+                        parent.remove(p_bdr)
 
             # 移除單獨的邊框元素
-            border_elements = pPr.xpath(
+            border_elements = p_pr.xpath(
                 ".//w:top | .//w:bottom | .//w:left | .//w:right",
             )
             for border in border_elements:
                 parent = border.getparent()
                 if parent is not None and parent.tag.endswith("}pBdr"):
-                    # 如果是 pBdr 的子元素，移除整個 pBdr
+                    # 如果是 pBdr 的子元素,移除整個 pBdr
                     grandparent = parent.getparent()
                     if grandparent is not None:
                         grandparent.remove(parent)
                 elif parent is not None:
                     parent.remove(border)
 
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("Failed to force remove all borders: %s", e)
 
 
 def reset_style_properties(style):
-    """重置樣式的所有格式屬性，移除不需要的預設設定"""
+    """重置樣式的所有格式屬性,移除不需要的預設設定"""
     # 重置字體屬性
     font = style.font
 
-    # 移除底線（標題可能有預設底線）
+    # 移除底線(標題可能有預設底線)
     font.underline = None
 
     # 重置其他可能有預設值的字體屬性
@@ -96,7 +99,7 @@ def reset_style_properties(style):
     font.hidden = None
     font.complex_script = None
 
-    # 如果是段落樣式，重置段落格式屬性
+    # 如果是段落樣式,重置段落格式屬性
     if hasattr(style, "paragraph_format"):
         p_format = style.paragraph_format
         p_format.alignment = None
@@ -108,7 +111,7 @@ def reset_style_properties(style):
         p_format.line_spacing = None
         p_format.line_spacing_rule = None
 
-    # 重置段落邊框（解決標題框線問題）
+    # 重置段落邊框(解決標題框線問題)
     _reset_paragraph_borders(style)
 
     # 強制移除所有邊框
@@ -124,35 +127,33 @@ def set_unified_style_font(style, size_pt=12, bold=False, italic=False):
     style.font.italic = italic
 
     # 強制設定顏色為黑色
-    from docx.shared import RGBColor
-
     style.font.color.rgb = RGBColor(0, 0, 0)  # 明確設定為黑色
 
     # 直接在樣式層級設定字體
     element = style.element
-    rPr = element.get_or_add_rPr()
+    r_pr = element.get_or_add_rPr()
 
     # 移除舊的字體設定
-    for rFonts in rPr.xpath(".//w:rFonts"):
-        rPr.remove(rFonts)
+    for r_fonts in r_pr.xpath(".//w:rFonts"):
+        r_pr.remove(r_fonts)
 
     # 建立新的字體設定元素
-    rFonts = OxmlElement("w:rFonts")
+    r_fonts = OxmlElement("w:rFonts")
 
-    # 設定 ASCII 和 HAnsi 字體（英文）
-    rFonts.set(qn("w:ascii"), "Times New Roman")
-    rFonts.set(qn("w:hAnsi"), "Times New Roman")
+    # 設定 ASCII 和 HAnsi 字體(英文)
+    r_fonts.set(qn("w:ascii"), "Times New Roman")
+    r_fonts.set(qn("w:hAnsi"), "Times New Roman")
 
-    # 設定東亞字體（中文）- 只使用標楷體
-    rFonts.set(qn("w:eastAsia"), "標楷體")
-    rFonts.set(qn("w:cs"), "標楷體")
+    # 設定東亞字體(中文) - 只使用標楷體
+    r_fonts.set(qn("w:eastAsia"), "標楷體")
+    r_fonts.set(qn("w:cs"), "標楷體")
 
-    rPr.append(rFonts)
+    r_pr.append(r_fonts)
 
-    # 強制設定文字顏色為黑色（在 XML 層級）
+    # 強制設定文字顏色為黑色(在 XML 層級)
     color_elem = OxmlElement("w:color")
     color_elem.set(qn("w:val"), "000000")  # 黑色
-    rPr.append(color_elem)
+    r_pr.append(color_elem)
 
 
 def create_standard_styles(doc, is_conference=False):
@@ -160,7 +161,7 @@ def create_standard_styles(doc, is_conference=False):
 
     Args:
         doc: Word 文檔對象
-        is_conference: True 為會議論文模板，False 為學位論文模板
+        is_conference: True 為會議論文模板,False 為學位論文模板
     """
 
     # 決定字體大小和行距
@@ -198,7 +199,7 @@ def create_standard_styles(doc, is_conference=False):
     # 2. Title 樣式
     try:
         title_style = doc.styles["Title"]
-    except:
+    except KeyError:
         title_style = doc.styles.add_style("Title", WD_STYLE_TYPE.PARAGRAPH)
 
     reset_style_properties(title_style)
@@ -217,13 +218,13 @@ def create_standard_styles(doc, is_conference=False):
 
     title_style.next_paragraph_style = doc.styles["Normal"]
 
-    # 額外強制移除 Title 樣式的邊框（解決頑固的邊框問題）
+    # 額外強制移除 Title 樣式的邊框(解決頑固的邊框問題)
     _force_remove_all_borders(title_style)
 
     # 3. Subtitle 樣式
     try:
         subtitle_style = doc.styles["Subtitle"]
-    except:
+    except KeyError:
         subtitle_style = doc.styles.add_style("Subtitle", WD_STYLE_TYPE.PARAGRAPH)
 
     reset_style_properties(subtitle_style)
@@ -242,14 +243,14 @@ def create_standard_styles(doc, is_conference=False):
 
     subtitle_style.next_paragraph_style = doc.styles["Normal"]
 
-    # 4. Heading 樣式 - 學位論文使用 APA 層級系統，會議論文統一格式
+    # 4. Heading 樣式 - 學位論文使用 APA 層級系統,會議論文統一格式
     if is_conference:
-        # 會議論文：所有標題統一格式
+        # 會議論文: 所有標題統一格式
         for level in range(1, 10):
             heading_style_name = f"Heading {level}"
             try:
                 heading_style = doc.styles[heading_style_name]
-            except:
+            except KeyError:
                 heading_style = doc.styles.add_style(
                     heading_style_name, WD_STYLE_TYPE.PARAGRAPH,
                 )
@@ -269,7 +270,7 @@ def create_standard_styles(doc, is_conference=False):
 
             heading_style.next_paragraph_style = doc.styles["Normal"]
     else:
-        # 學位論文：APA 標題層級系統
+        # 學位論文: APA 標題層級系統
         # Level 1: 16pt, Bold, Centered
         heading1_style = doc.styles["Heading 1"]
         reset_style_properties(heading1_style)
@@ -287,7 +288,7 @@ def create_standard_styles(doc, is_conference=False):
         # Level 2: 14pt, Bold, Left-aligned
         try:
             heading2_style = doc.styles["Heading 2"]
-        except:
+        except KeyError:
             heading2_style = doc.styles.add_style("Heading 2", WD_STYLE_TYPE.PARAGRAPH)
 
         reset_style_properties(heading2_style)
@@ -305,7 +306,7 @@ def create_standard_styles(doc, is_conference=False):
         # Level 3: 14pt, Bold, Indented
         try:
             heading3_style = doc.styles["Heading 3"]
-        except:
+        except KeyError:
             heading3_style = doc.styles.add_style("Heading 3", WD_STYLE_TYPE.PARAGRAPH)
 
         reset_style_properties(heading3_style)
@@ -323,7 +324,7 @@ def create_standard_styles(doc, is_conference=False):
         # Level 4: 12pt, Bold, Indented
         try:
             heading4_style = doc.styles["Heading 4"]
-        except:
+        except KeyError:
             heading4_style = doc.styles.add_style("Heading 4", WD_STYLE_TYPE.PARAGRAPH)
 
         reset_style_properties(heading4_style)
@@ -341,7 +342,7 @@ def create_standard_styles(doc, is_conference=False):
         # Level 5: 12pt, Bold, Indented
         try:
             heading5_style = doc.styles["Heading 5"]
-        except:
+        except KeyError:
             heading5_style = doc.styles.add_style("Heading 5", WD_STYLE_TYPE.PARAGRAPH)
 
         reset_style_properties(heading5_style)
@@ -361,7 +362,7 @@ def create_standard_styles(doc, is_conference=False):
             heading_style_name = f"Heading {level}"
             try:
                 heading_style = doc.styles[heading_style_name]
-            except:
+            except KeyError:
                 heading_style = doc.styles.add_style(
                     heading_style_name, WD_STYLE_TYPE.PARAGRAPH,
                 )
@@ -381,7 +382,7 @@ def create_standard_styles(doc, is_conference=False):
     # 5. Caption 樣式
     try:
         caption_style = doc.styles["Caption"]
-    except:
+    except KeyError:
         caption_style = doc.styles.add_style("Caption", WD_STYLE_TYPE.PARAGRAPH)
 
     set_unified_style_font(caption_style, size_pt=base_font_size, bold=True)
@@ -396,7 +397,7 @@ def create_standard_styles(doc, is_conference=False):
     # 6. Abstract 樣式
     try:
         abstract_style = doc.styles["Abstract"]
-    except:
+    except KeyError:
         abstract_style = doc.styles.add_style("Abstract", WD_STYLE_TYPE.PARAGRAPH)
 
     if is_conference:
@@ -423,7 +424,7 @@ def create_standard_styles(doc, is_conference=False):
     # 7. Quote 樣式
     try:
         quote_style = doc.styles["Quote"]
-    except:
+    except KeyError:
         quote_style = doc.styles.add_style("Quote", WD_STYLE_TYPE.PARAGRAPH)
 
     set_unified_style_font(quote_style, size_pt=base_font_size, bold=False, italic=True)
@@ -442,7 +443,7 @@ def create_standard_styles(doc, is_conference=False):
         # Author Info 樣式
         try:
             author_style = doc.styles["Author Info"]
-        except:
+        except KeyError:
             author_style = doc.styles.add_style("Author Info", WD_STYLE_TYPE.PARAGRAPH)
 
         set_unified_style_font(
@@ -456,7 +457,7 @@ def create_standard_styles(doc, is_conference=False):
         # Keywords 樣式
         try:
             keywords_style = doc.styles["Keywords"]
-        except:
+        except KeyError:
             keywords_style = doc.styles.add_style("Keywords", WD_STYLE_TYPE.PARAGRAPH)
 
         set_unified_style_font(
@@ -471,7 +472,7 @@ def create_standard_styles(doc, is_conference=False):
         # Acknowledgments 樣式
         try:
             ack_style = doc.styles["Acknowledgments"]
-        except:
+        except KeyError:
             ack_style = doc.styles.add_style("Acknowledgments", WD_STYLE_TYPE.PARAGRAPH)
 
         set_unified_style_font(ack_style, size_pt=base_font_size, bold=False)
@@ -483,7 +484,7 @@ def create_standard_styles(doc, is_conference=False):
         # TOC Heading 樣式
         try:
             toc_heading_style = doc.styles["TOCHeading"]
-        except:
+        except KeyError:
             toc_heading_style = doc.styles.add_style(
                 "TOCHeading", WD_STYLE_TYPE.PARAGRAPH,
             )
@@ -501,7 +502,7 @@ def create_standard_styles(doc, is_conference=False):
             toc_style_name = f"TOC {level}"
             try:
                 toc_style = doc.styles[toc_style_name]
-            except:
+            except KeyError:
                 toc_style = doc.styles.add_style(
                     toc_style_name, WD_STYLE_TYPE.PARAGRAPH,
                 )
@@ -529,7 +530,7 @@ def create_standard_styles(doc, is_conference=False):
     for list_style_name in list_styles:
         try:
             list_style = doc.styles[list_style_name]
-        except:
+        except KeyError:
             list_style = doc.styles.add_style(list_style_name, WD_STYLE_TYPE.PARAGRAPH)
 
         set_unified_style_font(list_style, size_pt=base_font_size, bold=True)
@@ -542,7 +543,7 @@ def create_standard_styles(doc, is_conference=False):
     # 11. Table Normal 樣式
     try:
         table_style = doc.styles["Table Normal"]
-    except:
+    except KeyError:
         table_style = doc.styles.add_style("Table Normal", WD_STYLE_TYPE.PARAGRAPH)
 
     set_unified_style_font(table_style, size_pt=base_font_size, bold=True)
@@ -582,8 +583,8 @@ def create_thesis_template():
     abstract_title.style = "Heading 1"
 
     abstract_content = doc.add_paragraph(
-        "本研究探討深度學習在計算機視覺領域的應用與發展。通過對卷積神經網絡（CNN）架構的深入分析，"
-        "提出了一種新的圖像識別方法。實驗結果表明，所提出的方法在多個基準數據集上均取得了優異的性能。"
+        "本研究探討深度學習在計算機視覺領域的應用與發展。通過對卷積神經網絡(CNN)架構的深入分析,"
+        "提出了一種新的圖像識別方法。實驗結果表明,所提出的方法在多個基準數據集上均取得了優異的性能。"
         "本論文的主要貢獻包括：(1) 設計了一種新穎的CNN架構；(2) 提出了改進的訓練策略；"
         "(3) 在實際應用中驗證了方法的有效性。研究成果對推動計算機視覺技術的發展具有重要意義。",
     )
@@ -611,7 +612,7 @@ def create_thesis_template():
 
     ack_content = doc.add_paragraph(
         "感謝我的指導教授在研究過程中給予的悉心指導和寶貴建議。感謝實驗室的同學們在技術討論中提供的幫助。"
-        "感謝家人和朋友們的支持與鼓勵。沒有他們的幫助，本論文無法順利完成。",
+        "感謝家人和朋友們的支持與鼓勵。沒有他們的幫助,本論文無法順利完成。",
     )
     ack_content.style = "Acknowledgments"
 
@@ -651,9 +652,9 @@ def create_thesis_template():
 
     # 普通段落 (雙倍行距)
     para1 = doc.add_paragraph(
-        "隨著人工智能技術的快速發展，深度學習在計算機視覺領域取得了突破性進展。"
-        "卷積神經網絡作為深度學習的重要分支，在圖像識別、目標檢測、語義分割等任務中展現出優異的性能。"
-        "本研究旨在探討如何進一步改進CNN架構，提升其在實際應用中的效果。",
+        "隨著人工智能技術的快速發展,深度學習在計算機視覺領域取得了突破性進展。"
+        "卷積神經網絡作為深度學習的重要分支,在圖像識別、目標檢測、語義分割等任務中展現出優異的性能。"
+        "本研究旨在探討如何進一步改進CNN架構,提升其在實際應用中的效果。",
     )
 
     # Heading 2 (APA Level 2 - 左對齊)
@@ -661,8 +662,8 @@ def create_thesis_template():
     heading2.style = "Heading 2"
 
     para2 = doc.add_paragraph(
-        "計算機視覺作為人工智能的重要研究領域，致力於讓計算機能夠理解和分析視覺信息。"
-        "傳統的計算機視覺方法依賴於手工設計的特徵，在處理複雜場景時存在局限性。"
+        "計算機視覺作為人工智能的重要研究領域,致力於讓計算機能夠理解和分析視覺信息。"
+        "傳統的計算機視覺方法依賴於手工設計的特徵,在處理複雜場景時存在局限性。"
         "深度學習的出現為計算機視覺帶來了革命性的變化。",
     )
 
@@ -671,8 +672,8 @@ def create_thesis_template():
     heading3.style = "Heading 3"
 
     para3 = doc.add_paragraph(
-        "深度學習的概念最早可以追溯到1940年代的感知機模型。經過幾十年的發展，"
-        "特別是在2012年AlexNet在ImageNet競賽中取得突破性成果後，深度學習開始在各個領域得到廣泛應用。",
+        "深度學習的概念最早可以追溯到1940年代的感知機模型。經過幾十年的發展,"
+        "特別是在2012年AlexNet在ImageNet競賽中取得突破性成果後,深度學習開始在各個領域得到廣泛應用。",
     )
 
     # Heading 4 (APA Level 4 - 縮排)
@@ -682,7 +683,7 @@ def create_thesis_template():
     para4 = doc.add_paragraph(
         "GPU並行計算技術的發展為深度學習提供了強大的計算支持。"
         "大規模數據集的構建為模型訓練提供了豐富的樣本。"
-        "新的網絡架構和訓練技巧不斷涌現，推動了深度學習技術的進步。",
+        "新的網絡架構和訓練技巧不斷涌現,推動了深度學習技術的進步。",
     )
 
     # Heading 5 (APA Level 5 - 縮排)
@@ -690,14 +691,14 @@ def create_thesis_template():
     heading5.style = "Heading 5"
 
     para5 = doc.add_paragraph(
-        "批量正規化（Batch Normalization）技術的提出解決了深度網絡訓練中的梯度消失問題。"
-        "殘差連接（Residual Connection）使得訓練更深的網絡成為可能。"
-        "注意力機制（Attention Mechanism）提升了模型對重要信息的關注能力。",
+        "批量正規化(Batch Normalization)技術的提出解決了深度網絡訓練中的梯度消失問題。"
+        "殘差連接(Residual Connection)使得訓練更深的網絡成為可能。"
+        "注意力機制(Attention Mechanism)提升了模型對重要信息的關注能力。",
     )
 
     # Quote 樣式範例
     quote_para = doc.add_paragraph(
-        '"深度學習是機器學習的一個分支，它模仿人腦神經網絡的工作方式，'
+        '"深度學習是機器學習的一個分支,它模仿人腦神經網絡的工作方式,'
         '通過多層非線性變換來學習數據的高層次特徵表示。" —— Bengio et al.',
     )
     quote_para.style = "Quote"
@@ -775,7 +776,7 @@ def create_conference_template():
     heading1 = doc.add_paragraph("1. Introduction")
     heading1.style = "Heading 1"
 
-    # 普通段落（會議格式：10pt，單倍行距）
+    # 普通段落(會議格式:10pt,單倍行距)
     para1 = doc.add_paragraph(
         "Object detection is a fundamental task in computer vision that involves "
         "identifying and localizing objects within images. Recent advances in deep "
@@ -806,7 +807,7 @@ def create_conference_template():
         "various computer vision tasks.",
     )
 
-    # Quote 樣式範例（會議格式）
+    # Quote 樣式範例(會議格式)
     quote_para = doc.add_paragraph(
         '"The key to effective object detection lies in the balance between '
         'accuracy and computational efficiency." - Recent survey on object detection.',
@@ -836,7 +837,7 @@ def create_conference_template():
         "the attention-based fusion module.",
     )
 
-    # Caption 樣式範例（會議格式）
+    # Caption 樣式範例(會議格式)
     caption_para = doc.add_paragraph("Figure 1. Proposed network architecture overview")
     caption_para.style = "Caption"
 
@@ -884,7 +885,7 @@ def ensure_paragraph_font(paragraph):
     """確保段落字體設定正確"""
     for run in paragraph.runs:
         run.font.name = "Times New Roman"
-        run.font.size = Pt(12)  # 默認大小，會被樣式覆蓋
+        run.font.size = Pt(12)  # 默認大小,會被樣式覆蓋
 
 
 def ensure_paragraph_alignment(paragraph, expected_alignment=None):
@@ -894,7 +895,7 @@ def ensure_paragraph_alignment(paragraph, expected_alignment=None):
 
 
 def main():
-    """主函數：生成兩個模板"""
+    """主函數: 生成兩個模板"""
     print("🎓 開始生成學位論文模板...")
     thesis_doc = create_thesis_template()
     thesis_doc.save("/app/config/docx_templates/thesis_template.docx")
