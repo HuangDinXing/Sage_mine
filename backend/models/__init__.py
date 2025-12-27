@@ -38,12 +38,12 @@ from .thesis import (
 )
 
 __all__ = [
+    "APIResponse",
     "AnalysisKeyResponse",
     "AnalysisTaskCreate",
     "AnalysisTaskResult",
     "AnalysisTaskStatus",
     "AnalysisUploadResponse",
-    "APIResponse",
     "Author",
     "AuthorBase",
     "AuthorCreate",
