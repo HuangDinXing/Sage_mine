@@ -69,10 +69,9 @@ async def check_image_tool(
                 temperature=0,
             )
 
-            response = (
-                await model.ainvoke(
-                    [
-                        SystemMessage(f"""\
+            return await model.ainvoke(
+                [
+                    SystemMessage(f"""\
 You are a thesis image reviewer. Analyze the provided image and respond to the check request.
 
 <task>
@@ -93,24 +92,20 @@ You are a thesis image reviewer. Analyze the provided image and respond to the c
 - If something is unclear or not visible, state that explicitly
 - Keep response concise and factual
 </guidelines>"""),
-                        HumanMessage(
-                            content=[
-                                {
-                                    "type": "image_url",
-                                    "image_url": {
-                                        "url": img,
-                                    },
+                    HumanMessage(
+                        content=[
+                            {
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": img,
                                 },
-                            ],
-                        ),
-                    ],
-                )
-                | StrOutputParser()
-            )
-
-            return response
+                            },
+                        ],
+                    ),
+                ],
+            ) | StrOutputParser()
         except Exception as e:
-            return f"ERROR [Vision Analysis Failed]: The AI vision model encountered an error while analyzing the image. This could be due to API issues, service unavailability, or model processing errors. Technical details: {type(e).__name__}: {str(e)}"
+            return f"ERROR [Vision Analysis Failed]: The AI vision model encountered an error while analyzing the image. This could be due to API issues, service unavailability, or model processing errors. Technical details: {type(e).__name__}: {e!s}"
 
     except Exception as e:
         return f"ERROR [Unexpected Tool Error]: An unexpected error occurred in the image checking process. Technical details: {type(e).__name__}: {e!s}"

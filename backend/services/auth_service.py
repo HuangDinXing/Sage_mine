@@ -1,4 +1,5 @@
 import datetime
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import bcrypt
@@ -10,6 +11,9 @@ from models.base import UserCreate, UserLogin, UserResponse
 from models.db import User
 from repositories.user_repository import UserRepository
 from utils.config import Config
+
+if TYPE_CHECKING:
+    from models.db import UserConfig
 
 
 # Direct bcrypt usage instead of passlib
@@ -43,7 +47,7 @@ class AuthService:
     def create_access_token(self, data: dict) -> str:
         """創建 access token"""
         to_encode = data.copy()
-        expire = datetime.datetime.utcnow() + datetime.timedelta(
+        expire = datetime.datetime.now(datetime.UTC) + datetime.timedelta(
             minutes=self.config.access_token_expire_minutes,
         )
         to_encode.update({"exp": expire, "type": "access"})
@@ -56,7 +60,7 @@ class AuthService:
     def create_refresh_token(self, data: dict) -> str:
         """創建 refresh token"""
         to_encode = data.copy()
-        expire = datetime.datetime.utcnow() + datetime.timedelta(
+        expire = datetime.datetime.now(datetime.UTC) + datetime.timedelta(
             days=self.config.refresh_token_expire_days,
         )
         to_encode.update({"exp": expire, "type": "refresh"})
@@ -66,7 +70,7 @@ class AuthService:
             algorithm=self.config.jwt_algorithm,
         )
 
-    def verify_token(self, token: str, token_type: str = "access") -> dict:
+    def verify_token(self, token: str, token_type: str) -> dict:
         """驗證 token"""
         try:
             payload = jwt.decode(
@@ -74,20 +78,20 @@ class AuthService:
                 self.config.jwt_secret_key,
                 algorithms=[self.config.jwt_algorithm],
             )
-
-            # 檢查 token 類型
-            if payload.get("type") != token_type:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid token type",
-                )
-
-            return payload
-        except JWTError:
+        except JWTError as e:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Could not validate credentials",
+            ) from e
+
+        # 檢查 token 類型
+        if payload.get("type") != token_type:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid token type",
             )
+
+        return payload
 
     async def register_user(
         self,
@@ -95,8 +99,6 @@ class AuthService:
         session: AsyncSession,
     ) -> UserResponse:
         """註冊新用戶"""
-        from models.db import UserConfig
-
         user_repository = UserRepository(session=session)
 
         # 檢查 email 是否已存在
@@ -215,29 +217,29 @@ class AuthService:
         return user
 
     async def reset_password_request(self, email: str, session: AsyncSession) -> dict:
-        """密碼重置請求（生成重置 token）"""
+        """密碼重置請求(生成重置 token)"""
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_email(email)
         if not user:
-            # 為了安全起見，即使用戶不存在也返回成功消息
+            # 為了安全起見,即使用戶不存在也返回成功消息
             return {
                 "message": "If the email exists, a password reset link has been sent",
             }
 
-        # 創建密碼重置 token（較短的過期時間）
+        # 創建密碼重置 token(較短的過期時間)
         reset_data = {"sub": str(user.id), "type": "password_reset"}
         reset_token = jwt.encode(
             {
                 **reset_data,
-                "exp": datetime.datetime.utcnow()
+                "exp": datetime.datetime.now(datetime.UTC)
                 + datetime.timedelta(hours=1),  # 1小時過期
             },
             self.config.jwt_secret_key,
             algorithm=self.config.jwt_algorithm,
         )
 
-        # 在實際應用中，這裡應該發送郵件包含重置連結
-        # 現在只是返回 token（僅用於開發/測試）
+        # 在實際應用中,這裡應該發送郵件包含重置連結
+        # 現在只是返回 token(僅用於開發/測試)
         return {
             "message": "Password reset token generated",
             "reset_token": reset_token,  # 生產環境中應該通過郵件發送
@@ -256,39 +258,38 @@ class AuthService:
                 self.config.jwt_secret_key,
                 algorithms=[self.config.jwt_algorithm],
             )
-
-            if payload.get("type") != "password_reset":
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Invalid reset token",
-                )
-
-            user_id = payload.get("sub")
-            if user_id is None:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Invalid reset token",
-                )
-
-            user_repository = UserRepository(session=session)
-            user = await user_repository.get_user_by_id(UUID(user_id))
-            if not user:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="User not found",
-                )
-
-            # 更新密碼
-            hashed_password = self.get_password_hash(new_password)
-            await user_repository.update_user_password(
-                user.id,
-                hashed_password,
-            )
-
-            return {"message": "Password has been reset successfully"}
-
-        except JWTError:
+        except JWTError as e:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid or expired reset token",
+            ) from e
+
+        if payload.get("type") != "password_reset":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid reset token",
             )
+
+        user_id = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid reset token",
+            )
+
+        user_repository = UserRepository(session=session)
+        user = await user_repository.get_user_by_id(UUID(user_id))
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="User not found",
+            )
+
+        # 更新密碼
+        hashed_password = self.get_password_hash(new_password)
+        await user_repository.update_user_password(
+            user.id,
+            hashed_password,
+        )
+
+        return {"message": "Password has been reset successfully"}

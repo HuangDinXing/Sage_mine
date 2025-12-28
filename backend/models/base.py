@@ -156,7 +156,8 @@ class UserConfigResponse(BaseModel):
     has_api_key: bool = Field(..., description="Whether user has configured API key")
     language: Language = Field(..., description="User's preferred language")
     custom_rules: list[Rule] | None = Field(
-        None, description="User's custom rules as list of Rule objects"
+        None,
+        description="User's custom rules as list of Rule objects",
     )
     created_at: datetime.datetime
     updated_at: datetime.datetime

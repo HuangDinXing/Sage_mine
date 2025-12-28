@@ -464,7 +464,7 @@ Analyze the thesis for violations of the following rule:
                 ThesisMistake(
                     rule_type=rule.name,
                     location="未知位置",
-                    explanation="規則分析失敗，無法提供詳細資訊。",
+                    explanation="規則分析失敗,無法提供詳細資訊。",
                     suggestion="請稍後重試或聯絡支援人員。",
                 ),
             ]

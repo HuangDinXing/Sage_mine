@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 
 import asyncio
 from uuid import UUID
@@ -9,6 +8,7 @@ from pydantic import BaseModel
 from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
 from db.database import Database
+from exceptions.exceptions import TaskNotFoundError
 from services.conversation_service import ConversationService
 from websocket.context import RPCContext
 from websocket.method_registry import MethodRegistry
@@ -94,6 +94,6 @@ async def get_task_status(
 
     if not task:
         msg = f"Task not found for client_id={context.client_id}"
-        raise Exception(msg)
+        raise TaskNotFoundError(msg)
 
     return task.status

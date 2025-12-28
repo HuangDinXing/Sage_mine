@@ -51,7 +51,7 @@ class BibTeXGenerator:
         with Path(output_path).open("w", encoding="utf-8") as f:
             f.write(content)
 
-        logger.info(f"BibTeX 檔案已生成: {output_path}")
+        logger.info("BibTeX 檔案已生成: %s", output_path)
 
         return output_path
 
@@ -67,7 +67,7 @@ class BibTeXGenerator:
                 entry = self.__convert_reference_to_bibtex(ref)
                 entries.append(entry)
             except Exception as e:
-                logger.error(f"參考文獻 {i + 1} 處理失敗: {e}")
+                logger.error("參考文獻 %s 處理失敗: %s", i + 1, e)
                 entries.append(self.__create_error_entry(i + 1, str(e)))
 
         header = self.HEADER_LINES
@@ -207,11 +207,11 @@ class BibTeXGenerator:
         if not author_string:
             return author_string
 
-        # 如果已經是正確格式，直接返回
+        # 如果已經是正確格式, 直接返回
         if " and " in author_string and "," not in author_string:
             return author_string
 
-        # 統一處理: 先按逗號分割，然后用 'and' 連接
+        # 統一處理: 先按逗號分割, 然后用 'and' 連接
         authors = [
             a.strip()
             for a in author_string.replace(" and ", ",").split(",")

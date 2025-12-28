@@ -33,7 +33,12 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "C90", "B", "S", "I", "N", "UP", "YTT", "FBT", "A", "COM", "C4", "DTZ", "T10", "DJ", "EM", "EXE", "FA", "ISC", "ICN", "G", "INP", "PIE", "T20", "PYI", "PT", "Q", "RSE", "RET", "SLF", "SLOT", "SIM", "TID", "TCH", "INT", "ARG", "PTH", "ERA", "PD", "PGH", "PL", "TRY", "FLY", "NPY", "AIR", "PERF", "FURB", "LOG", "RUF"]
-ignore = ["E501", "E741", "F401", "F841", "S101", "S104", "T201", "T203", "RUF001"]
+# EXE002: Ignore shebang checks - Docker/WSL environments may set execute permissions on all files
+ignore = ["E501", "E741", "F401", "F841", "S101", "S104", "T201", "T203", "RUF001", "EXE002"]
+
+[tool.ruff.lint.per-file-ignores]
+# TC001/TC003: Allow type annotations imports outside TYPE_CHECKING in Pydantic model files
+"models/**/*.py" = ["TC001", "TC003"]
 
 [tool.ruff.format]
 quote-style = "double"

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 
 from uuid import UUID
 
@@ -46,9 +45,7 @@ class UserConfigService:
         custom_rules_str: str | None = None
 
         if custom_rules:
-            from agents.mistakes_analysis.rule_parser import (
-                rules_to_string,
-            )
+            from agents.mistakes_analysis.rule_parser import rules_to_string  # noqa: PLC0415, I001
 
             custom_rules_str = rules_to_string(custom_rules)
 

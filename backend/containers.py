@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 from typing import TYPE_CHECKING
 
 from dependency_injector import containers, providers
@@ -23,7 +21,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         if self._initialized:
             return
         super().__init__()
-        self.__class__._initialized = True
+        self.__class__._initialized = True  # noqa: SLF001
 
     # ==========================================================================
     # Core Services
@@ -140,12 +138,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # Model name providers for runtime per-user model creation
-    large_model_name = "gemini-2.5-pro"
-    # large_model_name = providers.Callable(lambda cfg: cfg.large_llm_model, config)
+    large_model_name = providers.Callable(lambda cfg: cfg.large_llm_model, config)
     medium_model_name = providers.Callable(lambda cfg: cfg.medium_llm_model, config)
     small_model_name = providers.Callable(lambda cfg: cfg.small_llm_model, config)
     summarization_model_name = providers.Callable(
-        lambda cfg: cfg.small_llm_model, config
+        lambda cfg: cfg.small_llm_model,
+        config,
     )
 
     # ==========================================================================

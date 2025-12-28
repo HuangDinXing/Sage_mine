@@ -1,3 +1,4 @@
+from typing import Annotated
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
@@ -17,13 +18,13 @@ router = APIRouter(prefix="/images", tags=["image"])
 
 @router.post("/", response_model=APIResponse[PydanticImage], status_code=201)
 @inject
-async def upload_image(
-    file: UploadFile = File(...),
-    thesis_id: UUID = Form(...),
-    alt: str = Form(...),
-    current_user: User = Depends(get_current_user),
-    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session_dependency),
+async def upload_image(  # noqa: PLR0913
+    file: Annotated[UploadFile, File(...)],
+    thesis_id: Annotated[UUID, Form(...)],
+    alt: Annotated[str, Form(...)],
+    current_user: CurrentUser,
+    image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
+    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
 ):
     """Upload a new image for a thesis."""
     try:
@@ -36,10 +37,10 @@ async def upload_image(
         )
         return APIResponse.success(message="圖片上傳成功", data=image)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         print(f"Error uploading image: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/thesis/{thesis_id}", response_model=APIResponse[list[PydanticImage]])
@@ -47,8 +48,8 @@ async def upload_image(
 async def get_images_by_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session_dependency),
+    image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
+    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
 ):
     """Get all images for a specific thesis."""
     try:
@@ -59,10 +60,10 @@ async def get_images_by_thesis(
         )
         return APIResponse.success(message="圖片列表獲取成功", data=images)
     except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e)) from e
     except Exception as e:
         print(f"Error getting images: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
 
 
 @router.get("/{image_id}", response_model=APIResponse[PydanticImage])
@@ -70,8 +71,8 @@ async def get_images_by_thesis(
 async def get_image(
     image_id: UUID,
     current_user: CurrentUser,
-    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session_dependency),
+    image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
+    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
 ):
     """Get a specific image by ID."""
     try:
@@ -80,14 +81,13 @@ async def get_image(
             current_user.id,
             db_session,
         )
-        if image is None:
-            raise HTTPException(status_code=404, detail="Image not found")
-        return APIResponse.success(message="圖片獲取成功", data=image)
-    except HTTPException as http_exc:
-        raise
     except Exception as e:
         print(f"Error getting image: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+    if image is None:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return APIResponse.success(message="圖片獲取成功", data=image)
 
 
 @router.put("/{image_id}", response_model=APIResponse[PydanticImage])
@@ -96,8 +96,8 @@ async def update_image(
     image_id: UUID,
     image_data: ImageUpdate,
     current_user: CurrentUser,
-    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session_dependency),
+    image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
+    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
 ):
     """Update an image's metadata."""
     try:
@@ -107,16 +107,15 @@ async def update_image(
             current_user.id,
             db_session,
         )
-        if updated_image is None:
-            raise HTTPException(status_code=404, detail="Image not found")
-        return APIResponse.success(message="圖片更新成功", data=updated_image)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    except HTTPException as http_exc:
-        raise
+        raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         print(f"Error updating image: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+    if updated_image is None:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return APIResponse.success(message="圖片更新成功", data=updated_image)
 
 
 @router.delete("/{image_id}", response_model=APIResponse[None], status_code=200)
@@ -124,8 +123,8 @@ async def update_image(
 async def delete_image(
     image_id: UUID,
     current_user: CurrentUser,
-    image_service: ImageService = Depends(Provide[ApplicationContainer.image_service]),
-    db_session: AsyncSession = Depends(get_db_session_dependency),
+    image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
+    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
 ):
     """Delete an image."""
     try:
@@ -134,11 +133,10 @@ async def delete_image(
             current_user.id,
             db_session,
         )
-        if not deleted:
-            raise HTTPException(status_code=404, detail="Image not found")
-        return APIResponse.success(message="圖片刪除成功")
-    except HTTPException as http_exc:
-        raise
     except Exception as e:
         print(f"Error deleting image: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return APIResponse.success(message="圖片刪除成功")

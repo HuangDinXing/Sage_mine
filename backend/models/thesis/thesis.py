@@ -1,7 +1,7 @@
 """Main thesis models."""
 
 import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,12 +32,32 @@ class ThesisBase(BaseModel):
     )
 
 
-class ThesisCreate(ThesisBase):
+class ThesisCreateRequest(ThesisBase):
     pass
 
 
-class ThesisUpdate(ThesisBase):
+class ThesisCreateData(BaseModel):
+    title: str
+    user_id: UUID
+    content: str | None = None
+    authors_data: list[dict[str, Any]] | None = None
+    keywords_data: list[dict[str, Any]] | None = None
+    references_data: list[dict[str, Any]] | None = None
+    format_settings_data: dict[str, Any] | None = None
+
+
+class ThesisUpdateRequest(ThesisBase):
     pass
+
+
+class ThesisUpdateData(BaseModel):
+    thesis_id: UUID
+    title: str | None = None
+    content: str | None = None
+    pdf_path: str | None = None
+    authors_data: list[dict[str, Any]] | None = None
+    keywords_data: list[dict[str, Any]] | None = None
+    references_data: list[dict[str, Any]] | None = None
 
 
 class Thesis(ThesisBase):
@@ -67,7 +87,10 @@ class Thesis(ThesisBase):
     @property
     def absolute_pdf_path(self) -> str | None:
         """Get the absolute path to the PDF file."""
-        # Import here to avoid circular import
-        from utils.file_util import FileUtil
+        if not self.pdf_path:
+            return None
 
-        return FileUtil.get_absolute_path(self.pdf_path) if self.pdf_path else None
+        # Import here to avoid circular import at runtime
+        from utils.file_util import FileUtil  # noqa: PLC0415
+
+        return FileUtil.get_absolute_path(self.pdf_path)

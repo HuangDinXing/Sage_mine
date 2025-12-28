@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.extractor.thesis_extractor import ThesisExtractor
 from db.database import Database
-from models import Thesis, ThesisCreate
+from models import Thesis, ThesisCreateRequest
 from repositories.image_repository import ImageRepository
 from services.api_key_service import APIKeyService
 from services.thesis_service import ThesisService
@@ -24,7 +24,7 @@ VALID_FORMATS = [
 
 
 class UploadThesisService:
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         thesis_service: ThesisService,
         thesis_extractor: ThesisExtractor,
@@ -62,7 +62,7 @@ class UploadThesisService:
 
     async def upload(self, file_path: Path, user_id: UUID) -> Thesis:
         images = []
-        thesis = ThesisCreate(title=file_path.name, content="")
+        thesis = ThesisCreateRequest(title=file_path.name, content="")
 
         try:
             await self._validate_file(file_path)
@@ -77,19 +77,21 @@ class UploadThesisService:
                     user_id,
                 )
         except Exception as e:
-            thesis = ThesisCreate(
+            thesis = ThesisCreateRequest(
                 title=f"{file_path.name} - Conversion Failed",
                 content=str(e),
             )
 
             logger.error(
-                f"Failed to process thesis upload - "
-                f"file: {file_path.name}, user_id: {user_id}, error: {e}",
+                "Failed to process thesis upload - file: %s, user_id: %s, error: %s",
+                file_path.name,
+                user_id,
+                e,
             )
         finally:
             theiss = await self.save_thesis(thesis, images, user_id)
 
-            logger.info(f"Thesis upload process completed - file: {file_path.name}")
+            logger.info("Thesis upload process completed - file: %s", file_path.name)
 
             # Cleanup temporary file (only if it's in temp directory)
             if file_path.exists():
@@ -110,8 +112,8 @@ class UploadThesisService:
         content: str,
         session: AsyncSession,
         user_id: UUID,
-    ) -> ThesisCreate:
-        thesis = ThesisCreate(title=filename, content=content)
+    ) -> ThesisCreateRequest:
+        thesis = ThesisCreateRequest(title=filename, content=content)
 
         try:
             if self.__config.environment == "testing":
@@ -126,7 +128,7 @@ class UploadThesisService:
                     api_key,
                 )
 
-                thesis = ThesisCreate(
+                thesis = ThesisCreateRequest(
                     title=thesis_extraction.title,
                     content=content,
                     authors=thesis_extraction.authors,
@@ -135,8 +137,10 @@ class UploadThesisService:
                 )
         except Exception as e:
             logger.warning(
-                f"Failed to extract thesis metadata, using fallback title - "
-                f"file: {filename}, content: {len(content)} chars, error: {e}",
+                "Failed to extract thesis metadata, using fallback title - file: %s, content: %d chars, error: %s",
+                filename,
+                len(content),
+                e,
             )
             thesis.title = f"{filename} - Metadata Extraction Failed"
 
@@ -144,7 +148,7 @@ class UploadThesisService:
 
     async def save_thesis(
         self,
-        thesis: ThesisCreate,
+        thesis: ThesisCreateRequest,
         images: list[dict[str, str]],
         user_id: UUID,
     ) -> Thesis:
@@ -168,8 +172,11 @@ class UploadThesisService:
                     )
         except Exception as e:
             logger.error(
-                f"Failed to save thesis to database, initiating cleanup - "
-                f"title: {thesis.title}, images: {len(images)}, user_id: {user_id}, error: {e}",
+                "Failed to save thesis to database, initiating cleanup - title: %s, images: %d, user_id: %s, error: %s",
+                thesis.title,
+                len(images),
+                user_id,
+                e,
                 exc_info=True,
             )
 
@@ -180,8 +187,9 @@ class UploadThesisService:
                 FileUtil.delete_files(image_file_paths)
             except Exception as cleanup_error:
                 logger.warning(
-                    f"Failed to clean up some image files - "
-                    f"files: {len(image_file_paths)}, error: {cleanup_error}",
+                    "Failed to clean up some image files - files: %d, error: %s",
+                    len(image_file_paths),
+                    cleanup_error,
                 )
 
         return created_thesis

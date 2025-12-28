@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from models.analysis_task import AnalysisTaskStatus
+from models.thesis import ThesisCreateData
 from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
 
@@ -24,12 +25,14 @@ async def _create_thesis(
 ):
     repo = ThesisRepository(session)
     thesis = await repo.create(
-        title="Test Thesis",
-        content=content,
-        user_id=user_id,
-        authors_data=[],
-        keywords_data=[],
-        references_data=[],
+        data=ThesisCreateData(
+            title="Test Thesis",
+            content=content,
+            user_id=user_id,
+            authors_data=[],
+            keywords_data=[],
+            references_data=[],
+        ),
     )
     await session.commit()
     return thesis
@@ -195,7 +198,7 @@ class TestThesisAnalysisService:
 
         other_user_id = uuid4()
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, other_user_id
+            thesis.id, other_user_id,
         )
         assert result is None
 
@@ -208,7 +211,7 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, test_user.id
+            thesis.id, test_user.id,
         )
         assert result is None
 
@@ -231,7 +234,7 @@ class TestThesisAnalysisService:
         await test_session.commit()
 
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, test_user.id
+            thesis.id, test_user.id,
         )
 
         assert result is not None

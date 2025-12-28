@@ -42,7 +42,7 @@ class SqliteDatabase(Database):
                 await conn.run_sync(Base.metadata.drop_all)
                 await conn.run_sync(Base.metadata.create_all)
         except Exception as e:
-            logger.error(f"SQLite database reset failed: {e}", exc_info=True)
+            logger.error("SQLite database reset failed: %s", e, exc_info=True)
             return False
         else:
             logger.info("SQLite database reset completed successfully")
@@ -55,7 +55,7 @@ class SqliteDatabase(Database):
             async with self.async_engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
         except Exception as e:
-            logger.error(f"SQLite database migration failed: {e}", exc_info=True)
+            logger.error("SQLite database migration failed: %s", e, exc_info=True)
             return False
         else:
             logger.info("SQLite database migration completed successfully")

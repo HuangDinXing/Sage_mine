@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 
 """JSON-RPC method registry and invocation helpers."""
 

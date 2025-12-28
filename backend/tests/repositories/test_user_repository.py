@@ -11,6 +11,9 @@ from repositories.user_repository import UserRepository
 
 # Constants for test assertions
 EXPECTED_USER_COUNT_ONE = 1
+EXPECTED_USER_COUNT_FIVE = 5
+LONG_EMAIL_LOCAL_PART_LENGTH = 100
+LONG_PASSWORD_LENGTH = 1000
 
 
 @pytest.mark.asyncio
@@ -192,11 +195,12 @@ class TestUserRepository:
         self,
         test_session: AsyncSession,
         test_user: User,
+        faker,
     ) -> None:
         """Test updating a user's password."""
         repo = UserRepository(session=test_session)
         old_password = test_user.hashed_password
-        new_hashed_password = "newhashed_password_123_xyz"
+        new_hashed_password = faker.password()
 
         await repo.update_user_password(
             test_user.id,
@@ -215,11 +219,12 @@ class TestUserRepository:
     async def test_update_user_password_non_existing(
         self,
         test_session: AsyncSession,
+        faker,
     ) -> None:
         """Test updating password for a non-existing user."""
         repo = UserRepository(session=test_session)
         non_existing_id = uuid4()
-        new_password = "newpassword"
+        new_password = faker.password()
 
         # This should not raise an error, but won't update anything
         await repo.update_user_password(
@@ -257,7 +262,7 @@ class TestUserRepository:
     ) -> None:
         """Test creating a user with very long email."""
         repo = UserRepository(session=test_session)
-        long_local = "a" * 100
+        long_local = "a" * LONG_EMAIL_LOCAL_PART_LENGTH
         user_data = {
             "id": uuid4(),
             "email": f"{long_local}@example.com",
@@ -268,7 +273,7 @@ class TestUserRepository:
         created_user = await repo.create_user(user_data)
 
         assert created_user is not None
-        assert len(created_user.email) > 100
+        assert len(created_user.email) > LONG_EMAIL_LOCAL_PART_LENGTH
 
     async def test_create_user_with_unicode_username(
         self,
@@ -292,10 +297,11 @@ class TestUserRepository:
         self,
         test_session: AsyncSession,
         test_user: User,
+        faker,
     ) -> None:
         """Test updating password with special characters."""
         repo = UserRepository(session=test_session)
-        special_password = "p@$$w0rd!#%^&*()_+-=[]{}|;:',.<>?/~`"
+        special_password = faker.password(length=20, special_chars=True, upper_case=True, lower_case=True)
 
         await repo.update_user_password(
             test_user.id,
@@ -312,7 +318,7 @@ class TestUserRepository:
     ) -> None:
         """Test updating password with very long hash string."""
         repo = UserRepository(session=test_session)
-        long_hash = "x" * 1000
+        long_hash = "x" * LONG_PASSWORD_LENGTH
 
         await repo.update_user_password(
             test_user.id,
@@ -321,13 +327,14 @@ class TestUserRepository:
 
         updated_user = await repo.get_user_by_id(test_user.id)
         assert updated_user.hashed_password == long_hash
-        assert len(updated_user.hashed_password) == 1000
+        assert len(updated_user.hashed_password) == LONG_PASSWORD_LENGTH
 
     # ==================== Transaction Tests ====================
 
     async def test_multiple_operations_in_transaction(
         self,
         test_session: AsyncSession,
+        faker,
     ) -> None:
         """Test multiple operations in a single transaction."""
         repo = UserRepository(session=test_session)
@@ -337,12 +344,12 @@ class TestUserRepository:
             "id": uuid4(),
             "email": "transaction@example.com",
             "username": "transactionuser",
-            "hashed_password": "password1",
+            "hashed_password": faker.password(),
         }
         created_user = await repo.create_user(user_data)
 
         # Update password
-        new_password = "password2"
+        new_password = faker.password()
         await repo.update_user_password(
             created_user.id,
             new_password,
@@ -363,7 +370,7 @@ class TestUserRepository:
 
         # Create multiple users
         users_data = []
-        for i in range(5):
+        for i in range(EXPECTED_USER_COUNT_FIVE):
             user_data = {
                 "id": uuid4(),
                 "email": f"bulkuser{i}@example.com",

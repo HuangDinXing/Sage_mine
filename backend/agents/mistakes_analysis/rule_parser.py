@@ -24,7 +24,7 @@ def _parse_rule(content: str) -> Rule:
 
     # Additional: remove name and description tags, keep remaining content
     additional = re.sub(
-        r"<(name|description)>.*?</\1>", "", content, flags=re.DOTALL
+        r"<(name|description)>.*?</\1>", "", content, flags=re.DOTALL,
     ).strip()
 
     return Rule(name=name, description=description, additional=additional)
@@ -37,12 +37,14 @@ def parse_rules_from_string(content: str) -> list[Rule]:
     ValueError for individual rule validation.
     """
     if not content or not content.strip():
-        raise ValueError("Rules content is empty")
+        msg = "Rules content is empty"
+        raise ValueError(msg)
 
     matches = re.findall(r"<rule>(.*?)</rule>", content, re.DOTALL)
 
     if not matches:
-        raise ValueError("No rules found in provided content")
+        msg = "No rules found in provided content"
+        raise ValueError(msg)
 
     return [_parse_rule(m) for m in matches]
 

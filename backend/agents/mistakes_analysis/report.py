@@ -19,7 +19,7 @@ ANALYSIS_REPORT_TEMPLATE = """
 
 def generate_report(mistakes: list[ThesisMistake]) -> str:
     if not mistakes:
-        return "在您的論文中沒有發現任何錯誤，沒有需要修改的地方。"
+        return "在您的論文中沒有發現任何錯誤,沒有需要修改的地方。"
 
     report_parts = ["# 論文錯誤分析報告\n"]
 

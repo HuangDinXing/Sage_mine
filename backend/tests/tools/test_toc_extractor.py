@@ -6,6 +6,35 @@ from agents.retrieval.thesis_toc_tool import extract_toc
 from models import Thesis, ThesisFormat
 
 # =============================================================================
+# Test Constants
+# =============================================================================
+
+# Expected counts for TOC items
+EXPECTED_TOC_COUNT_TWO = 2
+EXPECTED_TOC_COUNT_THREE = 3
+EXPECTED_TOC_COUNT_FOUR = 4
+EXPECTED_TOC_COUNT_FIVE = 5
+EXPECTED_TOC_COUNT_SIX = 6
+EXPECTED_TOC_COUNT_ELEVEN = 11
+EXPECTED_TOC_COUNT_NINETEEN = 19
+
+# Heading levels
+HEADING_LEVEL_ONE = 1
+HEADING_LEVEL_TWO = 2
+HEADING_LEVEL_THREE = 3
+HEADING_LEVEL_FOUR = 4
+HEADING_LEVEL_FIVE = 5
+HEADING_LEVEL_SIX = 6
+
+# Line numbers
+LINE_NUMBER_THREE = 3
+LINE_NUMBER_SEVEN = 7
+LINE_NUMBER_TEN = 10
+
+# Text lengths
+LONG_TEXT_LENGTH = 200
+
+# =============================================================================
 # Test Fixtures
 # =============================================================================
 
@@ -77,14 +106,14 @@ Final thoughts.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 11
-        assert result[0].level == 1
+        assert len(result) == EXPECTED_TOC_COUNT_ELEVEN
+        assert result[0].level == HEADING_LEVEL_ONE
         assert result[0].text == "Introduction"
-        assert result[1].level == 2
+        assert result[1].level == HEADING_LEVEL_TWO
         assert result[1].text == "Background"
-        assert result[2].level == 3
+        assert result[2].level == HEADING_LEVEL_THREE
         assert result[2].text == "History"
-        assert result[10].level == 1
+        assert result[10].level == HEADING_LEVEL_ONE
         assert result[10].text == "Conclusion"
 
     def test_all_heading_levels(self, create_thesis):
@@ -98,8 +127,8 @@ Final thoughts.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 6
-        for i, item in enumerate(result, start=1):
+        assert len(result) == EXPECTED_TOC_COUNT_SIX
+        for i, item in enumerate(result, start=HEADING_LEVEL_ONE):
             assert item.level == i
             assert item.text == f"Level {i}"
 
@@ -124,7 +153,7 @@ Final thoughts.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 5
+        assert len(result) == EXPECTED_TOC_COUNT_FIVE
         assert result[0].text == "第一章 緒論"
         assert result[1].text == "研究背景"
         assert result[2].text == "問題定義"
@@ -141,7 +170,7 @@ Final thoughts.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 3
+        assert len(result) == EXPECTED_TOC_COUNT_THREE
         assert result[0].text == "Introduction 簡介"
         assert result[1].text == "Background 背景"
         assert result[2].text == "Methodology 研究方法"
@@ -160,10 +189,10 @@ Even more content.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 2
-        assert result[0].line_number == 3
+        assert len(result) == EXPECTED_TOC_COUNT_TWO
+        assert result[0].line_number == LINE_NUMBER_THREE
         assert result[0].text == "Heading on line 3"
-        assert result[1].line_number == 7
+        assert result[1].line_number == LINE_NUMBER_SEVEN
         assert result[1].text == "Heading on line 7"
 
     def test_line_numbers_with_blank_lines(self, create_thesis):
@@ -181,10 +210,10 @@ Even more content.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 3
-        assert result[0].line_number == 3
-        assert result[1].line_number == 7
-        assert result[2].line_number == 10
+        assert len(result) == EXPECTED_TOC_COUNT_THREE
+        assert result[0].line_number == LINE_NUMBER_THREE
+        assert result[1].line_number == LINE_NUMBER_SEVEN
+        assert result[2].line_number == LINE_NUMBER_TEN
 
     def test_headings_with_emphasis(self, create_thesis):
         content = """# Chapter One
@@ -196,7 +225,7 @@ Even more content.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 3
+        assert len(result) == EXPECTED_TOC_COUNT_THREE
         assert "One" in result[0].text
         assert "Two" in result[1].text
         assert "Three" in result[2].text
@@ -211,7 +240,7 @@ Even more content.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 3
+        assert len(result) == EXPECTED_TOC_COUNT_THREE
         assert "Python" in result[0].text
         assert "list" in result[1].text
         assert "append" in result[2].text
@@ -224,7 +253,7 @@ Even more content.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 2
+        assert len(result) == EXPECTED_TOC_COUNT_TWO
         assert "Python" in result[0].text
         assert "Documentation" in result[1].text
 
@@ -240,7 +269,7 @@ Even more content.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 4
+        assert len(result) == EXPECTED_TOC_COUNT_FOUR
         assert result[0].text == "Introduction: Overview & Summary"
         assert result[1].text == "Methods (Experimental)"
         assert result[2].text == "Results [2024]"
@@ -260,7 +289,7 @@ Even more content.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 5
+        assert len(result) == EXPECTED_TOC_COUNT_FIVE
         assert result[0].text == "1. Introduction"
         assert result[1].text == "1.1 Background"
         assert result[2].text == "1.2 Motivation"
@@ -278,8 +307,8 @@ Even more content.
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 6
-        assert all(result[i].level == i + 1 for i in range(6))
+        assert len(result) == EXPECTED_TOC_COUNT_SIX
+        assert all(result[i].level == i + HEADING_LEVEL_ONE for i in range(EXPECTED_TOC_COUNT_SIX))
 
     def test_mixed_content_types(self, create_thesis):
         content = """# Introduction
@@ -309,7 +338,7 @@ print("Hello")
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 4
+        assert len(result) == EXPECTED_TOC_COUNT_FOUR
         assert result[0].text == "Introduction"
         assert result[1].text == "Background"
         assert result[2].text == "History"
@@ -325,7 +354,7 @@ print("Hello")
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 3
+        assert len(result) == EXPECTED_TOC_COUNT_THREE
         assert result[0].text == "A"
         assert result[1].text == "B"
         assert result[2].text == "C"
@@ -340,18 +369,18 @@ print("Hello")
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 3
+        assert len(result) == EXPECTED_TOC_COUNT_THREE
         assert result[0].text == "Introduction"
         assert result[1].text == "Background"
         assert result[2].text == "Methods"
 
     def test_very_long_heading(self, create_thesis):
-        long_text = "A" * 200
+        long_text = "A" * LONG_TEXT_LENGTH
         content = f"# {long_text}\n\n## Short"
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 2
+        assert len(result) == EXPECTED_TOC_COUNT_TWO
         assert result[0].text == long_text
         assert result[1].text == "Short"
 
@@ -365,7 +394,7 @@ print("Hello")
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) == 3
+        assert len(result) == EXPECTED_TOC_COUNT_THREE
         assert "🎯" in result[0].text
         assert "📚" in result[1].text
         assert "🔬" in result[2].text
@@ -418,12 +447,12 @@ English abstract content
         thesis = create_thesis(content)
         result = extract_toc(thesis)
 
-        assert len(result) >= 19
+        assert len(result) >= EXPECTED_TOC_COUNT_NINETEEN
         assert result[0].text == "摘要"
         assert result[1].text == "Abstract"
         assert "第一章" in result[2].text
         assert any("參考文獻" in item.text for item in result)
-        assert result[2].level == 1
-        assert result[3].level == 2
-        level_3_items = [item for item in result if item.level == 3]
-        assert len(level_3_items) >= 2
+        assert result[2].level == HEADING_LEVEL_ONE
+        assert result[3].level == HEADING_LEVEL_TWO
+        level_3_items = [item for item in result if item.level == HEADING_LEVEL_THREE]
+        assert len(level_3_items) >= EXPECTED_TOC_COUNT_TWO

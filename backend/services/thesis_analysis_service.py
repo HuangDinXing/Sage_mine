@@ -16,7 +16,7 @@ from utils.thesis_vector import ThesisVector
 
 
 class ThesisAnalysisService:
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         database: Database,
         mistakes_analyzer: MistakesAnalyzer,
@@ -86,7 +86,7 @@ class ThesisAnalysisService:
 
             await self._run_analysis(thesis_id, user_id)
         except Exception as e:
-            logger.error(f"Failed to trigger analysis for thesis {thesis_id}: {e}")
+            logger.error("Failed to trigger analysis for thesis %s: %s", thesis_id, e)
             async with self._database.get_session() as session:
                 analysis_repo = AnalysisTaskRepository(session)
                 await analysis_repo.update_status(
@@ -134,17 +134,18 @@ class ThesisAnalysisService:
         deleted = False
         async with self._database.get_session() as session:
             analysis_repo = AnalysisTaskRepository(session)
-            deleted = await analysis_repo.delete_by_thesis_id(thesis_id)
+            return await analysis_repo.delete_by_thesis_id(thesis_id)
 
-        return deleted
 
     async def _run_analysis(self, thesis_id: UUID, user_id: UUID) -> None:
         try:
             await self._execute_analysis(thesis_id, user_id)
-            logger.info(f"Analysis completed for thesis: {thesis_id}")
+            logger.info("Analysis completed for thesis: %s", thesis_id)
         except Exception as e:
             logger.error(
-                f"Analysis failed for thesis {thesis_id}: {e}",
+                "Analysis failed for thesis %s: %s",
+                thesis_id,
+                e,
                 exc_info=True,
             )
             await self._update_task_status(

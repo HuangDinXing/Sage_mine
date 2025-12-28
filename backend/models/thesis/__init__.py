@@ -1,6 +1,9 @@
 """Thesis-related models unified import."""
 
 # Import models in dependency order to resolve circular imports
+# Resolve forward reference for AnalysisTaskResult
+from models.analysis_task import AnalysisTaskResult
+
 from .author import Author, AuthorBase, AuthorCreate, AuthorUpdate
 from .format import (
     ThesisFormat,
@@ -12,37 +15,38 @@ from .keyword import Keyword, KeywordBase, KeywordCreate, KeywordUpdate
 from .reference import Reference, ReferenceBase, ReferenceCreate, ReferenceUpdate
 
 # Import main thesis model last as it depends on the above models
-from .thesis import Thesis, ThesisBase, ThesisCreate, ThesisUpdate
-
-# Resolve forward reference for AnalysisTaskResult
-from models.analysis_task import AnalysisTaskResult
+from .thesis import (
+    Thesis,
+    ThesisBase,
+    ThesisCreateData,
+    ThesisCreateRequest,
+    ThesisUpdateData,
+    ThesisUpdateRequest,
+)
 
 Thesis.model_rebuild()
 
 __all__ = [
-    # Author-related
     "Author",
     "AuthorBase",
     "AuthorCreate",
     "AuthorUpdate",
-    # Keyword-related
     "Keyword",
     "KeywordBase",
     "KeywordCreate",
     "KeywordUpdate",
-    # Reference-related
     "Reference",
     "ReferenceBase",
     "ReferenceCreate",
     "ReferenceUpdate",
-    # Main thesis models
     "Thesis",
     "ThesisBase",
-    "ThesisCreate",
-    # Format-related
+    "ThesisCreateData",
+    "ThesisCreateRequest",
     "ThesisFormat",
     "ThesisFormatBase",
     "ThesisFormatCreate",
     "ThesisFormatUpdate",
-    "ThesisUpdate",
+    "ThesisUpdateData",
+    "ThesisUpdateRequest",
 ]

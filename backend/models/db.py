@@ -445,7 +445,7 @@ class UserConfig(Base):
 
 
 @event.listens_for(User, "init")
-def _init_user(target, args, kwargs):
+def _init_user(target, _args, _kwargs):
     """Initialize a newly constructed User instance with a default UserConfig
 
     This runs when `User()` is called by application code. It will not run

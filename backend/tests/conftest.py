@@ -1,8 +1,8 @@
-#!/usr/bin/env python3
 
 """Pytest configuration and fixtures for testing."""
 
 from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
 
@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import (
 
 from db.sqlite import SqliteDatabase
 from models.db import Thesis, User
+from services.thesis_analysis_service import ThesisAnalysisService
 
 fake = Faker()
 
@@ -116,13 +117,9 @@ def mock_user_config_service():
 
 @pytest.fixture
 async def thesis_analysis_service(
-    test_session, mock_mistakes_analyzer, mock_user_config_service
+    test_session, mock_mistakes_analyzer, mock_user_config_service,
 ):
     """Create ThesisAnalysisService with test session and mocked dependencies."""
-    from contextlib import asynccontextmanager
-
-    from services.thesis_analysis_service import ThesisAnalysisService
-
     mock_database = MagicMock()
 
     @asynccontextmanager
