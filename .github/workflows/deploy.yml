@@ -1,6 +1,11 @@
 name: Deploy to Production
 
 on:
+  push:
+    branches:
+      - develop
+    paths:
+      - '.github/workflows/deploy.yml'
   workflow_run:
     workflows: ["CI - Tests and Linting"]
     types:
