@@ -1,11 +1,6 @@
 name: Deploy to Production
 
 on:
-  push:
-    branches:
-      - develop
-    paths:
-      - '.github/workflows/deploy.yml'
   workflow_run:
     workflows: ["CI - Tests and Linting"]
     types:
@@ -16,17 +11,17 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: 'Deployment environment'
+        description: "Deployment environment"
         required: true
-        default: 'staging'
+        default: "staging"
         type: choice
         options:
           - production
           - staging
       branch:
-        description: 'Branch to deploy from'
+        description: "Branch to deploy from"
         required: true
-        default: 'develop'
+        default: "develop"
         type: choice
         options:
           - develop
