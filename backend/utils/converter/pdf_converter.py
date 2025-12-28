@@ -90,93 +90,56 @@ class PdfConverter:
         thesis: Thesis,
         bibliography_file: str | None = None,
     ) -> str:
-        template_config = TemplateConfigFactory.get_template_config(
-            thesis.format_settings.template_name,
-        )
+        tc = TemplateConfigFactory.get_template_config(thesis.format_settings.template_name)
+        fs = thesis.format_settings
 
-        format_settings = thesis.format_settings
-        metadata: dict[str, Any] = {
-            # Font and Layout
-            "fontsize": template_config.font_size,
-            "linestretch": template_config.line_stretch,
-            "mainfont": template_config.main_font,
-            "CJKmainfont": template_config.cjk_font,
-            "geometry": f"margin={template_config.margin}",
-            # Document Structure
-            "documentclass": template_config.document_class,
-            "classoption": template_config.class_options,
-            "secnumdepth": template_config.section_numbering_depth,
-            "numbersections": template_config.enable_section_numbering,
-            # Cross-reference
-            "figureTitle": format_settings.figure_caption_prefix,
-            "tableTitle": format_settings.table_caption_prefix,
-            "figPrefix": format_settings.figure_caption_prefix,
-            "tblPrefix": format_settings.table_caption_prefix,
-            "eqnPrefix": format_settings.equation_prefix,
-            # TOC and References
-            "toc": template_config.enable_toc,
-            "toc-depth": template_config.toc_depth,
-        }
+        # Prepare optional field lines
+        title_line = f'title: "{thesis.title.replace(chr(34), chr(92) + chr(34))}"' if thesis.title else ""
 
-        # Conditional bibliography metadata
-        if bibliography_file:
-            metadata.update(
-                {
-                    "bibliography": bibliography_file,
-                    "csl": CSL_STYLES.get(
-                        thesis.format_settings.csl_style,
-                        CSL_STYLES["ieee"],
-                    ),
-                },
-            )
-
-        # Add conditional metadata
-        if thesis.title:
-            # Ensure title handles Chinese characters correctly
-            safe_title = thesis.title.replace('"', '\\"')
-            metadata["title"] = f'"{safe_title}"'
-
+        author_line = ""
         if thesis.authors:
-            authors = [author.name for author in thesis.authors]
-            if len(authors) == 1:
-                metadata["author"] = (
-                    f'"{authors[0].replace(chr(34), chr(92) + chr(34))}"'
-                )
-            else:
-                metadata["author"] = (
-                    f"[{', '.join(f'"{a.replace(chr(34), chr(92) + chr(34))}"' for a in authors)}]"
-                )
+            escaped = [f'"{a.name.replace(chr(34), chr(92) + chr(34))}"' for a in thesis.authors]
+            author_line = f"author: {escaped[0] if len(escaped) == 1 else f'[{", ".join(escaped)}]'}"
 
-        if template_config.header_includes:
-            metadata["header-includes"] = template_config.header_includes
+        bib_lines = ""
+        if bibliography_file:
+            bib_lines = f"bibliography: {bibliography_file}\ncsl: {CSL_STYLES.get(fs.csl_style, CSL_STYLES['ieee'])}"
 
-        if thesis.references:
-            metadata["nocite"] = '"@*"'
+        nocite_line = 'nocite: "@*"' if thesis.references else ""
 
-        # Build metadata string
-        metadata_lines = ["---"]
+        header_section = ""
+        if tc.header_includes:
+            lines = ["header-includes:", "  - |", "    ```{=latex}"]
+            for item in tc.header_includes:
+                lines.extend(f"    {line}" for line in str(item).splitlines())
+            lines.append("    ```")
+            header_section = "\n".join(lines)
 
-        for key, value in metadata.items():
-            # Special-case `header-includes` so LaTeX lines are embedded verbatim as a YAML literal
-            if key == "header-includes" and isinstance(value, list):
-                metadata_lines.append(f"{key}:")
-                metadata_lines.append("  - |")
-                metadata_lines.append("    ```{=latex}")
-                for item in value:
-                    metadata_lines.extend(
-                        "    " + line for line in str(item).splitlines()
-                    )
-                metadata_lines.append("    ```")
-                continue
+        # Build YAML template
+        template = f"""---
+fontsize: {tc.font_size}
+linestretch: {tc.line_stretch}
+mainfont: {tc.main_font}
+CJKmainfont: {tc.cjk_font}
+geometry: margin={tc.margin}
+documentclass: {tc.document_class}
+classoption: {tc.class_options}
+secnumdepth: {tc.section_numbering_depth}
+numbersections: {tc.enable_section_numbering}
+figureTitle: {fs.figure_caption_prefix}
+tableTitle: {fs.table_caption_prefix}
+figPrefix: {fs.figure_caption_prefix}
+tblPrefix: {fs.table_caption_prefix}
+eqnPrefix: {fs.equation_prefix}
+toc: {tc.enable_toc}
+toc-depth: {tc.toc_depth}
+{title_line}
+{author_line}
+{bib_lines}
+{nocite_line}
+{header_section}
+---
+"""
 
-            if isinstance(value, list):
-                if len(value) == 1:
-                    metadata_lines.append(f"{key}: {value[0]}")
-                else:
-                    metadata_lines.append(f"{key}:")
-                    metadata_lines.extend(f"  - {item}" for item in value)
-            else:
-                metadata_lines.append(f"{key}: {value}")
-
-        metadata_lines.extend(["---", ""])
-        return "\n".join(metadata_lines)
+        # Filter out empty lines and return
+        return "\n".join(line for line in template.split("\n") if line.strip()) + "\n"
