@@ -16,7 +16,7 @@ from utils.thesis_vector import ThesisVector
 
 
 class ThesisAnalysisService:
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         database: Database,
         mistakes_analyzer: MistakesAnalyzer,

@@ -84,7 +84,7 @@ async def get_thesis(
 
 @router.put("/{thesis_id}", response_model=APIResponse[PydanticThesis])
 @inject
-async def update_thesis(
+async def update_thesis(  # noqa: PLR0913
     thesis_id: UUID,
     thesis_data: ThesisUpdate,
     current_user: CurrentUser,
@@ -248,7 +248,7 @@ async def upload_thesis_file(
     status_code=202,
 )
 @inject
-async def trigger_thesis_analysis(
+async def trigger_thesis_analysis(  # noqa: PLR0913
     thesis_id: UUID,
     current_user: CurrentUser,
     background_tasks: BackgroundTasks,

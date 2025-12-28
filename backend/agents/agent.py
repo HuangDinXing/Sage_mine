@@ -67,7 +67,7 @@ For general questions, provide clear and actionable advice.
 
 
 class Agent:
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         model_name: str,
         checkpoint_manager: CheckpointManager,

@@ -26,7 +26,7 @@ from utils import logger
 class APIApplication:
     """FastAPI application class providing better encapsulation and configuration management."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         title: str = "Ask My Thesis API Service",
         description: str = "A REST API service for Ask My Thesis",

@@ -18,7 +18,7 @@ router = APIRouter(prefix="/images", tags=["image"])
 
 @router.post("/", response_model=APIResponse[PydanticImage], status_code=201)
 @inject
-async def upload_image(
+async def upload_image(  # noqa: PLR0913
     file: Annotated[UploadFile, File(...)],
     thesis_id: Annotated[UUID, Form(...)],
     alt: Annotated[str, Form(...)],
