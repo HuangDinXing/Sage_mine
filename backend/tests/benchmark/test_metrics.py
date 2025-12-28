@@ -157,8 +157,8 @@ class TestBenchmarkMetrics:
         result = metrics_calculator.compute(detected_list, expected_list, sample_ids)
         sample_metrics = result.per_sample[0]
 
-        # Intersection: {字體格式} = 1
-        # Union: {字體格式, 圖片格式, 數學公式格式} = 3
+        # Intersection 包含字體格式, 數量為 1
+        # Union 包含字體格式、圖片格式、數學公式格式, 數量為 3
         # Jaccard = 1/3 ≈ 0.333
         assert pytest.approx(sample_metrics.jaccard, EXPECTED_PRECISION_TOLERANCE) == EXPECTED_JACCARD_THIRD
 

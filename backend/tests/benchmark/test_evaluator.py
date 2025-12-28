@@ -128,7 +128,7 @@ class TestBenchmarkEvaluator:
         )
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_success(
+    async def test_evaluate_sample_success(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -257,7 +257,7 @@ class TestBenchmarkEvaluator:
         assert "Database error" in result.error
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_analyzer_failure(
+    async def test_evaluate_sample_analyzer_failure(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -316,7 +316,7 @@ class TestBenchmarkEvaluator:
         assert "Analysis failed" in result.error
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_no_mistakes_found(
+    async def test_evaluate_sample_no_mistakes_found(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -376,7 +376,7 @@ class TestBenchmarkEvaluator:
         assert len(result.expected_rules) == expected_error_count
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_benchmark_user_id(
+    async def test_evaluate_sample_benchmark_user_id(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -421,7 +421,7 @@ class TestBenchmarkEvaluator:
         assert call_args.kwargs["user_id"] == BENCHMARK_USER_ID
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_detected_mistakes_format(
+    async def test_evaluate_sample_detected_mistakes_format(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -492,7 +492,7 @@ class TestBenchmarkEvaluator:
         assert mistake.suggestion == "統一使用相同字體"
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_multiple_mistakes(
+    async def test_evaluate_sample_multiple_mistakes(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,

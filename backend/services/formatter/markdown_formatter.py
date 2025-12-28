@@ -31,7 +31,7 @@ class MarkdownFormatter(BaseService):
             start_pos = match.start()
             end_pos = match.end()
 
-            # 檢查前後是否需要添加空格(只有空格字元才不添加)
+            # 檢查前後是否需要添加空格, 只有空格字元才不添加
             prefix = " " if start_pos == 0 or content[start_pos - 1] != " " else ""
             suffix = " " if end_pos == len(content) or content[end_pos] != " " else ""
 
