@@ -22,8 +22,6 @@ jobs:
           POSTGRES_DB: test_db
           POSTGRES_USER: test_user
           POSTGRES_PASSWORD: test_password
-        ports:
-          - 5432:5432
         options: >-
           --health-cmd pg_isready
           --health-interval 10s
@@ -32,8 +30,6 @@ jobs:
 
       chroma:
         image: chromadb/chroma:1.1.1
-        ports:
-          - 8000:8000
 
     steps:
       - name: Checkout repository
@@ -62,6 +58,14 @@ jobs:
           rm -rf /tmp/.buildx-cache-backend
           mv /tmp/.buildx-cache-backend-new /tmp/.buildx-cache-backend
 
+      - name: Get service containers network
+        id: get-network
+        run: |
+          POSTGRES_CONTAINER=$(docker ps --filter "ancestor=postgres:16" --format "{{.ID}}" | head -n 1)
+          NETWORK=$(docker inspect $POSTGRES_CONTAINER --format='{{range $net,$v := .NetworkSettings.Networks}}{{$net}}{{end}}')
+          echo "network=$NETWORK" >> $GITHUB_OUTPUT
+          echo "Using network: $NETWORK"
+
       - name: Run Ruff linting
         run: |
           docker run --rm backend-test:${{ github.sha }} \
@@ -74,19 +78,19 @@ jobs:
 
       - name: Run tests with pytest
         env:
-          DB_HOST: 172.17.0.1
+          DB_HOST: postgres
           DB_PORT: 5432
           DB_USER: test_user
           DB_PASSWORD: test_password
           DB_NAME: test_db
-          CHROMA_HOST: 172.17.0.1
+          CHROMA_HOST: chroma
           JWT_SECRET_KEY: test-secret-key
           API_KEY: test-api-key
         run: |
           mkdir -p ./coverage
           docker run --rm \
             --gpus all \
-            --network bridge \
+            --network ${{ steps.get-network.outputs.network }} \
             -v $(pwd)/coverage:/app/coverage:rw \
             -e DB_HOST=${{ env.DB_HOST }} \
             -e DB_PORT=${{ env.DB_PORT }} \
