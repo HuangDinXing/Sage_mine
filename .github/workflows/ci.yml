@@ -13,7 +13,7 @@ on:
 jobs:
   backend-tests:
     name: Backend Tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     services:
       postgres:
@@ -39,61 +39,92 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Free disk space
-        uses: jlumbroso/free-disk-space@main
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build test Docker image
+        uses: docker/build-push-action@v5
         with:
-          tool-cache: false
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: true
-          docker-images: true
-          swap-storage: true
+          context: .
+          file: .docker/backend/Dockerfile.prod
+          push: false
+          load: true
+          tags: backend-test:${{ github.sha }}
+          cache-from: type=local,src=/tmp/.buildx-cache-backend
+          cache-to: type=local,dest=/tmp/.buildx-cache-backend-new,mode=max
+          build-args: |
+            TORCH_CUDA=cu130
+            TORCH_VERSION=2.9.1
+            TORCHVISION_VERSION=0.24.1
 
-      - name: Set up Python 3.13
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: "pip"
-
-      - name: Install system dependencies
+      - name: Move cache
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libpq-dev poppler-utils
-
-      - name: Install Python dependencies
-        run: |
-          cd backend
-          pip install --upgrade pip
-          pip install -r requirements.txt
+          rm -rf /tmp/.buildx-cache-backend
+          mv /tmp/.buildx-cache-backend-new /tmp/.buildx-cache-backend
 
       - name: Run Ruff linting
         run: |
-          cd backend
-          ruff check .
+          docker run --rm backend-test:${{ github.sha }} \
+            bash -c "cd /app && ruff check ."
 
       - name: Run mypy type checking
         run: |
-          cd backend
-          mypy . || true
+          docker run --rm backend-test:${{ github.sha }} \
+            bash -c "cd /app && mypy . || true"
 
       - name: Run tests with pytest
         env:
-          DB_HOST: localhost
+          DB_HOST: 172.17.0.1
           DB_PORT: 5432
           DB_USER: test_user
           DB_PASSWORD: test_password
           DB_NAME: test_db
-          CHROMA_HOST: localhost
+          CHROMA_HOST: 172.17.0.1
           JWT_SECRET_KEY: test-secret-key
           API_KEY: test-api-key
         run: |
-          cd backend
-          pytest --cov=. --cov-report=xml --cov-report=term
+          mkdir -p ./coverage
+          docker run --rm \
+            --gpus all \
+            --network bridge \
+            -v $(pwd)/coverage:/app/coverage:rw \
+            -e DB_HOST=${{ env.DB_HOST }} \
+            -e DB_PORT=${{ env.DB_PORT }} \
+            -e DB_USER=${{ env.DB_USER }} \
+            -e DB_PASSWORD=${{ env.DB_PASSWORD }} \
+            -e DB_NAME=${{ env.DB_NAME }} \
+            -e CHROMA_HOST=${{ env.CHROMA_HOST }} \
+            -e JWT_SECRET_KEY=${{ env.JWT_SECRET_KEY }} \
+            -e API_KEY=${{ env.API_KEY }} \
+            backend-test:${{ github.sha }} \
+            bash -c "cd /app && pytest --cov=. --cov-report=xml:coverage/coverage.xml --cov-report=term"
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/coverage.xml
+
+      - name: Extract branch name
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        id: branch
+        run: echo "branch=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
+
+      - name: Tag production images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: |
+          docker tag backend-test:${{ github.sha }} ask-my-thesis-backend:${{ steps.branch.outputs.branch }}
+          docker tag backend-test:${{ github.sha }} ask-my-thesis-backend:${{ github.sha }}
+          docker tag backend-test:${{ github.sha }} ask-my-thesis-backend:latest
+
+      - name: List built images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: docker images | grep ask-my-thesis-backend
 
   frontend-tests:
     name: Frontend Tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Checkout repository
@@ -150,6 +181,40 @@ jobs:
           cd thesis-editor
           pnpm test || echo "No tests defined"
 
+      - name: Set up Docker Buildx
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        uses: docker/setup-buildx-action@v3
+
+      - name: Extract branch name
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        id: branch
+        run: echo "branch=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
+
+      - name: Build Frontend Docker image
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/thesis-editor/Dockerfile.prod
+          push: false
+          load: true
+          tags: |
+            ask-my-thesis-frontend:${{ steps.branch.outputs.branch }}
+            ask-my-thesis-frontend:${{ github.sha }}
+            ask-my-thesis-frontend:latest
+          cache-from: type=local,src=/tmp/.buildx-cache-frontend
+          cache-to: type=local,dest=/tmp/.buildx-cache-frontend-new,mode=max
+
+      - name: Move cache
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: |
+          rm -rf /tmp/.buildx-cache-frontend
+          mv /tmp/.buildx-cache-frontend-new /tmp/.buildx-cache-frontend
+
+      - name: List built images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: docker images | grep ask-my-thesis-frontend
+
   security-check:
     name: Security Check
     runs-on: ubuntu-latest
@@ -180,40 +245,3 @@ jobs:
         with:
           name: npm-audit-report
           path: thesis-editor/npm-audit.json
-
-  docker-build-test:
-    name: Test Docker Build
-    runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        include:
-          - dockerfile: .docker/backend/Dockerfile.dev
-            context: .
-            name: backend-dev
-          - dockerfile: .docker/backend/Dockerfile.prod
-            context: .
-            name: backend-prod
-          - dockerfile: .docker/thesis-editor/Dockerfile.dev
-            context: .
-            name: frontend-dev
-          - dockerfile: .docker/thesis-editor/Dockerfile.prod
-            context: .
-            name: frontend-prod
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build Docker image
-        uses: docker/build-push-action@v5
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          push: false
-          tags: test/${{ matrix.name }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
