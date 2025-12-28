@@ -1,15 +1,13 @@
 from __future__ import annotations
 
+import datetime
 from enum import Enum
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-if TYPE_CHECKING:
-    import datetime
-    from uuid import UUID
-
-    from models.rules import Rule
+from models.rules import Rule
 
 DataT = TypeVar("DataT")
 
@@ -158,7 +156,8 @@ class UserConfigResponse(BaseModel):
     has_api_key: bool = Field(..., description="Whether user has configured API key")
     language: Language = Field(..., description="User's preferred language")
     custom_rules: list[Rule] | None = Field(
-        None, description="User's custom rules as list of Rule objects",
+        None,
+        description="User's custom rules as list of Rule objects",
     )
     created_at: datetime.datetime
     updated_at: datetime.datetime
