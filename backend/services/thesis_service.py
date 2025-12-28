@@ -204,12 +204,14 @@ class ThesisService(BaseService):
 
         thesis_repository = ThesisRepository(session=session)
         db_thesis = await thesis_repository.create(
-            title=thesis_data.title,
-            content=thesis_data.content,
-            user_id=user_id,
-            authors_data=authors_data,
-            keywords_data=keywords_data,
-            references_data=references_data,
+            data=ThesisCreate(
+                title=thesis_data.title,
+                content=thesis_data.content,
+                user_id=user_id,
+                authors_data=authors_data,
+                keywords_data=keywords_data,
+                references_data=references_data,
+            ),
         )
 
         return PydanticThesis.model_validate(db_thesis)
@@ -321,8 +323,10 @@ class ThesisService(BaseService):
         )
 
         updated_db_thesis = await thesis_repository.update(
-            thesis_id,
-            **update_kwargs,
+            data=ThesisUpdate(
+                thesis_id=thesis_id,
+                **update_kwargs,
+            ),
         )
         if not updated_db_thesis:
             return None

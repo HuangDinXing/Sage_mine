@@ -1,7 +1,7 @@
 """Main thesis models."""
 
 import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,7 +13,6 @@ from .reference import Reference, ReferenceBase
 
 if TYPE_CHECKING:
     from models.analysis_task import AnalysisTaskResult
-    from utils.file_util import FileUtil
 
 
 class ThesisBase(BaseModel):
@@ -33,12 +32,28 @@ class ThesisBase(BaseModel):
     )
 
 
-class ThesisCreate(ThesisBase):
-    pass
+class ThesisCreate(BaseModel):
+    """Data model for creating a new thesis."""
+
+    title: str
+    user_id: UUID
+    content: str | None = None
+    authors_data: list[dict[str, Any]] | None = None
+    keywords_data: list[dict[str, Any]] | None = None
+    references_data: list[dict[str, Any]] | None = None
+    format_settings_data: dict[str, Any] | None = None
 
 
-class ThesisUpdate(ThesisBase):
-    pass
+class ThesisUpdate(BaseModel):
+    """Data model for updating an existing thesis."""
+
+    thesis_id: UUID
+    title: str | None = None
+    content: str | None = None
+    pdf_path: str | None = None
+    authors_data: list[dict[str, Any]] | None = None
+    keywords_data: list[dict[str, Any]] | None = None
+    references_data: list[dict[str, Any]] | None = None
 
 
 class Thesis(ThesisBase):

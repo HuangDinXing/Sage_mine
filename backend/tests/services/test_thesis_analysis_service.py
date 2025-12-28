@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 import pytest
 
 from models.analysis_task import AnalysisTaskStatus
+from models.thesis import ThesisCreate
 from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
 
@@ -24,12 +25,14 @@ async def _create_thesis(
 ):
     repo = ThesisRepository(session)
     thesis = await repo.create(
-        title="Test Thesis",
-        content=content,
-        user_id=user_id,
-        authors_data=[],
-        keywords_data=[],
-        references_data=[],
+        data=ThesisCreate(
+            title="Test Thesis",
+            content=content,
+            user_id=user_id,
+            authors_data=[],
+            keywords_data=[],
+            references_data=[],
+        ),
     )
     await session.commit()
     return thesis

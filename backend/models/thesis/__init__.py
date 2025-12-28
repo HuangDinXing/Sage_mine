@@ -20,26 +20,21 @@ from .thesis import Thesis, ThesisBase, ThesisCreate, ThesisUpdate
 Thesis.model_rebuild()
 
 __all__ = [
-    # Author-related
     "Author",
     "AuthorBase",
     "AuthorCreate",
     "AuthorUpdate",
-    # Keyword-related
     "Keyword",
     "KeywordBase",
     "KeywordCreate",
     "KeywordUpdate",
-    # Reference-related
     "Reference",
     "ReferenceBase",
     "ReferenceCreate",
     "ReferenceUpdate",
-    # Main thesis models
     "Thesis",
     "ThesisBase",
     "ThesisCreate",
-    # Format-related
     "ThesisFormat",
     "ThesisFormatBase",
     "ThesisFormatCreate",

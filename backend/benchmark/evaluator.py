@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from agents.common.context import AgentContext
 from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
 from benchmark.dataset import BenchmarkSample
-from models.thesis.thesis import Thesis
+from models.thesis.thesis import Thesis, ThesisUpdate
 from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -142,8 +142,10 @@ class BenchmarkEvaluator:
         async with database.get_session() as db_session:
             thesis_repository = ThesisRepository(db_session)
             thesis = await thesis_repository.update(
-                thesis_id=thesis_id,
-                pdf_path=str(pdf_path),
+                data=ThesisUpdate(
+                    thesis_id=thesis_id,
+                    pdf_path=str(pdf_path),
+                ),
             )
 
         return Thesis.model_validate(thesis)

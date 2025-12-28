@@ -12,28 +12,22 @@ from models.db import Keyword as DBKeyword
 from models.db import Reference as DBReference
 from models.db import Thesis as DBThesis
 from models.db import ThesisFormat as DBThesisFormat
+from models.thesis import ThesisCreate, ThesisUpdate
 
 
 class ThesisRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(
-        self,
-        title: str,
-        user_id: UUID,
-        content: str | None = None,
-        authors_data: list[dict[str, Any]] | None = None,
-        keywords_data: list[dict[str, Any]] | None = None,
-        references_data: list[dict[str, Any]] | None = None,
-        format_settings_data: dict[str, Any] | None = None,
-    ) -> DBThesis:
-        new_thesis = DBThesis(title=title, content=content, user_id=user_id)
+    async def create(self, data: ThesisCreate) -> DBThesis:
+        new_thesis = DBThesis(
+            title=data.title, content=data.content, user_id=data.user_id,
+        )
         self.session.add(new_thesis)
         await self.session.flush()
 
-        if authors_data:
-            for author_data in authors_data:
+        if data.authors_data:
+            for author_data in data.authors_data:
                 author = DBAuthor(
                     name=author_data["name"],
                     email=author_data.get("email"),
@@ -41,23 +35,23 @@ class ThesisRepository:
                 )
                 self.session.add(author)
 
-        if keywords_data:
-            for keyword_data in keywords_data:
+        if data.keywords_data:
+            for keyword_data in data.keywords_data:
                 keyword = DBKeyword(
                     name=keyword_data["name"],
                     thesis_id=new_thesis.id,
                 )
                 self.session.add(keyword)
 
-        if references_data:
-            for reference_data in references_data:
+        if data.references_data:
+            for reference_data in data.references_data:
                 reference = DBReference(thesis_id=new_thesis.id, **reference_data)
                 self.session.add(reference)
 
-        if format_settings_data:
+        if data.format_settings_data:
             format_settings = DBThesisFormat(
                 thesis_id=new_thesis.id,
-                **format_settings_data,
+                **data.format_settings_data,
             )
         else:
             format_settings = DBThesisFormat(
@@ -152,28 +146,19 @@ class ThesisRepository:
         )
         return result.scalars().first()
 
-    async def update(
-        self,
-        thesis_id: UUID,
-        title: str | None = None,
-        content: str | None = None,
-        pdf_path: str | None = None,
-        authors_data: list[dict[str, Any]] | None = None,
-        keywords_data: list[dict[str, Any]] | None = None,
-        references_data: list[dict[str, Any]] | None = None,
-    ) -> DBThesis | None:
+    async def update(self, data: ThesisUpdate) -> DBThesis | None:
         update_data = {}
-        if title is not None:
-            update_data["title"] = title
-        if content is not None:
-            update_data["content"] = content
-        if pdf_path is not None:
-            update_data["pdf_path"] = pdf_path
+        if data.title is not None:
+            update_data["title"] = data.title
+        if data.content is not None:
+            update_data["content"] = data.content
+        if data.pdf_path is not None:
+            update_data["pdf_path"] = data.pdf_path
 
         if update_data:
             stmt = (
                 sqlalchemy_update(DBThesis)
-                .where(DBThesis.id == thesis_id)
+                .where(DBThesis.id == data.thesis_id)
                 .values(**update_data)
                 .returning(DBThesis)
             )
@@ -184,20 +169,20 @@ class ThesisRepository:
                 return None
         else:
             result = await self.session.execute(
-                select(DBThesis).where(DBThesis.id == thesis_id),
+                select(DBThesis).where(DBThesis.id == data.thesis_id),
             )
             thesis = result.scalars().first()
             if not thesis:
                 return None
 
-        if authors_data is not None:
-            await self._replace_authors(self.session, thesis_id, authors_data)
+        if data.authors_data is not None:
+            await self._replace_authors(self.session, data.thesis_id, data.authors_data)
 
-        if keywords_data is not None:
-            await self._replace_keywords(self.session, thesis_id, keywords_data)
+        if data.keywords_data is not None:
+            await self._replace_keywords(self.session, data.thesis_id, data.keywords_data)
 
-        if references_data is not None:
-            await self._replace_references(self.session, thesis_id, references_data)
+        if data.references_data is not None:
+            await self._replace_references(self.session, data.thesis_id, data.references_data)
 
         # Flush changes to database
         await self.session.flush()

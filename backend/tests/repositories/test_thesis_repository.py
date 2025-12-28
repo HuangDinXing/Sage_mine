@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import User
 from models.thesis import Thesis as PydanticThesis
+from models.thesis import ThesisCreate, ThesisUpdate
 from repositories.thesis_repository import ThesisRepository
 
 # Constants for test assertions
@@ -37,7 +38,9 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
         title = "Test Thesis Title"
 
-        thesis = await repo.create(title=title, user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title=title, user_id=test_user.id),
+        )
         await test_session.commit()
 
         assert thesis is not None
@@ -60,9 +63,11 @@ class TestThesisRepository:
         content = "This is the thesis content."
 
         thesis = await repo.create(
-            title=title,
-            user_id=test_user.id,
-            content=content,
+            data=ThesisCreate(
+                title=title,
+                user_id=test_user.id,
+                content=content,
+            ),
         )
         await test_session.commit()
 
@@ -82,9 +87,11 @@ class TestThesisRepository:
         ]
 
         thesis = await repo.create(
-            title="Test Thesis",
-            user_id=test_user.id,
-            authors_data=authors_data,
+            data=ThesisCreate(
+                title="Test Thesis",
+                user_id=test_user.id,
+                authors_data=authors_data,
+            ),
         )
         await test_session.commit()
 
@@ -107,9 +114,11 @@ class TestThesisRepository:
         ]
 
         thesis = await repo.create(
-            title="Test Thesis",
-            user_id=test_user.id,
-            keywords_data=keywords_data,
+            data=ThesisCreate(
+                title="Test Thesis",
+                user_id=test_user.id,
+                keywords_data=keywords_data,
+            ),
         )
         await test_session.commit()
 
@@ -136,9 +145,11 @@ class TestThesisRepository:
         ]
 
         thesis = await repo.create(
-            title="Test Thesis",
-            user_id=test_user.id,
-            references_data=references_data,
+            data=ThesisCreate(
+                title="Test Thesis",
+                user_id=test_user.id,
+                references_data=references_data,
+            ),
         )
         await test_session.commit()
 
@@ -162,9 +173,11 @@ class TestThesisRepository:
         }
 
         thesis = await repo.create(
-            title="Test Thesis",
-            user_id=test_user.id,
-            format_settings_data=format_settings_data,
+            data=ThesisCreate(
+                title="Test Thesis",
+                user_id=test_user.id,
+                format_settings_data=format_settings_data,
+            ),
         )
         await test_session.commit()
 
@@ -181,8 +194,12 @@ class TestThesisRepository:
         """Test retrieving all theses."""
         repo = ThesisRepository(test_session)
 
-        thesis1 = await repo.create(title="Thesis 1", user_id=test_user.id)
-        thesis2 = await repo.create(title="Thesis 2", user_id=test_user.id)
+        thesis1 = await repo.create(
+            data=ThesisCreate(title="Thesis 1", user_id=test_user.id),
+        )
+        thesis2 = await repo.create(
+            data=ThesisCreate(title="Thesis 2", user_id=test_user.id),
+        )
 
         theses = await repo.get_all()
 
@@ -200,8 +217,10 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         created_thesis = await repo.create(
-            title="Test Thesis",
-            user_id=test_user.id,
+            data=ThesisCreate(
+                title="Test Thesis",
+                user_id=test_user.id,
+            ),
         )
 
         retrieved_thesis = await repo.get_by_id(created_thesis.id)
@@ -230,8 +249,12 @@ class TestThesisRepository:
         """Test retrieving theses by user ID."""
         repo = ThesisRepository(test_session)
 
-        thesis1 = await repo.create(title="Thesis 1", user_id=test_user.id)
-        thesis2 = await repo.create(title="Thesis 2", user_id=test_user.id)
+        thesis1 = await repo.create(
+            data=ThesisCreate(title="Thesis 1", user_id=test_user.id),
+        )
+        thesis2 = await repo.create(
+            data=ThesisCreate(title="Thesis 2", user_id=test_user.id),
+        )
 
         theses = await repo.get_by_user_id(test_user.id)
 
@@ -249,8 +272,10 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         created_thesis = await repo.create(
-            title="Test Thesis",
-            user_id=test_user.id,
+            data=ThesisCreate(
+                title="Test Thesis",
+                user_id=test_user.id,
+            ),
         )
 
         retrieved_thesis = await repo.get_by_id_and_user(
@@ -270,11 +295,15 @@ class TestThesisRepository:
         """Test updating a thesis title."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="Original Title", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Original Title", user_id=test_user.id),
+        )
         await test_session.commit()
         new_title = "Updated Title"
 
-        updated_thesis = await repo.update(thesis.id, title=new_title)
+        updated_thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, title=new_title),
+        )
         await test_session.commit()
 
         assert updated_thesis is not None
@@ -288,11 +317,15 @@ class TestThesisRepository:
         """Test updating a thesis content."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="Test", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Test", user_id=test_user.id),
+        )
         await test_session.commit()
         new_content = "Updated content"
 
-        updated_thesis = await repo.update(thesis.id, content=new_content)
+        updated_thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, content=new_content),
+        )
         await test_session.commit()
 
         assert updated_thesis is not None
@@ -306,11 +339,15 @@ class TestThesisRepository:
         """Test updating a thesis PDF path."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="Test", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Test", user_id=test_user.id),
+        )
         await test_session.commit()
         pdf_path = "/path/to/thesis.pdf"
 
-        updated_thesis = await repo.update(thesis.id, pdf_path=pdf_path)
+        updated_thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, pdf_path=pdf_path),
+        )
         await test_session.commit()
 
         assert updated_thesis is not None
@@ -324,11 +361,15 @@ class TestThesisRepository:
         """Ensure Pydantic model creation from updated thesis works (regression for lazy-loading error)."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="Test", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Test", user_id=test_user.id),
+        )
         await test_session.commit()
         pdf_path = "/path/to/thesis.pdf"
 
-        updated_thesis = await repo.update(thesis.id, pdf_path=pdf_path)
+        updated_thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, pdf_path=pdf_path),
+        )
         await test_session.commit()
 
         # Creating a Pydantic model from the returned ORM object should not trigger lazy IO
@@ -344,9 +385,11 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         thesis = await repo.create(
-            title="Test",
-            user_id=test_user.id,
-            authors_data=[{"name": "Original Author"}],
+            data=ThesisCreate(
+                title="Test",
+                user_id=test_user.id,
+                authors_data=[{"name": "Original Author"}],
+            ),
         )
         await test_session.commit()
 
@@ -355,7 +398,9 @@ class TestThesisRepository:
             {"name": "New Author 2"},
         ]
 
-        updated_thesis = await repo.update(thesis.id, authors_data=new_authors)
+        updated_thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, authors_data=new_authors),
+        )
         await test_session.commit()
 
         assert updated_thesis is not None
@@ -373,9 +418,11 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         thesis = await repo.create(
-            title="Test",
-            user_id=test_user.id,
-            keywords_data=[{"name": "Old Keyword"}],
+            data=ThesisCreate(
+                title="Test",
+                user_id=test_user.id,
+                keywords_data=[{"name": "Old Keyword"}],
+            ),
         )
         await test_session.commit()
 
@@ -384,7 +431,9 @@ class TestThesisRepository:
             {"name": "New Keyword 2"},
         ]
 
-        updated_thesis = await repo.update(thesis.id, keywords_data=new_keywords)
+        updated_thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, keywords_data=new_keywords),
+        )
         await test_session.commit()
 
         assert updated_thesis is not None
@@ -402,15 +451,17 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         thesis = await repo.create(
-            title="Test",
-            user_id=test_user.id,
-            references_data=[
-                {
-                    "entry_type": "article",
-                    "cite_key": "old2023",
-                    "title": "Old Reference",
-                },
-            ],
+            data=ThesisCreate(
+                title="Test",
+                user_id=test_user.id,
+                references_data=[
+                    {
+                        "entry_type": "article",
+                        "cite_key": "old2023",
+                        "title": "Old Reference",
+                    },
+                ],
+            ),
         )
         await test_session.commit()
 
@@ -422,7 +473,9 @@ class TestThesisRepository:
             },
         ]
 
-        updated_thesis = await repo.update(thesis.id, references_data=new_references)
+        updated_thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, references_data=new_references),
+        )
         await test_session.commit()
 
         assert updated_thesis is not None
@@ -437,7 +490,9 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
         non_existing_id = uuid4()
 
-        updated_thesis = await repo.update(non_existing_id, title="New Title")
+        updated_thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=non_existing_id, title="New Title"),
+        )
         await test_session.commit()
 
         assert updated_thesis is None
@@ -450,7 +505,9 @@ class TestThesisRepository:
         """Test deleting a thesis."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="To Delete", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="To Delete", user_id=test_user.id),
+        )
         await test_session.commit()
 
         result = await repo.delete(thesis.id)
@@ -482,7 +539,9 @@ class TestThesisRepository:
         """Test updating existing format settings."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="Test", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Test", user_id=test_user.id),
+        )
         await test_session.commit()
 
         new_format_data = {
@@ -510,7 +569,9 @@ class TestThesisRepository:
         """Test updating format settings for thesis without existing settings."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="Test", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Test", user_id=test_user.id),
+        )
         await test_session.commit()
 
         # Delete existing format settings
@@ -547,7 +608,9 @@ class TestThesisRepository:
 
         # In SQLite test environment, this will succeed despite invalid FK
         # In production (PostgreSQL), this would raise IntegrityError
-        thesis = await repo.create(title="Test Thesis", user_id=invalid_user_id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Test Thesis", user_id=invalid_user_id),
+        )
         await test_session.commit()
 
         # Verify thesis was created (SQLite behavior)
@@ -563,7 +626,9 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         # Create a valid thesis
-        thesis1 = await repo.create(title="Valid Thesis", user_id=test_user.id)
+        thesis1 = await repo.create(
+            data=ThesisCreate(title="Valid Thesis", user_id=test_user.id),
+        )
         await test_session.flush()
 
         # Simulate an error by manually rolling back
@@ -583,7 +648,9 @@ class TestThesisRepository:
         """Test creating thesis with empty title."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="", user_id=test_user.id),
+        )
         await test_session.commit()
 
         assert thesis.title == ""
@@ -597,7 +664,9 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
         long_title = "A" * LONG_TITLE_LENGTH
 
-        thesis = await repo.create(title=long_title, user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title=long_title, user_id=test_user.id),
+        )
         await test_session.commit()
 
         assert thesis.title == long_title
@@ -612,7 +681,9 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
         special_title = "Test論文<>&'\"中文 émojis 🎓📚"
 
-        thesis = await repo.create(title=special_title, user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title=special_title, user_id=test_user.id),
+        )
         await test_session.commit()
 
         assert thesis.title == special_title
@@ -626,9 +697,11 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         thesis = await repo.create(
-            title="Test",
-            user_id=test_user.id,
-            content=None,
+            data=ThesisCreate(
+                title="Test",
+                user_id=test_user.id,
+                content=None,
+            ),
         )
         await test_session.commit()
 
@@ -643,11 +716,13 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         thesis = await repo.create(
-            title="Test",
-            user_id=test_user.id,
-            authors_data=[],
-            keywords_data=[],
-            references_data=[],
+            data=ThesisCreate(
+                title="Test",
+                user_id=test_user.id,
+                authors_data=[],
+                keywords_data=[],
+                references_data=[],
+            ),
         )
         await test_session.commit()
 
@@ -663,10 +738,12 @@ class TestThesisRepository:
         """Test update with no data provided."""
         repo = ThesisRepository(test_session)
 
-        thesis = await repo.create(title="Original", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Original", user_id=test_user.id),
+        )
         await test_session.commit()
 
-        updated = await repo.update(thesis.id)
+        updated = await repo.update(data=ThesisUpdate(thesis_id=thesis.id))
         await test_session.commit()
 
         assert updated.title == "Original"
@@ -682,8 +759,12 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         # Create multiple theses for user
-        thesis1 = await repo.create(title="Thesis 1", user_id=test_user.id)
-        thesis2 = await repo.create(title="Thesis 2", user_id=test_user.id)
+        thesis1 = await repo.create(
+            data=ThesisCreate(title="Thesis 1", user_id=test_user.id),
+        )
+        thesis2 = await repo.create(
+            data=ThesisCreate(title="Thesis 2", user_id=test_user.id),
+        )
         await test_session.commit()
 
         # Delete user (this should cascade to theses)
@@ -707,17 +788,23 @@ class TestThesisRepository:
         repo = ThesisRepository(test_session)
 
         # Create thesis
-        thesis = await repo.create(title="Original", user_id=test_user.id)
+        thesis = await repo.create(
+            data=ThesisCreate(title="Original", user_id=test_user.id),
+        )
         await test_session.flush()
 
         # Update it
-        thesis = await repo.update(thesis.id, title="Updated")
+        thesis = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, title="Updated"),
+        )
         await test_session.flush()
 
         # Update again
         thesis = await repo.update(
-            thesis.id,
-            authors_data=[{"name": "Author"}],
+            data=ThesisUpdate(
+                thesis_id=thesis.id,
+                authors_data=[{"name": "Author"}],
+            ),
         )
         await test_session.commit()
 
@@ -738,17 +825,19 @@ class TestThesisRepository:
 
         # Create thesis with all relationships
         thesis = await repo.create(
-            title="Test",
-            user_id=test_user.id,
-            authors_data=[{"name": "Author 1"}],
-            keywords_data=[{"name": "Keyword 1"}],
-            references_data=[
-                {
-                    "entry_type": "article",
-                    "cite_key": "ref1",
-                    "title": "Ref 1",
-                },
-            ],
+            data=ThesisCreate(
+                title="Test",
+                user_id=test_user.id,
+                authors_data=[{"name": "Author 1"}],
+                keywords_data=[{"name": "Keyword 1"}],
+                references_data=[
+                    {
+                        "entry_type": "article",
+                        "cite_key": "ref1",
+                        "title": "Ref 1",
+                    },
+                ],
+            ),
         )
         await test_session.commit()
 
@@ -756,7 +845,9 @@ class TestThesisRepository:
         original_keyword_count = len(thesis.keywords)
 
         # Update only title
-        updated = await repo.update(thesis.id, title="Updated Title")
+        updated = await repo.update(
+            data=ThesisUpdate(thesis_id=thesis.id, title="Updated Title"),
+        )
         await test_session.commit()
 
         # Relationships should remain unchanged
@@ -774,18 +865,22 @@ class TestThesisRepository:
 
         # Create thesis with data
         thesis = await repo.create(
-            title="Test",
-            user_id=test_user.id,
-            authors_data=[{"name": "Author 1"}, {"name": "Author 2"}],
-            keywords_data=[{"name": "KW1"}, {"name": "KW2"}],
+            data=ThesisCreate(
+                title="Test",
+                user_id=test_user.id,
+                authors_data=[{"name": "Author 1"}, {"name": "Author 2"}],
+                keywords_data=[{"name": "KW1"}, {"name": "KW2"}],
+            ),
         )
         await test_session.commit()
 
         # Update with empty arrays
         updated = await repo.update(
-            thesis.id,
-            authors_data=[],
-            keywords_data=[],
+            data=ThesisUpdate(
+                thesis_id=thesis.id,
+                authors_data=[],
+                keywords_data=[],
+            ),
         )
         await test_session.commit()
 
