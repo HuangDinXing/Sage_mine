@@ -16,7 +16,12 @@ from dependencies.database import get_db_session_dependency
 from models.analysis_task import AnalysisTaskResult
 from models.base import APIResponse
 from models.thesis import Thesis as PydanticThesis
-from models.thesis import ThesisCreate, ThesisFormat, ThesisFormatUpdate, ThesisUpdate
+from models.thesis import (
+    ThesisCreateRequest,
+    ThesisFormat,
+    ThesisFormatUpdate,
+    ThesisUpdateRequest,
+)
 from services.api_key_service import APIKeyService
 from services.thesis_analysis_service import ThesisAnalysisService
 from services.thesis_pdf_service import ThesisPdfService
@@ -31,10 +36,12 @@ logger = logging.getLogger(__name__)
 @router.post("/", response_model=APIResponse[PydanticThesis], status_code=201)
 @inject
 async def create_thesis(
-    thesis_data: ThesisCreate,
+    thesis_data: ThesisCreateRequest,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[ThesisService, Depends(Provide[ApplicationContainer.thesis_service])],
+    thesis_service: Annotated[
+        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
 ):
     """Creates a new thesis."""
     try:
@@ -56,7 +63,9 @@ async def create_thesis(
 async def get_theses(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[ThesisService, Depends(Provide[ApplicationContainer.thesis_service])],
+    thesis_service: Annotated[
+        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
 ):
     """Retrieves all theses for the current user."""
     theses = await thesis_service.get_user_theses(session, current_user.id)
@@ -69,7 +78,9 @@ async def get_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[ThesisService, Depends(Provide[ApplicationContainer.thesis_service])],
+    thesis_service: Annotated[
+        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
 ):
     """Retrieves a specific thesis by ID for the current user."""
     thesis = await thesis_service.get_user_thesis_by_id(
@@ -86,11 +97,15 @@ async def get_thesis(
 @inject
 async def update_thesis(  # noqa: PLR0913
     thesis_id: UUID,
-    thesis_data: ThesisUpdate,
+    thesis_data: ThesisUpdateRequest,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[ThesisService, Depends(Provide[ApplicationContainer.thesis_service])],
-    api_key_service: Annotated[APIKeyService, Depends(Provide[ApplicationContainer.api_key_service])],
+    thesis_service: Annotated[
+        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
+    api_key_service: Annotated[
+        APIKeyService, Depends(Provide[ApplicationContainer.api_key_service]),
+    ],
 ):
     """Updates a thesis for the current user."""
     try:
@@ -118,7 +133,9 @@ async def update_thesis_format(
     format_data: ThesisFormatUpdate,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[ThesisService, Depends(Provide[ApplicationContainer.thesis_service])],
+    thesis_service: Annotated[
+        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
 ):
     """Updates format settings for a thesis."""
     updated_format = await thesis_service.update_user_thesis_format(
@@ -138,8 +155,12 @@ async def delete_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[ThesisService, Depends(Provide[ApplicationContainer.thesis_service])],
-    api_key_service: Annotated[APIKeyService, Depends(Provide[ApplicationContainer.api_key_service])],
+    thesis_service: Annotated[
+        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
+    api_key_service: Annotated[
+        APIKeyService, Depends(Provide[ApplicationContainer.api_key_service]),
+    ],
 ):
     """Deletes a thesis for the current user."""
     # Fetch user's API key
@@ -162,7 +183,9 @@ async def generate_thesis_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_pdf_service: Annotated[ThesisPdfService, Depends(Provide[ApplicationContainer.thesis_pdf_service])],
+    thesis_pdf_service: Annotated[
+        ThesisPdfService, Depends(Provide[ApplicationContainer.thesis_pdf_service]),
+    ],
 ):
     """生成論文的PDF檔案"""
     updated_thesis = await thesis_pdf_service.generate_pdf(
@@ -182,8 +205,12 @@ async def download_thesis_docx(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[ThesisService, Depends(Provide[ApplicationContainer.thesis_service])],
-    docx_converter: Annotated[DocxConverter, Depends(Provide[ApplicationContainer.docx_converter])],
+    thesis_service: Annotated[
+        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
+    docx_converter: Annotated[
+        DocxConverter, Depends(Provide[ApplicationContainer.docx_converter]),
+    ],
 ):
     """下載論文的DOCX格式檔案"""
     # 檢查論文是否存在且屬於當前用戶

@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import HTTPException
 
 from models import Thesis as PydanticThesis
-from models.thesis import ThesisUpdate
+from models.thesis import ThesisUpdateData
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
 from services.thesis_service import ThesisService
@@ -212,7 +212,7 @@ class ThesisPdfService(BaseService):
         try:
             thesis_repository = ThesisRepository(session=session)
             updated_thesis = await thesis_repository.update(
-                data=ThesisUpdate(
+                data=ThesisUpdateData(
                     thesis_id=thesis_id,
                     pdf_path=pdf_path,
                 ),

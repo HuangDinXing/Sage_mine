@@ -32,9 +32,11 @@ class ThesisBase(BaseModel):
     )
 
 
-class ThesisCreate(BaseModel):
-    """Data model for creating a new thesis."""
+class ThesisCreateRequest(ThesisBase):
+    pass
 
+
+class ThesisCreateData(BaseModel):
     title: str
     user_id: UUID
     content: str | None = None
@@ -44,9 +46,11 @@ class ThesisCreate(BaseModel):
     format_settings_data: dict[str, Any] | None = None
 
 
-class ThesisUpdate(BaseModel):
-    """Data model for updating an existing thesis."""
+class ThesisUpdateRequest(ThesisBase):
+    pass
 
+
+class ThesisUpdateData(BaseModel):
     thesis_id: UUID
     title: str | None = None
     content: str | None = None

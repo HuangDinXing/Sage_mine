@@ -12,14 +12,14 @@ from models.db import Keyword as DBKeyword
 from models.db import Reference as DBReference
 from models.db import Thesis as DBThesis
 from models.db import ThesisFormat as DBThesisFormat
-from models.thesis import ThesisCreate, ThesisUpdate
+from models.thesis import ThesisCreateData, ThesisUpdateData
 
 
 class ThesisRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(self, data: ThesisCreate) -> DBThesis:
+    async def create(self, data: ThesisCreateData) -> DBThesis:
         new_thesis = DBThesis(
             title=data.title, content=data.content, user_id=data.user_id,
         )
@@ -146,7 +146,7 @@ class ThesisRepository:
         )
         return result.scalars().first()
 
-    async def update(self, data: ThesisUpdate) -> DBThesis | None:
+    async def update(self, data: ThesisUpdateData) -> DBThesis | None:
         update_data = {}
         if data.title is not None:
             update_data["title"] = data.title

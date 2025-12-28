@@ -29,12 +29,14 @@ from .thesis import (
     ReferenceUpdate,
     Thesis,
     ThesisBase,
-    ThesisCreate,
+    ThesisCreateData,
+    ThesisCreateRequest,
     ThesisFormat,
     ThesisFormatBase,
     ThesisFormatCreate,
     ThesisFormatUpdate,
-    ThesisUpdate,
+    ThesisUpdateData,
+    ThesisUpdateRequest,
 )
 
 __all__ = [
@@ -66,10 +68,12 @@ __all__ = [
     # Thesis-related models
     "Thesis",
     "ThesisBase",
-    "ThesisCreate",
+    "ThesisCreateData",
+    "ThesisCreateRequest",
     "ThesisFormat",
     "ThesisFormatBase",
     "ThesisFormatCreate",
     "ThesisFormatUpdate",
-    "ThesisUpdate",
+    "ThesisUpdateData",
+    "ThesisUpdateRequest",
 ]

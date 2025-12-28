@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.extractor.thesis_extractor import ThesisExtractor
 from db.database import Database
-from models import Thesis, ThesisCreate
+from models import Thesis, ThesisCreateRequest
 from repositories.image_repository import ImageRepository
 from services.api_key_service import APIKeyService
 from services.thesis_service import ThesisService
@@ -62,7 +62,7 @@ class UploadThesisService:
 
     async def upload(self, file_path: Path, user_id: UUID) -> Thesis:
         images = []
-        thesis = ThesisCreate(title=file_path.name, content="")
+        thesis = ThesisCreateRequest(title=file_path.name, content="")
 
         try:
             await self._validate_file(file_path)
@@ -77,7 +77,7 @@ class UploadThesisService:
                     user_id,
                 )
         except Exception as e:
-            thesis = ThesisCreate(
+            thesis = ThesisCreateRequest(
                 title=f"{file_path.name} - Conversion Failed",
                 content=str(e),
             )
@@ -112,8 +112,8 @@ class UploadThesisService:
         content: str,
         session: AsyncSession,
         user_id: UUID,
-    ) -> ThesisCreate:
-        thesis = ThesisCreate(title=filename, content=content)
+    ) -> ThesisCreateRequest:
+        thesis = ThesisCreateRequest(title=filename, content=content)
 
         try:
             if self.__config.environment == "testing":
@@ -128,7 +128,7 @@ class UploadThesisService:
                     api_key,
                 )
 
-                thesis = ThesisCreate(
+                thesis = ThesisCreateRequest(
                     title=thesis_extraction.title,
                     content=content,
                     authors=thesis_extraction.authors,
@@ -148,7 +148,7 @@ class UploadThesisService:
 
     async def save_thesis(
         self,
-        thesis: ThesisCreate,
+        thesis: ThesisCreateRequest,
         images: list[dict[str, str]],
         user_id: UUID,
     ) -> Thesis:

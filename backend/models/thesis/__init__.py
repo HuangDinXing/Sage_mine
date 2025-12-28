@@ -15,7 +15,14 @@ from .keyword import Keyword, KeywordBase, KeywordCreate, KeywordUpdate
 from .reference import Reference, ReferenceBase, ReferenceCreate, ReferenceUpdate
 
 # Import main thesis model last as it depends on the above models
-from .thesis import Thesis, ThesisBase, ThesisCreate, ThesisUpdate
+from .thesis import (
+    Thesis,
+    ThesisBase,
+    ThesisCreateData,
+    ThesisCreateRequest,
+    ThesisUpdateData,
+    ThesisUpdateRequest,
+)
 
 Thesis.model_rebuild()
 
@@ -34,10 +41,12 @@ __all__ = [
     "ReferenceUpdate",
     "Thesis",
     "ThesisBase",
-    "ThesisCreate",
+    "ThesisCreateData",
+    "ThesisCreateRequest",
     "ThesisFormat",
     "ThesisFormatBase",
     "ThesisFormatCreate",
     "ThesisFormatUpdate",
-    "ThesisUpdate",
+    "ThesisUpdateData",
+    "ThesisUpdateRequest",
 ]
