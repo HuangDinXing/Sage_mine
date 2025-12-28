@@ -1,4 +1,3 @@
-
 from typing import TYPE_CHECKING
 
 from dependency_injector import containers, providers
@@ -139,12 +138,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # Model name providers for runtime per-user model creation
-    large_model_name = "gemini-2.5-pro"
-    # large_model_name = providers.Callable(lambda cfg: cfg.large_llm_model, config)
+    large_model_name = providers.Callable(lambda cfg: cfg.large_llm_model, config)
     medium_model_name = providers.Callable(lambda cfg: cfg.medium_llm_model, config)
     small_model_name = providers.Callable(lambda cfg: cfg.small_llm_model, config)
     summarization_model_name = providers.Callable(
-        lambda cfg: cfg.small_llm_model, config,
+        lambda cfg: cfg.small_llm_model,
+        config,
     )
 
     # ==========================================================================
