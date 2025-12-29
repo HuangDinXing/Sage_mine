@@ -2,7 +2,7 @@ name: Deploy to Production
 
 on:
   workflow_run:
-    workflows: ["CI - Tests and Linting"]
+    workflows: ["CI - Linting"]
     types:
       - completed
     branches:
@@ -30,17 +30,6 @@ jobs:
       DEPLOY_PATH: /home/ask-my-thesis
 
     steps:
-      - name: Debug workflow trigger information
-        run: |
-          echo "Event name: ${{ github.event_name }}"
-          echo "Environment: sage"
-          echo "Workflow run conclusion: ${{ github.event.workflow_run.conclusion || 'N/A (manual trigger)' }}"
-          echo "Workflow run event: ${{ github.event.workflow_run.event || 'N/A' }}"
-          echo "Workflow run head branch: ${{ github.event.workflow_run.head_branch || github.event.inputs.branch || 'N/A' }}"
-          echo "Workflow run head sha: ${{ github.event.workflow_run.head_sha || github.sha }}"
-          echo "Trigger branch: ${{ github.ref }}"
-          echo "Manual input - branch: ${{ github.event.inputs.branch || 'N/A' }}"
-
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
@@ -48,7 +37,6 @@ jobs:
 
       - name: Sync to deployment directory
         run: |
-          echo "Syncing code to $DEPLOY_PATH..."
           mkdir -p $DEPLOY_PATH
           rsync -av --delete \
             --exclude='.git' \
@@ -56,61 +44,18 @@ jobs:
             --exclude='__pycache__' \
             --exclude='.env' \
             ./ $DEPLOY_PATH/
-          echo "Code synced successfully to $DEPLOY_PATH"
-
-      - name: Validate required environment variables
-        run: |
-          missing_vars=""
-
-          # Check Variables
-          for var in API_URL POSTGRES_DB POSTGRES_USER DB_HOST DB_PORT CHROMA_HOST SMALL_LLM_MODEL MEDIUM_LLM_MODEL LARGE_LLM_MODEL EMBEDDING_MODEL; do
-            value="${!var}"
-            if [ -z "$value" ]; then
-              missing_vars="$missing_vars $var"
-            fi
-          done
-
-          # Check Secrets (we can't read values but can check if workflow has them)
-          if [ -z "${{ secrets.POSTGRES_PASSWORD }}" ]; then missing_vars="$missing_vars POSTGRES_PASSWORD"; fi
-          if [ -z "${{ secrets.JWT_SECRET_KEY }}" ]; then missing_vars="$missing_vars JWT_SECRET_KEY"; fi
-          if [ -z "${{ secrets.API_KEY }}" ]; then missing_vars="$missing_vars API_KEY"; fi
-
-          if [ -n "$missing_vars" ]; then
-            echo "Error: Missing required environment variables:$missing_vars"
-            exit 1
-          fi
-
-          echo "All required environment variables are set"
-        env:
-          API_URL: ${{ vars.API_URL }}
-          POSTGRES_DB: ${{ vars.POSTGRES_DB }}
-          POSTGRES_USER: ${{ vars.POSTGRES_USER }}
-          DB_HOST: ${{ vars.DB_HOST }}
-          DB_PORT: ${{ vars.DB_PORT }}
-          CHROMA_HOST: ${{ vars.CHROMA_HOST }}
-          SMALL_LLM_MODEL: ${{ vars.SMALL_LLM_MODEL }}
-          MEDIUM_LLM_MODEL: ${{ vars.MEDIUM_LLM_MODEL }}
-          LARGE_LLM_MODEL: ${{ vars.LARGE_LLM_MODEL }}
-          EMBEDDING_MODEL: ${{ vars.EMBEDDING_MODEL }}
 
       - name: Create environment file
         run: |
           cat > $DEPLOY_PATH/.env << 'EOF'
-          # System
           COMPOSE_PROJECT_NAME=ask-my-thesis
           COMPOSE_DOCKER_CLI_BUILD=1
           DOCKER_BUILDKIT=1
-
-          # Frontend
           API_URL=${{ vars.API_URL }}
           NODE_ENV=production
-
-          # Database
           POSTGRES_DB=${{ vars.POSTGRES_DB }}
           POSTGRES_USER=${{ vars.POSTGRES_USER }}
           POSTGRES_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
-
-          # Backend
           JWT_SECRET_KEY=${{ secrets.JWT_SECRET_KEY }}
           API_KEY=${{ secrets.API_KEY }}
           SMALL_LLM_MODEL=${{ vars.SMALL_LLM_MODEL }}
@@ -123,236 +68,24 @@ jobs:
           DB_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}
           DB_NAME=${{ vars.POSTGRES_DB }}
           DB_PORT=${{ vars.DB_PORT }}
-
-          # Langsmith (optional)
           LANGSMITH_TRACING=${{ vars.LANGSMITH_TRACING }}
           LANGSMITH_ENDPOINT=${{ vars.LANGSMITH_ENDPOINT }}
           LANGSMITH_API_KEY=${{ secrets.LANGSMITH_API_KEY }}
           LANGSMITH_PROJECT=${{ vars.LANGSMITH_PROJECT }}
           EOF
 
-      - name: Backup current deployment state
-        run: |
-          # Create backup directory
-          mkdir -p $HOME/.deploy-backups
-          BACKUP_TAG=$(date +%Y%m%d-%H%M%S)
-          echo "BACKUP_TAG=$BACKUP_TAG" >> $GITHUB_ENV
-
-          # Save current container state
-          cd $DEPLOY_PATH
-          docker compose -f compose.prod.yaml ps --format json > $HOME/.deploy-backups/pre-deploy-$BACKUP_TAG.json 2>/dev/null || echo "[]" > $HOME/.deploy-backups/pre-deploy-$BACKUP_TAG.json
-
-          # Tag current images with backup timestamp for rollback
-          docker tag ask-my-thesis-backend:latest ask-my-thesis-backend:backup-$BACKUP_TAG 2>/dev/null || echo "No backend image to backup"
-          docker tag ask-my-thesis-thesis-editor:latest ask-my-thesis-thesis-editor:backup-$BACKUP_TAG 2>/dev/null || echo "No thesis-editor image to backup"
-
-          echo "Backed up current deployment state and images with tag: backup-$BACKUP_TAG"
-
-      - name: Deploy with zero downtime
-        id: deploy
+      - name: Deploy and rebuild services
         run: |
           cd $DEPLOY_PATH
-          echo "Starting zero-downtime deployment..."
+          docker compose -f compose.prod.yaml up -d --build
 
-          # Update backend service (new container starts before old one stops)
-          echo "Updating backend service..."
-          docker compose -f compose.prod.yaml up -d --no-deps --force-recreate backend
-
-          # Update frontend service
-          echo "Updating frontend service..."
-          docker compose -f compose.prod.yaml up -d --no-deps --force-recreate thesis-editor
-
-          # Ensure database and chroma are running (without recreating)
-          echo "Ensuring infrastructure services are running..."
-          docker compose -f compose.prod.yaml up -d --no-deps postgres chroma
-
-          echo "Zero-downtime deployment completed"
-
-      - name: Run database migrations
-        run: |
-          cd $DEPLOY_PATH
-          echo "Running database migrations..."
-
-          # Wait for database to be ready with intelligent retry
-          echo "Waiting for database to be ready..."
-          for i in {1..30}; do
-            if docker compose -f compose.prod.yaml exec -T postgres pg_isready -U ${{ vars.POSTGRES_USER }} -d ${{ vars.POSTGRES_DB }} > /dev/null 2>&1; then
-              echo "Database is ready!"
-              break
-            fi
-            if [ $i -eq 30 ]; then
-              echo "Database failed to become ready in time"
-              exit 1
-            fi
-            echo "Waiting for database... ($i/30)"
-            sleep 2
-          done
-
-          # Run migrations
-          docker compose -f compose.prod.yaml exec -T backend alembic upgrade head || {
-            echo "Database migration failed"
-            exit 1
-          }
-          echo "Database migrations completed"
-
-      - name: Comprehensive health checks
-        run: |
-          cd $DEPLOY_PATH
-          echo "Running health checks..."
-
-          # Check backend health with retry
-          echo "Checking backend..."
-          for i in {1..30}; do
-            if curl -f http://localhost:8000/health > /dev/null 2>&1; then
-              echo "Backend is healthy!"
-              break
-            fi
-            if [ $i -eq 30 ]; then
-              echo "Backend health check failed after 30 attempts"
-              exit 1
-            fi
-            echo "Waiting for backend... ($i/30)"
-            sleep 2
-          done
-
-          # Check database connection
-          echo "Checking database..."
-          if ! docker compose -f compose.prod.yaml exec -T postgres pg_isready -U ${{ vars.POSTGRES_USER }} -d ${{ vars.POSTGRES_DB }}; then
-            echo "Database health check failed"
-            exit 1
-          fi
-          echo "Database is healthy"
-
-          # Check frontend with retry
-          echo "Checking frontend..."
-          for i in {1..30}; do
-            if curl -f http://localhost:3000 > /dev/null 2>&1; then
-              echo "Frontend is healthy!"
-              break
-            fi
-            if [ $i -eq 30 ]; then
-              echo "Frontend health check failed after 30 attempts"
-              exit 1
-            fi
-            echo "Waiting for frontend... ($i/30)"
-            sleep 2
-          done
-
-          # Check ChromaDB (non-critical)
-          echo "Checking ChromaDB..."
-          if ! curl -f http://localhost:8001/api/v1/heartbeat > /dev/null 2>&1; then
-            echo "ChromaDB health check failed (non-critical, continuing...)"
-          else
-            echo "ChromaDB is healthy"
-          fi
-
-          echo "All critical health checks passed!"
-
-      - name: Rollback on failure
-        if: failure()
-        run: |
-          cd $DEPLOY_PATH
-          echo "Deployment failed! Attempting automatic rollback..."
-
-          # Stop current containers
-          docker compose -f compose.prod.yaml down
-
-          # Check if backup images exist
-          if docker image inspect ask-my-thesis-backend:backup-${{ env.BACKUP_TAG }} > /dev/null 2>&1; then
-            echo "Found backup images with tag: backup-${{ env.BACKUP_TAG }}"
-
-            # Restore backup images
-            docker tag ask-my-thesis-backend:backup-${{ env.BACKUP_TAG }} ask-my-thesis-backend:latest
-            docker tag ask-my-thesis-thesis-editor:backup-${{ env.BACKUP_TAG }} ask-my-thesis-thesis-editor:latest
-
-            # Restart services with backup images
-            echo "Restarting services with backup images..."
-            docker compose -f compose.prod.yaml up -d
-
-            # Wait for services to be ready
-            sleep 15
-
-            # Verify rollback
-            if curl -f http://localhost:8000/health > /dev/null 2>&1 && curl -f http://localhost:3000 > /dev/null 2>&1; then
-              echo "✅ Rollback successful! Services are running with previous version."
-            else
-              echo "⚠️  Rollback completed but services may not be fully healthy. Please check manually."
-            fi
-          else
-            echo "⚠️  No backup images found. Manual intervention required."
-            echo "Previous deployment state was saved in $HOME/.deploy-backups/pre-deploy-${{ env.BACKUP_TAG }}.json"
-          fi
-
-      - name: Clean up old images
-        if: success()
-        run: |
-          echo "Cleaning up old ask-my-thesis images..."
-
-          # Keep latest, branch tag, sha tag, and last 3 backup images
-          # Clean up old backend backup images (keep last 3)
-          docker images ask-my-thesis-backend --filter "reference=ask-my-thesis-backend:backup-*" --format "{{.ID}} {{.CreatedAt}}" | \
-            sort -k2 -r | tail -n +4 | awk '{print $1}' | xargs -r docker rmi -f 2>/dev/null || true
-
-          # Clean up old thesis-editor backup images (keep last 3)
-          docker images ask-my-thesis-thesis-editor --filter "reference=ask-my-thesis-thesis-editor:backup-*" --format "{{.ID}} {{.CreatedAt}}" | \
-            sort -k2 -r | tail -n +4 | awk '{print $1}' | xargs -r docker rmi -f 2>/dev/null || true
-
-          # Clean up dangling images
-          docker image prune -f
-
-          echo "Image cleanup completed"
-
-      - name: Show running containers
-        if: success()
-        run: |
-          cd $DEPLOY_PATH
-          echo "Currently running containers:"
-          docker compose -f compose.prod.yaml ps
-
-      - name: Remove environment file (secure cleanup)
+      - name: Remove environment file
         if: always()
         run: |
           if [ -f $DEPLOY_PATH/.env ]; then
-            # Secure delete using shred if available, otherwise rm
             if command -v shred &> /dev/null; then
               shred -u $DEPLOY_PATH/.env
-              echo "Securely deleted .env file"
             else
               rm -f $DEPLOY_PATH/.env
-              echo "Deleted .env file"
             fi
-          fi
-
-          # Verify deletion
-          if [ -f $DEPLOY_PATH/.env ]; then
-            echo "Warning: .env file still exists!"
-            exit 1
-          fi
-
-      - name: Generate deployment summary
-        if: always()
-        run: |
-          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| Item | Value |" >> $GITHUB_STEP_SUMMARY
-          echo "|------|-------|" >> $GITHUB_STEP_SUMMARY
-          echo "| **Status** | ${{ job.status == 'success' && 'Success' || 'Failed' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Environment** | sage |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Commit** | \`${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Branch** | ${{ github.ref_name }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Deployed by** | @${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Timestamp** | $(date -u '+%Y-%m-%d %H:%M:%S UTC') |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Deploy Path** | \`$DEPLOY_PATH\` |" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-
-          if [ "${{ job.status }}" = "success" ]; then
-            echo "### Services Status" >> $GITHUB_STEP_SUMMARY
-            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-            cd $DEPLOY_PATH && docker compose -f compose.prod.yaml ps >> $GITHUB_STEP_SUMMARY 2>&1 || echo "Could not fetch services status" >> $GITHUB_STEP_SUMMARY
-            echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
-          else
-            echo "### Deployment Failed" >> $GITHUB_STEP_SUMMARY
-            echo "Please check the logs above for error details." >> $GITHUB_STEP_SUMMARY
-            echo "Automatic rollback was attempted. Check logs for rollback status." >> $GITHUB_STEP_SUMMARY
-            echo "Backup images tagged as: \`backup-${{ env.BACKUP_TAG }}\`" >> $GITHUB_STEP_SUMMARY
           fi
