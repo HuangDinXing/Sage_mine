@@ -1,9 +1,14 @@
 from logging.config import fileConfig
+from typing import TYPE_CHECKING
 
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
+from containers import ApplicationContainer
 from models.db import Base
+
+if TYPE_CHECKING:
+    from db import Database
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -17,12 +22,8 @@ if config.config_file_name is not None:
 # Get the synchronous URL for Alembic
 # Only set URL if running from command line (not programmatically)
 if not config.get_main_option("sqlalchemy.url"):
-    # Import here to avoid circular imports and container initialization
-    from containers import ApplicationContainer
-    from db import Database
-    
     container = ApplicationContainer()
-    database: Database = container.database()
+    database = container.database()
     config.set_main_option("sqlalchemy.url", database._get_alembic_url())
 
 # add your model's MetaData object here

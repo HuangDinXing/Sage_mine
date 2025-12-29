@@ -8,6 +8,11 @@ from agents.extractor.data_extractor import DataExtractor, ThesisExtraction
 from utils import logger
 
 
+class ThesisDataExtractionError(Exception):
+    """Exception raised when thesis data extraction fails."""
+
+
+
 class ThesisExtractionState(MessagesState):
     content: str
     api_key: str
@@ -42,14 +47,16 @@ class ThesisExtractor:
             final_state: ThesisExtractionState = await self._workflow.ainvoke(
                 initial_state,
             )
-            return final_state["extracted_data"]
         except Exception as e:
             logger.error(
-                f"Error occurred while extracting thesis data: {e}",
+                "Error occurred while extracting thesis data: %s",
+                e,
                 exc_info=True,
             )
             msg = f"Thesis data extraction failed: {e!s}"
-            raise Exception(msg) from e
+            raise ThesisDataExtractionError(msg) from e
+        else:
+            return final_state["extracted_data"]
 
     async def _extract_data_node(
         self,
@@ -62,11 +69,12 @@ class ThesisExtractor:
                 state["content"],
                 state["api_key"],
             )
-            return state
         except Exception as e:
-            logger.error(f"Data extraction failed: {e}", exc_info=True)
+            logger.error("Data extraction failed: %s", e, exc_info=True)
             msg = f"Data extraction stage failed: {e!s}"
-            raise Exception(msg) from e
+            raise ThesisDataExtractionError(msg) from e
+        else:
+            return state
 
     def _validate_input(self, markdown_content: str) -> None:
         if not markdown_content or not markdown_content.strip():

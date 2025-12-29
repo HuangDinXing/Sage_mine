@@ -98,7 +98,7 @@ class BenchmarkRunner:
                 shutil.rmtree(benchmark_image_dir)
                 logger.info("Cleaned up benchmark images directory")
             except Exception as e:
-                logger.warning(f"Failed to clean benchmark images: {e}")
+                logger.warning("Failed to clean benchmark images: %s", e)
 
         # Recreate the directory
         benchmark_image_dir.mkdir(parents=True, exist_ok=True)
@@ -184,9 +184,10 @@ class BenchmarkRunner:
         )
 
         logger.info(
-            f"[green]Completed {len(dataset)} evaluations "
-            f"in {total_elapsed_time:.1f}s "
-            f"(avg: {average_time_per_sample:.1f}s/sample)\r\n",
+            "[green]Completed %d evaluations in %.1fs (avg: %.1fs/sample)\r\n",
+            len(dataset),
+            total_elapsed_time,
+            average_time_per_sample,
         )
 
         return evaluation_results

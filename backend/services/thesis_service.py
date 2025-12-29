@@ -7,8 +7,10 @@ from models import (
     AuthorCreate,
     KeywordCreate,
     ReferenceCreate,
-    ThesisCreate,
-    ThesisUpdate,
+    ThesisCreateData,
+    ThesisCreateRequest,
+    ThesisUpdateData,
+    ThesisUpdateRequest,
 )
 from models import Thesis as PydanticThesis
 from models import ThesisFormat as PydanticThesisFormat
@@ -104,7 +106,7 @@ class ThesisService(BaseService):
 
         return errors
 
-    def _cleanup_thesis_data(self, thesis_data: ThesisCreate) -> None:
+    def _cleanup_thesis_data(self, thesis_data: ThesisCreateRequest) -> None:
         """Clean up thesis data by removing duplicates and validation."""
         if not thesis_data.title or not thesis_data.title.strip():
             thesis_data.title = "學術論文"
@@ -126,22 +128,25 @@ class ThesisService(BaseService):
             try:
                 FileUtil.delete_file(image.path)
             except Exception as e:
-                logger.error(f"Failed to delete image file {image.path}: {e}")
+                logger.error("Failed to delete image file %s: %s", image.path, e)
 
         # Delete PDF file
         if thesis.pdf_path:
             try:
                 FileUtil.delete_file(thesis.absolute_pdf_path)
             except Exception as e:
-                logger.error(f"Failed to delete PDF file {thesis.pdf_path}: {e}")
+                logger.error("Failed to delete PDF file %s: %s", thesis.pdf_path, e)
 
     async def _validate_and_prepare_update_data(
         self,
-        thesis_id: UUID,  # noqa: ARG002
-        thesis_data: ThesisUpdate,
-    ) -> dict[str, Any]:
-        """Validate and prepare update data."""
-        update_kwargs: dict[str, Any] = {"title": thesis_data.title}
+        thesis_id: UUID,
+        thesis_data: ThesisUpdateRequest,
+    ) -> ThesisUpdateData:
+        """Validate and prepare update data, converting Request to Repository format."""
+        update_kwargs: dict[str, Any] = {
+            "thesis_id": thesis_id,
+            "title": thesis_data.title,
+        }
 
         if thesis_data.content is not None:
             update_kwargs["content"] = thesis_data.content
@@ -172,12 +177,12 @@ class ThesisService(BaseService):
             msg = f"Validation errors: {'; '.join(validation_errors)}"
             raise ValueError(msg)
 
-        return update_kwargs
+        return ThesisUpdateData(**update_kwargs)
 
     async def create_thesis(
         self,
         session: AsyncSession,
-        thesis_data: ThesisCreate,
+        thesis_data: ThesisCreateRequest,
         user_id: UUID,
     ) -> PydanticThesis:
         """Creates a new thesis with validation."""
@@ -204,12 +209,14 @@ class ThesisService(BaseService):
 
         thesis_repository = ThesisRepository(session=session)
         db_thesis = await thesis_repository.create(
-            title=thesis_data.title,
-            content=thesis_data.content,
-            user_id=user_id,
-            authors_data=authors_data,
-            keywords_data=keywords_data,
-            references_data=references_data,
+            data=ThesisCreateData(
+                title=thesis_data.title,
+                content=thesis_data.content,
+                user_id=user_id,
+                authors_data=authors_data,
+                keywords_data=keywords_data,
+                references_data=references_data,
+            ),
         )
 
         return PydanticThesis.model_validate(db_thesis)
@@ -234,7 +241,7 @@ class ThesisService(BaseService):
         self,
         session: AsyncSession,
         thesis_id: UUID,
-        update_data: ThesisUpdate,
+        update_data: ThesisUpdateData,
     ) -> PydanticThesis | None:
         """Updates a thesis."""
         thesis_repository = ThesisRepository(session=session)
@@ -302,7 +309,7 @@ class ThesisService(BaseService):
         self,
         session: AsyncSession,
         thesis_id: UUID,
-        thesis_data: ThesisUpdate,
+        thesis_data: ThesisUpdateRequest,
         user_id: UUID,
         api_key: str,
     ) -> PydanticThesis | None:
@@ -315,15 +322,13 @@ class ThesisService(BaseService):
         if not existing_thesis:
             return None
 
-        update_kwargs = await self._validate_and_prepare_update_data(
+        # Convert Request to Repository format with validation
+        update_data = await self._validate_and_prepare_update_data(
             thesis_id,
             thesis_data,
         )
 
-        updated_db_thesis = await thesis_repository.update(
-            thesis_id,
-            **update_kwargs,
-        )
+        updated_db_thesis = await thesis_repository.update(data=update_data)
         if not updated_db_thesis:
             return None
 
@@ -333,7 +338,7 @@ class ThesisService(BaseService):
             thesis_vector = ThesisVector(config=self.config, api_key=api_key)
             await thesis_vector.add_thesis(updated_db_thesis)
         except Exception as e:
-            logger.error(f"Failed to update thesis vector data: {e}")
+            logger.error("Failed to update thesis vector data: %s", e)
 
         return PydanticThesis.model_validate(updated_db_thesis)
 

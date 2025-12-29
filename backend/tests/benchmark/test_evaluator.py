@@ -1,7 +1,9 @@
 """Unit tests for BenchmarkEvaluator."""
 
+import tempfile
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
@@ -10,14 +12,13 @@ import pytest
 from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
+from models.db import Thesis as DBThesis
+from models.thesis.format import ThesisFormat
+from models.thesis.thesis import Thesis
 
 
 def create_mock_thesis():
     """Create a properly structured mock thesis that can pass Pydantic validation."""
-
-    from models.thesis.format import ThesisFormat
-    from models.thesis.thesis import Thesis
-
     thesis_id = UUID("12345678-1234-1234-1234-123456789abc")
     format_id = UUID("87654321-4321-4321-4321-cba987654321")
 
@@ -39,7 +40,7 @@ def create_mock_thesis():
         id=thesis_id,
         title="Test Thesis",
         content="Test content",
-        pdf_path="/tmp/test.pdf",
+        pdf_path=str(Path(tempfile.gettempdir()) / "test_thesis.pdf"),
         authors=[],
         keywords=[],
         references=[],
@@ -57,7 +58,7 @@ def patch_thesis_repository_update(monkeypatch):
     greenlet context) when converting to pydantic models.
     """
 
-    async def _fake_update(self, thesis_id, pdf_path):
+    async def _fake_update(_self, **_kwargs):
         return create_mock_thesis()
 
     monkeypatch.setattr(
@@ -127,7 +128,7 @@ class TestBenchmarkEvaluator:
         )
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_success(
+    async def test_evaluate_sample_success(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -151,7 +152,7 @@ class TestBenchmarkEvaluator:
 
         # Mock ApplicationContainer database to yield the real test session
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -177,8 +178,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert a thesis row matching the upload service's expected id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -258,7 +257,7 @@ class TestBenchmarkEvaluator:
         assert "Database error" in result.error
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_analyzer_failure(
+    async def test_evaluate_sample_analyzer_failure(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -272,7 +271,7 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.side_effect = Exception("Analysis failed")
 
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -298,8 +297,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -319,7 +316,7 @@ class TestBenchmarkEvaluator:
         assert "Analysis failed" in result.error
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_no_mistakes_found(
+    async def test_evaluate_sample_no_mistakes_found(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -332,7 +329,7 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.return_value = []
 
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -358,8 +355,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -381,7 +376,7 @@ class TestBenchmarkEvaluator:
         assert len(result.expected_rules) == expected_error_count
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_benchmark_user_id(
+    async def test_evaluate_sample_benchmark_user_id(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -406,8 +401,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -428,7 +421,7 @@ class TestBenchmarkEvaluator:
         assert call_args.kwargs["user_id"] == BENCHMARK_USER_ID
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_detected_mistakes_format(
+    async def test_evaluate_sample_detected_mistakes_format(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -449,7 +442,7 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -475,8 +468,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",
@@ -501,7 +492,7 @@ class TestBenchmarkEvaluator:
         assert mistake.suggestion == "統一使用相同字體"
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_multiple_mistakes(
+    async def test_evaluate_sample_multiple_mistakes(  # noqa: PLR0913
         self,
         evaluator,
         benchmark_sample,
@@ -528,7 +519,7 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
         with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector"
+            "benchmark.evaluator.ThesisVector",
         ) as mock_thesis_vector_class:
             mock_database = MagicMock()
 
@@ -554,8 +545,6 @@ class TestBenchmarkEvaluator:
             mock_container.return_value = mock_container_instance
 
             # Insert thesis row matching expected upload id
-            from models.db import Thesis as DBThesis
-
             db_thesis = DBThesis(
                 id=UUID("12345678-1234-1234-1234-123456789abc"),
                 title="Test Thesis",

@@ -8,6 +8,13 @@ import pytest
 
 from benchmark.dataset import BenchmarkDataset, BenchmarkSample, ErrorAnnotation
 
+# Test constants
+EXPECTED_SAMPLE_COUNT = 2
+EXPECTED_ERROR_COUNT = 3
+EXPECTED_UNIQUE_RULES = 3
+EXPECTED_AVG_ERRORS = 1.5
+SINGLE_ERROR_COUNT = 1
+
 
 class TestBenchmarkDataset:
     """Test suite for BenchmarkDataset."""
@@ -49,7 +56,7 @@ class TestBenchmarkDataset:
         """Test successful dataset loading."""
         dataset = BenchmarkDataset(temp_dataset)
 
-        assert len(dataset) == 2
+        assert len(dataset) == EXPECTED_SAMPLE_COUNT
         assert dataset.samples[0].id == "sample_001"
         assert dataset.samples[1].id == "sample_002"
 
@@ -64,7 +71,7 @@ class TestBenchmarkDataset:
                 f.write(json.dumps(sample_jsonl_content[1], ensure_ascii=False) + "\n")
 
             dataset = BenchmarkDataset(dataset_path)
-            assert len(dataset) == 2
+            assert len(dataset) == EXPECTED_SAMPLE_COUNT
 
     def test_load_dataset_invalid_json(self):
         """Test loading dataset with invalid JSON."""
@@ -88,7 +95,7 @@ class TestBenchmarkDataset:
         dataset = BenchmarkDataset(temp_dataset)
         samples = list(dataset)
 
-        assert len(samples) == 2
+        assert len(samples) == EXPECTED_SAMPLE_COUNT
         assert all(isinstance(s, BenchmarkSample) for s in samples)
 
     def test_dataset_indexing(self, temp_dataset):
@@ -122,13 +129,13 @@ class TestBenchmarkDataset:
         dataset = BenchmarkDataset(temp_dataset)
         stats = dataset.calculate_statistics()
 
-        assert stats["total_samples"] == 2
-        assert stats["total_expected_errors"] == 3
-        assert stats["avg_errors_per_sample"] == 1.5
-        assert stats["unique_rules"] == 3
-        assert stats["rule_distribution"]["字體格式"] == 1
-        assert stats["rule_distribution"]["圖片格式"] == 1
-        assert stats["rule_distribution"]["數學公式格式"] == 1
+        assert stats["total_samples"] == EXPECTED_SAMPLE_COUNT
+        assert stats["total_expected_errors"] == EXPECTED_ERROR_COUNT
+        assert stats["avg_errors_per_sample"] == EXPECTED_AVG_ERRORS
+        assert stats["unique_rules"] == EXPECTED_UNIQUE_RULES
+        assert stats["rule_distribution"]["字體格式"] == SINGLE_ERROR_COUNT
+        assert stats["rule_distribution"]["圖片格式"] == SINGLE_ERROR_COUNT
+        assert stats["rule_distribution"]["數學公式格式"] == SINGLE_ERROR_COUNT
 
     def test_validate_rule_names_success(self, temp_dataset):
         """Test successful rule name validation."""
@@ -218,7 +225,7 @@ class TestBenchmarkDataset:
         assert sample.metadata == metadata
         assert sample.metadata["title"] == "Test Thesis"
 
-    def test_get_absolute_pdf_path_success(self, temp_dataset):
+    def test_get_absolute_pdf_path_success(self):
         """Test resolving absolute PDF path."""
         with TemporaryDirectory() as tmpdir:
             dataset_root = Path(tmpdir)
@@ -304,7 +311,7 @@ class TestBenchmarkDataset:
             dataset = BenchmarkDataset(dataset_path)
 
             # Should load only the 2 valid samples
-            assert len(dataset) == 2
+            assert len(dataset) == EXPECTED_SAMPLE_COUNT
             assert dataset.samples[0].id == "sample_001"
             assert dataset.samples[1].id == "sample_002"
 

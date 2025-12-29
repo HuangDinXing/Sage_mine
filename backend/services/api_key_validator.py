@@ -11,6 +11,7 @@ class APIKeyValidator:
         try:
             client = genai.Client(api_key=api_key)
             list(client.models.list())
-            return True
         except Exception:
             return False
+        else:
+            return True

@@ -63,7 +63,7 @@ class ConversationService:
 
         return Conversation.model_validate(conversation) if conversation else None
 
-    async def chat(
+    async def chat(  # noqa: PLR0913
         self,
         conversation_id: UUID,
         client_id: UUID,

@@ -33,6 +33,16 @@ CUSTOM_X_TOLERANCE = 2.5
 CUSTOM_PARAGRAPH_SPACING_FACTOR = 2.0
 TEST_PAGE_NUMBER = 3
 
+# Expected counts
+EXPECTED_WORD_COUNT_TWO = 2
+EXPECTED_WORD_COUNT_THREE = 3
+EXPECTED_LINE_COUNT_TWO = 2
+EXPECTED_PARAGRAPH_COUNT_TWO = 2
+
+# Expected measurements
+EXPECTED_LINE_HEIGHT = 12.0
+EXPECTED_LINE_SPACING = 8.0
+
 # =============================================================================
 # Test Fixtures
 # =============================================================================
@@ -179,7 +189,7 @@ class TestReadThesisStyle:
                     bottom=112.0,
                     chars=[create_char("H", "Arial", 12.0, x0=50.0, x1=60.0)],
                 ),
-            ]
+            ],
         )
 
         mock_pdf = MagicMock()
@@ -222,13 +232,13 @@ class TestReadPage:
                     bottom=112.0,
                     chars=[create_char("P", "Times", 14.0, x0=50.0, x1=60.0)],
                 ),
-            ]
+            ],
         )
 
-        result = read_page(mock_page, 3, default_config)
+        result = read_page(mock_page, TEST_PAGE_NUMBER, default_config)
 
         assert len(result) > 0
-        assert result[0].page_number == 3
+        assert result[0].page_number == TEST_PAGE_NUMBER
         assert "Paragraph" in result[0].text
 
 
@@ -257,9 +267,9 @@ class TestGroupWordsIntoLines:
             create_word("World", top=100.5, x0=80.0),
             create_word("Test", top=101.0, x0=120.0),
         ]
-        lines = group_words_into_lines(words, y_tolerance=3.0)
+        lines = group_words_into_lines(words, y_tolerance=DEFAULT_Y_TOLERANCE)
         assert len(lines) == 1
-        assert len(lines[0]) == 3
+        assert len(lines[0]) == EXPECTED_WORD_COUNT_THREE
 
     def test_multiple_lines(self) -> None:
         """Test words on multiple lines."""
@@ -268,8 +278,8 @@ class TestGroupWordsIntoLines:
             create_word("Line2", top=120.0, x0=50.0),
             create_word("Line3", top=140.0, x0=50.0),
         ]
-        lines = group_words_into_lines(words, y_tolerance=3.0)
-        assert len(lines) == 3
+        lines = group_words_into_lines(words, y_tolerance=DEFAULT_Y_TOLERANCE)
+        assert len(lines) == EXPECTED_WORD_COUNT_THREE
         assert lines[0][0]["text"] == "Line1"
         assert lines[1][0]["text"] == "Line2"
         assert lines[2][0]["text"] == "Line3"
@@ -281,9 +291,9 @@ class TestGroupWordsIntoLines:
             create_word("Word2", top=103.0, x0=80.0),  # Within tolerance
             create_word("Word3", top=107.0, x0=110.0),  # Exceeds tolerance
         ]
-        lines = group_words_into_lines(words, y_tolerance=3.0)
-        assert len(lines) == 2
-        assert len(lines[0]) == 2
+        lines = group_words_into_lines(words, y_tolerance=DEFAULT_Y_TOLERANCE)
+        assert len(lines) == EXPECTED_LINE_COUNT_TWO
+        assert len(lines[0]) == EXPECTED_WORD_COUNT_TWO
         assert len(lines[1]) == 1
 
 
@@ -311,8 +321,8 @@ class TestDetectParagraphs:
             [create_word("Para1Line2", top=115.0, x0=50.0, bottom=127.0, size=12.0)],
             [create_word("Para2Line1", top=150.0, x0=50.0, bottom=162.0, size=12.0)],
         ]
-        paragraphs = detect_paragraphs(lines, paragraph_spacing_factor=1.8)
-        assert len(paragraphs) == 2
+        paragraphs = detect_paragraphs(lines, paragraph_spacing_factor=DEFAULT_PARAGRAPH_SPACING_FACTOR)
+        assert len(paragraphs) == EXPECTED_PARAGRAPH_COUNT_TWO
         assert "Para1Line1" in paragraphs[0].text
         assert "Para2Line1" in paragraphs[1].text
 
@@ -419,7 +429,7 @@ class TestCreateParagraph:
                         create_char("e", "Arial", 12.0, x0=60.0, x1=70.0),
                     ],
                 ),
-            ]
+            ],
         ]
 
         paragraph = create_paragraph(para_lines)
@@ -434,8 +444,8 @@ class TestCreateParagraph:
         para_lines = [
             [
                 create_word(
-                    "First", top=100.0, x0=50.0, chars=[create_char("F", "Times", 14.0)]
-                )
+                    "First", top=100.0, x0=50.0, chars=[create_char("F", "Times", 14.0)],
+                ),
             ],
             [
                 create_word(
@@ -443,7 +453,7 @@ class TestCreateParagraph:
                     top=120.0,
                     x0=50.0,
                     chars=[create_char("S", "Times", 14.0)],
-                )
+                ),
             ],
         ]
 
@@ -467,12 +477,12 @@ class TestCreateParagraph:
                         create_char("x", "Arial", 14.0),
                     ],
                 ),
-            ]
+            ],
         ]
 
         paragraph = create_paragraph(para_lines)
 
-        assert len(paragraph.font_summary) == 3
+        assert len(paragraph.font_summary) == EXPECTED_WORD_COUNT_THREE
         assert "Arial (12pt)" in paragraph.font_summary
         assert "Times (12pt)" in paragraph.font_summary
         assert "Arial (14pt)" in paragraph.font_summary
@@ -500,7 +510,7 @@ class TestCalculateAverageLineHeight:
     def test_single_line(self) -> None:
         """Test single line."""
         lines = [[{"top": 100.0, "bottom": 112.0}]]
-        assert calculate_average_line_height(lines) == 12.0
+        assert calculate_average_line_height(lines) == EXPECTED_LINE_HEIGHT
 
     def test_multiple_lines(self) -> None:
         """Test multiple lines."""
@@ -509,7 +519,7 @@ class TestCalculateAverageLineHeight:
             [{"top": 200.0, "bottom": 214.0}],  # height 14
             [{"top": 300.0, "bottom": 310.0}],  # height 10
         ]
-        assert calculate_average_line_height(lines) == 12.0  # (12 + 14 + 10) / 3
+        assert calculate_average_line_height(lines) == EXPECTED_LINE_HEIGHT  # (12 + 14 + 10) / 3
 
     def test_invalid_data(self) -> None:
         """Test with invalid data."""
@@ -527,7 +537,7 @@ class TestCalculateLineSpacing:
         """Test normal line spacing."""
         prev_line = [{"bottom": 112.0}]
         current_line = [{"top": 120.0}]
-        assert calculate_line_spacing(prev_line, current_line) == 8.0
+        assert calculate_line_spacing(prev_line, current_line) == EXPECTED_LINE_SPACING
 
     def test_no_gap(self) -> None:
         """Test no gap between lines."""

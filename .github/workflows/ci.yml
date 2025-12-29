@@ -1,0 +1,251 @@
+name: CI - Tests and Linting
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+  backend-tests:
+    name: Backend Tests
+    runs-on: self-hosted
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      chroma:
+        image: chromadb/chroma:1.1.1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build test Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/backend/Dockerfile.prod
+          push: false
+          load: true
+          tags: backend-test:${{ github.sha }}
+          cache-from: type=local,src=/tmp/.buildx-cache-backend
+          cache-to: type=local,dest=/tmp/.buildx-cache-backend-new,mode=max
+          build-args: |
+            TORCH_CUDA=cu130
+            TORCH_VERSION=2.9.1
+            TORCHVISION_VERSION=0.24.1
+
+      - name: Move cache
+        run: |
+          rm -rf /tmp/.buildx-cache-backend
+          mv /tmp/.buildx-cache-backend-new /tmp/.buildx-cache-backend
+
+      - name: Get service containers network
+        id: get-network
+        run: |
+          POSTGRES_CONTAINER=$(docker ps --filter "ancestor=postgres:16" --format "{{.ID}}" | head -n 1)
+          NETWORK=$(docker inspect $POSTGRES_CONTAINER --format='{{range $net,$v := .NetworkSettings.Networks}}{{$net}}{{end}}')
+          echo "network=$NETWORK" >> $GITHUB_OUTPUT
+          echo "Using network: $NETWORK"
+
+      - name: Run Ruff linting
+        run: |
+          docker run --rm backend-test:${{ github.sha }} \
+            bash -c "cd /app && ruff check ."
+
+      - name: Run mypy type checking
+        run: |
+          docker run --rm backend-test:${{ github.sha }} \
+            bash -c "cd /app && mypy . || true"
+
+      - name: Run tests with pytest
+        env:
+          DB_HOST: postgres
+          DB_PORT: 5432
+          DB_USER: test_user
+          DB_PASSWORD: test_password
+          DB_NAME: test_db
+          CHROMA_HOST: chroma
+          JWT_SECRET_KEY: test-secret-key
+          API_KEY: test-api-key
+        run: |
+          mkdir -p ./coverage
+          docker run --rm \
+            --gpus all \
+            --network ${{ steps.get-network.outputs.network }} \
+            -v $(pwd)/coverage:/app/coverage:rw \
+            -e DB_HOST=${{ env.DB_HOST }} \
+            -e DB_PORT=${{ env.DB_PORT }} \
+            -e DB_USER=${{ env.DB_USER }} \
+            -e DB_PASSWORD=${{ env.DB_PASSWORD }} \
+            -e DB_NAME=${{ env.DB_NAME }} \
+            -e CHROMA_HOST=${{ env.CHROMA_HOST }} \
+            -e JWT_SECRET_KEY=${{ env.JWT_SECRET_KEY }} \
+            -e API_KEY=${{ env.API_KEY }} \
+            backend-test:${{ github.sha }} \
+            bash -c "cd /app && pytest --cov=. --cov-report=xml:coverage/coverage.xml --cov-report=term"
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/coverage.xml
+
+      - name: Extract branch name
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        id: branch
+        run: echo "branch=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
+
+      - name: Tag production images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: |
+          docker tag backend-test:${{ github.sha }} ask-my-thesis-backend:${{ steps.branch.outputs.branch }}
+          docker tag backend-test:${{ github.sha }} ask-my-thesis-backend:${{ github.sha }}
+          docker tag backend-test:${{ github.sha }} ask-my-thesis-backend:latest
+
+      - name: List built images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: docker images | grep ask-my-thesis-backend
+
+  frontend-tests:
+    name: Frontend Tests
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "23"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: latest
+
+      - name: Get pnpm store directory
+        id: pnpm-cache
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path)" >> $GITHUB_OUTPUT
+
+      - name: Setup pnpm cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-cache.outputs.STORE_PATH }}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        run: |
+          cd thesis-editor
+          pnpm install --frozen-lockfile
+
+      - name: Run ESLint
+        run: |
+          cd thesis-editor
+          pnpm lint || true
+
+      - name: Run type checking
+        run: |
+          cd thesis-editor
+          pnpm type-check || true
+
+      - name: Build project
+        run: |
+          cd thesis-editor
+          pnpm build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api
+
+      - name: Run tests (if available)
+        run: |
+          cd thesis-editor
+          pnpm test || echo "No tests defined"
+
+      - name: Set up Docker Buildx
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        uses: docker/setup-buildx-action@v3
+
+      - name: Extract branch name
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        id: branch
+        run: echo "branch=${GITHUB_REF#refs/heads/}" >> $GITHUB_OUTPUT
+
+      - name: Build Frontend Docker image
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/thesis-editor/Dockerfile.prod
+          push: false
+          load: true
+          tags: |
+            ask-my-thesis-frontend:${{ steps.branch.outputs.branch }}
+            ask-my-thesis-frontend:${{ github.sha }}
+            ask-my-thesis-frontend:latest
+          cache-from: type=local,src=/tmp/.buildx-cache-frontend
+          cache-to: type=local,dest=/tmp/.buildx-cache-frontend-new,mode=max
+
+      - name: Move cache
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: |
+          rm -rf /tmp/.buildx-cache-frontend
+          mv /tmp/.buildx-cache-frontend-new /tmp/.buildx-cache-frontend
+
+      - name: List built images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+        run: docker images | grep ask-my-thesis-frontend
+
+  security-check:
+    name: Security Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Bandit security scan (Python)
+        run: |
+          pip install bandit
+          cd backend
+          bandit -r . -f json -o bandit-report.json || true
+
+      - name: Upload Bandit results
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandit-security-report
+          path: backend/bandit-report.json
+
+      - name: Run npm audit (Node.js)
+        run: |
+          cd thesis-editor
+          npm audit --json > npm-audit.json || true
+
+      - name: Upload npm audit results
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: thesis-editor/npm-audit.json

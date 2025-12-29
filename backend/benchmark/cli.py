@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import logging
 import os
 import sys
 from pathlib import Path
@@ -56,114 +57,153 @@ Examples:
     return parser.parse_args()
 
 
-async def main() -> int:
-    args = parse_args()
+def _setup_environment(args: argparse.Namespace) -> None:
+    """Set up environment and configure logging.
 
-    # Set environment to testing for benchmark execution
+    Args:
+        args: Parsed command-line arguments
+    """
     os.environ["ENVIRONMENT"] = "testing"
     logger.debug("Environment set to: testing")
 
-    # Configure logging
     if args.verbose:
-        import logging  # noqa: PLC0415
-
         logging.getLogger().setLevel(logging.DEBUG)
 
-    console = Console()
 
-    # Use dataset from args, output is fixed
+async def _initialize_dependencies() -> tuple:
+    """Initialize application dependencies.
+
+    Returns:
+        Tuple of (container, database, checkpoint_manager, runner)
+    """
+    container = ApplicationContainer()
+    db: Database = container.database()
+    checkpoint_manager = container.checkpoint_manager()
+    runner = container.benchmark_runner()
+
+    await db.reset()
+    await checkpoint_manager.setup()
+
+    return container, db, checkpoint_manager, runner
+
+
+def _create_performance_table(overall) -> Table:
+    """Create performance metrics table.
+
+    Args:
+        overall: Overall performance metrics
+
+    Returns:
+        Rich Table with performance metrics
+    """
+    perf_table = Table(title="Overall Performance", show_header=False)
+    perf_table.add_column("Metric", style="cyan")
+    perf_table.add_column("Value", style="magenta")
+
+    perf_table.add_row("Precision", f"{overall.precision:.4f}")
+    perf_table.add_row("Recall", f"{overall.recall:.4f}")
+    perf_table.add_row("F1 Score", f"{overall.f1:.4f}")
+
+    return perf_table
+
+
+def _create_summary_table(metrics) -> Table:
+    """Create evaluation summary table.
+
+    Args:
+        metrics: Evaluation metrics
+
+    Returns:
+        Rich Table with evaluation summary
+    """
+    summary_table = Table(title="Evaluation Summary", show_header=False)
+    summary_table.add_column("Metric", style="cyan")
+    summary_table.add_column("Value", style="green")
+
+    summary_table.add_row(
+        "Total Samples",
+        str(metrics.total_samples if metrics else 0),
+    )
+    summary_table.add_row(
+        "Successful",
+        str(metrics.successful_evaluations if metrics else 0),
+    )
+    summary_table.add_row(
+        "Failed",
+        str(
+            (metrics.total_samples - metrics.successful_evaluations)
+            if metrics
+            else 0,
+        ),
+    )
+
+    return summary_table
+
+
+def _display_results(console: Console, results: dict) -> None:
+    """Display benchmark results.
+
+    Args:
+        console: Rich Console instance
+        results: Benchmark results dictionary
+    """
+    console.print()
+    console.print(
+        Panel.fit(
+            "[bold green]✓ Benchmark Evaluation Completed[/bold green]",
+            border_style="green",
+        ),
+    )
+
+    metrics = results.get("metrics")
+    if metrics and metrics.overall:
+        perf_table = _create_performance_table(metrics.overall)
+        console.print(perf_table)
+
+    summary_table = _create_summary_table(metrics)
+    console.print(summary_table)
+
+    if results.get("report_paths"):
+        console.print("\n[bold cyan]Reports saved:[/bold cyan]")
+        for format_type, path in results["report_paths"].items():
+            console.print(f"  - {format_type}: [dim]{path}[/dim]")
+
+
+async def main() -> int:
+    args = parse_args()
+    _setup_environment(args)
+
+    console = Console()
     dataset_path = Path(args.dataset)
     output_dir = "datasets/benchmark/results/"
 
-    logger.debug(f"Dataset: {dataset_path}")
-    logger.debug(f"Output: {output_dir}")
+    logger.debug("Dataset: %s", dataset_path)
+    logger.debug("Output: %s", output_dir)
 
     try:
-        # Validate dataset path
         if not dataset_path.exists():
-            logger.error(f"Dataset file not found: {dataset_path}")
+            logger.error("Dataset file not found: %s", dataset_path)
             return 1
 
-        container = ApplicationContainer()
-        db: Database = container.database()
-        checkpoint_manager = container.checkpoint_manager()
-        runner = container.benchmark_runner()
+        container, db, checkpoint_manager, runner = await _initialize_dependencies()
 
-        await db.reset()
-        await checkpoint_manager.setup()
-
-        # Run benchmark
         results = await runner.run(
             dataset_path=dataset_path,
             output_dir=output_dir,
         )
 
-        # Print summary
-        console.print()
-        console.print(
-            Panel.fit(
-                "[bold green]✓ Benchmark Evaluation Completed[/bold green]",
-                border_style="green",
-            ),
-        )
+        _display_results(console, results)
 
-        metrics = results.get("metrics")
-        if metrics and metrics.overall:
-            overall = metrics.overall
-
-            # Create performance table
-            perf_table = Table(title="Overall Performance", show_header=False)
-            perf_table.add_column("Metric", style="cyan")
-            perf_table.add_column("Value", style="magenta")
-
-            perf_table.add_row("Precision", f"{overall.precision:.4f}")
-            perf_table.add_row("Recall", f"{overall.recall:.4f}")
-            perf_table.add_row("F1 Score", f"{overall.f1:.4f}")
-
-            console.print(perf_table)
-
-        # Create summary table
-        summary_table = Table(title="Evaluation Summary", show_header=False)
-        summary_table.add_column("Metric", style="cyan")
-        summary_table.add_column("Value", style="green")
-
-        summary_table.add_row(
-            "Total Samples",
-            str(metrics.total_samples if metrics else 0),
-        )
-        summary_table.add_row(
-            "Successful",
-            str(metrics.successful_evaluations if metrics else 0),
-        )
-        summary_table.add_row(
-            "Failed",
-            str(
-                (metrics.total_samples - metrics.successful_evaluations)
-                if metrics
-                else 0,
-            ),
-        )
-
-        console.print(summary_table)
-
-        # Print report paths
-        if results.get("report_paths"):
-            console.print("\n[bold cyan]Reports saved:[/bold cyan]")
-            for format_type, path in results["report_paths"].items():
-                console.print(f"  - {format_type}: [dim]{path}[/dim]")
-
-        # Cleanup resources
         try:
             await container.database().dispose()
         except Exception as e:
-            logger.warning(f"Error during container cleanup: {e}")
+            logger.warning("Error during container cleanup: %s", e)
     except KeyboardInterrupt:
         console.print("\n[yellow]Benchmark interrupted by user[/yellow]")
-        return 130  # Standard exit code for SIGINT
-
+        return 130
     except Exception as e:
         console.print(f"\n[bold red]Benchmark failed:[/bold red] {e}")
-        logger.error(f"Benchmark failed: {e}", exc_info=True)
+        logger.error("Benchmark failed: %s", e, exc_info=True)
         return 1
     else:
         return 0

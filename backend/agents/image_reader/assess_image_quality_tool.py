@@ -162,7 +162,7 @@ async def assess_image_quality_tool(image_url: str) -> QualityResult | str:
         try:
             return evaluate(img)
         except Exception as e:
-            return f"ERROR [Quality Assessment Failed]: Failed to compute image quality metrics. This could be due to unsupported image format, corrupted image data, or metric calculation errors. Technical details: {type(e).__name__}: {str(e)}"
+            return f"ERROR [Quality Assessment Failed]: Failed to compute image quality metrics. This could be due to unsupported image format, corrupted image data, or metric calculation errors. Technical details: {type(e).__name__}: {e!s}"
 
     except Exception as e:
         return f"ERROR [Unexpected Tool Error]: An unexpected error occurred in the image quality assessment process. Technical details: {type(e).__name__}: {e!s}"

@@ -12,3 +12,7 @@ class InvalidAPIKeyError(Exception):
 
 class APIKeyNotFoundError(Exception):
     pass
+
+
+class TaskNotFoundError(Exception):
+    pass

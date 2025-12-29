@@ -7,7 +7,6 @@ services:
         - NEXT_PUBLIC_API_URL=${API_URL}
     ports:
       - "3000:3000"
-    env_file: .env
     environment:
       - API_URL=${API_URL}
       - NODE_ENV=production
@@ -44,8 +43,28 @@ services:
               capabilities: [ gpu ]
     ports:
       - "8000:8000"
-    env_file: .env
     environment:
+      # Application settings
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - API_KEY=${API_KEY}
+      # LLM Models
+      - SMALL_LLM_MODEL=${SMALL_LLM_MODEL}
+      - MEDIUM_LLM_MODEL=${MEDIUM_LLM_MODEL}
+      - LARGE_LLM_MODEL=${LARGE_LLM_MODEL}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL}
+      # Database
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+      # ChromaDB
+      - CHROMA_HOST=${CHROMA_HOST}
+      # Langsmith (optional)
+      - LANGSMITH_TRACING=${LANGSMITH_TRACING:-false}
+      - LANGSMITH_ENDPOINT=${LANGSMITH_ENDPOINT:-}
+      - LANGSMITH_API_KEY=${LANGSMITH_API_KEY:-}
+      - LANGSMITH_PROJECT=${LANGSMITH_PROJECT:-}
       # Docling GPU settings
       - DOCLING_DEVICE=cuda
       - DOCLING_NUM_THREADS=4
@@ -96,7 +115,10 @@ services:
     image: postgres:16
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    env_file: .env
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     ports:
       - "5432:5432"
     networks:

@@ -77,7 +77,7 @@ class PostgresDataBase(Database):
             logger.debug("Running alembic upgrade head...")
             await loop.run_in_executor(None, command.upgrade, alembic_cfg, "head")
         except Exception as e:
-            logger.error(f"PostgreSQL database reset failed: {e}", exc_info=True)
+            logger.error("PostgreSQL database reset failed: %s", e, exc_info=True)
             return False
         else:
             logger.info("PostgreSQL database reset completed successfully")
@@ -92,7 +92,7 @@ class PostgresDataBase(Database):
             loop = asyncio.get_running_loop()
             await loop.run_in_executor(None, command.upgrade, alembic_cfg, "head")
         except Exception as e:
-            logger.error(f"PostgreSQL database migration failed: {e}", exc_info=True)
+            logger.error("PostgreSQL database migration failed: %s", e, exc_info=True)
             return False
         else:
             logger.info("PostgreSQL database migration completed successfully")

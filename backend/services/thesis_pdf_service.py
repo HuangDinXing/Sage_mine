@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import HTTPException
 
 from models import Thesis as PydanticThesis
+from models.thesis import ThesisUpdateData
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
 from services.thesis_service import ThesisService
@@ -58,37 +59,42 @@ class ThesisPdfService(BaseService):
                           or PDF generation fails.
         """
         self.logger.info(
-            f"Starting PDF generation for thesis {thesis_id} by user {user_id}",
+            "Starting PDF generation for thesis %s by user %s",
+            thesis_id,
+            user_id,
         )
 
         try:
             thesis = await self._validate_thesis_access(session, thesis_id, user_id)
-            self.logger.debug(f"Thesis validation successful for {thesis_id}")
+            self.logger.debug("Thesis validation successful for %s", thesis_id)
 
             self._validate_thesis_content(thesis)
-            self.logger.debug(f"Thesis content validation successful for {thesis_id}")
+            self.logger.debug("Thesis content validation successful for %s", thesis_id)
 
             await self._cleanup_old_pdf(thesis)
 
             pdf_path = await self._generate_new_pdf(thesis)
-            self.logger.info(f"PDF file generated successfully at {pdf_path}")
+            self.logger.info("PDF file generated successfully at %s", pdf_path)
 
             updated_thesis = await self._update_pdf_path(
                 session,
                 thesis_id,
                 pdf_path,
             )
-            self.logger.info(f"PDF generation completed for thesis {thesis_id}")
-
-            return updated_thesis
+            self.logger.info("PDF generation completed for thesis %s", thesis_id)
         except HTTPException:
-            self.logger.exception(f"PDF generation failed for thesis {thesis_id}")
+            self.logger.exception("PDF generation failed for thesis %s", thesis_id)
             raise
         except Exception as e:
             self.logger.exception(
-                f"Unexpected error during PDF generation for thesis {thesis_id}: {e!s}",
+                "Unexpected error during PDF generation for thesis %s",
+                thesis_id,
             )
-            raise HTTPException(status_code=500, detail="Failed to generate PDF file")
+            raise HTTPException(
+                status_code=500, detail="Failed to generate PDF file",
+            ) from e
+        else:
+            return updated_thesis
 
     async def _validate_thesis_access(
         self,
@@ -109,7 +115,7 @@ class ThesisPdfService(BaseService):
         Raises:
             HTTPException: If thesis is not found or user has no access.
         """
-        self.logger.debug(f"Validating access for thesis {thesis_id} by user {user_id}")
+        self.logger.debug("Validating access for thesis %s by user %s", thesis_id, user_id)
 
         thesis = await self.thesis_service.get_user_thesis_by_id(
             session,
@@ -117,10 +123,10 @@ class ThesisPdfService(BaseService):
             user_id,
         )
         if thesis is None:
-            self.logger.warning(f"Thesis {thesis_id} not found for user {user_id}")
+            self.logger.warning("Thesis %s not found for user %s", thesis_id, user_id)
             raise HTTPException(status_code=404, detail="Thesis not found")
 
-        self.logger.debug(f"Access validation successful for thesis {thesis_id}")
+        self.logger.debug("Access validation successful for thesis %s", thesis_id)
         return thesis
 
     def _validate_thesis_content(self, thesis: PydanticThesis) -> None:
@@ -132,16 +138,16 @@ class ThesisPdfService(BaseService):
         Raises:
             HTTPException: If thesis content is empty or None.
         """
-        self.logger.debug(f"Validating content for thesis {thesis.id}")
+        self.logger.debug("Validating content for thesis %s", thesis.id)
 
         if not thesis.content:
-            self.logger.warning(f"Thesis {thesis.id} has empty content")
+            self.logger.warning("Thesis %s has empty content", thesis.id)
             raise HTTPException(
                 status_code=400,
                 detail="Thesis content is empty, cannot generate PDF file",
             )
 
-        self.logger.debug(f"Content validation successful for thesis {thesis.id}")
+        self.logger.debug("Content validation successful for thesis %s", thesis.id)
 
     async def _cleanup_old_pdf(self, thesis: PydanticThesis) -> None:
         """Clean up old PDF file if it exists.
@@ -150,20 +156,24 @@ class ThesisPdfService(BaseService):
             thesis: The thesis object containing the PDF path to clean up.
         """
         if thesis.absolute_pdf_path:
-            self.logger.info(f"Cleaning up old PDF file: {thesis.absolute_pdf_path}")
+            self.logger.info("Cleaning up old PDF file: %s", thesis.absolute_pdf_path)
             try:
                 FileUtil.delete_file(thesis.absolute_pdf_path)
 
                 self.logger.info(
-                    f"Successfully deleted old PDF file: {thesis.absolute_pdf_path}",
+                    "Successfully deleted old PDF file: %s",
+                    thesis.absolute_pdf_path,
                 )
             except Exception as e:
                 self.logger.warning(
-                    f"Failed to delete old PDF file {thesis.absolute_pdf_path}: {e}",
+                    "Failed to delete old PDF file %s: %s",
+                    thesis.absolute_pdf_path,
+                    e,
                 )
         else:
             self.logger.debug(
-                f"No existing PDF file to clean up for thesis {thesis.id}",
+                "No existing PDF file to clean up for thesis %s",
+                thesis.id,
             )
 
     async def _generate_new_pdf(self, thesis: PydanticThesis) -> str:
@@ -197,27 +207,29 @@ class ThesisPdfService(BaseService):
         Raises:
             HTTPException: If the database update fails.
         """
-        self.logger.info(f"Updating PDF path in database for thesis {thesis_id}")
+        self.logger.info("Updating PDF path in database for thesis %s", thesis_id)
 
         try:
             thesis_repository = ThesisRepository(session=session)
             updated_thesis = await thesis_repository.update(
-                thesis_id,
-                pdf_path=pdf_path,
+                data=ThesisUpdateData(
+                    thesis_id=thesis_id,
+                    pdf_path=pdf_path,
+                ),
             )
-
-            if not updated_thesis:
-                self.logger.error(f"Failed to update PDF path for thesis {thesis_id}")
-                raise HTTPException(status_code=500, detail="Failed to update PDF path")
-
-            self.logger.info(
-                f"Successfully updated PDF path for thesis {thesis_id}: {pdf_path}",
-            )
-            return PydanticThesis.from_orm(updated_thesis)
-        except HTTPException:
-            raise
         except Exception as e:
-            self.logger.exception(f"Database error updating PDF path: {e}")
+            self.logger.exception("Database error updating PDF path")
             raise HTTPException(
                 status_code=500, detail="Failed to update PDF path",
             ) from e
+
+        if not updated_thesis:
+            self.logger.error("Failed to update PDF path for thesis %s", thesis_id)
+            raise HTTPException(status_code=500, detail="Failed to update PDF path")
+
+        self.logger.info(
+            "Successfully updated PDF path for thesis %s: %s",
+            thesis_id,
+            pdf_path,
+        )
+        return PydanticThesis.from_orm(updated_thesis)
