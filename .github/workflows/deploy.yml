@@ -42,7 +42,7 @@ jobs:
           echo "Manual input - branch: ${{ github.event.inputs.branch || 'N/A' }}"
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.event.inputs.branch || github.event.workflow_run.head_branch }}
 
