@@ -1,11 +1,6 @@
 name: Deploy to Production
 
 on:
-  push:
-    branches:
-      - develop
-    paths:
-      - ".github/workflows/deploy.yml"
   workflow_run:
     workflows: ["CI - Tests and Linting"]
     types:
@@ -43,6 +38,15 @@ jobs:
       DEPLOY_PATH: /home/ask-my-thesis
 
     steps:
+      - name: Debug workflow trigger information
+        run: |
+          echo "Event name: ${{ github.event_name }}"
+          echo "Workflow run conclusion: ${{ github.event.workflow_run.conclusion }}"
+          echo "Workflow run event: ${{ github.event.workflow_run.event }}"
+          echo "Workflow run head branch: ${{ github.event.workflow_run.head_branch }}"
+          echo "Workflow run head sha: ${{ github.event.workflow_run.head_sha }}"
+          echo "Trigger branch: ${{ github.ref }}"
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
