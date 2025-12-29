@@ -10,14 +10,6 @@ on:
       - develop
   workflow_dispatch:
     inputs:
-      environment:
-        description: "Deployment environment"
-        required: true
-        default: "staging"
-        type: choice
-        options:
-          - production
-          - staging
       branch:
         description: "Branch to deploy from"
         required: true
@@ -32,7 +24,7 @@ jobs:
     name: Deploy Application
     runs-on: self-hosted
     environment:
-      name: ${{ github.event.inputs.environment || 'production' }}
+      name: sage
     if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
     env:
       DEPLOY_PATH: /home/ask-my-thesis
@@ -41,11 +33,13 @@ jobs:
       - name: Debug workflow trigger information
         run: |
           echo "Event name: ${{ github.event_name }}"
-          echo "Workflow run conclusion: ${{ github.event.workflow_run.conclusion }}"
-          echo "Workflow run event: ${{ github.event.workflow_run.event }}"
-          echo "Workflow run head branch: ${{ github.event.workflow_run.head_branch }}"
-          echo "Workflow run head sha: ${{ github.event.workflow_run.head_sha }}"
+          echo "Environment: sage"
+          echo "Workflow run conclusion: ${{ github.event.workflow_run.conclusion || 'N/A (manual trigger)' }}"
+          echo "Workflow run event: ${{ github.event.workflow_run.event || 'N/A' }}"
+          echo "Workflow run head branch: ${{ github.event.workflow_run.head_branch || github.event.inputs.branch || 'N/A' }}"
+          echo "Workflow run head sha: ${{ github.event.workflow_run.head_sha || github.sha }}"
           echo "Trigger branch: ${{ github.ref }}"
+          echo "Manual input - branch: ${{ github.event.inputs.branch || 'N/A' }}"
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -343,7 +337,7 @@ jobs:
           echo "| Item | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|------|-------|" >> $GITHUB_STEP_SUMMARY
           echo "| **Status** | ${{ job.status == 'success' && 'Success' || 'Failed' }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Environment** | ${{ github.event.inputs.environment || 'production' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Environment** | sage |" >> $GITHUB_STEP_SUMMARY
           echo "| **Commit** | \`${{ github.sha }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **Branch** | ${{ github.ref_name }} |" >> $GITHUB_STEP_SUMMARY
           echo "| **Deployed by** | @${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
