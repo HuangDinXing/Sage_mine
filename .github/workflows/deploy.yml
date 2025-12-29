@@ -144,7 +144,7 @@ jobs:
 
           # Tag current images with backup timestamp for rollback
           docker tag ask-my-thesis-backend:latest ask-my-thesis-backend:backup-$BACKUP_TAG 2>/dev/null || echo "No backend image to backup"
-          docker tag ask-my-thesis-frontend:latest ask-my-thesis-frontend:backup-$BACKUP_TAG 2>/dev/null || echo "No frontend image to backup"
+          docker tag ask-my-thesis-thesis-editor:latest ask-my-thesis-thesis-editor:backup-$BACKUP_TAG 2>/dev/null || echo "No thesis-editor image to backup"
 
           echo "Backed up current deployment state and images with tag: backup-$BACKUP_TAG"
 
@@ -160,7 +160,7 @@ jobs:
 
           # Update frontend service
           echo "Updating frontend service..."
-          docker compose -f compose.prod.yaml up -d --no-deps --force-recreate frontend
+          docker compose -f compose.prod.yaml up -d --no-deps --force-recreate thesis-editor
 
           # Ensure database and chroma are running (without recreating)
           echo "Ensuring infrastructure services are running..."
@@ -263,7 +263,7 @@ jobs:
 
             # Restore backup images
             docker tag ask-my-thesis-backend:backup-${{ env.BACKUP_TAG }} ask-my-thesis-backend:latest
-            docker tag ask-my-thesis-frontend:backup-${{ env.BACKUP_TAG }} ask-my-thesis-frontend:latest
+            docker tag ask-my-thesis-thesis-editor:backup-${{ env.BACKUP_TAG }} ask-my-thesis-thesis-editor:latest
 
             # Restart services with backup images
             echo "Restarting services with backup images..."
@@ -293,8 +293,8 @@ jobs:
           docker images ask-my-thesis-backend --filter "reference=ask-my-thesis-backend:backup-*" --format "{{.ID}} {{.CreatedAt}}" | \
             sort -k2 -r | tail -n +4 | awk '{print $1}' | xargs -r docker rmi -f 2>/dev/null || true
 
-          # Clean up old frontend backup images (keep last 3)
-          docker images ask-my-thesis-frontend --filter "reference=ask-my-thesis-frontend:backup-*" --format "{{.ID}} {{.CreatedAt}}" | \
+          # Clean up old thesis-editor backup images (keep last 3)
+          docker images ask-my-thesis-thesis-editor --filter "reference=ask-my-thesis-thesis-editor:backup-*" --format "{{.ID}} {{.CreatedAt}}" | \
             sort -k2 -r | tail -n +4 | awk '{print $1}' | xargs -r docker rmi -f 2>/dev/null || true
 
           # Clean up dangling images
