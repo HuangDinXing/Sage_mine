@@ -57,6 +57,7 @@ class APIApplication:
             description=self.description,
             version=self.version,
             lifespan=self._lifespan,
+            redirect_slashes=False,
         )
 
     @asynccontextmanager
