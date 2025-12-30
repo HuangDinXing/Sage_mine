@@ -48,8 +48,11 @@ export const joinUrl = (...paths: (string | undefined | null)[]): string =>
     .filter(path => path.length > 0) // 過濾掉空字串
     .join("/")
 
-export const createApiEndpoint = (...paths: (string | undefined | null)[]): string =>
-  joinUrl(API_CONFIG.baseUrl, ...paths)
+export const createApiEndpoint = (...paths: (string | undefined | null)[]): string => {
+  const url = joinUrl(API_CONFIG.baseUrl, ...paths)
+  // 確保 URL 結尾有斜線，避免 FastAPI 重定向
+  return url.endsWith("/") ? url : `${url}/`
+}
 
 export const buildFetchOptions = <Response, Body>(
   options: ApiRequestOptions<Response, Body>
