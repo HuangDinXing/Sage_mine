@@ -7,16 +7,14 @@ on:
       - completed
     branches:
       - main
-      - develop
   workflow_dispatch:
     inputs:
       branch:
         description: "Branch to deploy from"
         required: true
-        default: "develop"
+        default: "main"
         type: choice
         options:
-          - develop
           - main
 
 jobs:
