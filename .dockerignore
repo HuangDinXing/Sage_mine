@@ -73,8 +73,8 @@ temp
 .cache
 *.cache
 **/.cache
-backend/.cache
-thesis-editor/.next/cache
+sage-backend/.cache
+sage-frontend/.next/cache
 
 # Hugging Face specific
 **/hub

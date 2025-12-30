@@ -30,12 +30,12 @@ jobs:
 
       - name: Run Ruff linting
         run: |
-          cd backend
+          cd sage-backend
           ruff check . || true
 
       - name: Run mypy type checking
         run: |
-          cd backend
+          cd sage-backend
           mypy . || true
 
   frontend-lint:
@@ -58,17 +58,17 @@ jobs:
 
       - name: Install dependencies
         run: |
-          cd thesis-editor
+          cd sage-frontend
           pnpm install --frozen-lockfile
 
       - name: Run ESLint
         run: |
-          cd thesis-editor
+          cd sage-frontend
           pnpm lint || true
 
       - name: Run type checking
         run: |
-          cd thesis-editor
+          cd sage-frontend
           pnpm type-check || true
 
   security-check:
@@ -82,22 +82,22 @@ jobs:
       - name: Run Bandit security scan (Python)
         run: |
           pip install bandit
-          cd backend
+          cd sage-backend
           bandit -r . -f json -o bandit-report.json || true
 
       - name: Upload Bandit results
         uses: actions/upload-artifact@v6
         with:
           name: bandit-security-report
-          path: backend/bandit-report.json
+          path: sage-backend/bandit-report.json
 
       - name: Run npm audit (Node.js)
         run: |
-          cd thesis-editor
+          cd sage-frontend
           npm audit --json > npm-audit.json || true
 
       - name: Upload npm audit results
         uses: actions/upload-artifact@v6
         with:
           name: npm-audit-report
-          path: thesis-editor/npm-audit.json
+          path: sage-frontend/npm-audit.json
