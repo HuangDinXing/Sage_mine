@@ -16,10 +16,12 @@ export const sendApiRequest = async <Response = unknown, Body = unknown>(
   options: ApiRequestOptions<Response, Body> = {},
   notify: boolean = false
 ): Promise<Response> => {
+  const normalizedUrl = url.endsWith("/") ? url : `${url}/`
+
   options.token ??= useAuthStore.getState().token ?? undefined
 
   try {
-    const result = await performApiRequest(url, options)
+    const result = await performApiRequest(normalizedUrl, options)
 
     if (notify && shouldNotifySuccess(result.message)) {
       await notifySuccessMessage(result.message!)
