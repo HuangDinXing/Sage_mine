@@ -11,8 +11,8 @@ RUN apk add --no-cache libc6-compat
 # Deps stage: install dependencies (assumes pnpm)
 FROM base AS deps
 WORKDIR /app
-COPY ./thesis-editor/package*.json ./
-COPY ./thesis-editor/pnpm-lock.yaml ./
+COPY ./sage-frontend/package*.json ./
+COPY ./sage-frontend/pnpm-lock.yaml ./
 
 # Use BuildKit cache for pnpm store (requires BuildKit enabled)
 RUN --mount=type=cache,target=/root/.pnpm-store \
@@ -27,7 +27,7 @@ ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 
 COPY --from=deps /app/node_modules ./node_modules
-COPY ./thesis-editor .
+COPY ./sage-frontend .
 
 # Disable Next.js telemetry during build
 ENV NEXT_TELEMETRY_DISABLED=1

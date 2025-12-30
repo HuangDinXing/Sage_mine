@@ -1,26 +1,26 @@
 services:
-  thesis-editor:
+  sage-frontend:
     build:
       context: .
-      dockerfile: .docker/thesis-editor/Dockerfile.dev
+      dockerfile: .docker/sage-frontend/Dockerfile.dev
     ports:
       - "3000:3000"
     volumes:
-      - ./thesis-editor:/app
-      - thesis-editor-node-modules:/app/node_modules
-      - thesis-editor-next:/app/.next
-      - thesis-editor-pnpm-store:/app/.pnpm-store
+      - ./sage-frontend:/app
+      - sage-frontend-node-modules:/app/node_modules
+      - sage-frontend-next:/app/.next
+      - sage-frontend-pnpm-store:/app/.pnpm-store
     env_file: .env
     environment:
       - API_URL=${API_URL}
       - NODE_ENV=development
       - NEXT_PUBLIC_API_URL=${API_URL}
     depends_on:
-      - backend
+      - sage-backend
     restart: unless-stopped
     tty: true
     networks:
-      - ask-my-thesis-network
+      - sage-network
     # command: sh -c "pnpm install --prefer-offline && pnpm dev"
     logging:
       driver: "json-file"
@@ -29,10 +29,10 @@ services:
         max-file: "5"
         compress: "true"
 
-  backend:
+  sage-backend:
     build:
       context: .
-      dockerfile: .docker/backend/Dockerfile.dev
+      dockerfile: .docker/sage-backend/Dockerfile.dev
     deploy:
       resources:
         reservations:
@@ -43,7 +43,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./backend:/app
+      - ./sage-backend:/app
     env_file: .env
     environment:
       # Docling GPU settings
@@ -61,7 +61,7 @@ services:
     restart: unless-stopped
     tty: true
     networks:
-      - ask-my-thesis-network
+      - sage-network
     # command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
     logging:
       driver: "json-file"
@@ -77,7 +77,7 @@ services:
     ports:
       - "8001:8000"
     networks:
-      - ask-my-thesis-network
+      - sage-network
     restart: unless-stopped
     logging:
       driver: "json-file"
@@ -94,7 +94,7 @@ services:
     ports:
       - "5432:5432"
     networks:
-      - ask-my-thesis-network
+      - sage-network
     restart: unless-stopped
     logging:
       driver: "json-file"
@@ -108,13 +108,13 @@ volumes:
     driver: local
   postgres-data:
     driver: local
-  thesis-editor-node-modules:
+  sage-frontend-node-modules:
     driver: local
-  thesis-editor-next:
+  sage-frontend-next:
     driver: local
-  thesis-editor-pnpm-store:
+  sage-frontend-pnpm-store:
     driver: local
 
 networks:
-  ask-my-thesis-network:
+  sage-network:
     driver: bridge
