@@ -75,11 +75,11 @@ const getWebSocketUrl = (token: string | null): string => {
   try {
     const url = new URL(apiUrl)
     const wsProtocol = url.protocol === "https:" ? "wss:" : "ws:"
-    baseUrl = `${wsProtocol}//${url.host}/api/agent`
+    baseUrl = `${wsProtocol}//${url.host}/api/agent/`
   } catch (error) {
     console.error("Invalid NEXT_PUBLIC_API_URL:", apiUrl, error)
     // Fallback to localhost
-    baseUrl = "ws://localhost:8000/api/agent"
+    baseUrl = "ws://localhost:8000/api/agent/"
   }
 
   // Append token to URL if available (only when it's a non-empty string)

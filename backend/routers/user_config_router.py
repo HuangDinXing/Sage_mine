@@ -36,7 +36,7 @@ def get_user_config_service(
 
 
 @router.get(
-    "",
+    "/",
     response_model=APIResponse[UserConfigResponse],
     status_code=status.HTTP_200_OK,
 )
@@ -73,7 +73,7 @@ async def get_user_config(
 
 
 @router.put(
-    "",
+    "/",
     response_model=APIResponse[UserConfigResponse],
     status_code=status.HTTP_200_OK,
 )
@@ -116,7 +116,7 @@ async def update_user_config(
 
 
 @router.put(
-    "/api-key",
+    "/api-key/",
     response_model=APIResponse[UserConfigResponse],
     status_code=status.HTTP_200_OK,
 )
@@ -156,7 +156,7 @@ async def update_api_key(
 
 
 @router.delete(
-    "/api-key",
+    "/api-key/",
     response_model=APIResponse[None],
     status_code=status.HTTP_200_OK,
 )
@@ -171,7 +171,7 @@ async def delete_api_key(
 
 
 @router.get(
-    "/rules/default",
+    "/rules/default/",
     response_model=APIResponse[list[Rule]],
     status_code=status.HTTP_200_OK,
 )

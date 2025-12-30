@@ -23,7 +23,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
 @router.post(
-    "/register",
+    "/register/",
     response_model=APIResponse[UserResponse],
     status_code=status.HTTP_201_CREATED,
 )
@@ -38,7 +38,7 @@ async def register(
     return APIResponse.success(message="用戶註冊成功", data=user)
 
 
-@router.post("/login", response_model=APIResponse[Token])
+@router.post("/login/", response_model=APIResponse[Token])
 @inject
 async def login(
     user_login: UserLogin,
@@ -55,7 +55,7 @@ async def login(
     return APIResponse.success(message="登入成功", data=token_data)
 
 
-@router.post("/refresh", response_model=APIResponse[dict])
+@router.post("/refresh/", response_model=APIResponse[dict])
 @inject
 async def refresh_token(
     token_refresh: TokenRefresh,
@@ -69,14 +69,14 @@ async def refresh_token(
     return APIResponse.success(message="Token 刷新成功", data=result)
 
 
-@router.get("/me", response_model=APIResponse[UserResponse])
+@router.get("/me/", response_model=APIResponse[UserResponse])
 async def get_current_user_info(current_user: CurrentUser):
     """獲取當前用戶信息"""
     user_data = UserResponse.model_validate(current_user)
     return APIResponse.success(message="獲取用戶信息成功", data=user_data)
 
 
-@router.post("/password-reset", response_model=APIResponse[dict])
+@router.post("/password-reset/", response_model=APIResponse[dict])
 @inject
 async def request_password_reset(
     password_reset: PasswordReset,
@@ -88,7 +88,7 @@ async def request_password_reset(
     return APIResponse.success(message="密碼重置請求已處理", data=result)
 
 
-@router.post("/password-reset/confirm", response_model=APIResponse[dict])
+@router.post("/password-reset/confirm/", response_model=APIResponse[dict])
 @inject
 async def confirm_password_reset(
     reset_data: PasswordResetConfirm,
