@@ -57,6 +57,7 @@ class APIApplication:
             description=self.description,
             version=self.version,
             lifespan=self._lifespan,
+            redirect_slashes=False,
         )
 
     @asynccontextmanager
@@ -200,5 +201,6 @@ if __name__ == "__main__":
         app,
         host="0.0.0.0",
         port=8000,
-        log_level="debug",
+        proxy_headers=True,
+        log_level="info",
     )

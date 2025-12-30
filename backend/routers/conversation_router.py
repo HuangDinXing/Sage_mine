@@ -27,7 +27,7 @@ class ConversationCreateRequest(BaseModel):
     thesis_id: UUID = Field(..., description="關聯的論文ID")
 
 
-@router.post("", response_model=APIResponse[PydanticConversation])
+@router.post("/", response_model=APIResponse[PydanticConversation])
 @inject
 async def create_conversation(
     request: ConversationCreateRequest,
@@ -47,7 +47,7 @@ async def create_conversation(
 
 
 @router.get(
-    "/{conversation_id}/history",
+    "/{conversation_id}/history/",
     response_model=APIResponse[list[PydanticMessage]],
 )
 @inject
@@ -66,7 +66,7 @@ async def get_conversation_history(
     return APIResponse.success(message="對話歷史獲取成功", data=history)
 
 
-@router.delete("/{conversation_id}", response_model=APIResponse[None])
+@router.delete("/{conversation_id}/", response_model=APIResponse[None])
 @inject
 async def delete_conversation(
     conversation_id: UUID,
@@ -87,7 +87,7 @@ async def delete_conversation(
 
 
 @router.get(
-    "/thesis/{thesis_id}",
+    "/thesis/{thesis_id}/",
     response_model=APIResponse[list[PydanticConversation]],
 )
 @inject

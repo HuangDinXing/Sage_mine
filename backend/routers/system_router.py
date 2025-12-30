@@ -94,7 +94,7 @@ async def handle_websocket_messages(
         await connection_manager.disconnect(client_id)
 
 
-@router.websocket("/agent")
+@router.websocket("/agent/")
 async def websocket_endpoint(
     websocket: WebSocket,
     client_id: UUID | None = None,

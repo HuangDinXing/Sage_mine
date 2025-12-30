@@ -67,14 +67,19 @@ const getWebSocketUrl = (token: string | null): string => {
     return ""
   }
 
-  const { protocol, host } = window.location
+  // Use NEXT_PUBLIC_API_URL from environment variables (Next.js convention)
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"
 
-  // Build base URL
+  // Convert HTTP(S) URL to WebSocket URL
   let baseUrl = ""
-  if (host.includes("localhost") || host.includes("127.0.0.1")) {
-    baseUrl = `${protocol === "https:" ? "wss:" : "ws:"}//localhost:8000/api/agent`
-  } else {
-    baseUrl = `${protocol === "https:" ? "wss:" : "ws:"}//${host}/api/agent`
+  try {
+    const url = new URL(apiUrl)
+    const wsProtocol = url.protocol === "https:" ? "wss:" : "ws:"
+    baseUrl = `${wsProtocol}//${url.host}/api/agent/`
+  } catch (error) {
+    console.error("Invalid NEXT_PUBLIC_API_URL:", apiUrl, error)
+    // Fallback to localhost
+    baseUrl = "ws://localhost:8000/api/agent/"
   }
 
   // Append token to URL if available (only when it's a non-empty string)

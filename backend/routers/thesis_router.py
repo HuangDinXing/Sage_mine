@@ -72,7 +72,7 @@ async def get_theses(
     return APIResponse.success(message="論文列表獲取成功", data=theses)
 
 
-@router.get("/{thesis_id}", response_model=APIResponse[PydanticThesis])
+@router.get("/{thesis_id}/", response_model=APIResponse[PydanticThesis])
 @inject
 async def get_thesis(
     thesis_id: UUID,
@@ -93,7 +93,7 @@ async def get_thesis(
     return APIResponse.success(message="論文獲取成功", data=thesis)
 
 
-@router.put("/{thesis_id}", response_model=APIResponse[PydanticThesis])
+@router.put("/{thesis_id}/", response_model=APIResponse[PydanticThesis])
 @inject
 async def update_thesis(  # noqa: PLR0913
     thesis_id: UUID,
@@ -126,7 +126,7 @@ async def update_thesis(  # noqa: PLR0913
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.put("/{thesis_id}/format", response_model=APIResponse[ThesisFormat])
+@router.put("/{thesis_id}/format/", response_model=APIResponse[ThesisFormat])
 @inject
 async def update_thesis_format(
     thesis_id: UUID,
@@ -149,7 +149,7 @@ async def update_thesis_format(
     return APIResponse.success(message="論文格式設定更新成功", data=updated_format)
 
 
-@router.delete("/{thesis_id}", response_model=APIResponse[None], status_code=200)
+@router.delete("/{thesis_id}/", response_model=APIResponse[None], status_code=200)
 @inject
 async def delete_thesis(
     thesis_id: UUID,
@@ -177,7 +177,7 @@ async def delete_thesis(
     return APIResponse.success(message="論文刪除成功")
 
 
-@router.post("/{thesis_id}/generate-pdf", response_model=APIResponse[PydanticThesis])
+@router.post("/{thesis_id}/generate-pdf/", response_model=APIResponse[PydanticThesis])
 @inject
 async def generate_thesis_pdf(
     thesis_id: UUID,
@@ -199,7 +199,7 @@ async def generate_thesis_pdf(
     )
 
 
-@router.get("/{thesis_id}/download-docx")
+@router.get("/{thesis_id}/download-docx/")
 @inject
 async def download_thesis_docx(
     thesis_id: UUID,
@@ -236,7 +236,7 @@ async def download_thesis_docx(
         raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {e!s}") from e
 
 
-@router.post("/upload", response_model=APIResponse[PydanticThesis], status_code=201)
+@router.post("/upload/", response_model=APIResponse[PydanticThesis], status_code=201)
 @inject
 async def upload_thesis_file(
     file: UploadFile,
@@ -270,7 +270,7 @@ async def upload_thesis_file(
 
 
 @router.post(
-    "/{thesis_id}/analysis",
+    "/{thesis_id}/analysis/",
     response_model=APIResponse[AnalysisTaskResult],
     status_code=202,
 )
@@ -302,7 +302,7 @@ async def trigger_thesis_analysis(  # noqa: PLR0913
 
 
 @router.get(
-    "/{thesis_id}/analysis",
+    "/{thesis_id}/analysis/",
     response_model=APIResponse[AnalysisTaskResult],
 )
 @inject
@@ -339,7 +339,7 @@ async def get_thesis_analysis_result(
 
 
 @router.delete(
-    "/{thesis_id}/analysis",
+    "/{thesis_id}/analysis/",
     response_model=APIResponse[None],
     status_code=200,
 )

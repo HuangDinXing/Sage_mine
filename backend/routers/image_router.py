@@ -43,7 +43,7 @@ async def upload_image(  # noqa: PLR0913
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.get("/thesis/{thesis_id}", response_model=APIResponse[list[PydanticImage]])
+@router.get("/thesis/{thesis_id}/", response_model=APIResponse[list[PydanticImage]])
 @inject
 async def get_images_by_thesis(
     thesis_id: UUID,
@@ -66,7 +66,7 @@ async def get_images_by_thesis(
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.get("/{image_id}", response_model=APIResponse[PydanticImage])
+@router.get("/{image_id}/", response_model=APIResponse[PydanticImage])
 @inject
 async def get_image(
     image_id: UUID,
@@ -90,7 +90,7 @@ async def get_image(
     return APIResponse.success(message="圖片獲取成功", data=image)
 
 
-@router.put("/{image_id}", response_model=APIResponse[PydanticImage])
+@router.put("/{image_id}/", response_model=APIResponse[PydanticImage])
 @inject
 async def update_image(
     image_id: UUID,
@@ -118,7 +118,7 @@ async def update_image(
     return APIResponse.success(message="圖片更新成功", data=updated_image)
 
 
-@router.delete("/{image_id}", response_model=APIResponse[None], status_code=200)
+@router.delete("/{image_id}/", response_model=APIResponse[None], status_code=200)
 @inject
 async def delete_image(
     image_id: UUID,
