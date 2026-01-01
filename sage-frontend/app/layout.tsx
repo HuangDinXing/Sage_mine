@@ -24,7 +24,7 @@ import type { Metadata, Viewport } from "next"
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Thesis Editor",
+  title: "Sage | Academic AI Agent",
   description: "",
   generator: "",
 }
