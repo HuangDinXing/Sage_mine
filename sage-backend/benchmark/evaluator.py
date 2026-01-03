@@ -88,7 +88,7 @@ class BenchmarkEvaluator:
 
             detected_mistakes = await self.mistakes_analyzer.ainvoke(
                 context=AgentContext(
-                    client_id="",
+                    client_id=None,
                     user_id=BENCHMARK_USER_ID,
                     api_key=config.api_key,
                     thesis=thesis,
