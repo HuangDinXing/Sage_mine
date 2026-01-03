@@ -1,10 +1,10 @@
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict
 
 import cv2
-import numpy as np
 from cpbd import compute as cpbd_compute
 from langchain.tools import tool
+from numpy.typing import NDArray
 from pypiqe import piqe
 
 from .helpers import get_image_as_numpy
@@ -56,41 +56,41 @@ _MODEL_DIR = Path(__file__).parent
 _BRISQUE_MODEL_PATH = _MODEL_DIR / "brisque_model_live.yml"
 _BRISQUE_RANGE_PATH = _MODEL_DIR / "brisque_range_live.yml"
 
-_brisque = cv2.quality.QualityBRISQUE_create(
+_brisque = cv2.quality.QualityBRISQUE_create(  # type: ignore[attr-defined]
     str(_BRISQUE_MODEL_PATH),
     str(_BRISQUE_RANGE_PATH),
 )
 
 
-def _is_color_image(img: np.ndarray) -> bool:
+def _is_color_image(img: NDArray[Any]) -> bool:
     return img.ndim == _COLOR_IMAGE_NDIM
 
 
-def _to_grayscale(img: np.ndarray) -> np.ndarray:
+def _to_grayscale(img: NDArray[Any]) -> NDArray[Any]:
     return cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if _is_color_image(img) else img
 
 
-def _to_rgb(img: np.ndarray) -> np.ndarray:
+def _to_rgb(img: NDArray[Any]) -> NDArray[Any]:
     return cv2.cvtColor(img, cv2.COLOR_BGR2RGB) if _is_color_image(img) else img
 
 
-def score_brisque(img_gray: np.ndarray) -> float:
+def score_brisque(img_gray: NDArray[Any]) -> float:
     """Calculate BRISQUE score (lower is better)."""
 
     return float(_brisque.compute(img_gray)[0])
 
 
-def score_piqe(img_rgb: np.ndarray) -> float:
+def score_piqe(img_rgb: NDArray[Any]) -> float:
     """Calculate PIQE score (lower is better)."""
     return float(piqe(img_rgb)[0])
 
 
-def score_cpbd(img_gray: np.ndarray) -> float:
+def score_cpbd(img_gray: NDArray[Any]) -> float:
     """Calculate CPBD score (higher is better)."""
     return float(cpbd_compute(img_gray))
 
 
-def evaluate(img: np.ndarray) -> QualityResult:
+def evaluate(img: NDArray[Any]) -> QualityResult:
     """Evaluate image quality and return comprehensive assessment."""
     img_gray = _to_grayscale(img)
     img_rgb = _to_rgb(img)
