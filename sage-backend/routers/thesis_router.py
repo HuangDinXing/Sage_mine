@@ -42,7 +42,7 @@ async def create_thesis(
     thesis_service: Annotated[
         ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-):
+) -> APIResponse[PydanticThesis]:
     """Creates a new thesis."""
     try:
         thesis = await thesis_service.create_thesis(
@@ -66,7 +66,7 @@ async def get_theses(
     thesis_service: Annotated[
         ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-):
+) -> APIResponse[list[PydanticThesis]]:
     """Retrieves all theses for the current user."""
     theses = await thesis_service.get_user_theses(session, current_user.id)
     return APIResponse.success(message="論文列表獲取成功", data=theses)
@@ -81,7 +81,7 @@ async def get_thesis(
     thesis_service: Annotated[
         ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-):
+) -> APIResponse[PydanticThesis]:
     """Retrieves a specific thesis by ID for the current user."""
     thesis = await thesis_service.get_user_thesis_by_id(
         session,
@@ -106,7 +106,7 @@ async def update_thesis(  # noqa: PLR0913
     api_key_service: Annotated[
         APIKeyService, Depends(Provide[ApplicationContainer.api_key_service]),
     ],
-):
+) -> APIResponse[PydanticThesis]:
     """Updates a thesis for the current user."""
     try:
         # Fetch user's API key
@@ -136,7 +136,7 @@ async def update_thesis_format(
     thesis_service: Annotated[
         ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-):
+) -> APIResponse[ThesisFormat]:
     """Updates format settings for a thesis."""
     updated_format = await thesis_service.update_user_thesis_format(
         session,
@@ -161,7 +161,7 @@ async def delete_thesis(
     api_key_service: Annotated[
         APIKeyService, Depends(Provide[ApplicationContainer.api_key_service]),
     ],
-):
+) -> APIResponse[None]:
     """Deletes a thesis for the current user."""
     # Fetch user's API key
     api_key = await api_key_service.get_api_key_for_user(session, current_user.id)
@@ -186,7 +186,7 @@ async def generate_thesis_pdf(
     thesis_pdf_service: Annotated[
         ThesisPdfService, Depends(Provide[ApplicationContainer.thesis_pdf_service]),
     ],
-):
+) -> APIResponse[PydanticThesis]:
     """生成論文的PDF檔案"""
     updated_thesis = await thesis_pdf_service.generate_pdf(
         session=session,
@@ -211,7 +211,7 @@ async def download_thesis_docx(
     docx_converter: Annotated[
         DocxConverter, Depends(Provide[ApplicationContainer.docx_converter]),
     ],
-):
+) -> FileResponse:
     """下載論文的DOCX格式檔案"""
     # 檢查論文是否存在且屬於當前用戶
     thesis = await thesis_service.get_user_thesis_by_id(
@@ -248,8 +248,10 @@ async def upload_thesis_file(
             Provide[ApplicationContainer.upload_thesis_service],
         ),
     ],
-):
+) -> APIResponse[None]:
     # Save the uploaded file to a temporary location
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="檔案名稱不能為空")
     sys_temp = Path(tempfile.gettempdir())
     file_path = sys_temp / file.filename
     with file_path.open("wb") as buffer:
@@ -288,7 +290,7 @@ async def trigger_thesis_analysis(  # noqa: PLR0913
         APIKeyService,
         Depends(Provide[ApplicationContainer.api_key_service]),
     ],
-):
+) -> APIResponse[None]:
     # Validate user's API key before triggering analysis
     await api_key_service.validate_and_get_api_key(session, current_user.id)
 
@@ -313,7 +315,7 @@ async def get_thesis_analysis_result(
         ThesisAnalysisService,
         Depends(Provide[ApplicationContainer.thesis_analysis_service]),
     ],
-):
+) -> APIResponse[AnalysisTaskResult]:
     result = await thesis_analysis_service.get_thesis_analysis(
         thesis_id,
         current_user.id,
@@ -351,7 +353,7 @@ async def delete_thesis_analysis_result(
         ThesisAnalysisService,
         Depends(Provide[ApplicationContainer.thesis_analysis_service]),
     ],
-):
+) -> APIResponse[None]:
     deleted = await thesis_analysis_service.delete_thesis_analysis(
         thesis_id,
         current_user.id,

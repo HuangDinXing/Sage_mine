@@ -1,5 +1,7 @@
 import sys
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import FastAPI
 from fastapi.exceptions import HTTPException, RequestValidationError
@@ -61,18 +63,18 @@ class APIApplication:
         )
 
     @asynccontextmanager
-    async def _lifespan(self, _app: FastAPI):
+    async def _lifespan(self, _app: FastAPI) -> AsyncGenerator[None]:
         """Application lifecycle management."""
         await self._startup()
         yield
         await self._shutdown()
 
-    async def _startup(self):
+    async def _startup(self) -> None:
         """Application startup logic."""
         logger.info("Initializing dependency injection container...")
 
         self.container = ApplicationContainer()
-        self.app.container = self.container
+        self.app.container = self.container  # type: ignore[attr-defined]
 
         logger.info("Initializing CheckpointManager...")
         checkpoint_manager = self.container.checkpoint_manager()
@@ -96,7 +98,7 @@ class APIApplication:
 
         logger.info("Dependency injection container initialized successfully.")
 
-    async def _shutdown(self):
+    async def _shutdown(self) -> None:
         """Application shutdown logic."""
         logger.info("Shutting down...")
 
@@ -109,18 +111,18 @@ class APIApplication:
 
         logger.info("Shutdown completed.")
 
-    def _register_rpc_methods(self):
+    def _register_rpc_methods(self) -> None:
         """Register all RPC method modules."""
         try:
             import routers.agent_router  # noqa: PLC0415
 
             logger.info("All RPC methods registered successfully.")
-        except Exception as e:
+        except Exception:
             logger.exception("Error registering RPC methods")
 
-    def _setup_exception_handlers(self):
+    def _setup_exception_handlers(self) -> None:
         """Setup exception handlers."""
-        handlers = [
+        handlers: list[tuple[type[Exception], Any]] = [
             (HTTPException, http_exception_handler),
             (RequestValidationError, validation_exception_handler),
             (Exception, general_exception_handler),
@@ -128,7 +130,7 @@ class APIApplication:
         for exception_type, handler in handlers:
             self.app.add_exception_handler(exception_type, handler)
 
-    def _setup_middleware(self):
+    def _setup_middleware(self) -> None:
         """Setup middleware."""
         self.app.add_middleware(
             CORSMiddleware,
@@ -138,7 +140,7 @@ class APIApplication:
             allow_headers=["*"],
         )
 
-    def _setup_routers(self):
+    def _setup_routers(self) -> None:
         """Setup routers."""
         routers = [
             conversation_router,
@@ -151,7 +153,7 @@ class APIApplication:
         for router in routers:
             self.app.include_router(router.router, prefix=self.api_prefix)
 
-    def _setup_static_files(self):
+    def _setup_static_files(self) -> None:
         """Setup static file serving."""
         self.app.mount(
             f"{self.api_prefix}/files",
@@ -175,7 +177,7 @@ if __name__ == "__main__":
     import uvicorn
 
     # Run migrations before starting the server
-    async def run_migrations():
+    async def run_migrations() -> bool:
         from containers import ApplicationContainer  # noqa: PLC0415
 
         container = ApplicationContainer()

@@ -35,7 +35,7 @@ async def create_conversation(
     conversation_service: Annotated[
         ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
     ],
-) -> APIResponse:
+) -> APIResponse[PydanticConversation]:
     """創建新的對話"""
     conversation = await conversation_service.create_conversation(
         thesis_id=request.thesis_id,
@@ -57,7 +57,7 @@ async def get_conversation_history(
     conversation_service: Annotated[
         ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
     ],
-) -> APIResponse:
+) -> APIResponse[list[PydanticMessage]]:
     """獲取對話歷史記錄"""
     history = await conversation_service.get_conversation_history(
         conversation_id=conversation_id,
@@ -74,7 +74,7 @@ async def delete_conversation(
     conversation_service: Annotated[
         ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
     ],
-) -> APIResponse:
+) -> APIResponse[None]:
     """刪除對話及其歷史記錄"""
     success = await conversation_service.delete_conversation(
         conversation_id=conversation_id,
@@ -97,7 +97,7 @@ async def get_conversations_by_thesis(
     conversation_service: Annotated[
         ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
     ],
-) -> APIResponse:
+) -> APIResponse[list[PydanticConversation]]:
     """取得特定論文的所有對話"""
     conversations = await conversation_service.get_conversations_by_thesis_id(
         thesis_id=thesis_id,
