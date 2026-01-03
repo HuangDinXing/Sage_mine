@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -27,7 +28,7 @@ class UserRepository:
         )
         return result.scalar_one_or_none()
 
-    async def create_user(self, user_data: dict) -> User:
+    async def create_user(self, user_data: dict[str, Any]) -> User:
         """創建新用戶"""
         user = User(**user_data)
         self.session.add(user)

@@ -1,8 +1,12 @@
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import delete as sqlalchemy_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+
+if TYPE_CHECKING:
+    from sqlalchemy.engine import CursorResult
 
 from models.db import Conversation as DBConversation
 
@@ -40,5 +44,5 @@ class ConversationRepository:
         stmt = sqlalchemy_delete(DBConversation).where(
             DBConversation.id == conversation_id,
         )
-        result = await self.session.execute(stmt)
-        return result.rowcount > 0
+        result: CursorResult[tuple[()]] = await self.session.execute(stmt)  # type: ignore[assignment]
+        return bool(result.rowcount and result.rowcount > 0)

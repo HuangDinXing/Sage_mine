@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import update as sqlalchemy_update
@@ -40,7 +41,7 @@ class AnalysisTaskRepository:
         result: str | None = None,
         error_message: str | None = None,
     ) -> DBAnalysisTask | None:
-        update_values: dict = {
+        update_values: dict[str, Any] = {
             "status": status,
             "result": result,
             "error_message": error_message,
