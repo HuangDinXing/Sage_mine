@@ -4,6 +4,7 @@ Handles loading, validation, and iteration of benchmark datasets in JSONL format
 """
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -145,7 +146,7 @@ class BenchmarkDataset:
         """Get a sample by index."""
         return self.samples[idx]
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[BenchmarkSample]:
         """Iterate over samples in the dataset."""
         return iter(self.samples)
 
@@ -252,7 +253,7 @@ class BenchmarkDataset:
         """
         total_samples = len(self.samples)
         total_errors = sum(len(sample.expected_errors) for sample in self.samples)
-        rule_occurrence_counts = {}
+        rule_occurrence_counts: dict[str, int] = {}
 
         for sample in self.samples:
             for error in sample.expected_errors:
