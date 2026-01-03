@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any
 
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -16,7 +16,7 @@ class ThesisDataExtractionError(Exception):
 class ThesisExtractionState(MessagesState):
     content: str
     api_key: str
-    extracted_data: Optional["ThesisExtraction"] = None
+    extracted_data: ThesisExtraction | None
 
 
 class ThesisExtractor:
@@ -24,7 +24,7 @@ class ThesisExtractor:
         self._data_extractor = data_extractor
         self._workflow = self._create_workflow()
 
-    def _create_workflow(self) -> CompiledStateGraph:
+    def _create_workflow(self) -> CompiledStateGraph[Any, Any, Any, Any]:
         workflow_builder = StateGraph(ThesisExtractionState)
 
         workflow_builder.add_node("extract_data", self._extract_data_node)
@@ -35,16 +35,18 @@ class ThesisExtractor:
         return workflow_builder.compile()
 
     @traceable
-    async def extract_thesis_data(self, content: str, api_key: str):
+    async def extract_thesis_data(self, content: str, api_key: str) -> ThesisExtraction | None:
         self._validate_input(content)
 
         initial_state: ThesisExtractionState = {
+            "messages": [],
             "content": content,
             "api_key": api_key,
+            "extracted_data": None,
         }
 
         try:
-            final_state: ThesisExtractionState = await self._workflow.ainvoke(
+            final_state = await self._workflow.ainvoke(
                 initial_state,
             )
         except Exception as e:
@@ -56,7 +58,8 @@ class ThesisExtractor:
             msg = f"Thesis data extraction failed: {e!s}"
             raise ThesisDataExtractionError(msg) from e
         else:
-            return final_state["extracted_data"]
+            extracted_data: ThesisExtraction | None = final_state["extracted_data"]
+            return extracted_data
 
     async def _extract_data_node(
         self,
