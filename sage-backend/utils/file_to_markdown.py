@@ -34,7 +34,7 @@ class FileToMarkdown:
 
     async def convert(self, file_path: Path) -> tuple[str, list[dict[str, str]]]:
         total_start = time.perf_counter()
-        images = []
+        images: list[dict[str, str]] = []
 
         input_format = (
             InputFormat.PDF if file_path.suffix.lower() == ".pdf" else InputFormat.DOCX
@@ -205,8 +205,8 @@ class FileToMarkdown:
                             mode=TableFormerMode.ACCURATE,
                         ),
                         document_timeout=300,
-                        backend=PyPdfiumDocumentBackend,
                     ),
+                    backend=PyPdfiumDocumentBackend,
                 ),
                 InputFormat.DOCX: WordFormatOption(),
             },

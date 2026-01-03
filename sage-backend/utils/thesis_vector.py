@@ -9,9 +9,11 @@ from langchain_classic.retrievers import EnsembleRetriever
 from langchain_core.documents import Document
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import MarkdownHeaderTextSplitter
+from pydantic import SecretStr
 
 from models.thesis.thesis import Thesis
-from utils import Config, logger
+from utils import Config
+from utils.logger import logger
 
 
 class ThesisVector:
@@ -38,7 +40,7 @@ class ThesisVector:
 
         embeddings = GoogleGenerativeAIEmbeddings(
             model="models/gemini-embedding-001",
-            google_api_key=effective_api_key,
+            api_key=SecretStr(effective_api_key),
         )
 
         collection_name = self._get_collection_name(config.environment)
@@ -71,7 +73,8 @@ class ThesisVector:
             strip_headers=False,
         )
 
-        splited_thesis = markdown_splitter.split_text(thesis.content)
+        content = thesis.content or ""
+        splited_thesis = markdown_splitter.split_text(content)
 
         thesis_id = str(thesis.id)
         for chunk in splited_thesis:
@@ -129,7 +132,7 @@ class ThesisVector:
         )
 
         # Build filter - always filter by thesis_id
-        filter_dict: dict[str, str | dict] = {"thesis_id": thesis_id}
+        filter_dict: dict[str, str | dict[str, str]] = {"thesis_id": thesis_id}
 
         if len(queries) == 1:
             return await self.__vector_store.asimilarity_search(
