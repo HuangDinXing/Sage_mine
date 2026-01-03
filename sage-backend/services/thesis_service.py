@@ -3,7 +3,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config.config import Config
 from models import (
     AuthorCreate,
     KeywordCreate,
@@ -17,13 +16,11 @@ from models import Thesis as PydanticThesis
 from models import ThesisFormat as PydanticThesisFormat
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
-from services.base_service import BaseService
-from utils import FileUtil, ThesisVector, logger
+from utils import Config, FileUtil, ThesisVector, logger
 
 
-class ThesisService(BaseService):
+class ThesisService:
     def __init__(self, config: Config):
-        super().__init__()
         self.config = config
 
     def _deduplicate_authors(self, authors: list[AuthorCreate]) -> None:

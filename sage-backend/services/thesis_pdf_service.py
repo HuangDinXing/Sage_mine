@@ -7,13 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models import Thesis as PydanticThesis
 from models.thesis import ThesisUpdateData
 from repositories.thesis_repository import ThesisRepository
-from services.base_service import BaseService
 from services.thesis_service import ThesisService
 from utils.converter.pdf_converter import PdfConverter
 from utils.file_util import FileUtil
 
 
-class ThesisPdfService(BaseService):
+class ThesisPdfService:
     """Service for generating thesis PDF files.
 
     This service handles the complete workflow of PDF generation for thesis documents,
@@ -31,7 +30,6 @@ class ThesisPdfService(BaseService):
             thesis_service: Service for thesis-related operations.
             pdf_converter: Service for PDF conversion operations.
         """
-        super().__init__()
         self.thesis_service = thesis_service
         self.pdf_converter = pdf_converter
         self.logger = logging.getLogger(__name__)
@@ -92,7 +90,8 @@ class ThesisPdfService(BaseService):
                 thesis_id,
             )
             raise HTTPException(
-                status_code=500, detail="Failed to generate PDF file",
+                status_code=500,
+                detail="Failed to generate PDF file",
             ) from e
         else:
             return updated_thesis
@@ -116,7 +115,11 @@ class ThesisPdfService(BaseService):
         Raises:
             HTTPException: If thesis is not found or user has no access.
         """
-        self.logger.debug("Validating access for thesis %s by user %s", thesis_id, user_id)
+        self.logger.debug(
+            "Validating access for thesis %s by user %s",
+            thesis_id,
+            user_id,
+        )
 
         thesis = await self.thesis_service.get_user_thesis_by_id(
             session,
@@ -221,7 +224,8 @@ class ThesisPdfService(BaseService):
         except Exception as e:
             self.logger.exception("Database error updating PDF path")
             raise HTTPException(
-                status_code=500, detail="Failed to update PDF path",
+                status_code=500,
+                detail="Failed to update PDF path",
             ) from e
 
         if not updated_thesis:
