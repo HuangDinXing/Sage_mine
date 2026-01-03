@@ -69,7 +69,8 @@ async def check_image_tool(
                 temperature=0,
             )
 
-            return await model.ainvoke(
+            chain = model | StrOutputParser()
+            return await chain.ainvoke(
                 [
                     SystemMessage(f"""\
 You are a thesis image reviewer. Analyze the provided image and respond to the check request.
@@ -103,7 +104,7 @@ You are a thesis image reviewer. Analyze the provided image and respond to the c
                         ],
                     ),
                 ],
-            ) | StrOutputParser()
+            )
         except Exception as e:
             return f"ERROR [Vision Analysis Failed]: The AI vision model encountered an error while analyzing the image. This could be due to API issues, service unavailability, or model processing errors. Technical details: {type(e).__name__}: {e!s}"
 
