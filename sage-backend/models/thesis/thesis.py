@@ -1,6 +1,7 @@
 """Main thesis models."""
 
 import datetime
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
@@ -18,15 +19,15 @@ if TYPE_CHECKING:
 class ThesisBase(BaseModel):
     title: str = Field(..., min_length=1, description="Thesis title")
     content: str | None = Field(None, description="Thesis content in Markdown format")
-    authors: list[AuthorBase] = Field(
+    authors: Sequence[AuthorBase] = Field(
         default_factory=list,
         description="List of authors",
     )
-    keywords: list[KeywordBase] = Field(
+    keywords: Sequence[KeywordBase] = Field(
         default_factory=list,
         description="List of keywords",
     )
-    references: list[ReferenceBase] = Field(
+    references: Sequence[ReferenceBase] = Field(
         default_factory=list,
         description="List of references",
     )

@@ -1,10 +1,12 @@
 from datetime import UTC, datetime
-from typing import ClassVar, Optional
+from typing import Any, ClassVar, Optional
 from uuid import UUID, uuid4
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, TypeDecorator, event
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.engine.interfaces import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.types import TypeEngine
 
 
 def utcnow() -> datetime:
@@ -12,7 +14,7 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-class GUID(TypeDecorator):
+class GUID(TypeDecorator[UUID]):
     """Platform-independent GUID type.
 
     Uses PostgreSQL's UUID type when available, otherwise uses
@@ -22,19 +24,19 @@ class GUID(TypeDecorator):
     impl = String(36)
     cache_ok = True
 
-    def load_dialect_impl(self, dialect):
+    def load_dialect_impl(self, dialect: Dialect) -> TypeEngine[Any]:
         if dialect.name == "postgresql":
             return dialect.type_descriptor(PG_UUID())
         return dialect.type_descriptor(String(36))
 
-    def process_bind_param(self, value, dialect):
+    def process_bind_param(self, value: UUID | str | None, _dialect: Dialect) -> str | None:
         if value is None:
             return value
-        if dialect.name == "postgresql" or isinstance(value, UUID):
+        if isinstance(value, UUID):
             return str(value)
         return str(UUID(value))
 
-    def process_result_value(self, value, _dialect):
+    def process_result_value(self, value: str | UUID | None, _dialect: Dialect) -> UUID | None:
         if value is None:
             return value
         if isinstance(value, UUID):
@@ -43,7 +45,7 @@ class GUID(TypeDecorator):
 
 
 class Base(DeclarativeBase):
-    type_annotation_map: ClassVar[dict] = {
+    type_annotation_map: ClassVar[dict[type, type]] = {
         UUID: GUID,
     }
 
@@ -338,7 +340,7 @@ class AnalysisTask(Base):
     thesis: Mapped["Thesis"] = relationship(back_populates="analysis_task")
 
     def __repr__(self) -> str:
-        return f"<AnalysisTask(id={self.id}, key='{self.key[:8]}...', status='{self.status}')>"
+        return f"<AnalysisTask(id={self.id}, status='{self.status}')>"
 
 
 class ThesisFormat(Base):
@@ -445,7 +447,7 @@ class UserConfig(Base):
 
 
 @event.listens_for(User, "init")
-def _init_user(target, _args, _kwargs):
+def _init_user(target: User, _args: tuple[Any, ...], _kwargs: dict[str, Any]) -> None:
     """Initialize a newly constructed User instance with a default UserConfig
 
     This runs when `User()` is called by application code. It will not run

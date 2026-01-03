@@ -27,6 +27,7 @@ from .thesis import (
 Thesis.model_rebuild()
 
 __all__ = [
+    "AnalysisTaskResult",
     "Author",
     "AuthorBase",
     "AuthorCreate",
