@@ -1,9 +1,10 @@
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from enum import Enum
+from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -34,7 +35,10 @@ class TaskInfo(BaseModel):
 class TaskManager:
     """Lightweight in-memory task tracker."""
 
-    def __init__(self, on_status_change: Callable | None = None):
+    def __init__(
+        self,
+        on_status_change: Callable[..., Any] | None = None,
+    ):
         self._tasks: dict[UUID, TaskInfo] = {}
         self._lock = asyncio.Lock()
         self._on_status_change = on_status_change
@@ -109,7 +113,7 @@ class TaskManager:
             return self._tasks.get(client_id)
 
     @asynccontextmanager
-    async def track_task(self, client_id: UUID):
+    async def track_task(self, client_id: UUID) -> AsyncGenerator[TaskInfo]:
         task = await self._create_task(client_id)
         await self._update_task_status(client_id, TaskStatus.RUNNING)
         try:

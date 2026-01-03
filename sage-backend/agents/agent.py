@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from deepagents import create_deep_agent
@@ -111,7 +110,7 @@ class Agent:
         user_id: UUID,
         conversation_id: UUID,
         thesis: Thesis,
-    ) -> dict[str, Any]:
+    ) -> None:
         try:
             api_key = await self.get_user_api_key(user_id=user_id)
 
@@ -121,8 +120,10 @@ class Agent:
                     user_id=user_id,
                 )
 
+            # Convert string to Language enum
+            user_language = Language(user_config.language)
             language_label = _LANGUAGE_LABEL_MAP.get(
-                user_config.language,
+                user_language,
                 _LANGUAGE_LABEL_MAP[Language.ZH_TW],
             )
 
@@ -136,7 +137,7 @@ class Agent:
                 thesis=thesis,
                 thesis_vector=thesis_vector,
                 notification=self.__notification,
-                language=user_config.language,
+                language=user_language,
                 custom_rules=user_config.custom_rules,
             )
 
