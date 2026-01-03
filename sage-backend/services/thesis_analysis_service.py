@@ -188,7 +188,7 @@ class ThesisAnalysisService:
         # Execute analysis with user-specific instance
         mistakes = await self._mistakes_analyzer.ainvoke(
             context=AgentContext(
-                client_id=f"analysis_{thesis_id}",
+                client_id=None,
                 user_id=user_id,
                 api_key=api_key,
                 thesis=thesis,
