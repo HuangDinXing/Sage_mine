@@ -17,7 +17,7 @@ container = ApplicationContainer()
 method_registry: MethodRegistry = container.method_registry()
 
 # hold references to background tasks to prevent them being garbage collected
-_background_tasks: set[asyncio.Task] = set()
+_background_tasks: set[asyncio.Task[None]] = set()
 
 
 class ChatRequest(BaseModel):

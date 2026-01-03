@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import Request, status
 from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse
@@ -10,7 +12,7 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     統一處理 HTTPException,將其包裝成 APIResponse 格式
     """
     # 創建 APIResponse 格式的錯誤響應
-    error_response = APIResponse.error(message=str(exc.detail), data=None)
+    error_response: APIResponse[Any] = APIResponse.error(message=str(exc.detail), data=None)
 
     return JSONResponse(
         status_code=exc.status_code, content=error_response.model_dump(),

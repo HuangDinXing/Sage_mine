@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agents.common.context import AgentContext
 from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
+from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample
 from models.thesis.thesis import Thesis, ThesisUpdateData
 from repositories.thesis_repository import ThesisRepository
@@ -87,7 +88,7 @@ class BenchmarkEvaluator:
 
             detected_mistakes = await self.mistakes_analyzer.ainvoke(
                 context=AgentContext(
-                    client_id="",
+                    client_id=None,
                     user_id=BENCHMARK_USER_ID,
                     api_key=config.api_key,
                     thesis=thesis,
@@ -155,7 +156,7 @@ class BenchmarkEvaluator:
         sample: BenchmarkSample,
         pdf_path: Path,
         thesis_id: str,
-        detected_mistakes: list,
+        detected_mistakes: list[ThesisMistake],
     ) -> EvaluationResult:
         detected_rules = [mistake.rule_type for mistake in detected_mistakes]
         expected_rules = [error.rule_name for error in sample.expected_errors]

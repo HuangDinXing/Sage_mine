@@ -48,7 +48,7 @@ For detailed layout analysis (margins, spacing), use other specialized tools."""
 # =============================================================================
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StyleReaderConfig:
     """樣式讀取器配置參數"""
 
@@ -148,16 +148,16 @@ def read_page(
 
 
 def group_words_into_lines(
-    words: Sequence[dict],
+    words: Sequence[dict[str, Any]],
     y_tolerance: float,
-) -> list[list[dict]]:
+) -> list[list[dict[str, Any]]]:
     """將字詞依照垂直位置分組為行"""
     if not words:
         return []
 
     sorted_words = sorted(words, key=lambda w: (w["top"], w["x0"]))
-    lines: list[list[dict]] = []
-    current_line: list[dict] = [sorted_words[0]]
+    lines: list[list[dict[str, Any]]] = []
+    current_line: list[dict[str, Any]] = [sorted_words[0]]
 
     for word in sorted_words[1:]:
         if abs(word["top"] - current_line[-1]["top"]) <= y_tolerance:
@@ -172,7 +172,7 @@ def group_words_into_lines(
     return lines
 
 
-def calculate_average_line_height(lines: list[list[dict]]) -> float:
+def calculate_average_line_height(lines: list[list[dict[str, Any]]]) -> float:
     """計算平均行高"""
     if not lines:
         return DEFAULT_LINE_HEIGHT
@@ -188,17 +188,17 @@ def calculate_average_line_height(lines: list[list[dict]]) -> float:
 
 
 def calculate_line_spacing(
-    prev_line: list[dict],
-    current_line: list[dict],
+    prev_line: list[dict[str, Any]],
+    current_line: list[dict[str, Any]],
 ) -> float:
     """計算兩行之間的垂直間距"""
     if not prev_line or not current_line:
         return 0.0
 
-    prev_bottom = max(w.get("bottom", 0.0) for w in prev_line)
-    current_top = min(w.get("top", 0.0) for w in current_line)
+    prev_bottom: float = max(w.get("bottom", 0.0) for w in prev_line)
+    current_top: float = min(w.get("top", 0.0) for w in current_line)
 
-    return max(0.0, current_top - prev_bottom)
+    return float(max(0.0, current_top - prev_bottom))
 
 
 # =============================================================================
@@ -207,7 +207,7 @@ def calculate_line_spacing(
 
 
 def detect_paragraphs(
-    lines: list[list[dict]],
+    lines: list[list[dict[str, Any]]],
     paragraph_spacing_factor: float,
 ) -> list[ParagraphStyle]:
     """Detect paragraph boundaries and group consecutive lines into paragraphs."""
@@ -216,7 +216,7 @@ def detect_paragraphs(
 
     avg_line_height = calculate_average_line_height(lines)
     paragraphs: list[ParagraphStyle] = []
-    current_para_lines: list[list[dict]] = [lines[0]]
+    current_para_lines: list[list[dict[str, Any]]] = [lines[0]]
 
     for prev_line, current_line in pairwise(lines):
         line_spacing = calculate_line_spacing(prev_line, current_line)
@@ -240,8 +240,8 @@ def detect_paragraphs(
 
 
 def is_new_paragraph(
-    prev_line: list[dict],
-    current_line: list[dict],
+    prev_line: list[dict[str, Any]],
+    current_line: list[dict[str, Any]],
     line_spacing: float,
     avg_line_height: float,
     paragraph_spacing_factor: float,
@@ -254,7 +254,7 @@ def is_new_paragraph(
     )
 
 
-def create_paragraph(para_lines: list[list[dict]]) -> ParagraphStyle:
+def create_paragraph(para_lines: list[list[dict[str, Any]]]) -> ParagraphStyle:
     """從行列表建立段落資訊物件"""
     text_parts: list[str] = []
     font_keys: set[str] = set()
@@ -271,7 +271,7 @@ def create_paragraph(para_lines: list[list[dict]]) -> ParagraphStyle:
     )
 
 
-def extract_font_keys(word: dict) -> set[str]:
+def extract_font_keys(word: dict[str, Any]) -> set[str]:
     """從字詞中提取字體資訊"""
     if not (chars := word.get("chars")):
         return set()
@@ -297,22 +297,22 @@ def has_large_spacing(
 
 
 def has_indentation_change(
-    prev_line: list[dict],
-    current_line: list[dict],
+    prev_line: list[dict[str, Any]],
+    current_line: list[dict[str, Any]],
 ) -> bool:
     """判斷是否存在縮排變化"""
     if not prev_line or not current_line:
         return False
 
-    prev_x0 = min(w.get("x0", 0.0) for w in prev_line)
-    current_x0 = min(w.get("x0", 0.0) for w in current_line)
+    prev_x0: float = min(w.get("x0", 0.0) for w in prev_line)
+    current_x0: float = min(w.get("x0", 0.0) for w in current_line)
 
-    return abs(current_x0 - prev_x0) > INDENTATION_TOLERANCE
+    return bool(abs(current_x0 - prev_x0) > INDENTATION_TOLERANCE)
 
 
 def has_font_size_change(
-    prev_line: list[dict],
-    current_line: list[dict],
+    prev_line: list[dict[str, Any]],
+    current_line: list[dict[str, Any]],
 ) -> bool:
     """判斷是否存在字體大小變化"""
     if not prev_line or not current_line:
@@ -327,7 +327,7 @@ def has_font_size_change(
     prev_avg = statistics.mean(prev_sizes)
     current_avg = statistics.mean(current_sizes)
 
-    return abs(current_avg - prev_avg) > FONT_SIZE_CHANGE_THRESHOLD
+    return bool(abs(current_avg - prev_avg) > FONT_SIZE_CHANGE_THRESHOLD)
 
 
 # =============================================================================
@@ -351,7 +351,7 @@ def get_thesis_pdf_path(thesis: Thesis) -> str:
 @tool(description=READ_THESIS_STYLE_DESC)
 async def read_thesis_style_tool(
     runtime: ToolRuntime[AgentContext],
-) -> dict[str, Any] | str:
+) -> ThesisStyle | str:
     try:
         pdf_path = get_thesis_pdf_path(runtime.context.thesis)
 

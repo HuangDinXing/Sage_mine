@@ -3,6 +3,7 @@
 from uuid import uuid4
 
 import pytest
+from faker import Faker
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -195,7 +196,7 @@ class TestUserRepository:
         self,
         test_session: AsyncSession,
         test_user: User,
-        faker,
+        faker: Faker,
     ) -> None:
         """Test updating a user's password."""
         repo = UserRepository(session=test_session)
@@ -219,7 +220,7 @@ class TestUserRepository:
     async def test_update_user_password_non_existing(
         self,
         test_session: AsyncSession,
-        faker,
+        faker: Faker,
     ) -> None:
         """Test updating password for a non-existing user."""
         repo = UserRepository(session=test_session)
@@ -297,7 +298,7 @@ class TestUserRepository:
         self,
         test_session: AsyncSession,
         test_user: User,
-        faker,
+        faker: Faker,
     ) -> None:
         """Test updating password with special characters."""
         repo = UserRepository(session=test_session)
@@ -309,6 +310,7 @@ class TestUserRepository:
         )
 
         updated_user = await repo.get_user_by_id(test_user.id)
+        assert updated_user is not None
         assert updated_user.hashed_password == special_password
 
     async def test_update_password_with_very_long_hash(
@@ -326,6 +328,7 @@ class TestUserRepository:
         )
 
         updated_user = await repo.get_user_by_id(test_user.id)
+        assert updated_user is not None
         assert updated_user.hashed_password == long_hash
         assert len(updated_user.hashed_password) == LONG_PASSWORD_LENGTH
 
@@ -334,7 +337,7 @@ class TestUserRepository:
     async def test_multiple_operations_in_transaction(
         self,
         test_session: AsyncSession,
-        faker,
+        faker: Faker,
     ) -> None:
         """Test multiple operations in a single transaction."""
         repo = UserRepository(session=test_session)

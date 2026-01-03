@@ -3,11 +3,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.analysis_task import AnalysisTaskStatus
+from models.db import Thesis as DBThesis
+from models.db import User
 from models.thesis import ThesisCreateData
 from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
+from services.thesis_analysis_service import ThesisAnalysisService
 
 
 @dataclass(frozen=True)
@@ -19,10 +23,10 @@ class _TaskSnapshot:
 
 async def _create_thesis(
     *,
-    session,
+    session: AsyncSession,
     user_id: UUID,
     content: str = "# Content",
-):
+) -> DBThesis:
     repo = ThesisRepository(session)
     thesis = await repo.create(
         data=ThesisCreateData(
@@ -38,7 +42,7 @@ async def _create_thesis(
     return thesis
 
 
-async def _get_task_snapshot(*, session, thesis_id: UUID) -> _TaskSnapshot | None:
+async def _get_task_snapshot(*, session: AsyncSession, thesis_id: UUID) -> _TaskSnapshot | None:
     repo = AnalysisTaskRepository(session)
     task = await repo.get_by_thesis_id(thesis_id)
     if task is None:
@@ -54,9 +58,9 @@ async def _get_task_snapshot(*, session, thesis_id: UUID) -> _TaskSnapshot | Non
 class TestThesisAnalysisService:
     async def test_trigger_analysis_creates_task_and_completes(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
@@ -71,9 +75,9 @@ class TestThesisAnalysisService:
 
     async def test_trigger_analysis_returns_when_processing(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
@@ -95,9 +99,9 @@ class TestThesisAnalysisService:
 
     async def test_trigger_analysis_retries_after_completed_clears_previous_state(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
@@ -122,9 +126,9 @@ class TestThesisAnalysisService:
 
     async def test_trigger_analysis_retries_after_failed_clears_previous_state(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
@@ -148,9 +152,9 @@ class TestThesisAnalysisService:
 
     async def test_trigger_analysis_marks_failed_when_thesis_missing(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         missing_thesis_id = uuid4()
 
@@ -164,10 +168,10 @@ class TestThesisAnalysisService:
 
     async def test_trigger_analysis_marks_failed_when_analyzer_raises(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
-        mock_mistakes_analyzer,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
+        mock_mistakes_analyzer: AsyncMock,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
@@ -182,9 +186,9 @@ class TestThesisAnalysisService:
 
     async def test_get_thesis_analysis_returns_none_for_wrong_user(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
@@ -198,28 +202,30 @@ class TestThesisAnalysisService:
 
         other_user_id = uuid4()
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, other_user_id,
+            thesis.id,
+            other_user_id,
         )
         assert result is None
 
     async def test_get_thesis_analysis_returns_none_when_no_task(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, test_user.id,
+            thesis.id,
+            test_user.id,
         )
         assert result is None
 
     async def test_get_thesis_analysis_returns_task_result(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
@@ -234,7 +240,8 @@ class TestThesisAnalysisService:
         await test_session.commit()
 
         result = await thesis_analysis_service.get_thesis_analysis(
-            thesis.id, test_user.id,
+            thesis.id,
+            test_user.id,
         )
 
         assert result is not None
@@ -245,9 +252,9 @@ class TestThesisAnalysisService:
 
     async def test_delete_thesis_analysis_returns_false_for_wrong_user(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
@@ -263,9 +270,9 @@ class TestThesisAnalysisService:
 
     async def test_delete_thesis_analysis_deletes_task(
         self,
-        test_session,
-        test_user,
-        thesis_analysis_service,
+        test_session: AsyncSession,
+        test_user: User,
+        thesis_analysis_service: ThesisAnalysisService,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 

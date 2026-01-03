@@ -1,7 +1,5 @@
-
 import asyncio
 from pathlib import Path
-from typing import Any
 
 from pypandoc import convert_text  # type: ignore  # noqa: PGH003
 
@@ -50,7 +48,7 @@ class PdfConverter:
         bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
         relative_path, absolute_path = self.__create_pdf_file_paths()
         content = self.__thesis_formatter.format_content(
-            self.__append_references_section(thesis.content),
+            self.__append_references_section(thesis.content or ""),
         )
 
         metadata = self.__build_metadata(thesis, bibtex_path)
@@ -94,11 +92,18 @@ class PdfConverter:
         fs = thesis.format_settings
 
         # Prepare optional field lines
-        title_line = f'title: "{thesis.title.replace(chr(34), chr(92) + chr(34))}"' if thesis.title else ""
+        title_line = (
+            f'title: "{thesis.title.replace(chr(34), chr(92) + chr(34))}"'
+            if thesis.title
+            else ""
+        )
 
         author_line = ""
         if thesis.authors:
-            escaped = [f'"{a.name.replace(chr(34), chr(92) + chr(34))}"' for a in thesis.authors]
+            escaped = [
+                f'"{a.name.replace(chr(34), chr(92) + chr(34))}"'
+                for a in thesis.authors
+            ]
             author_line = f"author: {escaped[0] if len(escaped) == 1 else f'[{", ".join(escaped)}]'}"
 
         bib_lines = ""

@@ -86,7 +86,8 @@ class JSONRPCHandler:
             msg = "JSON-RPC response cannot have both result and error"
             raise ValueError(msg)
         if error is not None:
-            return JSONRPCResponse(error=error, id=request_id)
+            error_obj = JSONRPCErrorObject(**error)
+            return JSONRPCResponse(error=error_obj, id=request_id)
         return JSONRPCResponse(result=result, id=request_id)
 
     @staticmethod

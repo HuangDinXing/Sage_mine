@@ -1,4 +1,5 @@
 from typing import Any
+from uuid import UUID
 
 from langchain.agents.middleware import after_model, wrap_tool_call
 from langchain.agents.middleware.types import AgentState
@@ -12,11 +13,11 @@ from agents.common.context import AgentContext
 
 @after_model
 async def notification_after_model_middleware(
-    state: AgentState,
+    state: AgentState[Any],
     runtime: Runtime[AgentContext],
 ) -> dict[str, Any] | None:
     context = runtime.context
-    if context is None or not context.client_id:
+    if context is None or not context.client_id or context.notification is None:
         return None
 
     messages = state.get("messages", [])
@@ -30,31 +31,47 @@ async def notification_after_model_middleware(
 
     parser = StrOutputParser()
 
+    # Ensure client_id is a UUID
+    client_id = (
+        context.client_id
+        if isinstance(context.client_id, UUID)
+        else UUID(context.client_id)
+    )
+
     await context.notification.send_message(
-        context.client_id,
+        client_id,
         await parser.ainvoke(latest_message),
     )
 
+    return None
 
-@wrap_tool_call
+
+@wrap_tool_call  # type: ignore[call-overload]
 async def notification_wrap_tool_call_middleware(
-    request,
-    handler,
-) -> ToolMessage | Command:
+    request: Any,
+    handler: Any,
+) -> ToolMessage | Command[Any]:
     # Execute the tool first
-    result = await handler(request)
+    result: ToolMessage | Command[Any] = await handler(request)
 
     context = request.runtime.context
-    if context is None or not context.client_id:
-        return None
+    if context is None or not context.client_id or context.notification is None:
+        return result
 
     if not isinstance(result, ToolMessage):
-        return None
+        return result
 
     parser = StrOutputParser()
 
+    # Ensure client_id is a UUID
+    client_id = (
+        context.client_id
+        if isinstance(context.client_id, UUID)
+        else UUID(context.client_id)
+    )
+
     await context.notification.send_message(
-        context.client_id,
+        client_id,
         await parser.ainvoke(result),
     )
 

@@ -2,6 +2,7 @@ import logging
 from uuid import UUID
 
 from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import Thesis as PydanticThesis
 from models.thesis import ThesisUpdateData
@@ -37,7 +38,7 @@ class ThesisPdfService(BaseService):
 
     async def generate_pdf(
         self,
-        session,
+        session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
     ) -> PydanticThesis:
@@ -98,7 +99,7 @@ class ThesisPdfService(BaseService):
 
     async def _validate_thesis_access(
         self,
-        session,
+        session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
     ) -> PydanticThesis:
@@ -190,7 +191,7 @@ class ThesisPdfService(BaseService):
 
     async def _update_pdf_path(
         self,
-        session,
+        session: AsyncSession,
         thesis_id: UUID,
         pdf_path: str,
     ) -> PydanticThesis:

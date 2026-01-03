@@ -1,23 +1,27 @@
 """Unit tests for BenchmarkEvaluator."""
 
 import tempfile
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import UUID
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
 from models.db import Thesis as DBThesis
+from models.db import User
 from models.thesis.format import ThesisFormat
 from models.thesis.thesis import Thesis
 
 
-def create_mock_thesis():
+def create_mock_thesis() -> Thesis:
     """Create a properly structured mock thesis that can pass Pydantic validation."""
     thesis_id = UUID("12345678-1234-1234-1234-123456789abc")
     format_id = UUID("87654321-4321-4321-4321-cba987654321")
@@ -45,20 +49,21 @@ def create_mock_thesis():
         keywords=[],
         references=[],
         format_settings=format_settings,
+        analysis_task=None,
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
 
 
 @pytest.fixture(autouse=True)
-def patch_thesis_repository_update(monkeypatch):
+def patch_thesis_repository_update(monkeypatch: pytest.MonkeyPatch) -> None:
     """Auto-patch ThesisRepository.update to return a pydantic Thesis model.
 
     This prevents tests from triggering ORM lazy-loading (which can require
     greenlet context) when converting to pydantic models.
     """
 
-    async def _fake_update(_self, **_kwargs):
+    async def _fake_update(_self: Any, **_kwargs: Any) -> Thesis:
         return create_mock_thesis()
 
     monkeypatch.setattr(
@@ -71,19 +76,19 @@ class TestBenchmarkEvaluator:
     """Test suite for BenchmarkEvaluator."""
 
     @pytest.fixture
-    def mock_mistakes_analyzer(self):
+    def mock_mistakes_analyzer(self) -> AsyncMock:
         """Create a mock MistakesAnalyzer."""
         analyzer = AsyncMock()
         analyzer.ainvoke = AsyncMock(return_value=[])
         return analyzer
 
     @pytest.fixture
-    def mock_thesis_service(self):
+    def mock_thesis_service(self) -> MagicMock:
         """Create a mock ThesisService."""
         return MagicMock()
 
     @pytest.fixture
-    def mock_upload_service(self):
+    def mock_upload_service(self) -> MagicMock:
         """Create a mock UploadThesisService."""
         service = MagicMock()
 
@@ -97,10 +102,10 @@ class TestBenchmarkEvaluator:
     @pytest.fixture
     def evaluator(
         self,
-        mock_mistakes_analyzer,
-        mock_thesis_service,
-        mock_upload_service,
-    ):
+        mock_mistakes_analyzer: AsyncMock,
+        mock_thesis_service: MagicMock,
+        mock_upload_service: MagicMock,
+    ) -> BenchmarkEvaluator:
         """Create a BenchmarkEvaluator with mocked dependencies."""
         return BenchmarkEvaluator(
             mistakes_analyzer=mock_mistakes_analyzer,
@@ -109,14 +114,14 @@ class TestBenchmarkEvaluator:
         )
 
     @pytest.fixture
-    def sample_pdf(self, tmp_path):
+    def sample_pdf(self, tmp_path: Path) -> Path:
         """Create a temporary PDF file for testing."""
         pdf_path = tmp_path / "test.pdf"
         pdf_path.write_bytes(b"%PDF-1.4 test content")
         return pdf_path
 
     @pytest.fixture
-    def benchmark_sample(self):
+    def benchmark_sample(self) -> BenchmarkSample:
         """Create a sample BenchmarkSample."""
         return BenchmarkSample(
             id="test_001",
@@ -130,14 +135,14 @@ class TestBenchmarkEvaluator:
     @pytest.mark.asyncio
     async def test_evaluate_sample_success(  # noqa: PLR0913
         self,
-        evaluator,
-        benchmark_sample,
-        sample_pdf,
-        mock_mistakes_analyzer,
-        mock_upload_service,
-        test_session,
-        test_user,
-    ):
+        evaluator: BenchmarkEvaluator,
+        benchmark_sample: BenchmarkSample,
+        sample_pdf: Path,
+        mock_mistakes_analyzer: AsyncMock,
+        mock_upload_service: MagicMock,
+        test_session: AsyncSession,
+        test_user: User,
+    ) -> None:
         """Test successful sample evaluation."""
         # Setup mock return values
         mock_mistakes = [
@@ -151,13 +156,16 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
         # Mock ApplicationContainer database to yield the real test session
-        with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector",
-        ) as mock_thesis_vector_class:
+        with (
+            patch("containers.ApplicationContainer") as mock_container,
+            patch(
+                "benchmark.evaluator.ThesisVector",
+            ),
+        ):
             mock_database = MagicMock()
 
             @asynccontextmanager
-            async def mock_get_session():
+            async def mock_get_session() -> AsyncGenerator[AsyncSession]:
                 yield test_session
 
             mock_database.get_session = mock_get_session
@@ -208,7 +216,11 @@ class TestBenchmarkEvaluator:
         mock_mistakes_analyzer.ainvoke.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_evaluate_sample_pdf_not_found(self, evaluator, benchmark_sample):
+    async def test_evaluate_sample_pdf_not_found(
+        self,
+        evaluator: BenchmarkEvaluator,
+        benchmark_sample: BenchmarkSample,
+    ) -> None:
         """Test evaluation when PDF file doesn't exist."""
         result = await evaluator.evaluate_sample(
             sample=benchmark_sample,
@@ -217,18 +229,19 @@ class TestBenchmarkEvaluator:
 
         assert result.success is False
         assert result.sample_id == "test_001"
+        assert result.error is not None
         assert "PDF file not found" in result.error
         assert len(result.detected_rules) == 0
 
     @pytest.mark.asyncio
     async def test_evaluate_sample_upload_failure(
         self,
-        evaluator,
-        benchmark_sample,
-        sample_pdf,
-        mock_upload_service,
-        test_session,
-    ):
+        evaluator: BenchmarkEvaluator,
+        benchmark_sample: BenchmarkSample,
+        sample_pdf: Path,
+        mock_upload_service: MagicMock,
+        test_session: AsyncSession,
+    ) -> None:
         """Test evaluation when thesis upload fails."""
         # Mock upload service to raise exception
         mock_upload_service.upload.side_effect = Exception(
@@ -239,7 +252,7 @@ class TestBenchmarkEvaluator:
             mock_database = MagicMock()
 
             @asynccontextmanager
-            async def mock_get_session():
+            async def mock_get_session() -> AsyncGenerator[AsyncSession]:
                 yield test_session
 
             mock_database.get_session = mock_get_session
@@ -254,29 +267,33 @@ class TestBenchmarkEvaluator:
             )
 
         assert result.success is False
+        assert result.error is not None
         assert "Database error" in result.error
 
     @pytest.mark.asyncio
     async def test_evaluate_sample_analyzer_failure(  # noqa: PLR0913
         self,
-        evaluator,
-        benchmark_sample,
-        sample_pdf,
-        mock_mistakes_analyzer,
-        test_session,
-        test_user,
-    ):
+        evaluator: BenchmarkEvaluator,
+        benchmark_sample: BenchmarkSample,
+        sample_pdf: Path,
+        mock_mistakes_analyzer: AsyncMock,
+        test_session: AsyncSession,
+        test_user: User,
+    ) -> None:
         """Test evaluation when mistakes analyzer fails."""
         # Mock analyzer to raise exception
         mock_mistakes_analyzer.ainvoke.side_effect = Exception("Analysis failed")
 
-        with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector",
-        ) as mock_thesis_vector_class:
+        with (
+            patch("containers.ApplicationContainer") as mock_container,
+            patch(
+                "benchmark.evaluator.ThesisVector",
+            ),
+        ):
             mock_database = MagicMock()
 
             @asynccontextmanager
-            async def mock_get_session():
+            async def mock_get_session() -> AsyncGenerator[AsyncSession]:
                 yield test_session
 
             mock_database.get_session = mock_get_session
@@ -313,28 +330,32 @@ class TestBenchmarkEvaluator:
             )
 
         assert result.success is False
+        assert result.error is not None
         assert "Analysis failed" in result.error
 
     @pytest.mark.asyncio
     async def test_evaluate_sample_no_mistakes_found(  # noqa: PLR0913
         self,
-        evaluator,
-        benchmark_sample,
-        sample_pdf,
-        mock_mistakes_analyzer,
-        test_session,
-        test_user,
-    ):
+        evaluator: BenchmarkEvaluator,
+        benchmark_sample: BenchmarkSample,
+        sample_pdf: Path,
+        mock_mistakes_analyzer: AsyncMock,
+        test_session: AsyncSession,
+        test_user: User,
+    ) -> None:
         """Test evaluation when no mistakes are detected."""
         mock_mistakes_analyzer.ainvoke.return_value = []
 
-        with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector",
-        ) as mock_thesis_vector_class:
+        with (
+            patch("containers.ApplicationContainer") as mock_container,
+            patch(
+                "benchmark.evaluator.ThesisVector",
+            ),
+        ):
             mock_database = MagicMock()
 
             @asynccontextmanager
-            async def mock_get_session():
+            async def mock_get_session() -> AsyncGenerator[AsyncSession]:
                 yield test_session
 
             mock_database.get_session = mock_get_session
@@ -378,20 +399,20 @@ class TestBenchmarkEvaluator:
     @pytest.mark.asyncio
     async def test_evaluate_sample_benchmark_user_id(  # noqa: PLR0913
         self,
-        evaluator,
-        benchmark_sample,
-        sample_pdf,
-        mock_upload_service,
-        test_session,
-        test_user,
-    ):
+        evaluator: BenchmarkEvaluator,
+        benchmark_sample: BenchmarkSample,
+        sample_pdf: Path,
+        mock_upload_service: MagicMock,
+        test_session: AsyncSession,
+        test_user: User,
+    ) -> None:
         """Test that benchmark user ID is used correctly."""
 
         with patch("containers.ApplicationContainer") as mock_container:
             mock_database = MagicMock()
 
             @asynccontextmanager
-            async def mock_get_session():
+            async def mock_get_session() -> AsyncGenerator[AsyncSession]:
                 yield test_session
 
             mock_database.get_session = mock_get_session
@@ -423,13 +444,13 @@ class TestBenchmarkEvaluator:
     @pytest.mark.asyncio
     async def test_evaluate_sample_detected_mistakes_format(  # noqa: PLR0913
         self,
-        evaluator,
-        benchmark_sample,
-        sample_pdf,
-        mock_mistakes_analyzer,
-        test_session,
-        test_user,
-    ):
+        evaluator: BenchmarkEvaluator,
+        benchmark_sample: BenchmarkSample,
+        sample_pdf: Path,
+        mock_mistakes_analyzer: AsyncMock,
+        test_session: AsyncSession,
+        test_user: User,
+    ) -> None:
         """Test that detected mistakes are formatted correctly."""
         mock_mistakes = [
             ThesisMistake(
@@ -441,13 +462,16 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector",
-        ) as mock_thesis_vector_class:
+        with (
+            patch("containers.ApplicationContainer") as mock_container,
+            patch(
+                "benchmark.evaluator.ThesisVector",
+            ),
+        ):
             mock_database = MagicMock()
 
             @asynccontextmanager
-            async def mock_get_session():
+            async def mock_get_session() -> AsyncGenerator[AsyncSession]:
                 yield test_session
 
             mock_database.get_session = mock_get_session
@@ -494,13 +518,13 @@ class TestBenchmarkEvaluator:
     @pytest.mark.asyncio
     async def test_evaluate_sample_multiple_mistakes(  # noqa: PLR0913
         self,
-        evaluator,
-        benchmark_sample,
-        sample_pdf,
-        mock_mistakes_analyzer,
-        test_session,
-        test_user,
-    ):
+        evaluator: BenchmarkEvaluator,
+        benchmark_sample: BenchmarkSample,
+        sample_pdf: Path,
+        mock_mistakes_analyzer: AsyncMock,
+        test_session: AsyncSession,
+        test_user: User,
+    ) -> None:
         """Test evaluation with multiple detected mistakes."""
         mock_mistakes = [
             ThesisMistake(
@@ -518,13 +542,16 @@ class TestBenchmarkEvaluator:
         ]
         mock_mistakes_analyzer.ainvoke.return_value = mock_mistakes
 
-        with patch("containers.ApplicationContainer") as mock_container, patch(
-            "benchmark.evaluator.ThesisVector",
-        ) as mock_thesis_vector_class:
+        with (
+            patch("containers.ApplicationContainer") as mock_container,
+            patch(
+                "benchmark.evaluator.ThesisVector",
+            ),
+        ):
             mock_database = MagicMock()
 
             @asynccontextmanager
-            async def mock_get_session():
+            async def mock_get_session() -> AsyncGenerator[AsyncSession]:
                 yield test_session
 
             mock_database.get_session = mock_get_session
@@ -566,7 +593,9 @@ class TestBenchmarkEvaluator:
         assert "字體格式" in result.detected_rules
         assert "圖片格式" in result.detected_rules
 
-    def test_benchmark_user_id_constant(self):
+    def test_benchmark_user_id_constant(self) -> None:
         """Test that BENCHMARK_USER_ID is a valid UUID."""
         assert isinstance(BENCHMARK_USER_ID, UUID)
+        assert str(BENCHMARK_USER_ID) == "00000000-0000-0000-0000-000000000001"
+        assert str(BENCHMARK_USER_ID) == "00000000-0000-0000-0000-000000000001"
         assert str(BENCHMARK_USER_ID) == "00000000-0000-0000-0000-000000000001"

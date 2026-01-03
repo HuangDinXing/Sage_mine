@@ -1,3 +1,6 @@
+from collections.abc import Iterator
+from typing import Any
+
 import mistune
 from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
@@ -44,14 +47,17 @@ class TocItem(BaseModel):
 
 def extract_toc(thesis: Thesis) -> list[TocItem]:
     markdown = mistune.create_markdown(renderer=None)
-    tokens, _ = markdown.parse(thesis.content)
-    return list(_iter_headings(tokens, thesis.content))
+    content = thesis.content or ""
+    tokens, _ = markdown.parse(content)
+    if isinstance(tokens, str):
+        return []
+    return list(_iter_headings(tokens, content))
 
 
 def _iter_headings(
-    tokens: list[dict],
+    tokens: list[dict[str, Any]],
     content: str,
-):
+) -> Iterator[TocItem]:
     """Recursively iterate through tokens and yield heading items."""
     for token in tokens:
         heading = _extract_heading_info(token, content)
@@ -64,7 +70,7 @@ def _iter_headings(
 
 
 def _extract_heading_info(
-    token: dict,
+    token: dict[str, Any],
     content: str,
 ) -> TocItem | None:
     if token.get("type") != "heading":
@@ -93,7 +99,7 @@ def _extract_heading_info(
     )
 
 
-def _extract_text_from_children(children: list) -> str:
+def _extract_text_from_children(children: list[Any]) -> str:
     text_parts = []
     for child in children:
         if child.get("type") == "text":

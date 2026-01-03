@@ -322,7 +322,7 @@ class TestIsCrossPageTable:
 
     def test_with_col_positions_aligned(self) -> None:
         """測試欄位位置對齊的表格判斷"""
-        col_positions = [100, 200, 300, 400]
+        col_positions = [100.0, 200.0, 300.0, 400.0]
         tbl1 = create_table_info(
             page=1,
             bbox=(100, 600, 400, 842),
@@ -347,14 +347,14 @@ class TestIsCrossPageTable:
             bbox=(100, 600, 400, 842),
             col_count=3,
             row_count=5,
-            col_positions=[100, 200, 300, 400],
+            col_positions=[100.0, 200.0, 300.0, 400.0],
         )
         tbl2 = create_table_info(
             page=2,
             bbox=(100, 0, 400, 200),
             col_count=3,
             row_count=4,
-            col_positions=[100, 220, 320, 400],  # 欄位位置不對齊 (差 20 > 5)
+            col_positions=[100.0, 220.0, 320.0, 400.0],  # 欄位位置不對齊 (差 20 > 5)
         )
 
         assert _is_cross_page_table(tbl1, tbl2) is False

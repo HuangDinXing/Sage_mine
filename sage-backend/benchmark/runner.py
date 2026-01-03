@@ -104,7 +104,7 @@ class BenchmarkRunner:
         benchmark_image_dir.mkdir(parents=True, exist_ok=True)
 
     async def __ensure_user_exists(self) -> None:
-        async with self._database.get_session() as db_session:
+        async with self.__database.get_session() as db_session:
             user_repo = UserRepository(db_session)
 
             existing_user = await user_repo.get_user_by_id(BENCHMARK_USER_ID)
@@ -238,7 +238,7 @@ class BenchmarkRunner:
 
         Console().print(table)
 
-    def __create_progress_bar(self):
+    def __create_progress_bar(self) -> Progress:
         return Progress(
             SpinnerColumn(),
             TextColumn("{task.description}"),

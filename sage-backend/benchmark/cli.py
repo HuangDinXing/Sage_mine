@@ -4,7 +4,7 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from rich.console import Console
 from rich.panel import Panel
@@ -70,7 +70,7 @@ def _setup_environment(args: argparse.Namespace) -> None:
         logging.getLogger().setLevel(logging.DEBUG)
 
 
-async def _initialize_dependencies() -> tuple:
+async def _initialize_dependencies() -> tuple[Any, ...]:
     """Initialize application dependencies.
 
     Returns:
@@ -87,7 +87,7 @@ async def _initialize_dependencies() -> tuple:
     return container, db, checkpoint_manager, runner
 
 
-def _create_performance_table(overall) -> Table:
+def _create_performance_table(overall: Any) -> Table:
     """Create performance metrics table.
 
     Args:
@@ -107,7 +107,7 @@ def _create_performance_table(overall) -> Table:
     return perf_table
 
 
-def _create_summary_table(metrics) -> Table:
+def _create_summary_table(metrics: Any) -> Table:
     """Create evaluation summary table.
 
     Args:
@@ -140,7 +140,7 @@ def _create_summary_table(metrics) -> Table:
     return summary_table
 
 
-def _display_results(console: Console, results: dict) -> None:
+def _display_results(console: Console, results: dict[str, Any]) -> None:
     """Display benchmark results.
 
     Args:

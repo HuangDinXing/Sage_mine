@@ -9,12 +9,12 @@ from utils.thesis_vector import ThesisVector
 
 @dataclass
 class AgentContext:
-    client_id: UUID
+    client_id: UUID | None
     user_id: UUID
     api_key: str
     thesis: Thesis
     thesis_vector: ThesisVector
-    notification: Notification
+    notification: Notification | None
     language: Language = Language.ZH_TW
 
     # Optional user-provided custom rules (raw markdown). When present, these

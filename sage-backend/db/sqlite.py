@@ -10,7 +10,7 @@ from utils import logger
 
 
 class SqliteDatabase(Database):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__()
 
     @cached_property
@@ -21,7 +21,7 @@ class SqliteDatabase(Database):
         )
 
     @cached_property
-    def connect_args(self) -> dict:
+    def connect_args(self) -> dict[str, bool]:
         return {"check_same_thread": False}
 
     @cached_property

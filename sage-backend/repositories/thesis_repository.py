@@ -1,4 +1,4 @@
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import delete as sqlalchemy_delete
@@ -6,6 +6,9 @@ from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy.orm import selectinload
+
+if TYPE_CHECKING:
+    from sqlalchemy.engine import CursorResult
 
 from models.db import Author as DBAuthor
 from models.db import Keyword as DBKeyword
@@ -250,8 +253,8 @@ class ThesisRepository:
 
     async def delete(self, thesis_id: UUID) -> bool:
         stmt = sqlalchemy_delete(DBThesis).where(DBThesis.id == thesis_id)
-        result = await self.session.execute(stmt)
-        return result.rowcount > 0
+        result: CursorResult[tuple[()]] = await self.session.execute(stmt)  # type: ignore[assignment]
+        return bool(result.rowcount and result.rowcount > 0)
 
     async def update_format_settings(
         self,

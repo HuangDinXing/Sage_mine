@@ -1,15 +1,11 @@
+from typing import Any
 from uuid import UUID
 
 from deepagents.middleware.patch_tool_calls import PatchToolCallsMiddleware
-from deepagents.middleware.subagents import (
-    CompiledSubAgent,
-    SubAgentMiddleware,
-)
+from deepagents.middleware.subagents import CompiledSubAgent, SubAgentMiddleware
 from google.genai.errors import ClientError
 from langchain.agents import create_agent
-from langchain.agents.middleware import (
-    TodoListMiddleware,
-)
+from langchain.agents.middleware import TodoListMiddleware
 from langchain.agents.middleware.summarization import SummarizationMiddleware
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.messages import HumanMessage
@@ -301,7 +297,7 @@ Analyze the thesis for violations of the following rule:
 </additional>
 """)
 
-    def __initialize_agent_client(self, api_key, language: Language):
+    def __initialize_agent_client(self, api_key: str, language: Language) -> Any:
         model = ChatGoogleGenerativeAI(
             model=self._model_name,
             api_key=api_key,
@@ -469,8 +465,8 @@ Analyze the thesis for violations of the following rule:
                 ),
             ]
 
-        http_code = cause.code
-        message = cause.message
+        http_code = cause.code if cause else None
+        message = cause.message if cause else "Unknown error"
         if http_code == HTTP_RATE_LIMIT_EXCEEDED:
             logger.warning(
                 "Rule analysis rate limited",
@@ -547,7 +543,7 @@ Analyze the thesis for violations of the following rule:
                     "messages": [self.__build_analysis_message(rule)],
                 },
                 context=AgentContext(
-                    client_id="",
+                    client_id=None,
                     user_id=user_id,
                     api_key=api_key,
                     thesis=thesis,

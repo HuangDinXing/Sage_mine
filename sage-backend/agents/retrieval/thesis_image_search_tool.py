@@ -1,4 +1,5 @@
 import re
+from typing import Any
 
 from langchain.tools import ToolRuntime, tool
 
@@ -28,12 +29,13 @@ Limitations:
 @tool(description=THESIS_IMAGE_SEARCH_DESC)
 async def thesis_image_search_tool(
     runtime: ToolRuntime[AgentContext],
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     pattern = r"!\[(.*?)\]\((.*?)\)"
-    matches = list(re.finditer(pattern, runtime.context.thesis.content))
+    content = runtime.context.thesis.content or ""
+    matches = list(re.finditer(pattern, content))
 
     # Pre-compute line boundaries for efficient line number lookup
-    line_starts = build_line_starts(runtime.context.thesis.content)
+    line_starts = build_line_starts(content)
 
     return [
         {

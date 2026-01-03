@@ -1,5 +1,5 @@
 import datetime
-from typing import TYPE_CHECKING
+from typing import Any
 from uuid import UUID
 
 import bcrypt
@@ -11,9 +11,6 @@ from models.base import UserCreate, UserLogin, UserResponse
 from models.db import User
 from repositories.user_repository import UserRepository
 from utils.config import Config
-
-if TYPE_CHECKING:
-    from models.db import UserConfig
 
 
 # Direct bcrypt usage instead of passlib
@@ -44,7 +41,7 @@ class AuthService:
         """加密密碼"""
         return hash_password(password)
 
-    def create_access_token(self, data: dict) -> str:
+    def create_access_token(self, data: dict[str, Any]) -> str:
         """創建 access token"""
         to_encode = data.copy()
         expire = datetime.datetime.now(datetime.UTC) + datetime.timedelta(
@@ -57,7 +54,7 @@ class AuthService:
             algorithm=self.config.jwt_algorithm,
         )
 
-    def create_refresh_token(self, data: dict) -> str:
+    def create_refresh_token(self, data: dict[str, Any]) -> str:
         """創建 refresh token"""
         to_encode = data.copy()
         expire = datetime.datetime.now(datetime.UTC) + datetime.timedelta(
@@ -70,7 +67,7 @@ class AuthService:
             algorithm=self.config.jwt_algorithm,
         )
 
-    def verify_token(self, token: str, token_type: str) -> dict:
+    def verify_token(self, token: str, token_type: str) -> dict[str, Any]:
         """驗證 token"""
         try:
             payload = jwt.decode(
@@ -146,7 +143,7 @@ class AuthService:
             return None
         return user
 
-    async def login_user(self, user_login: UserLogin, session: AsyncSession) -> dict:
+    async def login_user(self, user_login: UserLogin, session: AsyncSession) -> dict[str, Any]:
         """用戶登入"""
         user = await self.authenticate_user(user_login, session)
         if not user:
@@ -170,7 +167,7 @@ class AuthService:
         self,
         refresh_token: str,
         session: AsyncSession,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """刷新 access token"""
         payload = self.verify_token(refresh_token, "refresh")
         user_id = payload.get("sub")
@@ -216,7 +213,7 @@ class AuthService:
 
         return user
 
-    async def reset_password_request(self, email: str, session: AsyncSession) -> dict:
+    async def reset_password_request(self, email: str, session: AsyncSession) -> dict[str, Any]:
         """密碼重置請求(生成重置 token)"""
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_email(email)
@@ -250,7 +247,7 @@ class AuthService:
         token: str,
         new_password: str,
         session: AsyncSession,
-    ) -> dict:
+    ) -> dict[str, Any]:
         """確認密碼重置"""
         try:
             payload = jwt.decode(

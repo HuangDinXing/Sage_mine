@@ -21,14 +21,14 @@ class RPCMethodInfo:
     """Minimal metadata for a registered RPC method."""
 
     name: str
-    func: Callable
+    func: Callable[..., Any]
     signature: inspect.Signature = field(init=False)
 
     def __post_init__(self) -> None:
         self.signature = inspect.signature(self.func)
 
     @property
-    def handler(self) -> Callable:
+    def handler(self) -> Callable[..., Any]:
         """Alias for the callable handler."""
         return self.func
 
@@ -55,7 +55,7 @@ def _map_validation_error(
     )
 
 
-async def _run_callable(func: Callable, *args, **kwargs):
+async def _run_callable(func: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     """Run a callable; synchronous functions are executed in a thread."""
     if asyncio.iscoroutinefunction(func):
         return await func(*args, **kwargs)
@@ -72,14 +72,14 @@ def _accepts_kwargs(signature: inspect.Signature) -> bool:
     )
 
 
-def _filter_kwargs(valid_names: set[str], kwargs: dict) -> dict:
+def _filter_kwargs(valid_names: set[str], kwargs: dict[str, Any]) -> dict[str, Any]:
     """Filter kwargs to only those accepted by the signature."""
     return {k: v for k, v in kwargs.items() if k in valid_names}
 
 
 def _validate_direct_kwargs(
     valid_names: set[str],
-    kwargs: dict,
+    kwargs: dict[str, Any],
     func_name: str,
 ) -> None:
     """Raise TypeError for unexpected kwargs on direct calls when **kwargs not accepted."""
@@ -90,34 +90,33 @@ def _validate_direct_kwargs(
         raise TypeError(msg)
 
 
-def _parse_params(params: list | dict | None) -> tuple[list, dict]:
+def _parse_params(
+    params: list[Any] | dict[str, Any] | None,
+) -> tuple[list[Any], dict[str, Any]]:
     """Parse params into (args, kwargs). Raises InvalidJSONRPCError on invalid shape."""
     if params is None:
         return [], {}
     if isinstance(params, list):
         return params, {}
-    if isinstance(params, dict):
-        return [], params
-
-    msg = "Parameters must be an array or object"
-    raise InvalidJSONRPCError(
-        msg,
-        code=JSONRPCError.INVALID_PARAMS,
-    )
+    return [], params
 
 
 def _maybe_inject_context(
     signature: inspect.Signature,
-    kwargs: dict,
+    kwargs: dict[str, Any],
     context: RPCContext,
-) -> dict:
+) -> dict[str, Any]:
     """Inject `context` into kwargs when the signature expects it."""
     if context and "context" in signature.parameters:
         kwargs = {**kwargs, "context": context}
     return kwargs
 
 
-async def _call_and_map_errors(method: Callable, *args, **kwargs):
+async def _call_and_map_errors(
+    method: Callable[..., Any],
+    *args: Any,
+    **kwargs: Any,
+) -> Any:
     """Call method and map common exceptions into InvalidJSONRPCError.
 
     TypeError -> INVALID_PARAMS
@@ -142,17 +141,17 @@ async def _call_and_map_errors(method: Callable, *args, **kwargs):
 class MethodRegistry:
     """Registry for RPC methods."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._handlers: dict[str, Callable[..., Any]] = {}
         self._meta: dict[str, RPCMethodInfo] = {}
 
     def register(
         self,
         name: str | None = None,
-    ):
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         """Register a function as an RPC method."""
 
-        def decorator(func: Callable):
+        def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
             method_name = name or func.__name__
 
             if method_name in self._handlers:
@@ -162,7 +161,7 @@ class MethodRegistry:
             method_info = RPCMethodInfo(name=method_name, func=func)
 
             @wraps(func)
-            async def _wrapper(*args, **kwargs):
+            async def _wrapper(*args: Any, **kwargs: Any) -> Any:
                 """Handle RPC and direct calls; unexpected kwargs for direct calls raise."""
                 rpc_call = kwargs.pop("_rpc_internal_call", False)
 
@@ -195,9 +194,6 @@ class MethodRegistry:
             self._meta[method_name] = method_info
 
             return _wrapper
-
-        if callable(name):
-            return decorator(name)
 
         return decorator
 

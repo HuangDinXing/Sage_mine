@@ -1,3 +1,5 @@
+from typing import Any
+
 from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
@@ -38,8 +40,9 @@ async def read_lines(
     line_number: int,
     runtime: ToolRuntime[AgentContext],
     context_lines: int = 0,
-) -> dict:
-    lines = runtime.context.thesis.content.splitlines()
+) -> dict[str, Any]:
+    content = runtime.context.thesis.content or ""
+    lines = content.splitlines()
     total_lines = len(lines)
     idx = max(0, line_number - 1)
     start = max(0, idx - context_lines)

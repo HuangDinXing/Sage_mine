@@ -49,7 +49,7 @@ class DocxConverter:
         bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
         absolute_path = self.__create_docx_file_path()
         content = self.__thesis_formatter.format_content(
-            self.__append_references_section(thesis.content),
+            self.__append_references_section(thesis.content or ""),
         )
 
         metadata = self.__build_metadata(thesis, bibtex_path)

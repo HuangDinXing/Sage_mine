@@ -32,7 +32,7 @@ class ConnectionManager:
 
         return client_id
 
-    async def disconnect(self, client_id: UUID):
+    async def disconnect(self, client_id: UUID) -> None:
         connection = self._connections.pop(client_id, None)
 
         if connection:

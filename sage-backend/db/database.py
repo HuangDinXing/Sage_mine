@@ -2,10 +2,10 @@ from abc import ABC, abstractmethod
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from functools import cached_property
+from typing import Any
 
 from sqlalchemy.engine import URL
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from utils import logger
 
@@ -17,7 +17,7 @@ class Database(ABC):
 
     @cached_property
     @abstractmethod
-    def connect_args(self) -> dict: ...
+    def connect_args(self) -> dict[str, Any]: ...
 
     @cached_property
     @abstractmethod
@@ -31,7 +31,7 @@ class Database(ABC):
 
     @asynccontextmanager
     async def get_session(self) -> AsyncGenerator[AsyncSession]:
-        session_factory = sessionmaker(
+        session_factory = async_sessionmaker(
             bind=self.async_engine,
             class_=AsyncSession,
             expire_on_commit=False,

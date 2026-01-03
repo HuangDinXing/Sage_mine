@@ -1,17 +1,9 @@
-
 import logging
 from typing import Annotated
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import (
-    APIRouter,
-    Depends,
-    Query,
-    WebSocket,
-    WebSocketDisconnect,
-    status,
-)
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
@@ -57,11 +49,8 @@ async def handle_websocket_messages(
     websocket: WebSocket,
     user_id: UUID,
     client_id: UUID | None,
-    connection_manager: Annotated[
-        ConnectionManager,
-        Depends(Provide[ApplicationContainer.connection_manager]),
-    ],
-):
+    connection_manager: ConnectionManager,
+) -> None:
     try:
         client_id = await connection_manager.connect(
             websocket=websocket,
@@ -95,11 +84,16 @@ async def handle_websocket_messages(
 
 
 @router.websocket("/agent/")
+@inject
 async def websocket_endpoint(
     websocket: WebSocket,
+    connection_manager: Annotated[
+        ConnectionManager,
+        Depends(Provide[ApplicationContainer.connection_manager]),
+    ],
     client_id: UUID | None = None,
     user: Annotated[User | None, Depends(get_user)] = None,
-):
+) -> None:
     if not user:
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
@@ -108,4 +102,5 @@ async def websocket_endpoint(
         websocket=websocket,
         user_id=user.id,
         client_id=client_id,
+        connection_manager=connection_manager,
     )

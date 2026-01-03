@@ -6,11 +6,10 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from dependencies.auth import CurrentUser, get_current_user
+from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
 from models.base import APIResponse, ImageCreate, ImageUpdate
 from models.base import Image as PydanticImage
-from models.db import User
 from services.image_service import ImageService
 
 router = APIRouter(prefix="/images", tags=["image"])
@@ -25,7 +24,7 @@ async def upload_image(  # noqa: PLR0913
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-):
+) -> APIResponse[PydanticImage]:
     """Upload a new image for a thesis."""
     try:
         image_data = ImageCreate(thesis_id=thesis_id, alt=alt)
@@ -50,7 +49,7 @@ async def get_images_by_thesis(
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-):
+) -> APIResponse[list[PydanticImage]]:
     """Get all images for a specific thesis."""
     try:
         images = await image_service.get_images_by_thesis(
@@ -73,7 +72,7 @@ async def get_image(
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-):
+) -> APIResponse[PydanticImage]:
     """Get a specific image by ID."""
     try:
         image = await image_service.get_image_by_id(
@@ -98,7 +97,7 @@ async def update_image(
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-):
+) -> APIResponse[PydanticImage]:
     """Update an image's metadata."""
     try:
         updated_image = await image_service.update_image(
@@ -125,7 +124,7 @@ async def delete_image(
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-):
+) -> APIResponse[None]:
     """Delete an image."""
     try:
         deleted = await image_service.delete_image(

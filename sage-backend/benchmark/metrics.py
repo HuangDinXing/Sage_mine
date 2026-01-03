@@ -1,6 +1,7 @@
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict, Field
 from sklearn.metrics import (
     classification_report,
@@ -294,8 +295,8 @@ class BenchmarkMetrics:
 
     def _compute_per_sample_metrics(
         self,
-        predictions_binary: np.ndarray,
-        ground_truth_binary: np.ndarray,
+        predictions_binary: npt.NDArray[Any],
+        ground_truth_binary: npt.NDArray[Any],
         sample_ids: list[str],
     ) -> list[SampleMetrics]:
         """Calculate metrics for each individual sample.
@@ -360,8 +361,8 @@ class BenchmarkMetrics:
 
     def _compute_per_rule_metrics(
         self,
-        predictions_binary: np.ndarray,
-        ground_truth_binary: np.ndarray,
+        predictions_binary: npt.NDArray[Any],
+        ground_truth_binary: npt.NDArray[Any],
         sklearn_report: dict[str, Any],
     ) -> dict[str, RuleMetrics]:
         """Calculate metrics for each individual rule.

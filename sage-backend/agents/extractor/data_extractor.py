@@ -1,3 +1,5 @@
+from typing import cast
+
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -76,7 +78,7 @@ class DataExtractor:
         structured_llm = model.with_structured_output(ThesisExtraction)
         extractor = self._prompt | structured_llm
 
-        return await extractor.ainvoke(
+        result = await extractor.ainvoke(
             {
                 "content": content,
             },
@@ -92,3 +94,4 @@ class DataExtractor:
                 },
             ),
         )
+        return cast("ThesisExtraction", result)

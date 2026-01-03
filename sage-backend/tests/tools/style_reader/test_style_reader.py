@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -73,10 +74,10 @@ def create_word(
     text: str,
     top: float = 100.0,
     x0: float = 50.0,
-    **kwargs: float | list[dict] | None,
-) -> dict:
+    **kwargs: float | list[dict[str, Any]] | None,
+) -> dict[str, Any]:
     """Create a word dictionary for testing."""
-    word: dict = {"text": text, "top": top, "x0": x0}
+    word: dict[str, Any] = {"text": text, "top": top, "x0": x0}
     word.update({k: v for k, v in kwargs.items() if v is not None})
     return word
 
@@ -86,7 +87,7 @@ def create_char(
     fontname: str = "Arial",
     size: float = 12.0,
     **kwargs: float,
-) -> dict:
+) -> dict[str, Any]:
     """Create a character dictionary for testing."""
     return {
         "text": text,
@@ -99,7 +100,7 @@ def create_char(
     }
 
 
-def create_mock_page(words: list[dict]) -> MagicMock:
+def create_mock_page(words: list[dict[str, Any]]) -> MagicMock:
     """Create a mock PDF page."""
     mock_page = MagicMock()
     mock_page.dedupe_chars.return_value = mock_page

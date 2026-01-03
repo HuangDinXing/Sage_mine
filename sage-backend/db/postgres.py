@@ -1,6 +1,7 @@
 import asyncio
 from functools import cached_property
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -24,12 +25,12 @@ class PostgresDataBase(Database):
             username=self._config.db_user,
             password=self._config.db_password,
             host=self._config.db_host,
-            port=self._config.db_port,
+            port=int(self._config.db_port),
             database=self._config.db_name,
         )
 
     @cached_property
-    def connect_args(self) -> dict:
+    def connect_args(self) -> dict[str, Any]:
         return {"server_settings": {"application_name": "thesis_app"}}
 
     @cached_property
@@ -50,7 +51,7 @@ class PostgresDataBase(Database):
             username=self._config.db_user,
             password=self._config.db_password,
             host=self._config.db_host,
-            port=self._config.db_port,
+            port=int(self._config.db_port),
             database=self._config.db_name,
         )
         return sync_url.render_as_string(hide_password=False)

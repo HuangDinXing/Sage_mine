@@ -13,7 +13,6 @@ from models.base import Conversation, Message
 from models.thesis.thesis import Thesis
 from repositories.conversation_repository import ConversationRepository
 from repositories.thesis_repository import ThesisRepository
-from services.api_key_service import APIKeyService
 from utils import logger
 
 
@@ -22,11 +21,9 @@ class ConversationService:
         self,
         checkpoint_manager: CheckpointManager,
         agent: Agent,
-        api_key_service: APIKeyService,
     ) -> None:
         self.__checkpoint_manager = checkpoint_manager
         self.__agent = agent
-        self.__api_key_service = api_key_service
 
     async def create_conversation(
         self,
@@ -36,7 +33,7 @@ class ConversationService:
     ) -> Conversation:
         conversation_repository = ConversationRepository(session=session)
         conversation = await conversation_repository.create(
-            name=name,
+            name=name or "New Conversation",
             thesis_id=thesis_id,
         )
         return Conversation.model_validate(conversation)

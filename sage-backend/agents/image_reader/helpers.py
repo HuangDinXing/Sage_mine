@@ -1,10 +1,12 @@
 import base64
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
 
 import cv2
 import httpx
 import numpy as np
+from numpy.typing import NDArray
 
 from utils.error_handler import handle_errors
 from utils.file_util import FileUtil, PathOutsideAppRootError
@@ -34,7 +36,7 @@ async def _fetch_image_from_url(url: str) -> bytes:
     },
     default_message="讀取圖片檔案時發生未預期的錯誤",
 )
-def _read_image_from_path(path: str) -> bytes:
+async def _read_image_from_path(path: str) -> bytes:
     """Read image from local file path and return raw bytes."""
 
     # Convert URL to absolute path if needed
@@ -78,7 +80,7 @@ async def get_image_bytes(path_or_url: str) -> bytes:
     if parsed_url.scheme in ("http", "https"):
         return await _fetch_image_from_url(path_or_url)
 
-    return _read_image_from_path(path_or_url)
+    return await _read_image_from_path(path_or_url)
 
 
 async def get_image_base64(path_or_url: str) -> str:
@@ -98,7 +100,7 @@ async def get_image_base64(path_or_url: str) -> str:
     return f"data:image/png;base64,{base64_data}"
 
 
-async def get_image_as_numpy(path_or_url: str) -> np.ndarray:
+async def get_image_as_numpy(path_or_url: str) -> NDArray[Any]:
     """Get image as numpy array for processing.
 
     Args:
