@@ -166,6 +166,7 @@ class TestAnalysisTaskRepository:
         )
         await test_session.commit()
 
+        assert updated_task is not None
         assert updated_task.status == "processing"
         assert updated_task.result is None
         assert updated_task.error_message is None

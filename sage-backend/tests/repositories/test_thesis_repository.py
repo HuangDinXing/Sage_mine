@@ -746,6 +746,7 @@ class TestThesisRepository:
         updated = await repo.update(data=ThesisUpdateData(thesis_id=thesis.id))
         await test_session.commit()
 
+        assert updated is not None
         assert updated.title == "Original"
 
     # ==================== 數據庫約束測試 ====================
@@ -794,22 +795,27 @@ class TestThesisRepository:
         await test_session.flush()
 
         # Update it
-        thesis = await repo.update(
+        updated_thesis = await repo.update(
             data=ThesisUpdateData(thesis_id=thesis.id, title="Updated"),
         )
+        assert updated_thesis is not None
+        thesis = updated_thesis
         await test_session.flush()
 
         # Update again
-        thesis = await repo.update(
+        updated_thesis2 = await repo.update(
             data=ThesisUpdateData(
                 thesis_id=thesis.id,
                 authors_data=[{"name": "Author"}],
             ),
         )
+        assert updated_thesis2 is not None
+        thesis = updated_thesis2
         await test_session.commit()
 
         # Verify all operations persisted
         retrieved = await repo.get_by_id(thesis.id)
+        assert retrieved is not None
         assert retrieved.title == "Updated"
         assert len(retrieved.authors) == 1
 
@@ -851,6 +857,7 @@ class TestThesisRepository:
         await test_session.commit()
 
         # Relationships should remain unchanged
+        assert updated is not None
         assert updated.title == "Updated Title"
         assert len(updated.authors) == original_author_count
         assert len(updated.keywords) == original_keyword_count
@@ -884,5 +891,6 @@ class TestThesisRepository:
         )
         await test_session.commit()
 
+        assert updated is not None
         assert len(updated.authors) == 0
         assert len(updated.keywords) == 0

@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
 )
+from sqlalchemy.orm import Session, SessionTransaction
 
 from db.sqlite import SqliteDatabase
 from models.db import Thesis, User
@@ -52,7 +53,7 @@ async def test_session(sqlite_db: SqliteDatabase) -> AsyncGenerator[AsyncSession
         async with async_session_maker() as session:
             await session.begin_nested()
 
-            def restart_savepoint(sess, trans_obj):
+            def restart_savepoint(sess: Session, trans_obj: SessionTransaction) -> None:
                 if trans_obj.nested and not sess.in_transaction():
                     sess.begin_nested()
 
@@ -100,7 +101,7 @@ async def test_thesis(test_session: AsyncSession, test_user: User) -> Thesis:
 
 
 @pytest.fixture
-def mock_mistakes_analyzer():
+def mock_mistakes_analyzer() -> AsyncMock:
     """Mock mistakes analyzer."""
     analyzer = AsyncMock()
     analyzer.ainvoke = AsyncMock(return_value=[])
@@ -108,7 +109,7 @@ def mock_mistakes_analyzer():
 
 
 @pytest.fixture
-def mock_user_config_service():
+def mock_user_config_service() -> AsyncMock:
     """Mock user config service."""
     service = AsyncMock()
     service.get_or_create_config = AsyncMock(return_value=MagicMock(language="en"))
@@ -117,13 +118,15 @@ def mock_user_config_service():
 
 @pytest.fixture
 async def thesis_analysis_service(
-    test_session, mock_mistakes_analyzer, mock_user_config_service,
-):
+    test_session: AsyncSession,
+    mock_mistakes_analyzer: AsyncMock,
+    mock_user_config_service: AsyncMock,
+) -> ThesisAnalysisService:
     """Create ThesisAnalysisService with test session and mocked dependencies."""
     mock_database = MagicMock()
 
     @asynccontextmanager
-    async def mock_get_session():
+    async def mock_get_session() -> AsyncGenerator[AsyncSession]:
         yield test_session
 
     mock_database.get_session = mock_get_session

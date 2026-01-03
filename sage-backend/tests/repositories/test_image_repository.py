@@ -428,6 +428,7 @@ class TestImageRepository:
         updated = await repo.update(image.id, alt="", path="")
         await test_session.commit()
 
+        assert updated is not None
         assert updated.alt == ""
         assert updated.path == ""
 
@@ -448,12 +449,13 @@ class TestImageRepository:
         )
         await test_session.flush()
 
-        updated = await repo.update(image.id, alt="Updated")
+        await repo.update(image.id, alt="Updated")
         await test_session.flush()
 
-        final = await repo.update(image.id, path="/updated.png")
+        await repo.update(image.id, path="/updated.png")
         await test_session.commit()
 
         retrieved = await repo.get_by_id(image.id)
+        assert retrieved is not None
         assert retrieved.alt == "Updated"
         assert retrieved.path == "/updated.png"

@@ -1,8 +1,10 @@
 """Unit tests for BenchmarkDataset."""
 
 import json
+from collections.abc import Generator
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 import pytest
 
@@ -20,7 +22,7 @@ class TestBenchmarkDataset:
     """Test suite for BenchmarkDataset."""
 
     @pytest.fixture
-    def sample_jsonl_content(self):
+    def sample_jsonl_content(self) -> list[dict[str, Any]]:
         """Create sample JSONL content for testing."""
         return [
             {
@@ -40,7 +42,10 @@ class TestBenchmarkDataset:
         ]
 
     @pytest.fixture
-    def temp_dataset(self, sample_jsonl_content):
+    def temp_dataset(
+        self,
+        sample_jsonl_content: list[dict[str, Any]],
+    ) -> Generator[Path]:
         """Create a temporary dataset file."""
         with TemporaryDirectory() as tmpdir:
             dataset_path = Path(tmpdir) / "test_dataset.jsonl"
@@ -52,7 +57,7 @@ class TestBenchmarkDataset:
 
             yield dataset_path
 
-    def test_load_dataset_success(self, temp_dataset):
+    def test_load_dataset_success(self, temp_dataset: Path) -> None:
         """Test successful dataset loading."""
         dataset = BenchmarkDataset(temp_dataset)
 
@@ -60,7 +65,10 @@ class TestBenchmarkDataset:
         assert dataset.samples[0].id == "sample_001"
         assert dataset.samples[1].id == "sample_002"
 
-    def test_load_dataset_with_empty_lines(self, sample_jsonl_content):
+    def test_load_dataset_with_empty_lines(
+        self,
+        sample_jsonl_content: list[dict[str, Any]],
+    ) -> None:
         """Test loading dataset with empty lines."""
         with TemporaryDirectory() as tmpdir:
             dataset_path = Path(tmpdir) / "test_dataset.jsonl"
@@ -73,7 +81,7 @@ class TestBenchmarkDataset:
             dataset = BenchmarkDataset(dataset_path)
             assert len(dataset) == EXPECTED_SAMPLE_COUNT
 
-    def test_load_dataset_invalid_json(self):
+    def test_load_dataset_invalid_json(self) -> None:
         """Test loading dataset with invalid JSON."""
         with TemporaryDirectory() as tmpdir:
             dataset_path = Path(tmpdir) / "invalid.jsonl"
@@ -85,12 +93,12 @@ class TestBenchmarkDataset:
             with pytest.raises(ValueError, match="No valid samples found"):
                 BenchmarkDataset(dataset_path)
 
-    def test_load_dataset_file_not_found(self):
+    def test_load_dataset_file_not_found(self) -> None:
         """Test loading non-existent dataset file."""
         with pytest.raises(FileNotFoundError):
             BenchmarkDataset("/nonexistent/path/dataset.jsonl")
 
-    def test_dataset_iteration(self, temp_dataset):
+    def test_dataset_iteration(self, temp_dataset: Path) -> None:
         """Test iterating over dataset samples."""
         dataset = BenchmarkDataset(temp_dataset)
         samples = list(dataset)
@@ -98,21 +106,21 @@ class TestBenchmarkDataset:
         assert len(samples) == EXPECTED_SAMPLE_COUNT
         assert all(isinstance(s, BenchmarkSample) for s in samples)
 
-    def test_dataset_indexing(self, temp_dataset):
+    def test_dataset_indexing(self, temp_dataset: Path) -> None:
         """Test accessing samples by index."""
         dataset = BenchmarkDataset(temp_dataset)
 
         assert dataset[0].id == "sample_001"
         assert dataset[1].id == "sample_002"
 
-    def test_get_all_rule_names(self, temp_dataset):
+    def test_get_all_rule_names(self, temp_dataset: Path) -> None:
         """Test extracting all unique rule names."""
         dataset = BenchmarkDataset(temp_dataset)
         rule_names = dataset.get_all_rule_names()
 
         assert rule_names == {"字體格式", "圖片格式", "數學公式格式"}
 
-    def test_get_samples_by_rule(self, temp_dataset):
+    def test_get_samples_by_rule(self, temp_dataset: Path) -> None:
         """Test filtering samples by rule name."""
         dataset = BenchmarkDataset(temp_dataset)
 
@@ -124,7 +132,7 @@ class TestBenchmarkDataset:
         assert len(samples) == 1
         assert samples[0].id == "sample_002"
 
-    def test_get_statistics(self, temp_dataset):
+    def test_get_statistics(self, temp_dataset: Path) -> None:
         """Test dataset statistics calculation."""
         dataset = BenchmarkDataset(temp_dataset)
         stats = dataset.calculate_statistics()
@@ -137,7 +145,7 @@ class TestBenchmarkDataset:
         assert stats["rule_distribution"]["圖片格式"] == SINGLE_ERROR_COUNT
         assert stats["rule_distribution"]["數學公式格式"] == SINGLE_ERROR_COUNT
 
-    def test_validate_rule_names_success(self, temp_dataset):
+    def test_validate_rule_names_success(self, temp_dataset: Path) -> None:
         """Test successful rule name validation."""
         dataset = BenchmarkDataset(temp_dataset)
         valid_rules = {"字體格式", "圖片格式", "數學公式格式", "其他規則"}
@@ -145,7 +153,7 @@ class TestBenchmarkDataset:
         # Should not raise exception
         dataset.validate_rule_names(valid_rules)
 
-    def test_validate_rule_names_failure(self, temp_dataset):
+    def test_validate_rule_names_failure(self, temp_dataset: Path) -> None:
         """Test rule name validation with invalid rules."""
         dataset = BenchmarkDataset(temp_dataset)
         valid_rules = {"字體格式", "圖片格式"}  # Missing 數學公式格式
@@ -153,7 +161,7 @@ class TestBenchmarkDataset:
         with pytest.raises(ValueError, match="Invalid rule names found"):
             dataset.validate_rule_names(valid_rules)
 
-    def test_validate_rule_names_detailed_error(self, temp_dataset):
+    def test_validate_rule_names_detailed_error(self, temp_dataset: Path) -> None:
         """Test detailed error message in validation."""
         dataset = BenchmarkDataset(temp_dataset)
         valid_rules = {"字體格式"}
@@ -168,7 +176,7 @@ class TestBenchmarkDataset:
             assert "sample_001" in error_msg
             assert "sample_002" in error_msg
 
-    def test_benchmark_sample_validation(self):
+    def test_benchmark_sample_validation(self) -> None:
         """Test BenchmarkSample field validation."""
         # Valid sample
         sample = BenchmarkSample(
@@ -186,7 +194,7 @@ class TestBenchmarkDataset:
                 expected_errors=[],
             )
 
-    def test_benchmark_sample_pdf_extension_case_insensitive(self):
+    def test_benchmark_sample_pdf_extension_case_insensitive(self) -> None:
         """Test that PDF extension validation is case-insensitive."""
         # Test various case combinations
         valid_extensions = ["test.pdf", "test.PDF", "test.Pdf", "test.pDf"]
@@ -199,7 +207,7 @@ class TestBenchmarkDataset:
             )
             assert sample.pdf_path == pdf_path
 
-    def test_benchmark_sample_empty_expected_errors(self):
+    def test_benchmark_sample_empty_expected_errors(self) -> None:
         """Test sample with no expected errors."""
         sample = BenchmarkSample(
             id="test_001",
@@ -209,7 +217,7 @@ class TestBenchmarkDataset:
         assert len(sample.expected_errors) == 0
         assert sample.metadata == {}
 
-    def test_benchmark_sample_with_metadata(self):
+    def test_benchmark_sample_with_metadata(self) -> None:
         """Test sample with additional metadata."""
         metadata = {
             "title": "Test Thesis",
@@ -225,7 +233,7 @@ class TestBenchmarkDataset:
         assert sample.metadata == metadata
         assert sample.metadata["title"] == "Test Thesis"
 
-    def test_get_absolute_pdf_path_success(self):
+    def test_get_absolute_pdf_path_success(self) -> None:
         """Test resolving absolute PDF path."""
         with TemporaryDirectory() as tmpdir:
             dataset_root = Path(tmpdir)
@@ -254,7 +262,7 @@ class TestBenchmarkDataset:
             assert absolute_path.exists()
             assert absolute_path.name == "thesis_001.pdf"
 
-    def test_get_absolute_pdf_path_not_found(self, temp_dataset):
+    def test_get_absolute_pdf_path_not_found(self, temp_dataset: Path) -> None:
         """Test error when PDF file doesn't exist."""
         dataset = BenchmarkDataset(temp_dataset)
         sample = dataset[0]
@@ -262,7 +270,7 @@ class TestBenchmarkDataset:
         with pytest.raises(FileNotFoundError, match="PDF file not found"):
             dataset.get_absolute_pdf_path(sample)
 
-    def test_dataset_custom_root(self):
+    def test_dataset_custom_root(self) -> None:
         """Test dataset with custom root directory."""
         with TemporaryDirectory() as tmpdir:
             dataset_dir = Path(tmpdir) / "datasets"
@@ -284,7 +292,7 @@ class TestBenchmarkDataset:
             dataset = BenchmarkDataset(dataset_path, dataset_root=data_root)
             assert dataset.dataset_root == data_root
 
-    def test_empty_dataset(self):
+    def test_empty_dataset(self) -> None:
         """Test handling of empty dataset file."""
         with TemporaryDirectory() as tmpdir:
             dataset_path = Path(tmpdir) / "empty.jsonl"
@@ -293,7 +301,10 @@ class TestBenchmarkDataset:
             with pytest.raises(ValueError, match="No valid samples found"):
                 BenchmarkDataset(dataset_path)
 
-    def test_load_dataset_mixed_valid_invalid(self, sample_jsonl_content):
+    def test_load_dataset_mixed_valid_invalid(
+        self,
+        sample_jsonl_content: list[dict[str, Any]],
+    ) -> None:
         """Test loading dataset with both valid and invalid samples."""
         with TemporaryDirectory() as tmpdir:
             dataset_path = Path(tmpdir) / "mixed.jsonl"
@@ -315,7 +326,7 @@ class TestBenchmarkDataset:
             assert dataset.samples[0].id == "sample_001"
             assert dataset.samples[1].id == "sample_002"
 
-    def test_load_dataset_all_samples_invalid(self):
+    def test_load_dataset_all_samples_invalid(self) -> None:
         """Test loading dataset where all samples are invalid."""
         with TemporaryDirectory() as tmpdir:
             dataset_path = Path(tmpdir) / "all_invalid.jsonl"
