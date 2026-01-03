@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config.config import Config
 from models import (
     AuthorCreate,
     KeywordCreate,
@@ -17,7 +18,7 @@ from models import ThesisFormat as PydanticThesisFormat
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.base_service import BaseService
-from utils import Config, FileUtil, ThesisVector, logger
+from utils import FileUtil, ThesisVector, logger
 
 
 class ThesisService(BaseService):
@@ -272,7 +273,7 @@ class ThesisService(BaseService):
         await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
         # Use system API key for admin operations
-        thesis_vector = ThesisVector(config=self.config)
+        thesis_vector = ThesisVector(config=self.config)  # type: ignore[arg-type]
         await thesis_vector.delete_thesis(thesis_id)
 
         return await thesis_repository.delete(thesis_id)
@@ -335,8 +336,9 @@ class ThesisService(BaseService):
         # 更新向量資料庫
         try:
             # Create user-specific ThesisVector instance
-            thesis_vector = ThesisVector(config=self.config, api_key=api_key)
-            await thesis_vector.add_thesis(updated_db_thesis)
+            thesis_vector = ThesisVector(config=self.config, api_key=api_key)  # type: ignore[arg-type]
+            pydantic_thesis = PydanticThesis.model_validate(updated_db_thesis)
+            await thesis_vector.add_thesis(pydantic_thesis)
         except Exception as e:
             logger.error("Failed to update thesis vector data: %s", e)
 
@@ -361,7 +363,7 @@ class ThesisService(BaseService):
         await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
         # Create user-specific ThesisVector instance
-        thesis_vector = ThesisVector(config=self.config, api_key=api_key)
+        thesis_vector = ThesisVector(config=self.config, api_key=api_key)  # type: ignore[arg-type]
         await thesis_vector.delete_thesis(thesis_id)
 
         return await thesis_repository.delete(thesis_id)

@@ -7,6 +7,7 @@ from agents.mistakes_analysis.report import generate_report
 from db.database import Database
 from models import Thesis as PydanticThesis
 from models.analysis_task import AnalysisTaskResult, AnalysisTaskStatus
+from models.base import Language
 from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
 from services.api_key_service import APIKeyService
@@ -131,7 +132,6 @@ class ThesisAnalysisService:
         if not thesis_exists:
             return False
 
-        deleted = False
         async with self._database.get_session() as session:
             analysis_repo = AnalysisTaskRepository(session)
             return await analysis_repo.delete_by_thesis_id(thesis_id)
@@ -182,6 +182,9 @@ class ThesisAnalysisService:
         # Create user-specific ThesisVector instance
         thesis_vector = ThesisVector(config=self._config, api_key=api_key)
 
+        # Convert string to Language enum
+        user_language = Language(user_config.language)
+
         # Execute analysis with user-specific instance
         mistakes = await self._mistakes_analyzer.ainvoke(
             context=AgentContext(
@@ -191,7 +194,7 @@ class ThesisAnalysisService:
                 thesis=thesis,
                 thesis_vector=thesis_vector,
                 notification=self._notification,
-                language=user_config.language,
+                language=user_language,
                 custom_rules=user_config.custom_rules,
             ),
         )

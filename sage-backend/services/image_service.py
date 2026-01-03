@@ -4,6 +4,7 @@ from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.base import Image, ImageCreate, ImageUpdate
+from models.db import Image as DBImage
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from utils.config import Config
@@ -129,7 +130,7 @@ class ImageService:
         db_session: AsyncSession,
         image_id: UUID,
         user_id: UUID,
-    ) -> Image | None:
+    ) -> DBImage | None:
         """Get image and verify thesis ownership."""
         image_repo = ImageRepository(db_session)
         db_image = await image_repo.get_by_id(image_id)
@@ -144,9 +145,9 @@ class ImageService:
         ):
             return None
 
-        return self._wrap_db_image(db_image)
+        return db_image
 
-    def _wrap_db_image(self, db_image) -> Image:
+    def _wrap_db_image(self, db_image: DBImage) -> Image:
         return Image(
             id=db_image.id,
             alt=db_image.alt,

@@ -61,7 +61,7 @@ class UploadThesisService:
             raise ValueError(msg)
 
     async def upload(self, file_path: Path, user_id: UUID) -> Thesis:
-        images = []
+        images: list[dict[str, str]] = []
         thesis = ThesisCreateRequest(title=file_path.name, content="")
 
         try:
@@ -89,7 +89,11 @@ class UploadThesisService:
                 e,
             )
         finally:
-            theiss = await self.save_thesis(thesis, images, user_id)
+            result = await self.save_thesis(thesis, images, user_id)
+
+            if result is None:
+                msg = "Failed to save thesis to database"
+                raise ValueError(msg)
 
             logger.info("Thesis upload process completed - file: %s", file_path.name)
 
@@ -104,7 +108,7 @@ class UploadThesisService:
                     # File is not in temp directory, don't delete it
                     pass
 
-        return theiss
+        return result
 
     async def extract_thesis_metadata(
         self,
@@ -128,13 +132,16 @@ class UploadThesisService:
                     api_key,
                 )
 
-                thesis = ThesisCreateRequest(
-                    title=thesis_extraction.title,
-                    content=content,
-                    authors=thesis_extraction.authors,
-                    keywords=thesis_extraction.keywords,
-                    references=thesis_extraction.references,
-                )
+                if thesis_extraction is not None:
+                    thesis = ThesisCreateRequest(
+                        title=thesis_extraction.title,
+                        content=content,
+                        authors=thesis_extraction.authors,
+                        keywords=thesis_extraction.keywords,
+                        references=thesis_extraction.references,
+                    )
+                else:
+                    thesis.title = f"{filename} - Metadata Extraction Returned None"
         except Exception as e:
             logger.warning(
                 "Failed to extract thesis metadata, using fallback title - file: %s, content: %d chars, error: %s",
@@ -151,7 +158,7 @@ class UploadThesisService:
         thesis: ThesisCreateRequest,
         images: list[dict[str, str]],
         user_id: UUID,
-    ) -> Thesis:
+    ) -> Thesis | None:
         created_thesis = None
 
         try:
