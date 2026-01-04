@@ -8,6 +8,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import Thesis
+from models.image import ImageCreateData, ImageUpdateData
 from repositories.image_repository import ImageRepository
 
 # Constants for test assertions
@@ -31,9 +32,11 @@ class TestImageRepository:
         image_path = "/path/to/image.png"
 
         image = await repo.create(
-            alt=alt_text,
-            path=image_path,
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt=alt_text,
+                path=image_path,
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
@@ -53,9 +56,11 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
 
         created_image = await repo.create(
-            alt="Test Image",
-            path="/path/to/image.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Test Image",
+                path="/path/to/image.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
@@ -87,14 +92,18 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
 
         image1 = await repo.create(
-            alt="Image 1",
-            path="/path/to/image1.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Image 1",
+                path="/path/to/image1.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         image2 = await repo.create(
-            alt="Image 2",
-            path="/path/to/image2.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Image 2",
+                path="/path/to/image2.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
@@ -133,28 +142,34 @@ class TestImageRepository:
             # First image - 12:00:00
             mock_datetime.now.return_value = base_time
             img1 = await repo.create(
+            data=ImageCreateData(
                 alt="First",
                 path="/path/1.png",
                 thesis_id=test_thesis.id,
-            )
+            ),
+        )
             await test_session.flush()
 
             # Second image - 12:00:01
             mock_datetime.now.return_value = base_time + timedelta(seconds=1)
             img2 = await repo.create(
+            data=ImageCreateData(
                 alt="Second",
                 path="/path/2.png",
                 thesis_id=test_thesis.id,
-            )
+            ),
+        )
             await test_session.flush()
 
             # Third image - 12:00:02
             mock_datetime.now.return_value = base_time + timedelta(seconds=2)
             img3 = await repo.create(
+            data=ImageCreateData(
                 alt="Third",
                 path="/path/3.png",
                 thesis_id=test_thesis.id,
-            )
+            ),
+        )
             await test_session.commit()
 
         images = await repo.get_by_thesis_id(test_thesis.id)
@@ -173,9 +188,11 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
 
         created_image = await repo.create(
-            alt="Test Image",
-            path="/path/to/image.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Test Image",
+                path="/path/to/image.png",
+                thesis_id=test_thesis.id,
+            ),
         )
 
         retrieved_image = await repo.get_by_id_and_thesis(
@@ -196,9 +213,11 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
 
         created_image = await repo.create(
-            alt="Test Image",
-            path="/path/to/image.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Test Image",
+                path="/path/to/image.png",
+                thesis_id=test_thesis.id,
+            ),
         )
 
         wrong_thesis_id = uuid4()
@@ -218,68 +237,85 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
 
         image = await repo.create(
-            alt="Original Alt",
-            path="/path/to/image.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Original Alt",
+                path="/path/to/image.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
         new_alt = "Updated Alt Text"
-        updated_image = await repo.update(image.id, alt=new_alt)
+        updated_image = await repo.update(
+            data=ImageUpdateData(
+                image_id=image.id,
+                alt=new_alt,
+            ),
+        )
         await test_session.commit()
 
         assert updated_image is not None
         assert updated_image.alt == new_alt
         assert updated_image.path == image.path
 
-    async def test_update_image_path(
+    async def test_update_image_path_immutable(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        """Test updating an image's path."""
+        """Test that image path is immutable and cannot be updated."""
         repo = ImageRepository(test_session)
 
         image = await repo.create(
-            alt="Test Image",
-            path="/original/path.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Test Image",
+                path="/original/path.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
-        new_path = "/updated/path.png"
-        updated_image = await repo.update(image.id, path=new_path)
+        original_path = image.path
+        updated_image = await repo.update(
+            data=ImageUpdateData(
+                image_id=image.id,
+                alt="Updated Alt",
+            ),
+        )
         await test_session.commit()
 
         assert updated_image is not None
-        assert updated_image.path == new_path
-        assert updated_image.alt == image.alt
+        assert updated_image.path == original_path
+        assert updated_image.alt == "Updated Alt"
 
-    async def test_update_image_multiple_fields(
+    async def test_update_image_alt_only(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        """Test updating multiple fields of an image."""
+        """Test updating only the alt field of an image."""
         repo = ImageRepository(test_session)
 
         image = await repo.create(
-            alt="Original",
-            path="/original.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Original",
+                path="/original.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
         updated_image = await repo.update(
-            image.id,
-            alt="Updated Alt",
-            path="/updated.png",
+            data=ImageUpdateData(
+                image_id=image.id,
+                alt="Updated Alt",
+            ),
         )
         await test_session.commit()
 
         assert updated_image is not None
         assert updated_image.alt == "Updated Alt"
-        assert updated_image.path == "/updated.png"
+        assert updated_image.path == "/original.png"
 
     async def test_update_non_existing_image(
         self,
@@ -289,34 +325,45 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
         non_existing_id = uuid4()
 
-        updated_image = await repo.update(non_existing_id, alt="New Alt")
+        updated_image = await repo.update(
+            data=ImageUpdateData(
+                image_id=non_existing_id,
+                alt="New Alt",
+            ),
+        )
         await test_session.commit()
 
         assert updated_image is None
 
-    async def test_update_invalid_field(
+    async def test_update_preserves_original_path(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        """Test updating with an invalid field name."""
+        """Test that updating preserves the original path."""
         repo = ImageRepository(test_session)
 
         image = await repo.create(
-            alt="Test",
-            path="/test.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Test",
+                path="/test.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
+        original_path = image.path
         updated_image = await repo.update(
-            image.id,
-            invalid_field="value",
+            data=ImageUpdateData(
+                image_id=image.id,
+                alt="Updated Test",
+            ),
         )
         await test_session.commit()
 
         assert updated_image is not None
-        assert updated_image.alt == "Test"
+        assert updated_image.alt == "Updated Test"
+        assert updated_image.path == original_path
 
     async def test_delete_existing_image(
         self,
@@ -327,9 +374,11 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
 
         image = await repo.create(
-            alt="To Delete",
-            path="/delete.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="To Delete",
+                path="/delete.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
@@ -365,9 +414,11 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
 
         image = await repo.create(
-            alt="",
-            path="/test.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="",
+                path="/test.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
@@ -383,9 +434,11 @@ class TestImageRepository:
         long_path = "/" + "a" * LONG_PATH_LENGTH + ".png"
 
         image = await repo.create(
-            alt="Test",
-            path=long_path,
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Test",
+                path=long_path,
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
@@ -402,35 +455,44 @@ class TestImageRepository:
         special_alt = "測試圖片 <test> & 'quotes' \"emoji\" 🖼️"
 
         image = await repo.create(
-            alt=special_alt,
-            path="/test.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt=special_alt,
+                path="/test.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
         assert image.alt == special_alt
 
-    async def test_update_to_empty_values(
+    async def test_update_to_empty_alt(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        """Test updating image to empty values."""
+        """Test updating image alt to empty value."""
         repo = ImageRepository(test_session)
 
         image = await repo.create(
-            alt="Original",
-            path="/original.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Original",
+                path="/original.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.commit()
 
-        updated = await repo.update(image.id, alt="", path="")
+        updated = await repo.update(
+            data=ImageUpdateData(
+                image_id=image.id,
+                alt="",
+            ),
+        )
         await test_session.commit()
 
         assert updated is not None
         assert updated.alt == ""
-        assert updated.path == ""
+        assert updated.path == "/original.png"
 
     # (Removed bulk-create image stress test)
 
@@ -443,19 +505,31 @@ class TestImageRepository:
         repo = ImageRepository(test_session)
 
         image = await repo.create(
-            alt="Original",
-            path="/original.png",
-            thesis_id=test_thesis.id,
+            data=ImageCreateData(
+                alt="Original",
+                path="/original.png",
+                thesis_id=test_thesis.id,
+            ),
         )
         await test_session.flush()
 
-        await repo.update(image.id, alt="Updated")
+        await repo.update(
+            data=ImageUpdateData(
+                image_id=image.id,
+                alt="Updated Alt",
+            ),
+        )
         await test_session.flush()
 
-        await repo.update(image.id, path="/updated.png")
+        await repo.update(
+            data=ImageUpdateData(
+                image_id=image.id,
+                alt="Final Alt",
+            ),
+        )
         await test_session.commit()
 
         retrieved = await repo.get_by_id(image.id)
         assert retrieved is not None
-        assert retrieved.alt == "Updated"
-        assert retrieved.path == "/updated.png"
+        assert retrieved.alt == "Final Alt"
+        assert retrieved.path == "/original.png"

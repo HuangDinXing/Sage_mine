@@ -3,8 +3,14 @@ from uuid import UUID
 from fastapi import UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.base import Image, ImageCreate, ImageUpdate
 from models.db import Image as DBImage
+from models.image import (
+    ImageCreateData,
+    ImageCreateRequest,
+    ImageResponse,
+    ImageUpdateData,
+    ImageUpdateRequest,
+)
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from utils.config import Config
@@ -18,10 +24,10 @@ class ImageService:
     async def create_image(
         self,
         db_session: AsyncSession,
-        image_data: ImageCreate,
+        image_data: ImageCreateRequest,
         file: UploadFile,
         user_id: UUID,
-    ) -> Image:
+    ) -> ImageResponse:
         thesis_repo = ThesisRepository(db_session)
         thesis = await thesis_repo.get_by_id_and_user(image_data.thesis_id, user_id)
         if not thesis:
@@ -31,12 +37,15 @@ class ImageService:
         url = await FileUtil.save_uploaded_image(file, self.config)
 
         try:
-            image_repo = ImageRepository(db_session)
-            db_image = await image_repo.create(
+            # 轉換為 Repository 層格式
+            repo_data = ImageCreateData(
                 alt=image_data.alt,
                 path=url,
                 thesis_id=image_data.thesis_id,
             )
+
+            image_repo = ImageRepository(db_session)
+            db_image = await image_repo.create(repo_data)
             return self._wrap_db_image(db_image)
         except Exception:
             # Cleanup on failure
@@ -48,7 +57,7 @@ class ImageService:
         db_session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-    ) -> list[Image]:
+    ) -> list[ImageResponse]:
         if not await self._verify_thesis_ownership(db_session, thesis_id, user_id):
             msg = "Thesis not found or access denied"
             raise ValueError(msg)
@@ -62,7 +71,7 @@ class ImageService:
         image_id: UUID,
         user_id: UUID,
         db_session: AsyncSession,
-    ) -> Image | None:
+    ) -> ImageResponse | None:
         db_image = await self._get_image_with_ownership_check(
             db_session,
             image_id,
@@ -73,10 +82,10 @@ class ImageService:
     async def update_image(
         self,
         image_id: UUID,
-        image_data: ImageUpdate,
+        image_data: ImageUpdateRequest,
         user_id: UUID,
         db_session: AsyncSession,
-    ) -> Image | None:
+    ) -> ImageResponse | None:
         db_image = await self._get_image_with_ownership_check(
             db_session,
             image_id,
@@ -85,12 +94,14 @@ class ImageService:
         if not db_image:
             return None
 
-        # Only update if there's data to update
-        if image_data.alt is None:
-            return self._wrap_db_image(db_image)
+        # 轉換為 Repository 層格式
+        repo_data = ImageUpdateData(
+            image_id=image_id,
+            alt=image_data.alt,
+        )
 
         image_repo = ImageRepository(db_session)
-        updated_db_image = await image_repo.update(image_id, alt=image_data.alt)
+        updated_db_image = await image_repo.update(repo_data)
         return self._wrap_db_image(updated_db_image) if updated_db_image else None
 
     async def delete_image(
@@ -147,8 +158,8 @@ class ImageService:
 
         return db_image
 
-    def _wrap_db_image(self, db_image: DBImage) -> Image:
-        return Image(
+    def _wrap_db_image(self, db_image: DBImage) -> ImageResponse:
+        return ImageResponse(
             id=db_image.id,
             alt=db_image.alt,
             url=db_image.path,

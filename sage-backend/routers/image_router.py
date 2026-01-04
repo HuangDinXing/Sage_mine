@@ -8,14 +8,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
-from models.base import APIResponse, ImageCreate, ImageUpdate
-from models.base import Image as PydanticImage
+from models import ImageCreateRequest, ImageResponse, ImageUpdateRequest
+from models.base import APIResponse
 from services.image_service import ImageService
 
 router = APIRouter(prefix="/images", tags=["image"])
 
 
-@router.post("/", response_model=APIResponse[PydanticImage], status_code=201)
+@router.post("/", response_model=APIResponse[ImageResponse], status_code=201)
 @inject
 async def upload_image(  # noqa: PLR0913
     file: Annotated[UploadFile, File(...)],
@@ -24,10 +24,10 @@ async def upload_image(  # noqa: PLR0913
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-) -> APIResponse[PydanticImage]:
+) -> APIResponse[ImageResponse]:
     """Upload a new image for a thesis."""
     try:
-        image_data = ImageCreate(thesis_id=thesis_id, alt=alt)
+        image_data = ImageCreateRequest(thesis_id=thesis_id, alt=alt)
         image = await image_service.create_image(
             db_session,
             image_data,
@@ -42,14 +42,14 @@ async def upload_image(  # noqa: PLR0913
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.get("/thesis/{thesis_id}/", response_model=APIResponse[list[PydanticImage]])
+@router.get("/thesis/{thesis_id}/", response_model=APIResponse[list[ImageResponse]])
 @inject
 async def get_images_by_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-) -> APIResponse[list[PydanticImage]]:
+) -> APIResponse[list[ImageResponse]]:
     """Get all images for a specific thesis."""
     try:
         images = await image_service.get_images_by_thesis(
@@ -65,14 +65,14 @@ async def get_images_by_thesis(
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.get("/{image_id}/", response_model=APIResponse[PydanticImage])
+@router.get("/{image_id}/", response_model=APIResponse[ImageResponse])
 @inject
 async def get_image(
     image_id: UUID,
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-) -> APIResponse[PydanticImage]:
+) -> APIResponse[ImageResponse]:
     """Get a specific image by ID."""
     try:
         image = await image_service.get_image_by_id(
@@ -89,15 +89,15 @@ async def get_image(
     return APIResponse.success(message="圖片獲取成功", data=image)
 
 
-@router.put("/{image_id}/", response_model=APIResponse[PydanticImage])
+@router.put("/{image_id}/", response_model=APIResponse[ImageResponse])
 @inject
 async def update_image(
     image_id: UUID,
-    image_data: ImageUpdate,
+    image_data: ImageUpdateRequest,
     current_user: CurrentUser,
     image_service: Annotated[ImageService, Depends(Provide[ApplicationContainer.image_service])],
     db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-) -> APIResponse[PydanticImage]:
+) -> APIResponse[ImageResponse]:
     """Update an image's metadata."""
     try:
         updated_image = await image_service.update_image(
