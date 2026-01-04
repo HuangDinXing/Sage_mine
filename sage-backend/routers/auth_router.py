@@ -7,16 +7,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
-from models.base import (
-    APIResponse,
+from models import (
     PasswordReset,
     PasswordResetConfirm,
     Token,
     TokenRefresh,
-    UserCreate,
+    UserCreateRequest,
     UserLogin,
     UserResponse,
 )
+from models.base import APIResponse
 from services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -29,7 +29,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 )
 @inject
 async def register(
-    user_create: UserCreate,
+    user_create: UserCreateRequest,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
 ) -> APIResponse[UserResponse]:
