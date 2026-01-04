@@ -3,31 +3,24 @@ from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
 from dependencies.database import get_db_session_dependency
+from models import (
+    ConversationCreateRequest,
+    ConversationResponse,
+)
+from models import (
+    Message as PydanticMessage,
+)
 from models.base import APIResponse
-from models.base import Conversation as PydanticConversation
-from models.base import Message as PydanticMessage
 from services.conversation_service import ConversationService
 
 router = APIRouter(prefix="/conversations", tags=["conversation"])
 
 
-# Chat related models (kept for reference but chat endpoint removed)
-class ChatRequest(BaseModel):
-    message: str
-    thesis_id: UUID
-
-
-class ConversationCreateRequest(BaseModel):
-    name: str | None = None
-    thesis_id: UUID = Field(..., description="關聯的論文ID")
-
-
-@router.post("/", response_model=APIResponse[PydanticConversation])
+@router.post("/", response_model=APIResponse[ConversationResponse])
 @inject
 async def create_conversation(
     request: ConversationCreateRequest,
@@ -35,7 +28,7 @@ async def create_conversation(
     conversation_service: Annotated[
         ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
     ],
-) -> APIResponse[PydanticConversation]:
+) -> APIResponse[ConversationResponse]:
     """創建新的對話"""
     conversation = await conversation_service.create_conversation(
         thesis_id=request.thesis_id,
@@ -88,7 +81,7 @@ async def delete_conversation(
 
 @router.get(
     "/thesis/{thesis_id}/",
-    response_model=APIResponse[list[PydanticConversation]],
+    response_model=APIResponse[list[ConversationResponse]],
 )
 @inject
 async def get_conversations_by_thesis(
@@ -97,7 +90,7 @@ async def get_conversations_by_thesis(
     conversation_service: Annotated[
         ConversationService, Depends(Provide[ApplicationContainer.conversation_service]),
     ],
-) -> APIResponse[list[PydanticConversation]]:
+) -> APIResponse[list[ConversationResponse]]:
     """取得特定論文的所有對話"""
     conversations = await conversation_service.get_conversations_by_thesis_id(
         thesis_id=thesis_id,

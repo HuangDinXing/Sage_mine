@@ -1,4 +1,3 @@
-
 import asyncio
 from uuid import UUID
 
@@ -9,6 +8,7 @@ from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
 from db.database import Database
 from exceptions.exceptions import TaskNotFoundError
+from models.agent import ChatRequestData
 from services.conversation_service import ConversationService
 from websocket.context import RPCContext
 from websocket.method_registry import MethodRegistry
@@ -20,14 +20,6 @@ method_registry: MethodRegistry = container.method_registry()
 _background_tasks: set[asyncio.Task[None]] = set()
 
 
-class ChatRequest(BaseModel):
-    message: str
-    conversation_id: UUID
-    thesis_id: UUID
-    user_id: UUID
-    client_id: UUID
-
-
 class Response(BaseModel):
     success: bool
     message: str
@@ -35,7 +27,7 @@ class Response(BaseModel):
 
 @inject
 async def _execute_chat_task(
-    request: ChatRequest,
+    request: ChatRequestData,
     conversation_service: ConversationService = Provide[
         ApplicationContainer.conversation_service
     ],
@@ -47,11 +39,7 @@ async def _execute_chat_task(
         database.get_session() as session,
     ):
         await conversation_service.chat(
-            conversation_id=request.conversation_id,
-            client_id=request.client_id,
-            message=request.message,
-            thesis_id=request.thesis_id,
-            user_id=request.user_id,
+            request=request,
             session=session,
         )
 
@@ -66,12 +54,12 @@ async def chat(
 ) -> Response:
     _task = asyncio.create_task(
         _execute_chat_task(
-            ChatRequest(
-                client_id=context.client_id,
+            ChatRequestData(
                 message=message,
                 conversation_id=conversation_id,
                 thesis_id=thesis_id,
                 user_id=context.user_id,
+                client_id=context.client_id,
             ),
         ),
     )
