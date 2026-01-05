@@ -5,7 +5,11 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.analysis_task import AnalysisTaskStatus
+from models.analysis_task import (
+    AnalysisTaskCreateData,
+    AnalysisTaskStatus,
+    AnalysisTaskUpdateData,
+)
 from models.db import Thesis as DBThesis
 from models.db import User
 from models.thesis import ThesisCreateData
@@ -82,10 +86,12 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.PROCESSING.value,
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.PROCESSING.value,
+            ),
         )
         await test_session.commit()
 
@@ -106,12 +112,14 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.COMPLETED.value,
-            result="# Old Result",
-            error_message="old error",
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.COMPLETED.value,
+                result="# Old Result",
+                error_message="old error",
+            ),
         )
         await test_session.commit()
 
@@ -133,12 +141,14 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.FAILED.value,
-            result="# Old Result",
-            error_message="Previous error",
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.FAILED.value,
+                result="# Old Result",
+                error_message="Previous error",
+            ),
         )
         await test_session.commit()
 
@@ -193,10 +203,12 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.COMPLETED.value,
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.COMPLETED.value,
+            ),
         )
         await test_session.commit()
 
@@ -230,12 +242,14 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.COMPLETED.value,
-            result="# Report",
-            error_message=None,
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.COMPLETED.value,
+                result="# Report",
+                error_message=None,
+            ),
         )
         await test_session.commit()
 
@@ -259,7 +273,7 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await test_session.commit()
 
         deleted = await thesis_analysis_service.delete_thesis_analysis(
@@ -277,7 +291,7 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await test_session.commit()
 
         deleted = await thesis_analysis_service.delete_thesis_analysis(
