@@ -11,7 +11,7 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 from pydantic import SecretStr
 
-from models.thesis.thesis import Thesis
+from models.thesis.thesis import ThesisResponse
 from utils import Config
 from utils.logger import logger
 
@@ -67,7 +67,7 @@ class ThesisVector:
         }
         return environment_collections.get(environment, "thesis")
 
-    def __split_thesis(self, thesis: Thesis) -> list[Document]:
+    def __split_thesis(self, thesis: ThesisResponse) -> list[Document]:
         markdown_splitter = MarkdownHeaderTextSplitter(
             headers_to_split_on=self.HEADERS_TO_SPLIT_ON,
             strip_headers=False,
@@ -82,7 +82,7 @@ class ThesisVector:
 
         return splited_thesis
 
-    async def add_thesis(self, thesis: Thesis) -> None:
+    async def add_thesis(self, thesis: ThesisResponse) -> None:
         chunks = self.__split_thesis(thesis)
 
         if not chunks:

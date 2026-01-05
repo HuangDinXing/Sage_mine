@@ -1,9 +1,9 @@
 import asyncio
 from pathlib import Path
 
-from pypandoc import convert_text  # type: ignore  # noqa: PGH003
+from pypandoc import convert_text  # type: ignore[import-untyped]
 
-from models import Thesis
+from models import ThesisResponse
 from utils import logger
 from utils.converter.bibtex_generator import BibTeXGenerator
 from utils.converter.config import CSL_STYLES, TemplateConfigFactory
@@ -39,10 +39,10 @@ class PdfConverter:
         # TODO: add multi language support
         return content.rstrip() + "\n\n# 參考文獻\n\n"
 
-    async def convert_to_pdf_async(self, thesis: Thesis) -> str:
+    async def convert_to_pdf_async(self, thesis: ThesisResponse) -> str:
         return await asyncio.to_thread(self.convert_to_pdf, thesis)
 
-    def convert_to_pdf(self, thesis: Thesis) -> str:
+    def convert_to_pdf(self, thesis: ThesisResponse) -> str:
         logger.info("Thesis %s PDF conversion starting", thesis.id)
 
         bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
@@ -85,10 +85,12 @@ class PdfConverter:
 
     def __build_metadata(
         self,
-        thesis: Thesis,
+        thesis: ThesisResponse,
         bibliography_file: str | None = None,
     ) -> str:
-        tc = TemplateConfigFactory.get_template_config(thesis.format_settings.template_name)
+        tc = TemplateConfigFactory.get_template_config(
+            thesis.format_settings.template_name,
+        )
         fs = thesis.format_settings
 
         # Prepare optional field lines
