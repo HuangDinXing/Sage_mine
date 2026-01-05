@@ -125,13 +125,14 @@ class TestUserRepository:
     async def test_create_user(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a new user."""
         repo = UserRepository(session=test_session)
         user_data = UserCreateData(
             email="newuser@example.com",
             username="newuser",
-            hashed_password="hashedpassword123",
+            hashed_password=faker.password(),
         )
 
         created_user = await repo.create_user(user_data)
@@ -157,13 +158,14 @@ class TestUserRepository:
     async def test_create_user_minimal_fields(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a user with minimal required fields."""
         repo = UserRepository(session=test_session)
         user_data = UserCreateData(
             email="minimal@example.com",
             username="minimaluser",
-            hashed_password="password",
+            hashed_password=faker.password(),
         )
 
         created_user = await repo.create_user(user_data)
@@ -174,13 +176,14 @@ class TestUserRepository:
     async def test_create_user_with_special_characters(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a user with special characters in fields."""
         repo = UserRepository(session=test_session)
         user_data = UserCreateData(
             email="user+tag@example.com",
             username="user_name-123",
-            hashed_password="p@ssw0rd!#$%",
+            hashed_password=faker.password(length=12, special_chars=True),
         )
 
         created_user = await repo.create_user(user_data)
@@ -256,6 +259,7 @@ class TestUserRepository:
     async def test_create_user_with_very_long_email(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a user with very long email."""
         repo = UserRepository(session=test_session)
@@ -263,7 +267,7 @@ class TestUserRepository:
         user_data = UserCreateData(
             email=f"{long_local}@example.com",
             username="longemailuser",
-            hashed_password="password",
+            hashed_password=faker.password(),
         )
 
         created_user = await repo.create_user(user_data)
@@ -274,13 +278,14 @@ class TestUserRepository:
     async def test_create_user_with_unicode_username(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a user with Unicode characters in username."""
         repo = UserRepository(session=test_session)
         user_data = UserCreateData(
             email="unicode@example.com",
             username="用戶名123",
-            hashed_password="password",
+            hashed_password=faker.password(),
         )
 
         created_user = await repo.create_user(user_data)
@@ -296,7 +301,12 @@ class TestUserRepository:
     ) -> None:
         """Test updating password with special characters."""
         repo = UserRepository(session=test_session)
-        special_password = faker.password(length=20, special_chars=True, upper_case=True, lower_case=True)
+        special_password = faker.password(
+            length=20,
+            special_chars=True,
+            upper_case=True,
+            lower_case=True,
+        )
 
         await repo.update_user_password(
             test_user.id,
