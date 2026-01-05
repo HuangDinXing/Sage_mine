@@ -4,7 +4,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import Thesis as PydanticThesis
+from models import ThesisResponse
 from models.thesis import ThesisUpdateData
 from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
@@ -39,7 +39,7 @@ class ThesisPdfService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-    ) -> PydanticThesis:
+    ) -> ThesisResponse:
         """Generate PDF file for a thesis.
 
         This method orchestrates the complete PDF generation workflow including
@@ -101,7 +101,7 @@ class ThesisPdfService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-    ) -> PydanticThesis:
+    ) -> ThesisResponse:
         """Validate thesis access permissions and existence.
 
         Args:
@@ -133,7 +133,7 @@ class ThesisPdfService:
         self.logger.debug("Access validation successful for thesis %s", thesis_id)
         return thesis
 
-    def _validate_thesis_content(self, thesis: PydanticThesis) -> None:
+    def _validate_thesis_content(self, thesis: ThesisResponse) -> None:
         """Validate that thesis has content for PDF generation.
 
         Args:
@@ -153,7 +153,7 @@ class ThesisPdfService:
 
         self.logger.debug("Content validation successful for thesis %s", thesis.id)
 
-    async def _cleanup_old_pdf(self, thesis: PydanticThesis) -> None:
+    async def _cleanup_old_pdf(self, thesis: ThesisResponse) -> None:
         """Clean up old PDF file if it exists.
 
         Args:
@@ -180,7 +180,7 @@ class ThesisPdfService:
                 thesis.id,
             )
 
-    async def _generate_new_pdf(self, thesis: PydanticThesis) -> str:
+    async def _generate_new_pdf(self, thesis: ThesisResponse) -> str:
         """Generate a new PDF file and return the relative path.
 
         Args:
@@ -197,7 +197,7 @@ class ThesisPdfService:
         session: AsyncSession,
         thesis_id: UUID,
         pdf_path: str,
-    ) -> PydanticThesis:
+    ) -> ThesisResponse:
         """Update the PDF path in the database.
 
         Args:
@@ -237,4 +237,4 @@ class ThesisPdfService:
             thesis_id,
             pdf_path,
         )
-        return PydanticThesis.from_orm(updated_thesis)
+        return ThesisResponse.model_validate(updated_thesis)
