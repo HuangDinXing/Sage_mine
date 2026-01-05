@@ -2,14 +2,15 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import delete as sqlalchemy_delete
+from sqlalchemy import select
+from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-
-if TYPE_CHECKING:
-    from sqlalchemy.engine import CursorResult
 
 from models.conversation import ConversationCreateData, ConversationUpdateData
 from models.db import Conversation as DBConversation
+
+if TYPE_CHECKING:
+    from sqlalchemy.engine import CursorResult
 
 
 class ConversationRepository:
@@ -41,20 +42,18 @@ class ConversationRepository:
         return list(result.scalars())
 
     async def update(self, data: ConversationUpdateData) -> DBConversation | None:
-        stmt = select(DBConversation).where(
-            DBConversation.id == data.conversation_id,
+        update_values = data.model_dump(exclude={"conversation_id"})
+
+        stmt = (
+            sqlalchemy_update(DBConversation)
+            .where(DBConversation.id == data.conversation_id)
+            .values(**update_values)
+            .returning(DBConversation)
         )
         result = await self.session.execute(stmt)
-        conversation = result.scalar_one_or_none()
-
-        if not conversation:
-            return None
-
-        conversation.name = data.name
-
         await self.session.flush()
-        await self.session.refresh(conversation)
-        return conversation
+
+        return result.scalar_one_or_none()
 
     async def delete(self, conversation_id: UUID) -> bool:
         stmt = sqlalchemy_delete(DBConversation).where(
