@@ -8,7 +8,7 @@ from agents.common.context import AgentContext
 from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
 from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample
-from models.thesis.thesis import Thesis, ThesisUpdateData
+from models.thesis.thesis import ThesisResponse, ThesisUpdateData
 from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -132,7 +132,7 @@ class BenchmarkEvaluator:
         self,
         thesis_id: UUID,
         pdf_path: Path,
-    ) -> Thesis:
+    ) -> ThesisResponse:
         from containers import ApplicationContainer  # noqa: PLC0415
 
         container = ApplicationContainer()
@@ -142,14 +142,24 @@ class BenchmarkEvaluator:
 
         async with database.get_session() as db_session:
             thesis_repository = ThesisRepository(db_session)
+            existing_thesis = await thesis_repository.get_by_id(thesis_id)
+            if not existing_thesis:
+                msg = f"Thesis {thesis_id} not found"
+                raise ValueError(msg)
+
             thesis = await thesis_repository.update(
                 data=ThesisUpdateData(
                     thesis_id=thesis_id,
+                    title=existing_thesis.title,
+                    content=existing_thesis.content or "",
                     pdf_path=str(pdf_path),
+                    authors=[],
+                    keywords=[],
+                    references=[],
                 ),
             )
 
-        return Thesis.model_validate(thesis)
+        return ThesisResponse.model_validate(thesis)
 
     def __build_evaluation_result(
         self,

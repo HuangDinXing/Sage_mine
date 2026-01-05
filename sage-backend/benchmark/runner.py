@@ -19,6 +19,7 @@ from benchmark.evaluator import BenchmarkEvaluator, EvaluationResult
 from benchmark.metrics import BenchmarkMetrics, BenchmarkResults
 from benchmark.reporter import BenchmarkReporter
 from db.database import Database
+from models.user import UserCreateData
 from repositories.user_repository import UserRepository
 from utils import Config, logger
 from utils.thesis_vector import ThesisVector
@@ -26,6 +27,7 @@ from utils.thesis_vector import ThesisVector
 BENCHMARK_USER_ID = UUID("00000000-0000-0000-0000-000000000001")
 BENCHMARK_USER_EMAIL = "benchmark@system.internal"
 BENCHMARK_USERNAME = "benchmark_system"
+BENCHMARK_USER_PASSWORD = "benchmark_system_no_login"  # noqa: S105
 
 
 class BenchmarkRunner:
@@ -113,12 +115,11 @@ class BenchmarkRunner:
                 return
 
             await user_repo.create_user(
-                {
-                    "id": BENCHMARK_USER_ID,
-                    "email": BENCHMARK_USER_EMAIL,
-                    "username": BENCHMARK_USERNAME,
-                    "hashed_password": "benchmark_system_no_login",
-                },
+                UserCreateData(
+                    email=BENCHMARK_USER_EMAIL,
+                    username=BENCHMARK_USERNAME,
+                    hashed_password=BENCHMARK_USER_PASSWORD,
+                ),
             )
 
     async def __evaluate_all_samples(
