@@ -7,54 +7,26 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class ThesisFormatBase(BaseModel):
-    template_name: Literal["thesis", "conference"] = Field(
-        default="thesis",
-        description="Template name (thesis/conference)",
-    )
-    csl_style: str = Field(
-        default="ieee",
-        description="CSL style (ieee/nature/apa-numeric)",
-    )
-    figure_caption_prefix: str = Field(
-        default="Figure",
-        description="Figure caption prefix",
-    )
-    table_caption_prefix: str = Field(
-        default="Table",
-        description="Table caption prefix",
-    )
-    equation_prefix: str = Field(default="Equation", description="Equation prefix")
+class ThesisFormat(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    template_name: Literal["thesis", "conference"] = Field(default="thesis")
+    csl_style: Literal["ieee", "nature", "apa-numeric"] = Field(default="ieee")
+    figure_caption_prefix: str = Field(default="Figure", min_length=1)
+    table_caption_prefix: str = Field(default="Table", min_length=1)
+    equation_prefix: str = Field(default="Equation", min_length=1)
 
 
-class ThesisFormatCreate(ThesisFormatBase):
+class ThesisFormatUpdateRequest(ThesisFormat):
     pass
 
 
-class ThesisFormatUpdate(BaseModel):
-    template_name: str | None = Field(
-        None,
-        description="Template name (thesis/conference)",
-    )
-    csl_style: str | None = Field(
-        None,
-        description="CSL style (ieee/nature/apa-numeric)",
-    )
-    figure_caption_prefix: str | None = Field(
-        None,
-        description="Figure caption prefix",
-    )
-    table_caption_prefix: str | None = Field(
-        None,
-        description="Table caption prefix",
-    )
-    equation_prefix: str | None = Field(None, description="Equation prefix")
+class ThesisFormatUpdateData(ThesisFormat):
+    thesis_id: UUID
 
 
-class ThesisFormat(ThesisFormatBase):
-    model_config = ConfigDict(from_attributes=True)
-
+class ThesisFormatResponse(ThesisFormat):
     id: UUID
     thesis_id: UUID
-    created_at: datetime.datetime | None = None
-    updated_at: datetime.datetime | None = None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime

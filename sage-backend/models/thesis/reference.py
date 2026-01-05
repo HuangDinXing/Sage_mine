@@ -6,7 +6,9 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class ReferenceBase(BaseModel):
+class Reference(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     entry_type: str = Field(
         ...,
         min_length=1,
@@ -26,18 +28,8 @@ class ReferenceBase(BaseModel):
     note: str | None = Field(None, description="Additional notes")
 
 
-class ReferenceCreate(ReferenceBase):
-    pass
-
-
-class ReferenceUpdate(ReferenceBase):
-    pass
-
-
-class Reference(ReferenceBase):
-    model_config = ConfigDict(from_attributes=True)
-
+class ReferenceResponse(Reference):
     id: UUID
     thesis_id: UUID
-    created_at: datetime.datetime | None = None
-    updated_at: datetime.datetime | None = None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime

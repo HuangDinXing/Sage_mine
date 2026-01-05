@@ -4,50 +4,44 @@
 # Resolve forward reference for AnalysisTaskResult
 from models.analysis_task import AnalysisTaskResult
 
-from .author import Author, AuthorBase, AuthorCreate, AuthorUpdate
+from .author import Author, AuthorResponse
 from .format import (
     ThesisFormat,
-    ThesisFormatBase,
-    ThesisFormatCreate,
-    ThesisFormatUpdate,
+    ThesisFormatResponse,
+    ThesisFormatUpdateData,
+    ThesisFormatUpdateRequest,
 )
-from .keyword import Keyword, KeywordBase, KeywordCreate, KeywordUpdate
-from .reference import Reference, ReferenceBase, ReferenceCreate, ReferenceUpdate
+from .keyword import Keyword, KeywordResponse
+from .reference import Reference, ReferenceResponse
 
 # Import main thesis model last as it depends on the above models
 from .thesis import (
     Thesis,
-    ThesisBase,
     ThesisCreateData,
     ThesisCreateRequest,
+    ThesisResponse,
     ThesisUpdateData,
     ThesisUpdateRequest,
 )
 
-Thesis.model_rebuild()
+ThesisResponse.model_rebuild()
 
 __all__ = [
     "AnalysisTaskResult",
     "Author",
-    "AuthorBase",
-    "AuthorCreate",
-    "AuthorUpdate",
+    "AuthorResponse",
     "Keyword",
-    "KeywordBase",
-    "KeywordCreate",
-    "KeywordUpdate",
+    "KeywordResponse",
     "Reference",
-    "ReferenceBase",
-    "ReferenceCreate",
-    "ReferenceUpdate",
+    "ReferenceResponse",
     "Thesis",
-    "ThesisBase",
     "ThesisCreateData",
     "ThesisCreateRequest",
     "ThesisFormat",
-    "ThesisFormatBase",
-    "ThesisFormatCreate",
-    "ThesisFormatUpdate",
+    "ThesisFormatResponse",
+    "ThesisFormatUpdateData",
+    "ThesisFormatUpdateRequest",
+    "ThesisResponse",
     "ThesisUpdateData",
     "ThesisUpdateRequest",
 ]
