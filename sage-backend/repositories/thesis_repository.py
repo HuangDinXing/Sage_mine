@@ -173,13 +173,18 @@ class ThesisRepository:
             await self.session.rollback()
             return None
 
-        await self._replace_related_items(DBAuthor, data.authors, data.thesis_id)
-        await self._replace_related_items(DBKeyword, data.keywords, data.thesis_id)
-        await self._replace_related_items(
-            DBReference,
-            data.references,
-            data.thesis_id,
-        )
+        if data.authors is not None:
+            await self._replace_related_items(DBAuthor, data.authors, data.thesis_id)
+
+        if data.keywords is not None:
+            await self._replace_related_items(DBKeyword, data.keywords, data.thesis_id)
+
+        if data.references is not None:
+            await self._replace_related_items(
+                DBReference,
+                data.references,
+                data.thesis_id,
+            )
 
         await self.session.flush()
 

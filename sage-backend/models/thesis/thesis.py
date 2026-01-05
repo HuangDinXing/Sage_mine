@@ -37,8 +37,15 @@ class ThesisUpdateRequest(Thesis):
     pass
 
 
-class ThesisUpdateData(ThesisUpdateRequest):
+class ThesisUpdateData(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     thesis_id: UUID
+    title: str | None = Field(default=None, min_length=1)
+    content: str | None = None
+    authors: list[Author] | None = None
+    keywords: list[Keyword] | None = None
+    references: list[Reference] | None = None
     pdf_path: str | None = None
 
 
