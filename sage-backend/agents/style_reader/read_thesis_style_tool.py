@@ -11,7 +11,7 @@ from pdfplumber.page import Page
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from models.thesis.thesis import Thesis
+from models.thesis.thesis import ThesisResponse
 
 # =============================================================================
 # Constants
@@ -335,7 +335,7 @@ def has_font_size_change(
 # =============================================================================
 
 
-def get_thesis_pdf_path(thesis: Thesis) -> str:
+def get_thesis_pdf_path(thesis: ThesisResponse) -> str:
     if thesis.pdf_path is None:
         msg = "Without a PDF of the thesis."
         raise ValueError(msg)

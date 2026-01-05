@@ -12,10 +12,11 @@ from agents.common.notification_middleware import (
     notification_wrap_tool_call_middleware,
 )
 from agents.mistakes_analysis import mistakes_analysis_tool
+from agents.mistakes_analysis.rule_parser import rules_to_string
 from db.database import Database
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
-from models.base import Language
-from models.thesis.thesis import Thesis
+from models import Language
+from models.thesis.thesis import ThesisResponse
 from services.api_key_service import APIKeyService
 from services.api_key_validator import APIKeyValidator
 from services.user_config_service import UserConfigService
@@ -109,7 +110,7 @@ class Agent:
         client_id: UUID,
         user_id: UUID,
         conversation_id: UUID,
-        thesis: Thesis,
+        thesis: ThesisResponse,
     ) -> None:
         try:
             api_key = await self.get_user_api_key(user_id=user_id)
@@ -130,6 +131,11 @@ class Agent:
             # Create user-specific ThesisVector instance
             thesis_vector = ThesisVector(config=self._config, api_key=api_key)
 
+            # Convert custom_rules back to string format for AgentContext
+            custom_rules_str = None
+            if user_config.custom_rules:
+                custom_rules_str = rules_to_string(user_config.custom_rules)
+
             context = AgentContext(
                 client_id=client_id,
                 user_id=user_id,
@@ -138,7 +144,7 @@ class Agent:
                 thesis_vector=thesis_vector,
                 notification=self.__notification,
                 language=user_language,
-                custom_rules=user_config.custom_rules,
+                custom_rules=custom_rules_str,
             )
 
             initial_input = {

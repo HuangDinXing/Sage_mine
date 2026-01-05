@@ -6,7 +6,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from models.thesis.thesis import Thesis
+from models.thesis.thesis import ThesisResponse
 
 THESIS_TOC_DESC = """\
 Extract the complete table of contents (TOC) from the thesis.
@@ -45,7 +45,7 @@ class TocItem(BaseModel):
     )
 
 
-def extract_toc(thesis: Thesis) -> list[TocItem]:
+def extract_toc(thesis: ThesisResponse) -> list[TocItem]:
     markdown = mistune.create_markdown(renderer=None)
     content = thesis.content or ""
     tokens, _ = markdown.parse(content)

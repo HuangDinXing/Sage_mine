@@ -24,9 +24,8 @@ from agents.retrieval import (
     thesis_toc_tool,
 )
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
-from models.base import Language
-from models.rules import Rule
-from models.thesis.thesis import Thesis
+from models import Language, Rule
+from models.thesis.thesis import ThesisResponse
 from utils import Config, logger
 from utils.thesis_vector import ThesisVector
 
@@ -509,7 +508,7 @@ Analyze the thesis for violations of the following rule:
     async def ainvoke(
         self,
         rule: Rule,
-        thesis: Thesis,
+        thesis: ThesisResponse,
         user_id: UUID,
         api_key: str,
         language: Language,
