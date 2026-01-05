@@ -79,14 +79,14 @@ class ThesisAnalysisService:
                     create_data = AnalysisTaskCreateData(thesis_id=thesis_id)
                     task = await analysis_repo.create(create_data)
 
-                if task.status == AnalysisTaskStatus.PROCESSING.value:
+                if task.status == AnalysisTaskStatus.PROCESSING:
                     msg = f"Analysis for thesis {thesis_id} is already in progress"
                     logger.warning(msg)
                     return
 
                 update_data = AnalysisTaskUpdateData(
                     thesis_id=thesis_id,
-                    status=AnalysisTaskStatus.PROCESSING.value,
+                    status=AnalysisTaskStatus.PROCESSING,
                     result=None,
                     error_message=None,
                 )
@@ -99,7 +99,7 @@ class ThesisAnalysisService:
                 analysis_repo = AnalysisTaskRepository(session)
                 update_data = AnalysisTaskUpdateData(
                     thesis_id=thesis_id,
-                    status=AnalysisTaskStatus.FAILED.value,
+                    status=AnalysisTaskStatus.FAILED,
                     error_message=str(e),
                 )
                 await analysis_repo.update_status(update_data)
@@ -157,7 +157,7 @@ class ThesisAnalysisService:
             )
             await self._update_task_status(
                 thesis_id=thesis_id,
-                status=AnalysisTaskStatus.FAILED.value,
+                status=AnalysisTaskStatus.FAILED,
                 error_message=str(e),
             )
 
@@ -215,14 +215,14 @@ class ThesisAnalysisService:
 
         await self._update_task_status(
             thesis_id=thesis_id,
-            status=AnalysisTaskStatus.COMPLETED.value,
+            status=AnalysisTaskStatus.COMPLETED,
             result=report,
         )
 
     async def _update_task_status(
         self,
         thesis_id: UUID,
-        status: str,
+        status: AnalysisTaskStatus,
         result: str | None = None,
         error_message: str | None = None,
     ) -> None:

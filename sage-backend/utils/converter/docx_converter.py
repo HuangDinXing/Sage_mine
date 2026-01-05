@@ -2,7 +2,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from pypandoc import convert_text
+from pypandoc import convert_text  # type: ignore[import-untyped]
 
 from models.thesis.thesis import ThesisResponse
 from utils import logger

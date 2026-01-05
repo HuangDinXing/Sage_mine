@@ -4,7 +4,9 @@ from uuid import UUID
 
 import bcrypt
 from fastapi import HTTPException, status
-from jose import JWTError, jwt  # type: ignore[import-untyped]
+from jose import JWTError
+from jose.jwt import decode as jwt_decode
+from jose.jwt import encode as jwt_encode
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import User
@@ -48,7 +50,7 @@ class AuthService:
             minutes=self.config.access_token_expire_minutes,
         )
         to_encode.update({"exp": expire, "type": "access"})
-        return jwt.encode(
+        return jwt_encode(
             to_encode,
             self.config.jwt_secret_key,
             algorithm=self.config.jwt_algorithm,
@@ -61,7 +63,7 @@ class AuthService:
             days=self.config.refresh_token_expire_days,
         )
         to_encode.update({"exp": expire, "type": "refresh"})
-        return jwt.encode(
+        return jwt_encode(
             to_encode,
             self.config.jwt_secret_key,
             algorithm=self.config.jwt_algorithm,
@@ -70,7 +72,7 @@ class AuthService:
     def verify_token(self, token: str, token_type: str) -> dict[str, Any]:
         """驗證 token"""
         try:
-            payload: dict[str, Any] = jwt.decode(
+            payload: dict[str, Any] = jwt_decode(
                 token,
                 self.config.jwt_secret_key,
                 algorithms=[self.config.jwt_algorithm],
@@ -143,7 +145,7 @@ class AuthService:
         return user
 
     async def login_user(
-        self, user_login: UserLogin, session: AsyncSession
+        self, user_login: UserLogin, session: AsyncSession,
     ) -> dict[str, Any]:
         """用戶登入"""
         user = await self.authenticate_user(user_login, session)
@@ -215,7 +217,7 @@ class AuthService:
         return user
 
     async def reset_password_request(
-        self, email: str, session: AsyncSession
+        self, email: str, session: AsyncSession,
     ) -> dict[str, Any]:
         """密碼重置請求(生成重置 token)"""
         user_repository = UserRepository(session=session)
@@ -228,7 +230,7 @@ class AuthService:
 
         # 創建密碼重置 token(較短的過期時間)
         reset_data = {"sub": str(user.id), "type": "password_reset"}
-        reset_token = jwt.encode(
+        reset_token = jwt_encode(
             {
                 **reset_data,
                 "exp": datetime.datetime.now(datetime.UTC)
@@ -253,7 +255,7 @@ class AuthService:
     ) -> dict[str, Any]:
         """確認密碼重置"""
         try:
-            payload = jwt.decode(
+            payload = jwt_decode(
                 token,
                 self.config.jwt_secret_key,
                 algorithms=[self.config.jwt_algorithm],
