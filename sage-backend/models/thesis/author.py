@@ -20,7 +20,7 @@ class Author(BaseModel):
             return ""
 
         if v:
-            ev_validate(v)
+            ev_validate(v, check_deliverability=False)
 
         return v
 
