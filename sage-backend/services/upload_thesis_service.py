@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.extractor.thesis_extractor import ThesisExtractor
 from db.database import Database
-from models import Thesis, ThesisCreateRequest
+from models import ThesisCreateRequest, ThesisResponse
+from models.image import ImageCreateData
 from repositories.image_repository import ImageRepository
 from services.api_key_service import APIKeyService
 from services.thesis_service import ThesisService
@@ -60,7 +61,7 @@ class UploadThesisService:
             msg = "File content is empty"
             raise ValueError(msg)
 
-    async def upload(self, file_path: Path, user_id: UUID) -> Thesis:
+    async def upload(self, file_path: Path, user_id: UUID) -> ThesisResponse:
         images: list[dict[str, str]] = []
         thesis = ThesisCreateRequest(title=file_path.name, content="")
 
@@ -158,7 +159,7 @@ class UploadThesisService:
         thesis: ThesisCreateRequest,
         images: list[dict[str, str]],
         user_id: UUID,
-    ) -> Thesis | None:
+    ) -> ThesisResponse | None:
         created_thesis = None
 
         try:
@@ -172,11 +173,12 @@ class UploadThesisService:
                 image_repo = ImageRepository(db_session)
 
                 for image_data in images:
-                    await image_repo.create(
+                    create_data = ImageCreateData(
                         alt=image_data["alt"],
                         path=image_data["url"],
                         thesis_id=created_thesis.id,
                     )
+                    await image_repo.create(create_data)
         except Exception as e:
             logger.error(
                 "Failed to save thesis to database, initiating cleanup - title: %s, images: %d, user_id: %s, error: %s",
