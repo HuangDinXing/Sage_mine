@@ -15,11 +15,11 @@ from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
 from models.analysis_task import AnalysisTaskResult
 from models.base import APIResponse
-from models.thesis import Thesis as PydanticThesis
 from models.thesis import (
     ThesisCreateRequest,
-    ThesisFormat,
-    ThesisFormatUpdate,
+    ThesisFormatResponse,
+    ThesisFormatUpdateRequest,
+    ThesisResponse,
     ThesisUpdateRequest,
 )
 from services.api_key_service import APIKeyService
@@ -33,16 +33,17 @@ router = APIRouter(prefix="/theses", tags=["thesis"])
 logger = logging.getLogger(__name__)
 
 
-@router.post("/", response_model=APIResponse[PydanticThesis], status_code=201)
+@router.post("/", response_model=APIResponse[ThesisResponse], status_code=201)
 @inject
 async def create_thesis(
     thesis_data: ThesisCreateRequest,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
-        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-) -> APIResponse[PydanticThesis]:
+) -> APIResponse[ThesisResponse]:
     """Creates a new thesis."""
     try:
         thesis = await thesis_service.create_thesis(
@@ -58,30 +59,32 @@ async def create_thesis(
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
-@router.get("/", response_model=APIResponse[list[PydanticThesis]])
+@router.get("/", response_model=APIResponse[list[ThesisResponse]])
 @inject
 async def get_theses(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
-        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-) -> APIResponse[list[PydanticThesis]]:
+) -> APIResponse[list[ThesisResponse]]:
     """Retrieves all theses for the current user."""
     theses = await thesis_service.get_user_theses(session, current_user.id)
     return APIResponse.success(message="論文列表獲取成功", data=theses)
 
 
-@router.get("/{thesis_id}/", response_model=APIResponse[PydanticThesis])
+@router.get("/{thesis_id}/", response_model=APIResponse[ThesisResponse])
 @inject
 async def get_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
-        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-) -> APIResponse[PydanticThesis]:
+) -> APIResponse[ThesisResponse]:
     """Retrieves a specific thesis by ID for the current user."""
     thesis = await thesis_service.get_user_thesis_by_id(
         session,
@@ -93,7 +96,7 @@ async def get_thesis(
     return APIResponse.success(message="論文獲取成功", data=thesis)
 
 
-@router.put("/{thesis_id}/", response_model=APIResponse[PydanticThesis])
+@router.put("/{thesis_id}/", response_model=APIResponse[ThesisResponse])
 @inject
 async def update_thesis(  # noqa: PLR0913
     thesis_id: UUID,
@@ -101,23 +104,24 @@ async def update_thesis(  # noqa: PLR0913
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
-        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
     ],
     api_key_service: Annotated[
-        APIKeyService, Depends(Provide[ApplicationContainer.api_key_service]),
+        APIKeyService,
+        Depends(Provide[ApplicationContainer.api_key_service]),
     ],
-) -> APIResponse[PydanticThesis]:
+) -> APIResponse[ThesisResponse]:
     """Updates a thesis for the current user."""
     try:
-        # Fetch user's API key
         api_key = await api_key_service.get_api_key_for_user(session, current_user.id)
 
         updated_thesis = await thesis_service.update_user_thesis(
-            session,
-            thesis_id,
-            thesis_data,
-            current_user.id,
-            api_key,
+            session=session,
+            thesis_id=thesis_id,
+            thesis_data=thesis_data,
+            user_id=current_user.id,
+            api_key=api_key,
         )
         if updated_thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -126,23 +130,24 @@ async def update_thesis(  # noqa: PLR0913
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.put("/{thesis_id}/format/", response_model=APIResponse[ThesisFormat])
+@router.put("/{thesis_id}/format/", response_model=APIResponse[ThesisFormatResponse])
 @inject
 async def update_thesis_format(
     thesis_id: UUID,
-    format_data: ThesisFormatUpdate,
+    format_data: ThesisFormatUpdateRequest,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
-        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-) -> APIResponse[ThesisFormat]:
+) -> APIResponse[ThesisFormatResponse]:
     """Updates format settings for a thesis."""
     updated_format = await thesis_service.update_user_thesis_format(
-        session,
-        thesis_id,
-        format_data.model_dump(),
-        current_user.id,
+        session=session,
+        thesis_id=thesis_id,
+        format_data=format_data,
+        user_id=current_user.id,
     )
     if updated_format is None:
         raise HTTPException(status_code=404, detail="Thesis not found")
@@ -156,10 +161,12 @@ async def delete_thesis(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
-        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
     ],
     api_key_service: Annotated[
-        APIKeyService, Depends(Provide[ApplicationContainer.api_key_service]),
+        APIKeyService,
+        Depends(Provide[ApplicationContainer.api_key_service]),
     ],
 ) -> APIResponse[None]:
     """Deletes a thesis for the current user."""
@@ -167,26 +174,27 @@ async def delete_thesis(
     api_key = await api_key_service.get_api_key_for_user(session, current_user.id)
 
     deleted = await thesis_service.delete_user_thesis(
-        session,
-        thesis_id,
-        current_user.id,
-        api_key,
+        session=session,
+        thesis_id=thesis_id,
+        user_id=current_user.id,
+        api_key=api_key,
     )
     if not deleted:
         raise HTTPException(status_code=404, detail="Thesis not found")
     return APIResponse.success(message="論文刪除成功")
 
 
-@router.post("/{thesis_id}/generate-pdf/", response_model=APIResponse[PydanticThesis])
+@router.post("/{thesis_id}/generate-pdf/", response_model=APIResponse[ThesisResponse])
 @inject
 async def generate_thesis_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_pdf_service: Annotated[
-        ThesisPdfService, Depends(Provide[ApplicationContainer.thesis_pdf_service]),
+        ThesisPdfService,
+        Depends(Provide[ApplicationContainer.thesis_pdf_service]),
     ],
-) -> APIResponse[PydanticThesis]:
+) -> APIResponse[ThesisResponse]:
     """生成論文的PDF檔案"""
     updated_thesis = await thesis_pdf_service.generate_pdf(
         session=session,
@@ -206,10 +214,12 @@ async def download_thesis_docx(
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
-        ThesisService, Depends(Provide[ApplicationContainer.thesis_service]),
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
     ],
     docx_converter: Annotated[
-        DocxConverter, Depends(Provide[ApplicationContainer.docx_converter]),
+        DocxConverter,
+        Depends(Provide[ApplicationContainer.docx_converter]),
     ],
 ) -> FileResponse:
     """下載論文的DOCX格式檔案"""
@@ -236,7 +246,7 @@ async def download_thesis_docx(
         raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {e!s}") from e
 
 
-@router.post("/upload/", response_model=APIResponse[PydanticThesis], status_code=201)
+@router.post("/upload/", response_model=APIResponse[ThesisResponse], status_code=201)
 @inject
 async def upload_thesis_file(
     file: UploadFile,
