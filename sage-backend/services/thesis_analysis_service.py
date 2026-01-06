@@ -4,10 +4,15 @@ from agents.common.context import AgentContext
 from agents.common.notification import Notification
 from agents.mistakes_analysis import MistakesAnalyzer
 from agents.mistakes_analysis.report import generate_report
+from agents.mistakes_analysis.rule_parser import rules_to_string
 from db.database import Database
-from models import Thesis as PydanticThesis
-from models.analysis_task import AnalysisTaskResult, AnalysisTaskStatus
-from models.base import Language
+from models import Language, ThesisResponse
+from models.analysis_task import (
+    AnalysisTaskCreateData,
+    AnalysisTaskResult,
+    AnalysisTaskStatus,
+    AnalysisTaskUpdateData,
+)
 from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
 from services.api_key_service import APIKeyService
@@ -71,30 +76,33 @@ class ThesisAnalysisService:
                 task = await analysis_repo.get_by_thesis_id(thesis_id)
 
                 if task is None:
-                    task = await analysis_repo.create(thesis_id)
+                    create_data = AnalysisTaskCreateData(thesis_id=thesis_id)
+                    task = await analysis_repo.create(create_data)
 
-                if task.status == AnalysisTaskStatus.PROCESSING.value:
+                if task.status == AnalysisTaskStatus.PROCESSING:
                     msg = f"Analysis for thesis {thesis_id} is already in progress"
                     logger.warning(msg)
                     return
 
-                await analysis_repo.update_status(
-                    thesis_id,
-                    AnalysisTaskStatus.PROCESSING.value,
+                update_data = AnalysisTaskUpdateData(
+                    thesis_id=thesis_id,
+                    status=AnalysisTaskStatus.PROCESSING,
                     result=None,
                     error_message=None,
                 )
+                await analysis_repo.update_status(update_data)
 
             await self._run_analysis(thesis_id, user_id)
         except Exception as e:
             logger.error("Failed to trigger analysis for thesis %s: %s", thesis_id, e)
             async with self._database.get_session() as session:
                 analysis_repo = AnalysisTaskRepository(session)
-                await analysis_repo.update_status(
+                update_data = AnalysisTaskUpdateData(
                     thesis_id=thesis_id,
-                    status=AnalysisTaskStatus.FAILED.value,
+                    status=AnalysisTaskStatus.FAILED,
                     error_message=str(e),
                 )
+                await analysis_repo.update_status(update_data)
 
     async def get_thesis_analysis(
         self,
@@ -136,7 +144,6 @@ class ThesisAnalysisService:
             analysis_repo = AnalysisTaskRepository(session)
             return await analysis_repo.delete_by_thesis_id(thesis_id)
 
-
     async def _run_analysis(self, thesis_id: UUID, user_id: UUID) -> None:
         try:
             await self._execute_analysis(thesis_id, user_id)
@@ -150,7 +157,7 @@ class ThesisAnalysisService:
             )
             await self._update_task_status(
                 thesis_id=thesis_id,
-                status=AnalysisTaskStatus.FAILED.value,
+                status=AnalysisTaskStatus.FAILED,
                 error_message=str(e),
             )
 
@@ -163,7 +170,7 @@ class ThesisAnalysisService:
                 msg = f"Thesis {thesis_id} not found"
                 raise ValueError(msg)
 
-            thesis = PydanticThesis.model_validate(
+            thesis = ThesisResponse.model_validate(
                 db_thesis,
                 from_attributes=True,
             )
@@ -185,6 +192,11 @@ class ThesisAnalysisService:
         # Convert string to Language enum
         user_language = Language(user_config.language)
 
+        # Convert custom_rules back to string format for AgentContext
+        custom_rules_str = None
+        if user_config.custom_rules:
+            custom_rules_str = rules_to_string(user_config.custom_rules)
+
         # Execute analysis with user-specific instance
         mistakes = await self._mistakes_analyzer.ainvoke(
             context=AgentContext(
@@ -195,7 +207,7 @@ class ThesisAnalysisService:
                 thesis_vector=thesis_vector,
                 notification=self._notification,
                 language=user_language,
-                custom_rules=user_config.custom_rules,
+                custom_rules=custom_rules_str,
             ),
         )
 
@@ -203,22 +215,23 @@ class ThesisAnalysisService:
 
         await self._update_task_status(
             thesis_id=thesis_id,
-            status=AnalysisTaskStatus.COMPLETED.value,
+            status=AnalysisTaskStatus.COMPLETED,
             result=report,
         )
 
     async def _update_task_status(
         self,
         thesis_id: UUID,
-        status: str,
+        status: AnalysisTaskStatus,
         result: str | None = None,
         error_message: str | None = None,
     ) -> None:
         async with self._database.get_session() as session:
             repo = AnalysisTaskRepository(session)
-            await repo.update_status(
+            update_data = AnalysisTaskUpdateData(
                 thesis_id=thesis_id,
                 status=status,
                 result=result,
                 error_message=error_message,
             )
+            await repo.update_status(update_data)

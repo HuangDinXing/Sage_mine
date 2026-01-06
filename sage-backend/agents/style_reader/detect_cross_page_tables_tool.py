@@ -8,7 +8,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from models.thesis.thesis import Thesis
+from models.thesis.thesis import ThesisResponse
 
 
 class ElementType(str, Enum):
@@ -71,7 +71,7 @@ Requirements:
 Cross-page tables may be acceptable if properly formatted with repeated headers."""
 
 
-def _get_thesis_pdf_path(thesis: Thesis) -> str:
+def _get_thesis_pdf_path(thesis: ThesisResponse) -> str:
     if thesis.pdf_path is None:
         msg = "Without a PDF of the thesis."
         raise ValueError(msg)

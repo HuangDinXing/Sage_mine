@@ -5,7 +5,11 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.analysis_task import AnalysisTaskStatus
+from models.analysis_task import (
+    AnalysisTaskCreateData,
+    AnalysisTaskStatus,
+    AnalysisTaskUpdateData,
+)
 from models.db import Thesis as DBThesis
 from models.db import User
 from models.thesis import ThesisCreateData
@@ -33,16 +37,20 @@ async def _create_thesis(
             title="Test Thesis",
             content=content,
             user_id=user_id,
-            authors_data=[],
-            keywords_data=[],
-            references_data=[],
+            authors=[],
+            keywords=[],
+            references=[],
         ),
     )
     await session.commit()
     return thesis
 
 
-async def _get_task_snapshot(*, session: AsyncSession, thesis_id: UUID) -> _TaskSnapshot | None:
+async def _get_task_snapshot(
+    *,
+    session: AsyncSession,
+    thesis_id: UUID,
+) -> _TaskSnapshot | None:
     repo = AnalysisTaskRepository(session)
     task = await repo.get_by_thesis_id(thesis_id)
     if task is None:
@@ -71,7 +79,7 @@ class TestThesisAnalysisService:
         snapshot = await _get_task_snapshot(session=test_session, thesis_id=thesis.id)
         assert snapshot is not None
         # Ensure analysis actually completes and task is updated
-        assert snapshot.status == AnalysisTaskStatus.COMPLETED.value
+        assert snapshot.status == AnalysisTaskStatus.COMPLETED
 
     async def test_trigger_analysis_returns_when_processing(
         self,
@@ -82,10 +90,12 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.PROCESSING.value,
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.PROCESSING,
+            ),
         )
         await test_session.commit()
 
@@ -106,12 +116,14 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.COMPLETED.value,
-            result="# Old Result",
-            error_message="old error",
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.COMPLETED,
+                result="# Old Result",
+                error_message="old error",
+            ),
         )
         await test_session.commit()
 
@@ -133,12 +145,14 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.FAILED.value,
-            result="# Old Result",
-            error_message="Previous error",
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.FAILED,
+                result="# Old Result",
+                error_message="Previous error",
+            ),
         )
         await test_session.commit()
 
@@ -181,7 +195,7 @@ class TestThesisAnalysisService:
 
         snapshot = await _get_task_snapshot(session=test_session, thesis_id=thesis.id)
         assert snapshot is not None
-        assert snapshot.status == AnalysisTaskStatus.FAILED.value
+        assert snapshot.status == AnalysisTaskStatus.FAILED
         assert snapshot.error_message is not None
 
     async def test_get_thesis_analysis_returns_none_for_wrong_user(
@@ -193,10 +207,12 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.COMPLETED.value,
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.COMPLETED,
+            ),
         )
         await test_session.commit()
 
@@ -230,12 +246,14 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await repo.update_status(
-            thesis_id=thesis.id,
-            status=AnalysisTaskStatus.COMPLETED.value,
-            result="# Report",
-            error_message=None,
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis.id,
+                status=AnalysisTaskStatus.COMPLETED,
+                result="# Report",
+                error_message=None,
+            ),
         )
         await test_session.commit()
 
@@ -259,7 +277,7 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await test_session.commit()
 
         deleted = await thesis_analysis_service.delete_thesis_analysis(
@@ -277,7 +295,7 @@ class TestThesisAnalysisService:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
         repo = AnalysisTaskRepository(test_session)
-        await repo.create(thesis_id=thesis.id)
+        await repo.create(data=AnalysisTaskCreateData(thesis_id=thesis.id))
         await test_session.commit()
 
         deleted = await thesis_analysis_service.delete_thesis_analysis(

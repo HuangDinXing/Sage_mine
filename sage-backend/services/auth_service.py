@@ -4,11 +4,13 @@ from uuid import UUID
 
 import bcrypt
 from fastapi import HTTPException, status
-from jose import JWTError, jwt
+from jose import JWTError
+from jose.jwt import decode as jwt_decode
+from jose.jwt import encode as jwt_encode
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.base import UserCreate, UserLogin, UserResponse
 from models.db import User
+from models.user import UserCreateData, UserCreateRequest, UserLogin, UserResponse
 from repositories.user_repository import UserRepository
 from utils.config import Config
 
@@ -48,7 +50,7 @@ class AuthService:
             minutes=self.config.access_token_expire_minutes,
         )
         to_encode.update({"exp": expire, "type": "access"})
-        return jwt.encode(
+        return jwt_encode(
             to_encode,
             self.config.jwt_secret_key,
             algorithm=self.config.jwt_algorithm,
@@ -61,7 +63,7 @@ class AuthService:
             days=self.config.refresh_token_expire_days,
         )
         to_encode.update({"exp": expire, "type": "refresh"})
-        return jwt.encode(
+        return jwt_encode(
             to_encode,
             self.config.jwt_secret_key,
             algorithm=self.config.jwt_algorithm,
@@ -70,7 +72,7 @@ class AuthService:
     def verify_token(self, token: str, token_type: str) -> dict[str, Any]:
         """驗證 token"""
         try:
-            payload = jwt.decode(
+            payload: dict[str, Any] = jwt_decode(
                 token,
                 self.config.jwt_secret_key,
                 algorithms=[self.config.jwt_algorithm],
@@ -92,7 +94,7 @@ class AuthService:
 
     async def register_user(
         self,
-        user_create: UserCreate,
+        user_create: UserCreateRequest,
         session: AsyncSession,
     ) -> UserResponse:
         """註冊新用戶"""
@@ -117,15 +119,14 @@ class AuthService:
                 detail="Username already taken",
             )
 
-        # 創建新用戶
         hashed_password = self.get_password_hash(user_create.password)
-        user_data = {
-            "username": user_create.username,
-            "email": user_create.email,
-            "hashed_password": hashed_password,
-        }
+        repo_data = UserCreateData(
+            username=user_create.username,
+            email=user_create.email,
+            hashed_password=hashed_password,
+        )
 
-        user = await user_repository.create_user(user_data)
+        user = await user_repository.create_user(repo_data)
 
         return UserResponse.model_validate(user)
 
@@ -143,7 +144,9 @@ class AuthService:
             return None
         return user
 
-    async def login_user(self, user_login: UserLogin, session: AsyncSession) -> dict[str, Any]:
+    async def login_user(
+        self, user_login: UserLogin, session: AsyncSession,
+    ) -> dict[str, Any]:
         """用戶登入"""
         user = await self.authenticate_user(user_login, session)
         if not user:
@@ -213,7 +216,9 @@ class AuthService:
 
         return user
 
-    async def reset_password_request(self, email: str, session: AsyncSession) -> dict[str, Any]:
+    async def reset_password_request(
+        self, email: str, session: AsyncSession,
+    ) -> dict[str, Any]:
         """密碼重置請求(生成重置 token)"""
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_email(email)
@@ -225,7 +230,7 @@ class AuthService:
 
         # 創建密碼重置 token(較短的過期時間)
         reset_data = {"sub": str(user.id), "type": "password_reset"}
-        reset_token = jwt.encode(
+        reset_token = jwt_encode(
             {
                 **reset_data,
                 "exp": datetime.datetime.now(datetime.UTC)
@@ -250,7 +255,7 @@ class AuthService:
     ) -> dict[str, Any]:
         """確認密碼重置"""
         try:
-            payload = jwt.decode(
+            payload = jwt_decode(
                 token,
                 self.config.jwt_secret_key,
                 algorithms=[self.config.jwt_algorithm],

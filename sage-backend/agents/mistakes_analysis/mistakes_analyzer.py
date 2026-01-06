@@ -12,9 +12,8 @@ from agents.mistakes_analysis.exceptions import RuleConversionError
 from agents.mistakes_analysis.models import ThesisMistake
 from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.rule_parser import parse_rules, parse_rules_from_string
-from models.base import Language
-from models.rules import Rule
-from models.thesis.thesis import Thesis
+from models import Language, Rule
+from models.thesis.thesis import ThesisResponse
 
 
 class MistakesAnalysisState(TypedDict):
@@ -39,7 +38,7 @@ class MistakesAnalyzer:
         MistakesAnalysisState,
     ]:
         workflow_builder = StateGraph(
-            MistakesAnalysisState,
+            MistakesAnalysisState,  # type: ignore[arg-type]
             context_schema=AgentContext,
         )
 
@@ -109,7 +108,7 @@ class MistakesAnalyzer:
         if not isinstance(rule, Rule):
             msg = "Invalid rule"
             raise TypeError(msg)
-        if not isinstance(thesis, Thesis):
+        if not isinstance(thesis, ThesisResponse):
             msg = "Invalid thesis"
             raise TypeError(msg)
         if not isinstance(user_id, UUID):

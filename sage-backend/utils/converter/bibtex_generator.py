@@ -1,10 +1,11 @@
 import tempfile
 import uuid
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any, ClassVar
 
 from models.thesis import Reference
-from models.thesis.thesis import Thesis
+from models.thesis.thesis import ThesisResponse
 from utils import logger
 
 
@@ -28,7 +29,7 @@ class BibTeXGenerator:
         self.temp_dir = Path(tempfile.gettempdir())
         self._escape_mappings = self.ESCAPE_MAPPINGS
 
-    def generate_bibtex_from_thesis(self, thesis: Thesis) -> str | None:
+    def generate_bibtex_from_thesis(self, thesis: ThesisResponse) -> str | None:
         if not thesis.references:
             return None
 
@@ -36,7 +37,7 @@ class BibTeXGenerator:
 
     def generate_bibtex_file(
         self,
-        references: list[Reference],
+        references: Sequence[Reference],
         output_path: str | None = None,
     ) -> str:
         """生成 BibTeX 檔案"""
@@ -57,7 +58,7 @@ class BibTeXGenerator:
 
     def __generate_bibtex_content(
         self,
-        references: list[Reference],
+        references: Sequence[Reference],
     ) -> str:
         """生成 BibTeX 格式內容"""
         entries = []
@@ -103,7 +104,10 @@ class BibTeXGenerator:
         }
 
     def __assemble_bibtex_entry(
-        self, cite_key: str, entry_type: str, field_mappings: dict[str, Any],
+        self,
+        cite_key: str,
+        entry_type: str,
+        field_mappings: dict[str, Any],
     ) -> str:
         """組裝 BibTeX 條目"""
         entry_lines = [f"@{entry_type}{{{cite_key},"]

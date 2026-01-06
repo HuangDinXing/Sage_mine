@@ -1,26 +1,33 @@
-from uuid import UUID
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from deepagents import create_deep_agent
 from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.context import AgentContext
-from agents.common.notification import Notification
 from agents.common.notification_middleware import (
     notification_after_model_middleware,
     notification_wrap_tool_call_middleware,
 )
 from agents.mistakes_analysis import mistakes_analysis_tool
-from db.database import Database
+from agents.mistakes_analysis.rule_parser import rules_to_string
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
-from models.base import Language
-from models.thesis.thesis import Thesis
-from services.api_key_service import APIKeyService
-from services.api_key_validator import APIKeyValidator
-from services.user_config_service import UserConfigService
+from models import Language
 from utils import Config, logger
 from utils.thesis_vector import ThesisVector
+
+if TYPE_CHECKING:
+    from uuid import UUID
+
+    from agents.common.checkpoint_manager import CheckpointManager
+    from agents.common.notification import Notification
+    from db.database import Database
+    from models.thesis.thesis import ThesisResponse
+    from services.api_key_service import APIKeyService
+    from services.api_key_validator import APIKeyValidator
+    from services.user_config_service import UserConfigService
 
 _LANGUAGE_LABEL_MAP = {
     Language.EN: "English (en)",
@@ -109,7 +116,7 @@ class Agent:
         client_id: UUID,
         user_id: UUID,
         conversation_id: UUID,
-        thesis: Thesis,
+        thesis: ThesisResponse,
     ) -> None:
         try:
             api_key = await self.get_user_api_key(user_id=user_id)
@@ -130,6 +137,11 @@ class Agent:
             # Create user-specific ThesisVector instance
             thesis_vector = ThesisVector(config=self._config, api_key=api_key)
 
+            # Convert custom_rules back to string format for AgentContext
+            custom_rules_str = None
+            if user_config.custom_rules:
+                custom_rules_str = rules_to_string(user_config.custom_rules)
+
             context = AgentContext(
                 client_id=client_id,
                 user_id=user_id,
@@ -138,7 +150,7 @@ class Agent:
                 thesis_vector=thesis_vector,
                 notification=self.__notification,
                 language=user_language,
-                custom_rules=user_config.custom_rules,
+                custom_rules=custom_rules_str,
             )
 
             initial_input = {

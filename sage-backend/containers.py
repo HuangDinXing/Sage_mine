@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self, cast
 
 from dependency_injector import containers, providers
 
@@ -40,11 +40,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
     _instance: ApplicationContainer | None = None
     _initialized = False
 
-    def __new__(cls) -> ApplicationContainer:
+    def __new__(cls) -> Self:
         """Ensure global singleton instance."""
         if cls._instance is None:
             cls._instance = super().__new__(cls)
-        return cls._instance
+        return cast("Self", cls._instance)
 
     def __init__(self) -> None:
         """Prevent duplicate initialization."""
@@ -59,7 +59,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     config: providers.Singleton[Config] = providers.Singleton("utils.config.Config")
 
     # Database - conditionally select based on environment
-    database: providers.Selector[Database] = providers.Selector(
+    database: providers.Selector = providers.Selector(
         config.provided.environment,
         testing=providers.Singleton("db.sqlite.SqliteDatabase"),
         dev=providers.Singleton("db.postgres.PostgresDataBase", config=config),

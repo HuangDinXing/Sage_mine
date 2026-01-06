@@ -9,8 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from agents.agent import Agent
 from agents.common.agent_utils import is_tool_call_message
 from agents.common.checkpoint_manager import CheckpointManager
-from models.base import Conversation, Message
-from models.thesis.thesis import Thesis
+from models import Message
+from models.agent import ChatRequestData
+from models.conversation import ConversationCreateData, ConversationResponse
+from models.thesis.thesis import ThesisResponse
 from repositories.conversation_repository import ConversationRepository
 from repositories.thesis_repository import ThesisRepository
 from utils import logger
@@ -30,79 +32,77 @@ class ConversationService:
         thesis_id: UUID,
         session: AsyncSession,
         name: str | None = None,
-    ) -> Conversation:
-        conversation_repository = ConversationRepository(session=session)
-        conversation = await conversation_repository.create(
-            name=name or "New Conversation",
+    ) -> ConversationResponse:
+        repo_data = ConversationCreateData(
             thesis_id=thesis_id,
+            name=name,
         )
-        return Conversation.model_validate(conversation)
+
+        conversation_repository = ConversationRepository(session=session)
+        conversation = await conversation_repository.create(repo_data)
+        return ConversationResponse.model_validate(conversation)
 
     async def get_conversations_by_thesis_id(
         self,
         thesis_id: UUID,
         session: AsyncSession,
-    ) -> list[Conversation]:
+    ) -> list[ConversationResponse]:
         conversation_repository = ConversationRepository(session=session)
         conversations = await conversation_repository.get_by_thesis_id(thesis_id)
 
         return [
-            Conversation.model_validate(conversation) for conversation in conversations
+            ConversationResponse.model_validate(conversation) for conversation in conversations
         ]
 
     async def __get_conversation_by_id(
         self,
         conversation_id: UUID,
         session: AsyncSession,
-    ) -> Conversation | None:
+    ) -> ConversationResponse | None:
         conversation_repository = ConversationRepository(session=session)
         conversation = await conversation_repository.get_by_id(conversation_id)
 
-        return Conversation.model_validate(conversation) if conversation else None
+        return ConversationResponse.model_validate(conversation) if conversation else None
 
-    async def chat(  # noqa: PLR0913
+    async def chat(
         self,
-        conversation_id: UUID,
-        client_id: UUID,
-        message: str,
-        thesis_id: UUID,
-        user_id: UUID,
+        request: ChatRequestData,
         session: AsyncSession,
     ) -> None:
         thesis_repository = ThesisRepository(session=session)
-        db_thesis = await thesis_repository.get_by_id(thesis_id)
+        db_thesis = await thesis_repository.get_by_id(request.thesis_id)
 
         if not db_thesis:
             logger.warning(
                 "Thesis not found - thesis_id=%s client_id=%s",
-                thesis_id,
-                client_id,
+                request.thesis_id,
+                request.client_id,
             )
             raise HTTPException(status_code=404, detail="論文不存在")
 
-        thesis = Thesis.model_validate(db_thesis)
+        thesis = ThesisResponse.model_validate(db_thesis)
 
-        conversation = await self.__get_conversation_by_id(conversation_id, session)
+        conversation = await self.__get_conversation_by_id(request.conversation_id, session)
         if not conversation:
             conversation = await self.create_conversation(
-                thesis_id=thesis_id,
+                thesis_id=request.thesis_id,
                 session=session,
                 name=thesis.title,
             )
 
         try:
             await self.__agent.chat(
-                message=message,
-                conversation_id=conversation_id,
-                client_id=client_id,
-                user_id=user_id,
+                message=request.message,
+                conversation_id=request.conversation_id,
+                client_id=request.client_id,
+                user_id=request.user_id,
                 thesis=thesis,
             )
         except Exception:
             logger.exception(
                 "Agent.chat failed for client_id=%s conversation_id=%s",
-                client_id,
-                conversation_id,
+                request.client_id,
+                request.conversation_id,
             )
 
     async def get_conversation_history(
@@ -117,9 +117,6 @@ class ConversationService:
         history_messages = await self.__checkpoint_manager.get_messages(
             conversation_id,
         )
-
-        if not history_messages:
-            return []
 
         filtered_messages = [
             msg

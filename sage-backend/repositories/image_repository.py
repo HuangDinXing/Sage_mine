@@ -1,18 +1,22 @@
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import Image
+from models.image import ImageCreateData, ImageUpdateData
 
 
 class ImageRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    async def create(self, alt: str, path: str, thesis_id: UUID) -> Image:
-        db_image = Image(alt=alt, path=path, thesis_id=thesis_id)
+    async def create(self, data: ImageCreateData) -> Image:
+        db_image = Image(
+            alt=data.alt,
+            path=data.path,
+            thesis_id=data.thesis_id,
+        )
         self.session.add(db_image)
         await self.session.flush()
         await self.session.refresh(db_image)
@@ -42,17 +46,15 @@ class ImageRepository:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def update(self, image_id: UUID, **kwargs: Any) -> Image | None:
-        stmt = select(Image).where(Image.id == image_id)
+    async def update(self, data: ImageUpdateData) -> Image | None:
+        stmt = select(Image).where(Image.id == data.image_id)
         result = await self.session.execute(stmt)
         db_image = result.scalar_one_or_none()
 
         if not db_image:
             return None
 
-        for key, value in kwargs.items():
-            if hasattr(db_image, key):
-                setattr(db_image, key, value)
+        db_image.alt = data.alt
 
         await self.session.flush()
         await self.session.refresh(db_image)

@@ -1,10 +1,10 @@
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import User
+from models.user import UserCreateData
 
 
 class UserRepository:
@@ -28,9 +28,13 @@ class UserRepository:
         )
         return result.scalar_one_or_none()
 
-    async def create_user(self, user_data: dict[str, Any]) -> User:
+    async def create_user(self, data: UserCreateData) -> User:
         """創建新用戶"""
-        user = User(**user_data)
+        user = User(
+            username=data.username,
+            email=data.email,
+            hashed_password=data.hashed_password,
+        )
         self.session.add(user)
         await self.session.flush()
         await self.session.refresh(user)

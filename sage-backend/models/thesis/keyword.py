@@ -6,22 +6,14 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class KeywordBase(BaseModel):
-    name: str = Field(..., min_length=1, description="Keyword or topic term")
-
-
-class KeywordCreate(KeywordBase):
-    pass
-
-
-class KeywordUpdate(KeywordBase):
-    pass
-
-
-class Keyword(KeywordBase):
+class Keyword(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    name: str = Field(..., min_length=1)
+
+
+class KeywordResponse(Keyword):
     id: UUID
     thesis_id: UUID
-    created_at: datetime.datetime | None = None
-    updated_at: datetime.datetime | None = None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime

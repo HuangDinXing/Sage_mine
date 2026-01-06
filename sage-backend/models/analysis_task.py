@@ -8,24 +8,33 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class AnalysisTaskStatus(str, Enum):
-    """Status of an analysis task."""
-
     PENDING = "pending"
     PROCESSING = "processing"
     COMPLETED = "completed"
     FAILED = "failed"
 
 
-class AnalysisTaskResult(BaseModel):
-    """Response model for analysis results."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    thesis_id: UUID = Field(..., description="The thesis ID")
-    status: AnalysisTaskStatus = Field(
-        ..., description="Current status of the analysis",
+class AnalysisTask(BaseModel):
+    model_config = ConfigDict(
+        from_attributes=True,
+        use_enum_values=True,
+        str_strip_whitespace=True,
     )
-    result: str | None = Field(None, description="Analysis result report")
-    error_message: str | None = Field(None, description="Error message if failed")
-    created_at: datetime = Field(..., description="When the task was created")
-    updated_at: datetime = Field(..., description="When the task was last updated")
+
+    thesis_id: UUID
+    status: AnalysisTaskStatus = Field(default=AnalysisTaskStatus.PENDING)
+    result: str | None = None
+    error_message: str | None = None
+
+
+class AnalysisTaskCreateData(BaseModel):
+    thesis_id: UUID
+
+
+class AnalysisTaskUpdateData(AnalysisTask):
+    pass
+
+
+class AnalysisTaskResult(AnalysisTask):
+    created_at: datetime
+    updated_at: datetime

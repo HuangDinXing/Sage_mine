@@ -1,12 +1,17 @@
-
 from uuid import UUID
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.base import Language
-from models.db import UserConfig
-from models.rules import Rule
+from agents.mistakes_analysis.rule_parser import rules_to_string
+from models import Language
+from models.user import (
+    ApiKeyUpdateRequest,
+    UserConfigCreateData,
+    UserConfigResponse,
+    UserConfigUpdateData,
+    UserConfigUpdateRequest,
+)
 from repositories.user_config_repository import UserConfigRepository
 from services.api_key_validator import APIKeyValidator
 
@@ -19,41 +24,51 @@ class UserConfigService:
         self,
         session: AsyncSession,
         user_id: UUID,
-    ) -> UserConfig:
+    ) -> UserConfigResponse:
         repo = UserConfigRepository(session)
         config = await repo.get_by_user_id(user_id)
 
         if config is None:
-            config = await repo.create(
+            repo_data = UserConfigCreateData(
                 user_id=user_id,
                 language=Language.ZH_TW,
             )
+            config = await repo.create(repo_data)
 
-        return config
+        return UserConfigResponse.model_validate(config)
 
     async def update_config(
         self,
         session: AsyncSession,
         user_id: UUID,
-        language: Language,
-        custom_rules: list[Rule] | None = None,
-    ) -> UserConfig:
-        config = await self.get_or_create_config(session, user_id)
-
+        request: UserConfigUpdateRequest,
+    ) -> UserConfigResponse:
         repo = UserConfigRepository(session)
+        existing_config = await repo.get_by_user_id(user_id)
 
-        custom_rules_str: str | None = None
+        if existing_config is None:
+            # Create new config if not exists
+            create_data = UserConfigCreateData(
+                user_id=user_id,
+                language=request.language,
+            )
+            existing_config = await repo.create(create_data)
+        else:
+            # Update existing config
+            custom_rules_str: str | None = None
 
-        if custom_rules:
-            from agents.mistakes_analysis.rule_parser import rules_to_string  # noqa: PLC0415, I001
+            if request.custom_rules:
+                custom_rules_str = rules_to_string(request.custom_rules)
 
-            custom_rules_str = rules_to_string(custom_rules)
+            repo_data = UserConfigUpdateData(
+                config_id=existing_config.id,
+                language=request.language,
+                custom_rules=custom_rules_str,
+            )
 
-        return await repo.update(
-            config.id,
-            language=language,
-            custom_rules=custom_rules_str,
-        )
+            existing_config = await repo.update(repo_data)
+
+        return UserConfigResponse.model_validate(existing_config)
 
     async def delete_api_key(self, session: AsyncSession, user_id: UUID) -> None:
         repo = UserConfigRepository(session)
@@ -71,9 +86,9 @@ class UserConfigService:
         self,
         session: AsyncSession,
         user_id: UUID,
-        api_key: str,
-    ) -> UserConfig:
-        is_valid = await self.__api_key_validator.validate_api_key(api_key)
+        request: ApiKeyUpdateRequest,
+    ) -> UserConfigResponse:
+        is_valid = await self.__api_key_validator.validate_api_key(request.api_key)
         if not is_valid:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -81,5 +96,6 @@ class UserConfigService:
             )
 
         repo = UserConfigRepository(session)
+        config = await repo.upsert_api_key(user_id, request.api_key)
 
-        return await repo.upsert_api_key(user_id, api_key)
+        return UserConfigResponse.model_validate(config)

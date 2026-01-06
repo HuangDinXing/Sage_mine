@@ -1,5 +1,4 @@
 from typing import Any
-from uuid import UUID
 
 from langchain.agents.middleware import after_model, wrap_tool_call
 from langchain.agents.middleware.types import AgentState
@@ -31,15 +30,8 @@ async def notification_after_model_middleware(
 
     parser = StrOutputParser()
 
-    # Ensure client_id is a UUID
-    client_id = (
-        context.client_id
-        if isinstance(context.client_id, UUID)
-        else UUID(context.client_id)
-    )
-
     await context.notification.send_message(
-        client_id,
+        context.client_id,
         await parser.ainvoke(latest_message),
     )
 
@@ -63,15 +55,8 @@ async def notification_wrap_tool_call_middleware(
 
     parser = StrOutputParser()
 
-    # Ensure client_id is a UUID
-    client_id = (
-        context.client_id
-        if isinstance(context.client_id, UUID)
-        else UUID(context.client_id)
-    )
-
     await context.notification.send_message(
-        client_id,
+        context.client_id,
         await parser.ainvoke(result),
     )
 

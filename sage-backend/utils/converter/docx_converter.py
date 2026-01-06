@@ -2,9 +2,9 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from pypandoc import convert_text  # type: ignore  # noqa: PGH003
+from pypandoc import convert_text  # type: ignore[import-untyped]
 
-from models import Thesis
+from models.thesis.thesis import ThesisResponse
 from utils import logger
 from utils.converter.bibtex_generator import BibTeXGenerator
 from utils.converter.config import CSL_STYLES, TemplateConfigFactory
@@ -40,10 +40,10 @@ class DocxConverter:
         # TODO: add multi language support
         return content.rstrip() + "\n\n# 參考文獻\n\n"
 
-    async def convert_to_docx_async(self, thesis: Thesis) -> str:
+    async def convert_to_docx_async(self, thesis: ThesisResponse) -> str:
         return await asyncio.to_thread(self.convert_to_docx, thesis)
 
-    def convert_to_docx(self, thesis: Thesis) -> str:
+    def convert_to_docx(self, thesis: ThesisResponse) -> str:
         logger.info("Thesis %s DOCX conversion starting", thesis.id)
 
         bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
@@ -89,7 +89,7 @@ class DocxConverter:
 
     def __build_metadata(
         self,
-        thesis: Thesis,
+        thesis: ThesisResponse,
         bibliography_file: str | None = None,
     ) -> str:
         template_config = TemplateConfigFactory.get_template_config(

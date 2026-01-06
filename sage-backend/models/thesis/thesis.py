@@ -1,93 +1,72 @@
 """Main thesis models."""
 
 import datetime
-from collections.abc import Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .author import Author, AuthorBase
-from .format import ThesisFormat
-from .keyword import Keyword, KeywordBase
-from .reference import Reference, ReferenceBase
+from .author import Author, AuthorResponse
+from .format import ThesisFormatResponse
+from .keyword import Keyword, KeywordResponse
+from .reference import Reference, ReferenceResponse
 
 if TYPE_CHECKING:
     from models.analysis_task import AnalysisTaskResult
 
 
-class ThesisBase(BaseModel):
-    title: str = Field(..., min_length=1, description="Thesis title")
-    content: str | None = Field(None, description="Thesis content in Markdown format")
-    authors: Sequence[AuthorBase] = Field(
-        default_factory=list,
-        description="List of authors",
-    )
-    keywords: Sequence[KeywordBase] = Field(
-        default_factory=list,
-        description="List of keywords",
-    )
-    references: Sequence[ReferenceBase] = Field(
-        default_factory=list,
-        description="List of references",
-    )
+class Thesis(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    title: str = Field(..., min_length=1)
+    content: str = Field(default="")
+    authors: list[Author] = Field(default_factory=list)
+    keywords: list[Keyword] = Field(default_factory=list)
+    references: list[Reference] = Field(default_factory=list)
 
 
-class ThesisCreateRequest(ThesisBase):
+class ThesisCreateRequest(Thesis):
     pass
 
 
-class ThesisCreateData(BaseModel):
-    title: str
+class ThesisCreateData(ThesisCreateRequest):
     user_id: UUID
-    content: str | None = None
-    authors_data: list[dict[str, Any]] | None = None
-    keywords_data: list[dict[str, Any]] | None = None
-    references_data: list[dict[str, Any]] | None = None
-    format_settings_data: dict[str, Any] | None = None
 
 
-class ThesisUpdateRequest(ThesisBase):
+class ThesisUpdateRequest(Thesis):
     pass
 
 
 class ThesisUpdateData(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     thesis_id: UUID
-    title: str | None = None
+    title: str | None = Field(default=None, min_length=1)
     content: str | None = None
+    authors: list[Author] | None = None
+    keywords: list[Keyword] | None = None
+    references: list[Reference] | None = None
     pdf_path: str | None = None
-    authors_data: list[dict[str, Any]] | None = None
-    keywords_data: list[dict[str, Any]] | None = None
-    references_data: list[dict[str, Any]] | None = None
 
 
-class Thesis(ThesisBase):
+class ThesisResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    pdf_path: str | None = Field(None, description="PDF file path")
-    created_at: datetime.datetime | None = None
-    updated_at: datetime.datetime | None = None
+    title: str = Field(..., min_length=1)
+    content: str = Field(default="")
+    pdf_path: str | None = None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime
 
-    # Related models
-    authors: list[Author] = Field(default_factory=list, description="List of authors")
-    keywords: list[Keyword] = Field(
-        default_factory=list,
-        description="List of keywords",
-    )
-    references: list[Reference] = Field(
-        default_factory=list,
-        description="List of references",
-    )
-    format_settings: ThesisFormat = Field(description="Format settings")
-    analysis_task: "AnalysisTaskResult | None" = Field(
-        None,
-        description="Analysis task result if exists",
-    )
+    authors: list[AuthorResponse] = Field(default_factory=list)
+    keywords: list[KeywordResponse] = Field(default_factory=list)
+    references: list[ReferenceResponse] = Field(default_factory=list)
+    format_settings: ThesisFormatResponse
+    analysis_task: "AnalysisTaskResult | None" = None
 
     @property
     def absolute_pdf_path(self) -> str | None:
-        """Get the absolute path to the PDF file."""
         if not self.pdf_path:
             return None
 

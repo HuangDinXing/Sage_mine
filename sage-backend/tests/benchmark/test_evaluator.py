@@ -17,17 +17,17 @@ from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
 from models.db import Thesis as DBThesis
 from models.db import User
-from models.thesis.format import ThesisFormat
-from models.thesis.thesis import Thesis
+from models.thesis.format import ThesisFormatResponse
+from models.thesis.thesis import ThesisResponse
 
 
-def create_mock_thesis() -> Thesis:
+def create_mock_thesis() -> ThesisResponse:
     """Create a properly structured mock thesis that can pass Pydantic validation."""
     thesis_id = UUID("12345678-1234-1234-1234-123456789abc")
     format_id = UUID("87654321-4321-4321-4321-cba987654321")
 
     # Create a proper ThesisFormat object
-    format_settings = ThesisFormat(
+    format_settings = ThesisFormatResponse(
         id=format_id,
         thesis_id=thesis_id,
         template_name="thesis",
@@ -40,7 +40,7 @@ def create_mock_thesis() -> Thesis:
     )
 
     # Create a proper Thesis object
-    return Thesis(
+    return ThesisResponse(
         id=thesis_id,
         title="Test Thesis",
         content="Test content",
@@ -63,7 +63,7 @@ def patch_thesis_repository_update(monkeypatch: pytest.MonkeyPatch) -> None:
     greenlet context) when converting to pydantic models.
     """
 
-    async def _fake_update(_self: Any, **_kwargs: Any) -> Thesis:
+    async def _fake_update(_self: Any, **_kwargs: Any) -> ThesisResponse:
         return create_mock_thesis()
 
     monkeypatch.setattr(
@@ -596,6 +596,4 @@ class TestBenchmarkEvaluator:
     def test_benchmark_user_id_constant(self) -> None:
         """Test that BENCHMARK_USER_ID is a valid UUID."""
         assert isinstance(BENCHMARK_USER_ID, UUID)
-        assert str(BENCHMARK_USER_ID) == "00000000-0000-0000-0000-000000000001"
-        assert str(BENCHMARK_USER_ID) == "00000000-0000-0000-0000-000000000001"
         assert str(BENCHMARK_USER_ID) == "00000000-0000-0000-0000-000000000001"

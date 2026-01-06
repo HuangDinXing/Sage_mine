@@ -1,7 +1,7 @@
 import re
 from pathlib import Path
 
-from models.rules import Rule
+from models import Rule
 
 COMMON_MISTAKES_RULES_PATH = "/app/agents/mistakes_analysis/common-mistakes.md"
 

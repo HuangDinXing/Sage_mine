@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import User, UserConfig
+from models.user import UserCreateData
 from repositories.user_repository import UserRepository
 
 # Constants for test assertions
@@ -124,28 +125,27 @@ class TestUserRepository:
     async def test_create_user(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a new user."""
         repo = UserRepository(session=test_session)
-        user_data = {
-            "id": uuid4(),
-            "email": "newuser@example.com",
-            "username": "newuser",
-            "hashed_password": "hashedpassword123",
-        }
+        user_data = UserCreateData(
+            email="newuser@example.com",
+            username="newuser",
+            hashed_password=faker.password(),
+        )
 
         created_user = await repo.create_user(user_data)
 
         assert created_user is not None
-        assert created_user.id == user_data["id"]
-        assert created_user.email == user_data["email"]
-        assert created_user.username == user_data["username"]
-        assert created_user.hashed_password == user_data["hashed_password"]
+        assert created_user.email == user_data.email
+        assert created_user.username == user_data.username
+        assert created_user.hashed_password == user_data.hashed_password
 
         # Verify user exists in database
         retrieved_user = await repo.get_user_by_id(created_user.id)
         assert retrieved_user is not None
-        assert retrieved_user.email == user_data["email"]
+        assert retrieved_user.email == user_data.email
 
         # Verify default UserConfig was created
         result = await test_session.execute(
@@ -158,39 +158,39 @@ class TestUserRepository:
     async def test_create_user_minimal_fields(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a user with minimal required fields."""
         repo = UserRepository(session=test_session)
-        user_data = {
-            "id": uuid4(),
-            "email": "minimal@example.com",
-            "username": "minimaluser",
-            "hashed_password": "password",
-        }
+        user_data = UserCreateData(
+            email="minimal@example.com",
+            username="minimaluser",
+            hashed_password=faker.password(),
+        )
 
         created_user = await repo.create_user(user_data)
 
         assert created_user is not None
-        assert created_user.email == user_data["email"]
+        assert created_user.email == user_data.email
 
     async def test_create_user_with_special_characters(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a user with special characters in fields."""
         repo = UserRepository(session=test_session)
-        user_data = {
-            "id": uuid4(),
-            "email": "user+tag@example.com",
-            "username": "user_name-123",
-            "hashed_password": "p@ssw0rd!#$%",
-        }
+        user_data = UserCreateData(
+            email="user+tag@example.com",
+            username="user_name-123",
+            hashed_password=faker.password(length=12, special_chars=True),
+        )
 
         created_user = await repo.create_user(user_data)
 
         assert created_user is not None
-        assert created_user.email == user_data["email"]
-        assert created_user.username == user_data["username"]
+        assert created_user.email == user_data.email
+        assert created_user.username == user_data.username
 
     async def test_update_user_password(
         self,
@@ -245,12 +245,11 @@ class TestUserRepository:
     ) -> None:
         """Test creating a user with empty password."""
         repo = UserRepository(session=test_session)
-        user_data = {
-            "id": uuid4(),
-            "email": "emptypass@example.com",
-            "username": "emptypassuser",
-            "hashed_password": "",
-        }
+        user_data = UserCreateData(
+            email="emptypass@example.com",
+            username="emptypassuser",
+            hashed_password="",
+        )
 
         created_user = await repo.create_user(user_data)
 
@@ -260,16 +259,16 @@ class TestUserRepository:
     async def test_create_user_with_very_long_email(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a user with very long email."""
         repo = UserRepository(session=test_session)
         long_local = "a" * LONG_EMAIL_LOCAL_PART_LENGTH
-        user_data = {
-            "id": uuid4(),
-            "email": f"{long_local}@example.com",
-            "username": "longemailuser",
-            "hashed_password": "password",
-        }
+        user_data = UserCreateData(
+            email=f"{long_local}@example.com",
+            username="longemailuser",
+            hashed_password=faker.password(),
+        )
 
         created_user = await repo.create_user(user_data)
 
@@ -279,15 +278,15 @@ class TestUserRepository:
     async def test_create_user_with_unicode_username(
         self,
         test_session: AsyncSession,
+        faker: Faker,
     ) -> None:
         """Test creating a user with Unicode characters in username."""
         repo = UserRepository(session=test_session)
-        user_data = {
-            "id": uuid4(),
-            "email": "unicode@example.com",
-            "username": "用戶名123",
-            "hashed_password": "password",
-        }
+        user_data = UserCreateData(
+            email="unicode@example.com",
+            username="用戶名123",
+            hashed_password=faker.password(),
+        )
 
         created_user = await repo.create_user(user_data)
 
@@ -302,7 +301,12 @@ class TestUserRepository:
     ) -> None:
         """Test updating password with special characters."""
         repo = UserRepository(session=test_session)
-        special_password = faker.password(length=20, special_chars=True, upper_case=True, lower_case=True)
+        special_password = faker.password(
+            length=20,
+            special_chars=True,
+            upper_case=True,
+            lower_case=True,
+        )
 
         await repo.update_user_password(
             test_user.id,
@@ -343,12 +347,11 @@ class TestUserRepository:
         repo = UserRepository(session=test_session)
 
         # Create user
-        user_data = {
-            "id": uuid4(),
-            "email": "transaction@example.com",
-            "username": "transactionuser",
-            "hashed_password": faker.password(),
-        }
+        user_data = UserCreateData(
+            email="transaction@example.com",
+            username="transactionuser",
+            hashed_password=faker.password(),
+        )
         created_user = await repo.create_user(user_data)
 
         # Update password
@@ -361,7 +364,7 @@ class TestUserRepository:
         # Verify all operations succeeded
         final_user = await repo.get_user_by_id(created_user.id)
         assert final_user is not None
-        assert final_user.email == user_data["email"]
+        assert final_user.email == user_data.email
         assert final_user.hashed_password == new_password
 
     async def test_bulk_user_retrieval(
@@ -374,12 +377,11 @@ class TestUserRepository:
         # Create multiple users
         users_data = []
         for i in range(EXPECTED_USER_COUNT_FIVE):
-            user_data = {
-                "id": uuid4(),
-                "email": f"bulkuser{i}@example.com",
-                "username": f"bulkuser{i}",
-                "hashed_password": f"password{i}",
-            }
+            user_data = UserCreateData(
+                email=f"bulkuser{i}@example.com",
+                username=f"bulkuser{i}",
+                hashed_password=f"password{i}",
+            )
             created_user = await repo.create_user(user_data)
             users_data.append(
                 (created_user.id, created_user.email, created_user.username),
