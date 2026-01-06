@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import UploadFile
+from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import Image as DBImage
@@ -15,6 +16,8 @@ from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from utils.config import Config
 from utils.file_util import FileUtil
+
+image_list_adapter = TypeAdapter(list[ImageResponse])
 
 
 class ImageService:
@@ -46,7 +49,8 @@ class ImageService:
 
             image_repo = ImageRepository(db_session)
             db_image = await image_repo.create(repo_data)
-            return self._wrap_db_image(db_image)
+
+            return ImageResponse.model_validate(db_image)
         except Exception:
             # Cleanup on failure
             FileUtil.delete_file(url)
@@ -64,7 +68,8 @@ class ImageService:
 
         image_repo = ImageRepository(db_session)
         db_images = await image_repo.get_by_thesis_id(thesis_id)
-        return [self._wrap_db_image(img) for img in db_images]
+
+        return image_list_adapter.validate_python(db_images)
 
     async def get_image_by_id(
         self,
@@ -77,7 +82,11 @@ class ImageService:
             image_id,
             user_id,
         )
-        return self._wrap_db_image(db_image) if db_image else None
+
+        if not db_image:
+            return None
+
+        return ImageResponse.model_validate(db_image)
 
     async def update_image(
         self,
@@ -102,7 +111,11 @@ class ImageService:
 
         image_repo = ImageRepository(db_session)
         updated_db_image = await image_repo.update(repo_data)
-        return self._wrap_db_image(updated_db_image) if updated_db_image else None
+
+        if not updated_db_image:
+            return None
+
+        return ImageResponse.model_validate(updated_db_image)
 
     async def delete_image(
         self,
@@ -157,13 +170,3 @@ class ImageService:
             return None
 
         return db_image
-
-    def _wrap_db_image(self, db_image: DBImage) -> ImageResponse:
-        return ImageResponse(
-            id=db_image.id,
-            alt=db_image.alt,
-            url=db_image.path,
-            thesis_id=db_image.thesis_id,
-            created_at=db_image.created_at,
-            updated_at=db_image.updated_at,
-        )
