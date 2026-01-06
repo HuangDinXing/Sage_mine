@@ -1,7 +1,7 @@
 import sys
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import FastAPI
 from fastapi.exceptions import HTTPException, RequestValidationError
@@ -24,10 +24,12 @@ from routers import (
 )
 from utils import logger
 
+if TYPE_CHECKING:
+    from agents.common.checkpoint_manager import CheckpointManager
+    from db.database import Database
+
 
 class APIApplication:
-    """FastAPI application class providing better encapsulation and configuration management."""
-
     def __init__(  # noqa: PLR0913
         self,
         title: str = "Ask My Thesis API Service",
@@ -100,11 +102,36 @@ class APIApplication:
         logger.info("Shutting down...")
 
         if self.container:
+            errors = []
+
+            # Cleanup CheckpointManager
             try:
-                await self.container.shutdown()
-                logger.info("Container shutdown completed successfully.")
+                checkpoint_manager: CheckpointManager = (
+                    self.container.checkpoint_manager()
+                )
+                if checkpoint_manager:
+                    await checkpoint_manager.release()
+                    logger.info("CheckpointManager cleanup completed.")
             except Exception as e:
-                logger.error("Error during container shutdown: %s", str(e))
+                error_msg = f"CheckpointManager cleanup error: {e}"
+                logger.error(error_msg)
+                errors.append(error_msg)
+
+            # Cleanup Database connections
+            try:
+                database: Database = self.container.database()
+                if database and hasattr(database, "dispose"):
+                    await database.dispose()
+                    logger.info("Database cleanup completed.")
+            except Exception as e:
+                error_msg = f"Database cleanup error: {e}"
+                logger.error(error_msg)
+                errors.append(error_msg)
+
+            if errors:
+                logger.warning("Shutdown completed with errors: %s", "; ".join(errors))
+            else:
+                logger.info("Container shutdown completed successfully.")
 
         logger.info("Shutdown completed.")
 

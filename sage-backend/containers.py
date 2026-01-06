@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from benchmark.evaluator import BenchmarkEvaluator
     from benchmark.reporter import BenchmarkReporter
     from benchmark.runner import BenchmarkRunner
-    from db.database import Database
     from services.api_key_service import APIKeyService
     from services.api_key_validator import APIKeyValidator
     from services.auth_service import AuthService
@@ -288,41 +287,3 @@ class ApplicationContainer(containers.DeclarativeContainer):
         database=database,
         config=config,
     )
-
-    # ==========================================================================
-    # Lifecycle Methods
-    # ==========================================================================
-    async def shutdown(self) -> None:
-        """Gracefully shutdown all resources managed by the container.
-
-        This method is called during application shutdown to cleanup:
-        - Database connections and engine
-        - Checkpoint manager resources
-        - Any other resources that need explicit cleanup
-
-        Usage:
-            In FastAPI lifespan or shutdown event:
-            await container.shutdown()
-        """
-        errors = []
-
-        # Cleanup CheckpointManager
-        try:
-            checkpoint_mgr = self.checkpoint_manager()
-            if checkpoint_mgr:
-                await checkpoint_mgr.release()
-        except Exception as e:
-            errors.append(f"CheckpointManager cleanup error: {e}")
-
-        # Cleanup Database connections
-        try:
-            db: Database = self.database()
-            if db and hasattr(db, "dispose"):
-                await db.dispose()
-        except Exception as e:
-            errors.append(f"Database cleanup error: {e}")
-
-        if errors:
-            error_msg = "; ".join(errors)
-            msg = f"Errors during container shutdown: {error_msg}"
-            raise RuntimeError(msg)
