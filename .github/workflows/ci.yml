@@ -31,12 +31,12 @@ jobs:
       - name: Run Ruff linting
         run: |
           cd sage-backend
-          ruff check . || true
+          ruff check .
 
       - name: Run mypy type checking
         run: |
           cd sage-backend
-          mypy . || true
+          mypy .
 
   frontend-lint:
     name: Frontend Linting
