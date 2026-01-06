@@ -1,27 +1,33 @@
-from uuid import UUID
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from deepagents import create_deep_agent
 from langchain_core.messages import HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.context import AgentContext
-from agents.common.notification import Notification
 from agents.common.notification_middleware import (
     notification_after_model_middleware,
     notification_wrap_tool_call_middleware,
 )
 from agents.mistakes_analysis import mistakes_analysis_tool
 from agents.mistakes_analysis.rule_parser import rules_to_string
-from db.database import Database
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from models import Language
-from models.thesis.thesis import ThesisResponse
-from services.api_key_service import APIKeyService
-from services.api_key_validator import APIKeyValidator
-from services.user_config_service import UserConfigService
 from utils import Config, logger
 from utils.thesis_vector import ThesisVector
+
+if TYPE_CHECKING:
+    from uuid import UUID
+
+    from agents.common.checkpoint_manager import CheckpointManager
+    from agents.common.notification import Notification
+    from db.database import Database
+    from models.thesis.thesis import ThesisResponse
+    from services.api_key_service import APIKeyService
+    from services.api_key_validator import APIKeyValidator
+    from services.user_config_service import UserConfigService
 
 _LANGUAGE_LABEL_MAP = {
     Language.EN: "English (en)",
