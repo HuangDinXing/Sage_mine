@@ -82,19 +82,16 @@ class APIApplication:
         logger.info("CheckpointManager initialized successfully.")
 
         self.container.wire(
+            packages=[
+                "routers",
+                "dependencies",
+                "services",
+                "agents",
+            ],
             modules=[
-                "routers.thesis_router",
-                "routers.conversation_router",
-                "routers.auth_router",
-                "routers.image_router",
-                "routers.agent_router",
-                "routers.system_router",
-                "routers.user_config_router",
                 __name__,
             ],
         )
-
-        self._register_rpc_methods()
 
         logger.info("Dependency injection container initialized successfully.")
 
@@ -110,15 +107,6 @@ class APIApplication:
                 logger.error("Error during container shutdown: %s", str(e))
 
         logger.info("Shutdown completed.")
-
-    def _register_rpc_methods(self) -> None:
-        """Register all RPC method modules."""
-        try:
-            import routers.agent_router  # noqa: PLC0415
-
-            logger.info("All RPC methods registered successfully.")
-        except Exception:
-            logger.exception("Error registering RPC methods")
 
     def _setup_exception_handlers(self) -> None:
         """Setup exception handlers."""
