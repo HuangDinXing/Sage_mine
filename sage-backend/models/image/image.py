@@ -7,6 +7,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class Image(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     alt: str = Field(..., min_length=1, max_length=255)
 
 
@@ -15,25 +17,29 @@ class ImageCreateRequest(Image):
 
 
 class ImageCreateData(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     alt: str
     path: str
     thesis_id: UUID
 
 
 class ImageUpdateRequest(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     alt: str = Field(..., min_length=1, max_length=255)
 
 
 class ImageUpdateData(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     image_id: UUID
     alt: str
 
 
 class ImageResponse(Image):
-    model_config = ConfigDict(from_attributes=True)
-
     id: UUID
-    url: str
+    url: str = Field(..., validation_alias="path")
     thesis_id: UUID
-    created_at: datetime.datetime | None = None
-    updated_at: datetime.datetime | None = None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime

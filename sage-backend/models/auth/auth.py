@@ -2,13 +2,15 @@
 
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 if TYPE_CHECKING:
     from models.user import UserResponse
 
 
 class Token(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     access_token: str
     refresh_token: str
     token_type: str = Field(default="bearer", frozen=True)
@@ -16,13 +18,19 @@ class Token(BaseModel):
 
 
 class TokenRefresh(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     refresh_token: str
 
 
 class PasswordReset(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     email: EmailStr
 
 
 class PasswordResetConfirm(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     token: str
     new_password: str = Field(..., min_length=6)

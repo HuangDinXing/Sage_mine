@@ -3,7 +3,6 @@
 from .conversation import (
     ConversationCreateData,
     ConversationCreateRequest,
-    ConversationDetail,
     ConversationResponse,
     ConversationUpdateData,
     ConversationUpdateRequest,
@@ -13,7 +12,6 @@ from .conversation import (
 __all__ = [
     "ConversationCreateData",
     "ConversationCreateRequest",
-    "ConversationDetail",
     "ConversationResponse",
     "ConversationUpdateData",
     "ConversationUpdateRequest",

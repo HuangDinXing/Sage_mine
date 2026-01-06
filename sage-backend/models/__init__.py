@@ -27,7 +27,6 @@ from .base import APIResponse
 from .conversation import (
     ConversationCreateData,
     ConversationCreateRequest,
-    ConversationDetail,
     ConversationResponse,
     ConversationUpdateData,
     ConversationUpdateRequest,
@@ -100,7 +99,6 @@ __all__ = [
     # Conversation
     "ConversationCreateData",
     "ConversationCreateRequest",
-    "ConversationDetail",
     "ConversationResponse",
     "ConversationUpdateData",
     "ConversationUpdateRequest",
@@ -144,3 +142,6 @@ __all__ = [
     "UserLogin",
     "UserResponse",
 ]
+
+# 重建包含前向引用的模型
+Token.model_rebuild()
