@@ -4,7 +4,11 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.analysis_task import AnalysisTaskCreateData, AnalysisTaskUpdateData
+from models.analysis_task import (
+    AnalysisTaskCreateData,
+    AnalysisTaskStatus,
+    AnalysisTaskUpdateData,
+)
 from models.db import Thesis
 from repositories.analysis_task_repository import AnalysisTaskRepository
 
@@ -35,7 +39,9 @@ class TestAnalysisTaskRepository:
     ) -> None:
         repo = AnalysisTaskRepository(test_session)
 
-        created_task = await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        created_task = await repo.create(
+            data=AnalysisTaskCreateData(thesis_id=test_thesis.id),
+        )
         await test_session.commit()
 
         retrieved_task = await repo.get_by_thesis_id(test_thesis.id)
@@ -62,7 +68,9 @@ class TestAnalysisTaskRepository:
     ) -> None:
         repo = AnalysisTaskRepository(test_session)
 
-        created_task = await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        created_task = await repo.create(
+            data=AnalysisTaskCreateData(thesis_id=test_thesis.id),
+        )
         await test_session.commit()
 
         retrieved_task = await repo.get_by_id(created_task.id)
@@ -94,13 +102,13 @@ class TestAnalysisTaskRepository:
         updated_task = await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status="processing",
+                status=AnalysisTaskStatus.PROCESSING,
             ),
         )
         await test_session.commit()
 
         assert updated_task is not None
-        assert updated_task.status == "processing"
+        assert updated_task.status == AnalysisTaskStatus.PROCESSING.value
 
     async def test_update_status_to_completed(
         self,
@@ -116,14 +124,14 @@ class TestAnalysisTaskRepository:
         updated_task = await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status="completed",
+                status=AnalysisTaskStatus.COMPLETED,
                 result=result_report,
             ),
         )
         await test_session.commit()
 
         assert updated_task is not None
-        assert updated_task.status == "completed"
+        assert updated_task.status == AnalysisTaskStatus.COMPLETED.value
         assert updated_task.result == result_report
 
     async def test_update_status_to_failed(
@@ -140,14 +148,14 @@ class TestAnalysisTaskRepository:
         updated_task = await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status="failed",
+                status=AnalysisTaskStatus.FAILED,
                 error_message=error_msg,
             ),
         )
         await test_session.commit()
 
         assert updated_task is not None
-        assert updated_task.status == "failed"
+        assert updated_task.status == AnalysisTaskStatus.FAILED.value
         assert updated_task.error_message == error_msg
 
     async def test_update_status_clears_previous_values(
@@ -161,7 +169,7 @@ class TestAnalysisTaskRepository:
         await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status="completed",
+                status=AnalysisTaskStatus.COMPLETED,
                 result="Old result",
             ),
         )
@@ -170,15 +178,15 @@ class TestAnalysisTaskRepository:
         updated_task = await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status="processing",
+                status=AnalysisTaskStatus.PROCESSING,
                 result=None,
-            error_message=None,
+                error_message=None,
             ),
         )
         await test_session.commit()
 
         assert updated_task is not None
-        assert updated_task.status == "processing"
+        assert updated_task.status == AnalysisTaskStatus.PROCESSING.value
         assert updated_task.result is None
         assert updated_task.error_message is None
 
@@ -192,7 +200,7 @@ class TestAnalysisTaskRepository:
         updated_task = await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=non_existing_id,
-                status="processing",
+                status=AnalysisTaskStatus.PROCESSING,
             ),
         )
 

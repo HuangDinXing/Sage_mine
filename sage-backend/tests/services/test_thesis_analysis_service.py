@@ -37,16 +37,20 @@ async def _create_thesis(
             title="Test Thesis",
             content=content,
             user_id=user_id,
-            authors_data=[],
-            keywords_data=[],
-            references_data=[],
+            authors=[],
+            keywords=[],
+            references=[],
         ),
     )
     await session.commit()
     return thesis
 
 
-async def _get_task_snapshot(*, session: AsyncSession, thesis_id: UUID) -> _TaskSnapshot | None:
+async def _get_task_snapshot(
+    *,
+    session: AsyncSession,
+    thesis_id: UUID,
+) -> _TaskSnapshot | None:
     repo = AnalysisTaskRepository(session)
     task = await repo.get_by_thesis_id(thesis_id)
     if task is None:
@@ -75,7 +79,7 @@ class TestThesisAnalysisService:
         snapshot = await _get_task_snapshot(session=test_session, thesis_id=thesis.id)
         assert snapshot is not None
         # Ensure analysis actually completes and task is updated
-        assert snapshot.status == AnalysisTaskStatus.COMPLETED.value
+        assert snapshot.status == AnalysisTaskStatus.COMPLETED
 
     async def test_trigger_analysis_returns_when_processing(
         self,
@@ -90,7 +94,7 @@ class TestThesisAnalysisService:
         await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
-                status=AnalysisTaskStatus.PROCESSING.value,
+                status=AnalysisTaskStatus.PROCESSING,
             ),
         )
         await test_session.commit()
@@ -116,7 +120,7 @@ class TestThesisAnalysisService:
         await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
-                status=AnalysisTaskStatus.COMPLETED.value,
+                status=AnalysisTaskStatus.COMPLETED,
                 result="# Old Result",
                 error_message="old error",
             ),
@@ -145,7 +149,7 @@ class TestThesisAnalysisService:
         await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
-                status=AnalysisTaskStatus.FAILED.value,
+                status=AnalysisTaskStatus.FAILED,
                 result="# Old Result",
                 error_message="Previous error",
             ),
@@ -191,7 +195,7 @@ class TestThesisAnalysisService:
 
         snapshot = await _get_task_snapshot(session=test_session, thesis_id=thesis.id)
         assert snapshot is not None
-        assert snapshot.status == AnalysisTaskStatus.FAILED.value
+        assert snapshot.status == AnalysisTaskStatus.FAILED
         assert snapshot.error_message is not None
 
     async def test_get_thesis_analysis_returns_none_for_wrong_user(
@@ -207,7 +211,7 @@ class TestThesisAnalysisService:
         await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
-                status=AnalysisTaskStatus.COMPLETED.value,
+                status=AnalysisTaskStatus.COMPLETED,
             ),
         )
         await test_session.commit()
@@ -246,7 +250,7 @@ class TestThesisAnalysisService:
         await repo.update_status(
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
-                status=AnalysisTaskStatus.COMPLETED.value,
+                status=AnalysisTaskStatus.COMPLETED,
                 result="# Report",
                 error_message=None,
             ),
