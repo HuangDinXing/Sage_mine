@@ -1,12 +1,13 @@
 from typing import Annotated, Any
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
+from middleware.rate_limit import limiter
 from models import (
     PasswordReset,
     PasswordResetConfirm,
@@ -27,11 +28,16 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     response_model=APIResponse[UserResponse],
     status_code=status.HTTP_201_CREATED,
 )
+@limiter.limit("10/minute")
 @inject
 async def register(
+    request: Request,  # noqa: ARG001
     user_create: UserCreateRequest,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
+    auth_service: Annotated[
+        AuthService,
+        Depends(Provide[ApplicationContainer.auth_service]),
+    ],
 ) -> APIResponse[UserResponse]:
     """註冊新用戶"""
     user = await auth_service.register_user(user_create, session)
@@ -39,11 +45,16 @@ async def register(
 
 
 @router.post("/login/", response_model=APIResponse[Token])
+@limiter.limit("10/minute")
 @inject
 async def login(
+    request: Request,  # noqa: ARG001
     user_login: UserLogin,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
+    auth_service: Annotated[
+        AuthService,
+        Depends(Provide[ApplicationContainer.auth_service]),
+    ],
 ) -> APIResponse[Token]:
     """用戶登入"""
     result = await auth_service.login_user(user_login, session)
@@ -56,15 +67,21 @@ async def login(
 
 
 @router.post("/refresh/", response_model=APIResponse[dict[str, Any]])
+@limiter.limit("30/minute")
 @inject
 async def refresh_token(
+    request: Request,  # noqa: ARG001
     token_refresh: TokenRefresh,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
+    auth_service: Annotated[
+        AuthService,
+        Depends(Provide[ApplicationContainer.auth_service]),
+    ],
 ) -> APIResponse[dict[str, Any]]:
     """刷新 access token"""
     result = await auth_service.refresh_access_token(
-        token_refresh.refresh_token, session,
+        token_refresh.refresh_token,
+        session,
     )
     return APIResponse.success(message="Token 刷新成功", data=result)
 
@@ -77,11 +94,16 @@ async def get_current_user_info(current_user: CurrentUser) -> APIResponse[UserRe
 
 
 @router.post("/password-reset/", response_model=APIResponse[dict[str, Any]])
+@limiter.limit("5/hour")
 @inject
 async def request_password_reset(
+    request: Request,  # noqa: ARG001
     password_reset: PasswordReset,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
+    auth_service: Annotated[
+        AuthService,
+        Depends(Provide[ApplicationContainer.auth_service]),
+    ],
 ) -> APIResponse[dict[str, Any]]:
     """請求密碼重置"""
     result = await auth_service.reset_password_request(password_reset.email, session)
@@ -89,11 +111,16 @@ async def request_password_reset(
 
 
 @router.post("/password-reset/confirm/", response_model=APIResponse[dict[str, Any]])
+@limiter.limit("5/hour")
 @inject
 async def confirm_password_reset(
+    request: Request,  # noqa: ARG001
     reset_data: PasswordResetConfirm,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    auth_service: Annotated[AuthService, Depends(Provide[ApplicationContainer.auth_service])],
+    auth_service: Annotated[
+        AuthService,
+        Depends(Provide[ApplicationContainer.auth_service]),
+    ],
 ) -> APIResponse[dict[str, Any]]:
     """確認密碼重置"""
     result = await auth_service.reset_password_confirm(

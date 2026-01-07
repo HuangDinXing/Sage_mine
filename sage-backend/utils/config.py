@@ -29,9 +29,10 @@ class Config(BaseSettings):
     refresh_token_expire_days: int = 7
 
     # Environment settings
-    environment: str = Field(default="prod", validation_alias="ENVIRONMENT")
     # Supported values: "dev", "prod", "testing"
+    environment: str = Field(default="prod", validation_alias="ENVIRONMENT")
 
-    # Summarization settings
-    max_tokens: int = 3000  # Maximum tokens in conversation history before summarization
-    max_summary_tokens: int = 300  # Maximum tokens for the summary
+    trusted_hosts: list[str] = Field(
+        default=["*"],
+        validation_alias="TRUSTED_HOSTS",
+    )

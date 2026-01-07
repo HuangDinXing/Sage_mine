@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import FastAPI
 from fastapi.exceptions import HTTPException, RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from containers import ApplicationContainer
@@ -14,15 +15,20 @@ from exceptions import (
     http_exception_handler,
     validation_exception_handler,
 )
+from middleware.logging_middleware import RequestLoggingMiddleware
+from middleware.rate_limit import setup_rate_limiting
+from middleware.security import SecurityHeadersMiddleware
 from routers import (
     auth_router,
     conversation_router,
+    health_router,
     image_router,
     system_router,
     thesis_router,
     user_config_router,
 )
 from utils import logger
+from utils.config import Config
 
 if TYPE_CHECKING:
     from agents.common.checkpoint_manager import CheckpointManager
@@ -32,8 +38,8 @@ if TYPE_CHECKING:
 class APIApplication:
     def __init__(  # noqa: PLR0913
         self,
-        title: str = "Ask My Thesis API Service",
-        description: str = "A REST API service for Ask My Thesis",
+        title: str = "Sage API Service",
+        description: str = "A REST API service for Sage",
         version: str = "1.0.0",
         api_prefix: str = "/api",
         cors_origins: list[str] | None = None,
@@ -55,7 +61,6 @@ class APIApplication:
         self._setup_static_files()
 
     def _create_app(self) -> FastAPI:
-        """Create FastAPI application instance."""
         return FastAPI(
             title=self.title,
             description=self.description,
@@ -66,13 +71,11 @@ class APIApplication:
 
     @asynccontextmanager
     async def _lifespan(self, _app: FastAPI) -> AsyncGenerator[None]:
-        """Application lifecycle management."""
         await self._startup()
         yield
         await self._shutdown()
 
     async def _startup(self) -> None:
-        """Application startup logic."""
         logger.info("Initializing dependency injection container...")
 
         self.container = ApplicationContainer()
@@ -98,7 +101,6 @@ class APIApplication:
         logger.info("Dependency injection container initialized successfully.")
 
     async def _shutdown(self) -> None:
-        """Application shutdown logic."""
         logger.info("Shutting down...")
 
         if self.container:
@@ -136,7 +138,6 @@ class APIApplication:
         logger.info("Shutdown completed.")
 
     def _setup_exception_handlers(self) -> None:
-        """Setup exception handlers."""
         handlers: list[tuple[type[Exception], Any]] = [
             (HTTPException, http_exception_handler),
             (RequestValidationError, validation_exception_handler),
@@ -146,7 +147,8 @@ class APIApplication:
             self.app.add_exception_handler(exception_type, handler)
 
     def _setup_middleware(self) -> None:
-        """Setup middleware."""
+        config = Config()
+
         self.app.add_middleware(
             CORSMiddleware,
             allow_origins=self.cors_origins,
@@ -155,9 +157,23 @@ class APIApplication:
             allow_headers=["*"],
         )
 
+        if config.trusted_hosts != ["*"]:
+            self.app.add_middleware(
+                TrustedHostMiddleware,
+                allowed_hosts=config.trusted_hosts,
+            )
+
+        self.app.add_middleware(SecurityHeadersMiddleware)
+        self.app.add_middleware(RequestLoggingMiddleware)
+
+        setup_rate_limiting(self.app)
+
     def _setup_routers(self) -> None:
-        """Setup routers."""
-        routers = [
+        # Health check router (mounted at root, no prefix)
+        self.app.include_router(health_router.router)
+
+        # API routers (with prefix)
+        api_routers = [
             conversation_router,
             thesis_router,
             auth_router,
@@ -165,11 +181,10 @@ class APIApplication:
             system_router,
             user_config_router,
         ]
-        for router in routers:
+        for router in api_routers:
             self.app.include_router(router.router, prefix=self.api_prefix)
 
     def _setup_static_files(self) -> None:
-        """Setup static file serving."""
         self.app.mount(
             f"{self.api_prefix}/files",
             StaticFiles(directory=self.static_files_directory),
@@ -177,7 +192,6 @@ class APIApplication:
         )
 
     def get_app(self) -> FastAPI:
-        """Get FastAPI application instance."""
         return self.app
 
 
@@ -213,11 +227,10 @@ if __name__ == "__main__":
 
     setup_logging()
 
-    # Configure uvicorn to use our logging setup
     uvicorn.run(
         app,
         host="0.0.0.0",
         port=8000,
         proxy_headers=True,
-        log_level="info",
+        access_log=False,
     )
