@@ -1,16 +1,16 @@
 """FastAPI application entry point."""
 
 from core import create_app
+from utils.logger import setup_logging
+
+setup_logging()
+
 
 app = create_app()
 
 
 if __name__ == "__main__":
     import uvicorn
-
-    from utils.logger import setup_logging
-
-    setup_logging()
 
     uvicorn.run(
         app,
