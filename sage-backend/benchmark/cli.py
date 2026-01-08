@@ -185,7 +185,7 @@ async def main() -> int:
             logger.error("Dataset file not found: %s", dataset_path)
             return 1
 
-        container, db, checkpoint_manager, runner = await _initialize_dependencies()
+        container, _db, _checkpoint_manager, runner = await _initialize_dependencies()
 
         results = await runner.run(
             dataset_path=dataset_path,

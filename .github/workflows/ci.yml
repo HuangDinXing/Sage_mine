@@ -22,11 +22,11 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.11"
+          python-version: "3.13"
 
       - name: Install linting tools
         run: |
-          pip install ruff mypy
+          pip install ruff==0.14.10 mypy==1.19.1
 
       - name: Run Ruff linting
         run: |

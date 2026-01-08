@@ -3,11 +3,11 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
+from alembic.config import Config
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from alembic import command
-from alembic.config import Config
 from db.database import Database
 from utils import logger
 from utils.config import Config as AppConfig
