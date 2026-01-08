@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
+from dependencies.auth import get_current_user
 from dependencies.database import get_db_session_dependency
 from models import (
     ConversationCreateRequest,
@@ -17,7 +18,11 @@ from models import (
 from models.base import APIResponse
 from services.conversation_service import ConversationService
 
-router = APIRouter(prefix="/conversations", tags=["conversation"])
+router = APIRouter(
+    prefix="/conversations",
+    tags=["conversation"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 @router.post("/", response_model=APIResponse[ConversationResponse])
