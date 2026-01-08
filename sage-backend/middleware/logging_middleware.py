@@ -1,7 +1,7 @@
 """Request logging middleware for observability."""
 
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import ClassVar
 
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -26,7 +26,7 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
     async def dispatch(
         self,
         request: Request,
-        call_next: Callable[[Request], Response],
+        call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         # Skip logging for health check endpoints
         if request.url.path in self.EXCLUDED_PATHS:

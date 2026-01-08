@@ -119,7 +119,7 @@ class MiddlewareRegistry:
         """
         # Apply standard middleware
         for middleware_class, options in self._middleware:
-            app.add_middleware(middleware_class, **options)
+            app.add_middleware(middleware_class, **options)  # type: ignore[arg-type]
 
         # Apply custom setup functions
         for setup_func in self._custom_setup:

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from containers import ApplicationContainer
 from exceptions.exceptions import DatabaseMigrationError
 from utils import logger
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator
+    from collections.abc import AsyncGenerator, Callable
 
     from fastapi import FastAPI
 
@@ -132,7 +132,7 @@ class LifecycleManager:
         await self.shutdown()
 
 
-def create_lifespan_handler() -> callable:
+def create_lifespan_handler() -> Callable[[FastAPI], Any]:
     """
     Create a lifespan context manager for FastAPI.
 

@@ -63,8 +63,8 @@ def setup_rate_limiting(app: FastAPI, default_limit: str = "100/minute") -> None
         app: FastAPI application instance
         default_limit: Default rate limit (e.g., "100/minute")
     """
-    limiter.default_limits = [default_limit]
+    limiter.default_limits = [default_limit]  # type: ignore[attr-defined]
 
     app.state.limiter = limiter
     app.add_middleware(SlowAPIMiddleware)
-    app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+    app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)  # type: ignore[arg-type]

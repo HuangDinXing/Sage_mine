@@ -32,9 +32,9 @@ class ExceptionHandlerRegistry:
     def __init__(self) -> None:
         """Initialize the registry with default handlers."""
         self._handlers: list[tuple[type[Exception], ExceptionHandler]] = [
-            (HTTPException, http_exception_handler),
-            (RequestValidationError, validation_exception_handler),
-            (Exception, general_exception_handler),
+            (HTTPException, http_exception_handler),  # type: ignore[list-item]
+            (RequestValidationError, validation_exception_handler),  # type: ignore[list-item]
+            (Exception, general_exception_handler),  # type: ignore[list-item]
         ]
 
     def register(
