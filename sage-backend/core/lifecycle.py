@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING
 
 from containers import ApplicationContainer
+from exceptions.exceptions import DatabaseMigrationError
 from utils import logger
 
 if TYPE_CHECKING:
@@ -41,6 +42,19 @@ class LifecycleManager:
         # Initialize DI container
         self.container = ApplicationContainer()
         app.container = self.container  # type: ignore[attr-defined]
+
+        # Run database migrations
+        logger.info("Starting database migration...")
+        database: Database = self.container.database()
+        if not await database.migrate():
+            error_msg = (
+                "Database migration failed! "
+                "Application cannot start without a migrated database. "
+                "Check logs above for details."
+            )
+            logger.critical(error_msg)
+            raise DatabaseMigrationError(error_msg)
+        logger.info("Database migration completed successfully.")
 
         # Setup CheckpointManager
         logger.info("Initializing CheckpointManager...")

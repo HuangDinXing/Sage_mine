@@ -16,3 +16,7 @@ class APIKeyNotFoundError(Exception):
 
 class TaskNotFoundError(Exception):
     pass
+
+
+class DatabaseMigrationError(Exception):
+    """Raised when database migration fails during application startup."""
