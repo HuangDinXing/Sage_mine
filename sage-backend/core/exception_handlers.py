@@ -1,0 +1,82 @@
+"""Exception handler registry and setup."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from fastapi.exceptions import HTTPException, RequestValidationError
+
+from exceptions import (
+    general_exception_handler,
+    http_exception_handler,
+    validation_exception_handler,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
+    from fastapi import FastAPI, Request
+    from starlette.responses import Response
+
+    ExceptionHandler = Callable[[Request, Exception], Awaitable[Response]]
+
+
+class ExceptionHandlerRegistry:
+    """
+    Registry for FastAPI exception handlers.
+
+    Provides a centralized, testable way to manage exception handlers
+    with clear registration order and type safety.
+    """
+
+    def __init__(self) -> None:
+        """Initialize the registry with default handlers."""
+        self._handlers: list[tuple[type[Exception], ExceptionHandler]] = [
+            (HTTPException, http_exception_handler),  # type: ignore[list-item]
+            (RequestValidationError, validation_exception_handler),  # type: ignore[list-item]
+            (Exception, general_exception_handler),  # type: ignore[list-item]
+        ]
+
+    def register(
+        self,
+        exception_type: type[Exception],
+        handler: ExceptionHandler,
+    ) -> None:
+        """
+        Register a custom exception handler.
+
+        Args:
+            exception_type: Exception class to handle
+            handler: Handler function
+        """
+        self._handlers.append((exception_type, handler))
+
+    def setup(self, app: FastAPI) -> None:
+        """
+        Apply all registered exception handlers to the FastAPI app.
+
+        Args:
+            app: FastAPI application instance
+        """
+        for exception_type, handler in self._handlers:
+            app.add_exception_handler(exception_type, handler)
+
+    def get_handlers(self) -> list[tuple[type[Exception], Any]]:
+        """
+        Get all registered handlers.
+
+        Returns:
+            List of (exception_type, handler) tuples
+        """
+        return self._handlers.copy()
+
+
+def setup_exception_handlers(app: FastAPI) -> None:
+    """
+    Convenience function to setup default exception handlers.
+
+    Args:
+        app: FastAPI application instance
+    """
+    registry = ExceptionHandlerRegistry()
+    registry.setup(app)

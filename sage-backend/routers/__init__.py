@@ -1,23 +1,23 @@
-"""
-Routers module for the Ask My Thesis API.
-
-This module contains all the API route definitions.
-"""
+"""This module contains all the API route definitions."""
 
 from . import (
     agent_router,
     auth_router,
     conversation_router,
+    health_router,
     image_router,
     system_router,
     thesis_router,
+    user_config_router,
 )
 
 __all__ = [
     "agent_router",
     "auth_router",
     "conversation_router",
+    "health_router",
     "image_router",
     "system_router",
     "thesis_router",
+    "user_config_router",
 ]

@@ -1,4 +1,5 @@
 import logging
+import time
 from typing import Annotated
 from uuid import UUID
 
@@ -51,6 +52,9 @@ async def handle_websocket_messages(
     client_id: UUID | None,
     connection_manager: ConnectionManager,
 ) -> None:
+    start_time = time.perf_counter()
+    client_ip = websocket.client.host if websocket.client else "unknown"
+
     try:
         client_id = await connection_manager.connect(
             websocket=websocket,
@@ -60,6 +64,13 @@ async def handle_websocket_messages(
         logger.exception("Failed to establish WebSocket connection")
         await websocket.close(code=status.WS_1011_INTERNAL_ERROR)
         return
+
+    logger.info(
+        "event=CONNECT client_id=%s user_id=%s ip=%s",
+        client_id,
+        user_id,
+        client_ip,
+    )
 
     try:
         while True:
@@ -74,11 +85,19 @@ async def handle_websocket_messages(
             if response:
                 await websocket.send_text(response)
     except WebSocketDisconnect:
+        duration = time.perf_counter() - start_time
+        logger.info(
+            "event=DISCONNECT client_id=%s duration=%.2fs",
+            client_id,
+            duration,
+        )
         await connection_manager.disconnect(client_id)
     except Exception:
+        duration = time.perf_counter() - start_time
         logger.exception(
-            "Error in WebSocket connection for client %s",
+            "event=ERROR client_id=%s duration=%.2fs",
             client_id,
+            duration,
         )
         await connection_manager.disconnect(client_id)
 
