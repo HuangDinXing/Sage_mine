@@ -44,18 +44,17 @@ class RouterRegistry:
 
     def _register_defaults(self) -> None:
         """Register default application routers."""
-        # Root routers (no prefix)
-        self._root_routers.append(health_router.router)
-
-        # API routers (with prefix)
-        self._api_routers.extend([
-            conversation_router.router,
-            thesis_router.router,
-            auth_router.router,
-            image_router.router,
-            system_router.router,
-            user_config_router.router,
-        ])
+        self._api_routers.extend(
+            [
+                health_router.router,
+                conversation_router.router,
+                thesis_router.router,
+                auth_router.router,
+                image_router.router,
+                system_router.router,
+                user_config_router.router,
+            ],
+        )
 
     def add_root_router(self, router: APIRouter) -> None:
         """
