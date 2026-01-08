@@ -26,7 +26,7 @@ jobs:
 
       - name: Install linting tools
         run: |
-          pip install ruff==0.14.10 mypy==1.19.1 pydantic
+          pip install ruff==0.14.10 mypy==1.19.1
 
       - name: Run Ruff linting
         run: |
