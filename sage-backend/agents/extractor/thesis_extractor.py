@@ -25,7 +25,7 @@ class ThesisExtractor:
         self._workflow = self._create_workflow()
 
     def _create_workflow(self) -> CompiledStateGraph[Any, Any, Any, Any]:
-        workflow_builder = StateGraph(ThesisExtractionState)  # type: ignore[arg-type]
+        workflow_builder = StateGraph(ThesisExtractionState)
 
         workflow_builder.add_node("extract_data", self._extract_data_node)
 

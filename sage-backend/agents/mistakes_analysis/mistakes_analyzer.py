@@ -38,7 +38,7 @@ class MistakesAnalyzer:
         MistakesAnalysisState,
     ]:
         workflow_builder = StateGraph(
-            MistakesAnalysisState,  # type: ignore[arg-type]
+            MistakesAnalysisState,
             context_schema=AgentContext,
         )
 
