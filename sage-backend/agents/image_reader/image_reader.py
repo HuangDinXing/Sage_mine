@@ -106,6 +106,7 @@ class ImageReader:
 
         Raises:
             Same exceptions as get_image_bytes method.
+            ValueError: If image decoding fails.
         """
         # Get raw image bytes
         image_bytes = await self.get_image_bytes(path_or_url)
@@ -113,4 +114,9 @@ class ImageReader:
         # Convert bytes to numpy array
         nparr = np.frombuffer(image_bytes, np.uint8)
 
-        return cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        result = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        if result is None:
+            error_msg = f"Failed to decode image from {path_or_url}"
+            raise ValueError(error_msg)
+
+        return result

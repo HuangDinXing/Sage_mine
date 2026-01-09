@@ -111,6 +111,7 @@ async def get_image_as_numpy(path_or_url: str) -> NDArray[Any]:
 
     Raises:
         Same exceptions as get_image_bytes method.
+        ValueError: If image decoding fails.
     """
     # Get raw image bytes
     image_bytes = await get_image_bytes(path_or_url)
@@ -118,4 +119,9 @@ async def get_image_as_numpy(path_or_url: str) -> NDArray[Any]:
     # Convert bytes to numpy array
     nparr = np.frombuffer(image_bytes, np.uint8)
 
-    return cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    result = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    if result is None:
+        error_msg = f"Failed to decode image from {path_or_url}"
+        raise ValueError(error_msg)
+
+    return result
