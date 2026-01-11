@@ -8,7 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import UserConfig
 from services.api_key_validator import APIKeyValidator
-from utils import Config, logger
+from utils import Config
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class APIKeyService:
@@ -45,7 +48,7 @@ class APIKeyService:
         """
         # In testing environment, always use system API key
         if self._config.environment == "testing":
-            logger.info("Using system API key in testing environment")
+            logger.info("api_key_using_system_key", environment="testing")
             return self._config.api_key
 
         # In production/dev, fetch user's API key
@@ -55,7 +58,7 @@ class APIKeyService:
         config = result.scalar_one_or_none()
 
         if config is None or config.api_key is None:
-            logger.warning("User %s has no API key configured", user_id)
+            logger.warning("api_key_user_no_key_configured", user_id=str(user_id))
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Please configure your Gemini API key in settings before using AI features. "
@@ -105,7 +108,7 @@ class APIKeyService:
         # Validate API key
         is_valid = await self._api_key_validator.validate_api_key(config.api_key)
         if not is_valid:
-            logger.error("Invalid API key for user %s", user_id)
+            logger.error("api_key_invalid_for_user", user_id=str(user_id))
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Your API key is invalid or has insufficient permissions. "

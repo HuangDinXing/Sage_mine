@@ -18,7 +18,10 @@ from models import (
 from models import ThesisFormatResponse as ThesisResponseFormat
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
-from utils import Config, FileUtil, ThesisVector, logger
+from utils import Config, FileUtil, ThesisVector
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class ThesisService:
@@ -120,15 +123,19 @@ class ThesisService:
         for image in images:
             try:
                 FileUtil.delete_file(image.path)
-            except Exception as e:
-                logger.error("Failed to delete image file %s: %s", image.path, e)
+            except Exception:
+                logger.exception(
+                    "thesis_image_file_delete_failed", image_path=image.path,
+                )
 
         # Delete PDF file
         if thesis.pdf_path:
             try:
                 FileUtil.delete_file(thesis.absolute_pdf_path)
-            except Exception as e:
-                logger.error("Failed to delete PDF file %s: %s", thesis.pdf_path, e)
+            except Exception:
+                logger.exception(
+                    "thesis_pdf_file_delete_failed", pdf_path=thesis.pdf_path,
+                )
 
     async def _validate_and_prepare_update_data(
         self,
@@ -302,8 +309,8 @@ class ThesisService:
             thesis_vector = ThesisVector(config=self.config, api_key=api_key)
             pydantic_thesis = ThesisResponse.model_validate(updated_db_thesis)
             await thesis_vector.add_thesis(pydantic_thesis)
-        except Exception as e:
-            logger.error("Failed to update thesis vector data: %s", e)
+        except Exception:
+            logger.exception("thesis_vector_update_failed")
 
         return ThesisResponse.model_validate(updated_db_thesis)
 

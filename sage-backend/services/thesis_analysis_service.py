@@ -17,8 +17,11 @@ from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
 from services.api_key_service import APIKeyService
 from services.user_config_service import UserConfigService
-from utils import Config, logger
+from utils import Config
+from utils.logging_config import get_logger
 from utils.thesis_vector import ThesisVector
+
+logger = get_logger(__name__)
 
 
 class ThesisAnalysisService:
@@ -80,8 +83,11 @@ class ThesisAnalysisService:
                     task = await analysis_repo.create(create_data)
 
                 if task.status == AnalysisTaskStatus.PROCESSING:
-                    msg = f"Analysis for thesis {thesis_id} is already in progress"
-                    logger.warning(msg)
+                    logger.warning(
+                        "analysis_already_in_progress",
+                        thesis_id=str(thesis_id),
+                        user_id=str(user_id),
+                    )
                     return
 
                 update_data = AnalysisTaskUpdateData(
@@ -94,7 +100,12 @@ class ThesisAnalysisService:
 
             await self._run_analysis(thesis_id, user_id)
         except Exception as e:
-            logger.error("Failed to trigger analysis for thesis %s: %s", thesis_id, e)
+            logger.exception(
+                "trigger_analysis_failed",
+                thesis_id=str(thesis_id),
+                user_id=str(user_id),
+                error=str(e),
+            )
             async with self._database.get_session() as session:
                 analysis_repo = AnalysisTaskRepository(session)
                 update_data = AnalysisTaskUpdateData(
@@ -147,13 +158,17 @@ class ThesisAnalysisService:
     async def _run_analysis(self, thesis_id: UUID, user_id: UUID) -> None:
         try:
             await self._execute_analysis(thesis_id, user_id)
-            logger.info("Analysis completed for thesis: %s", thesis_id)
+            logger.info(
+                "analysis_completed",
+                thesis_id=str(thesis_id),
+                user_id=str(user_id),
+            )
         except Exception as e:
-            logger.error(
-                "Analysis failed for thesis %s: %s",
-                thesis_id,
-                e,
-                exc_info=True,
+            logger.exception(
+                "analysis_execution_failed",
+                thesis_id=str(thesis_id),
+                user_id=str(user_id),
+                error=str(e),
             )
             await self._update_task_status(
                 thesis_id=thesis_id,

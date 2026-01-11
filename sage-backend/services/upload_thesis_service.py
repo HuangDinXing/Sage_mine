@@ -11,10 +11,12 @@ from models.image import ImageCreateData
 from repositories.image_repository import ImageRepository
 from services.api_key_service import APIKeyService
 from services.thesis_service import ThesisService
-from utils import logger
 from utils.config import Config
 from utils.file_to_markdown import FileToMarkdown
 from utils.file_util import FileUtil
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 MAX_FILE_SIZE_MB = 50 * 1024 * 1024  # max file size limit of 50MB
 VALID_EXTENSIONS = (".docx", ".pdf")
@@ -83,11 +85,11 @@ class UploadThesisService:
                 content=str(e),
             )
 
-            logger.error(
-                "Failed to process thesis upload - file: %s, user_id: %s, error: %s",
-                file_path.name,
-                user_id,
-                e,
+            logger.exception(
+                "thesis_upload_processing_failed",
+                filename=file_path.name,
+                user_id=str(user_id),
+                error=str(e),
             )
         finally:
             result = await self.save_thesis(thesis, images, user_id)
@@ -96,7 +98,12 @@ class UploadThesisService:
                 msg = "Failed to save thesis to database"
                 raise ValueError(msg)
 
-            logger.info("Thesis upload process completed - file: %s", file_path.name)
+            logger.info(
+                "thesis_upload_completed",
+                filename=file_path.name,
+                user_id=str(user_id),
+                thesis_id=str(result.id) if result else None,
+            )
 
             # Cleanup temporary file (only if it's in temp directory)
             if file_path.exists():
@@ -145,10 +152,11 @@ class UploadThesisService:
                     thesis.title = f"{filename} - Metadata Extraction Returned None"
         except Exception as e:
             logger.warning(
-                "Failed to extract thesis metadata, using fallback title - file: %s, content: %d chars, error: %s",
-                filename,
-                len(content),
-                e,
+                "metadata_extraction_failed",
+                filename=filename,
+                content_length=len(content),
+                error=str(e),
+                user_id=str(user_id),
             )
             thesis.title = f"{filename} - Metadata Extraction Failed"
 
@@ -180,13 +188,12 @@ class UploadThesisService:
                     )
                     await image_repo.create(create_data)
         except Exception as e:
-            logger.error(
-                "Failed to save thesis to database, initiating cleanup - title: %s, images: %d, user_id: %s, error: %s",
-                thesis.title,
-                len(images),
-                user_id,
-                e,
-                exc_info=True,
+            logger.exception(
+                "thesis_save_failed",
+                thesis_title=thesis.title,
+                images_count=len(images),
+                user_id=str(user_id),
+                error=str(e),
             )
 
             # Cleanup uploaded image files
@@ -196,9 +203,9 @@ class UploadThesisService:
                 FileUtil.delete_files(image_file_paths)
             except Exception as cleanup_error:
                 logger.warning(
-                    "Failed to clean up some image files - files: %d, error: %s",
-                    len(image_file_paths),
-                    cleanup_error,
+                    "image_cleanup_failed",
+                    files_count=len(image_file_paths),
+                    error=str(cleanup_error),
                 )
 
         return created_thesis
