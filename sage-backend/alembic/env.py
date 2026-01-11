@@ -1,23 +1,13 @@
-from logging.config import fileConfig
-from typing import TYPE_CHECKING
-
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 from containers import ApplicationContainer
 from models.db import Base
 
-if TYPE_CHECKING:
-    from db import Database
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # Get the synchronous URL for Alembic
 # Only set URL if running from command line (not programmatically)
