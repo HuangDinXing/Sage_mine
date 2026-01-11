@@ -1,4 +1,3 @@
-
 """JSON-RPC method registry and invocation helpers."""
 
 import asyncio
@@ -10,10 +9,12 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from utils import logger
+from utils.logging_config import get_logger
 
 from .context import RPCContext
 from .exceptions import InvalidJSONRPCError, JSONRPCError, MethodNotFoundError
+
+logger = get_logger(__name__)
 
 
 @dataclass
@@ -43,7 +44,9 @@ def _map_validation_error(
     `kind` is either "params" or "response" and is included in the
     `data` payload of the returned error for better diagnostics.
     """
-    logger.warning("Validation error in %s: %s", full_name, e)
+    logger.warning(
+        "rpc_validation_error", method=full_name, validation_kind=kind, error=str(e),
+    )
     msg = f"{kind.capitalize()} validation failed: {e}"
     code = (
         JSONRPCError.INVALID_PARAMS if kind == "params" else JSONRPCError.INTERNAL_ERROR
