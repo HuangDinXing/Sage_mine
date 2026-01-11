@@ -6,7 +6,9 @@ from sqlalchemy.pool import StaticPool
 
 from db.database import Database
 from models.db import Base
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class SqliteDatabase(Database):
@@ -36,27 +38,27 @@ class SqliteDatabase(Database):
 
     async def reset(self) -> bool:
         try:
-            logger.info("Starting SQLite database reset...")
-            logger.debug("Dropping and recreating all tables...")
+            logger.info("sqlite_database_reset_started")
+            logger.debug("sqlite_dropping_recreating_tables")
             async with self.async_engine.begin() as conn:
                 await conn.run_sync(Base.metadata.drop_all)
                 await conn.run_sync(Base.metadata.create_all)
         except Exception as e:
-            logger.error("SQLite database reset failed: %s", e, exc_info=True)
+            logger.exception("sqlite_database_reset_failed", error=str(e))
             return False
         else:
-            logger.info("SQLite database reset completed successfully")
+            logger.info("sqlite_database_reset_completed")
             return True
 
     async def migrate(self) -> bool:
         try:
-            logger.info("Starting SQLite database migration...")
-            logger.debug("Creating all tables from metadata...")
+            logger.info("sqlite_database_migration_started")
+            logger.debug("sqlite_creating_tables")
             async with self.async_engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
         except Exception as e:
-            logger.error("SQLite database migration failed: %s", e, exc_info=True)
+            logger.exception("sqlite_database_migration_failed", error=str(e))
             return False
         else:
-            logger.info("SQLite database migration completed successfully")
+            logger.info("sqlite_database_migration_completed")
             return True

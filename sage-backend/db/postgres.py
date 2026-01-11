@@ -9,8 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from alembic import command
 from db.database import Database
-from utils import logger
 from utils.config import Config as AppConfig
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class PostgresDataBase(Database):
@@ -64,37 +66,37 @@ class PostgresDataBase(Database):
 
     async def reset(self) -> bool:
         try:
-            logger.info("Starting PostgreSQL database reset...")
+            logger.info("postgres_database_reset_started")
             alembic_cfg = self._get_alembic_config()
 
             # Run Alembic in executor to avoid blocking event loop
             loop = asyncio.get_running_loop()
 
             # Downgrade to base
-            logger.debug("Running alembic downgrade base...")
+            logger.debug("postgres_alembic_downgrade_started")
             await loop.run_in_executor(None, command.downgrade, alembic_cfg, "base")
 
             # Upgrade to head
-            logger.debug("Running alembic upgrade head...")
+            logger.debug("postgres_alembic_upgrade_started")
             await loop.run_in_executor(None, command.upgrade, alembic_cfg, "head")
         except Exception as e:
-            logger.error("PostgreSQL database reset failed: %s", e, exc_info=True)
+            logger.exception("postgres_database_reset_failed", error=str(e))
             return False
         else:
-            logger.info("PostgreSQL database reset completed successfully")
+            logger.info("postgres_database_reset_completed")
             return True
 
     async def migrate(self) -> bool:
         try:
-            logger.info("Starting PostgreSQL database migration...")
+            logger.info("postgres_database_migration_started")
             alembic_cfg = self._get_alembic_config()
 
             # Run Alembic in executor to avoid blocking event loop
             loop = asyncio.get_running_loop()
             await loop.run_in_executor(None, command.upgrade, alembic_cfg, "head")
         except Exception as e:
-            logger.error("PostgreSQL database migration failed: %s", e, exc_info=True)
+            logger.exception("postgres_database_migration_failed", error=str(e))
             return False
         else:
-            logger.info("PostgreSQL database migration completed successfully")
+            logger.info("postgres_database_migration_completed")
             return True
