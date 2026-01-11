@@ -14,6 +14,9 @@ from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.rule_parser import parse_rules, parse_rules_from_string
 from models import Language, Rule
 from models.thesis.thesis import ThesisResponse
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class MistakesAnalysisState(TypedDict):
@@ -65,7 +68,18 @@ class MistakesAnalyzer:
 
         try:
             rules = parse_rules_from_string(custom) if custom else parse_rules()
+            logger.debug(
+                "rules_parsed",
+                rules_count=len(rules),
+                custom_rules_used=bool(custom),
+                user_id=str(runtime.context.user_id),
+            )
         except Exception as exc:
+            logger.exception(
+                "rule_conversion_failed",
+                user_id=str(runtime.context.user_id),
+                error=str(exc),
+            )
             msg = "Unable to convert rules"
             raise RuleConversionError(msg) from exc
 
@@ -132,6 +146,13 @@ class MistakesAnalyzer:
         return {"result": result}
 
     async def ainvoke(self, context: AgentContext) -> list[ThesisMistake]:
+        logger.info(
+            "mistakes_analysis_started",
+            thesis_id=str(context.thesis.id),
+            user_id=str(context.user_id),
+            custom_rules_provided=bool(context.custom_rules),
+        )
+
         response = await self.__workflow.ainvoke(
             input={
                 "result": [],
@@ -145,5 +166,18 @@ class MistakesAnalyzer:
 
         result = response.get("result")
         if not isinstance(result, list):
+            logger.warning(
+                "invalid_result_type",
+                result_type=type(result).__name__,
+                thesis_id=str(context.thesis.id),
+            )
             return []
+
+        logger.info(
+            "mistakes_analysis_completed",
+            thesis_id=str(context.thesis.id),
+            user_id=str(context.user_id),
+            mistakes_found=len(result),
+        )
+
         return result

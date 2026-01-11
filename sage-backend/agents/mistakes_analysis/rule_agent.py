@@ -26,8 +26,11 @@ from agents.retrieval import (
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
 from models import Language, Rule
 from models.thesis.thesis import ThesisResponse
-from utils import Config, logger
+from utils import Config
+from utils.logging_config import get_logger
 from utils.thesis_vector import ThesisVector
+
+logger = get_logger(__name__)
 
 _LANGUAGE_LABEL_MAP = {
     Language.EN: "English (en)",
@@ -447,13 +450,11 @@ Analyze the thesis for violations of the following rule:
 
         if not is_client_error:
             logger.exception(
-                "Rule analysis failed (unexpected error)",
-                extra={
-                    "rule": rule.name,
-                    "user_id": str(user_id) if user_id else None,
-                    "thesis_id": str(thesis_id) if thesis_id else None,
-                },
-                exc_info=True,
+                "rule_analysis_failed",
+                rule=rule.name,
+                user_id=str(user_id) if user_id else None,
+                thesis_id=str(thesis_id) if thesis_id else None,
+                error_type="unexpected",
             )
             return [
                 ThesisMistake(
@@ -468,13 +469,11 @@ Analyze the thesis for violations of the following rule:
         message = cause.message if cause else "Unknown error"
         if http_code == HTTP_RATE_LIMIT_EXCEEDED:
             logger.warning(
-                "Rule analysis rate limited",
-                extra={
-                    "rule": rule.name,
-                    "user_id": str(user_id) if user_id else None,
-                    "thesis_id": str(thesis_id) if thesis_id else None,
-                    "http_code": http_code,
-                },
+                "rule_analysis_rate_limited",
+                rule=rule.name,
+                user_id=str(user_id) if user_id else None,
+                thesis_id=str(thesis_id) if thesis_id else None,
+                http_code=http_code,
             )
             return [
                 ThesisMistake(
@@ -485,16 +484,13 @@ Analyze the thesis for violations of the following rule:
                 ),
             ]
 
-        logger.error(
-            "Rule analysis failed with ClientError",
-            extra={
-                "rule": rule.name,
-                "user_id": str(user_id) if user_id else None,
-                "thesis_id": str(thesis_id) if thesis_id else None,
-                "http_code": http_code,
-                "message": message,
-            },
-            exc_info=True,
+        logger.exception(
+            "rule_analysis_client_error",
+            rule=rule.name,
+            user_id=str(user_id) if user_id else None,
+            thesis_id=str(thesis_id) if thesis_id else None,
+            http_code=http_code,
+            error_message=message,
         )
         return [
             ThesisMistake(
@@ -515,23 +511,19 @@ Analyze the thesis for violations of the following rule:
     ) -> list[ThesisMistake]:
         try:
             logger.info(
-                "Start rule analysis",
-                extra={
-                    "rule": rule.name,
-                    "user_id": str(user_id),
-                    "thesis_id": str(getattr(thesis, "id", None)),
-                },
+                "rule_analysis_started",
+                rule=rule.name,
+                user_id=str(user_id),
+                thesis_id=str(thesis.id),
             )
 
             agent = self.__initialize_agent_client(api_key, language)
 
             logger.debug(
-                "Agent client initialized",
-                extra={
-                    "model": self._model_name,
-                    "subagent_model": self._sub_agent_model_name,
-                    "rule": rule.name,
-                },
+                "agent_client_initialized",
+                model=self._model_name,
+                subagent_model=self._sub_agent_model_name,
+                rule=rule.name,
             )
 
             # Create user-specific ThesisVector instance
@@ -555,13 +547,11 @@ Analyze the thesis for violations of the following rule:
             response: Response = result["structured_response"]
 
             logger.info(
-                "Rule analysis finished",
-                extra={
-                    "rule": rule.name,
-                    "user_id": str(user_id),
-                    "thesis_id": str(getattr(thesis, "id", None)),
-                    "mistakes": len(response.mistakes),
-                },
+                "rule_analysis_completed",
+                rule=rule.name,
+                user_id=str(user_id),
+                thesis_id=str(thesis.id),
+                mistakes_found=len(response.mistakes),
             )
 
             return [

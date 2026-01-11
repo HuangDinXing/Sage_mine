@@ -1,4 +1,3 @@
-
 import asyncio
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
@@ -9,7 +8,9 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class TaskStatus(str, Enum):
@@ -78,10 +79,10 @@ class TaskManager:
 
             if status not in allowed_transitions.get(old_status, set()):
                 logger.warning(
-                    "Illegal state transition for client %s: %s -> %s",
-                    client_id,
-                    old_status,
-                    status,
+                    "task_illegal_state_transition",
+                    client_id=str(client_id),
+                    old_status=old_status.value,
+                    new_status=status.value,
                 )
                 return False
 
@@ -96,14 +97,15 @@ class TaskManager:
                     self._on_status_change(client_id, old_status, status, task)
             except Exception:  # pragma: no cover - defensive logging
                 logger.exception(
-                    "on_status_change hook raised for client %s", client_id,
+                    "task_status_change_hook_failed",
+                    client_id=str(client_id),
                 )
 
         logger.info(
-            "Task status changed for client %s: %s -> %s",
-            client_id,
-            old_status,
-            status,
+            "task_status_changed",
+            client_id=str(client_id),
+            old_status=old_status.value,
+            new_status=status.value,
         )
 
         return True

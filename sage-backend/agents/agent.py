@@ -15,8 +15,10 @@ from agents.mistakes_analysis import mistakes_analysis_tool
 from agents.mistakes_analysis.rule_parser import rules_to_string
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from models import Language
-from utils import Config, logger
+from utils.logging_config import get_logger
 from utils.thesis_vector import ThesisVector
+
+logger = get_logger(__name__)
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -28,6 +30,7 @@ if TYPE_CHECKING:
     from services.api_key_service import APIKeyService
     from services.api_key_validator import APIKeyValidator
     from services.user_config_service import UserConfigService
+    from utils import Config
 
 _LANGUAGE_LABEL_MAP = {
     Language.EN: "English (en)",
@@ -197,13 +200,11 @@ class Agent:
                 "Your API key is invalid. Please update your API key to continue using the service.",
             )
         except Exception as e:
-            msg = f"Client: {client_id}, Conversation: {conversation_id}"
-
-            logger.error(
-                "Agent chat processing error - %s: %s",
-                msg,
-                str(e),
-                exc_info=True,
+            logger.exception(
+                "agent_chat_processing_error",
+                client_id=str(client_id),
+                conversation_id=str(conversation_id),
+                error=str(e),
             )
 
             await self.__notification.send_error(

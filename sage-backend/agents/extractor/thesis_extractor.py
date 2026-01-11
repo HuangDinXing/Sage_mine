@@ -5,12 +5,13 @@ from langgraph.graph.state import CompiledStateGraph
 from langsmith import traceable
 
 from agents.extractor.data_extractor import DataExtractor, ThesisExtraction
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class ThesisDataExtractionError(Exception):
     """Exception raised when thesis data extraction fails."""
-
 
 
 class ThesisExtractionState(MessagesState):
@@ -35,7 +36,9 @@ class ThesisExtractor:
         return workflow_builder.compile()
 
     @traceable
-    async def extract_thesis_data(self, content: str, api_key: str) -> ThesisExtraction | None:
+    async def extract_thesis_data(
+        self, content: str, api_key: str,
+    ) -> ThesisExtraction | None:
         self._validate_input(content)
 
         initial_state: ThesisExtractionState = {
@@ -50,10 +53,9 @@ class ThesisExtractor:
                 initial_state,
             )
         except Exception as e:
-            logger.error(
-                "Error occurred while extracting thesis data: %s",
-                e,
-                exc_info=True,
+            logger.exception(
+                "thesis_data_extraction_failed",
+                error=str(e),
             )
             msg = f"Thesis data extraction failed: {e!s}"
             raise ThesisDataExtractionError(msg) from e
@@ -65,7 +67,7 @@ class ThesisExtractor:
         self,
         state: ThesisExtractionState,
     ) -> ThesisExtractionState:
-        logger.info("---EXTRACT DATA---")
+        logger.info("extract_data_node_started")
 
         try:
             state["extracted_data"] = await self._data_extractor.extract(
@@ -73,7 +75,7 @@ class ThesisExtractor:
                 state["api_key"],
             )
         except Exception as e:
-            logger.error("Data extraction failed: %s", e, exc_info=True)
+            logger.exception("data_extraction_failed", error=str(e))
             msg = f"Data extraction stage failed: {e!s}"
             raise ThesisDataExtractionError(msg) from e
         else:

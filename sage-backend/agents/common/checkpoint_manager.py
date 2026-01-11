@@ -10,8 +10,10 @@ from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from agents.common.agent_utils import build_workflow_config
-from utils import logger
 from utils.config import Config
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 if TYPE_CHECKING:
     from psycopg import AsyncConnection
@@ -39,13 +41,15 @@ class CheckpointManager:
         Raises:
             Exception: If database connection or checkpointer setup fails.
         """
-        logger.info("Setting up CheckpointManager")
+        logger.info("checkpoint_manager_setup_started")
 
         # Use MemorySaver for testing environment
         if self.__config.environment == "testing":
-            logger.info("Using MemorySaver for testing environment")
+            logger.info("checkpoint_manager_using_memory_saver", environment="testing")
             self.__checkpointer = MemorySaver()
-            logger.info("CheckpointManager setup completed with MemorySaver")
+            logger.info(
+                "checkpoint_manager_setup_completed", checkpointer_type="MemorySaver",
+            )
             return
 
         # Use PostgreSQL for production/dev environments
@@ -64,7 +68,9 @@ class CheckpointManager:
         self.__checkpointer = AsyncPostgresSaver(self.__pool)
         await self.__checkpointer.setup()
 
-        logger.info("CheckpointManager setup completed successfully")
+        logger.info(
+            "checkpoint_manager_setup_completed", checkpointer_type="AsyncPostgresSaver",
+        )
 
     def get_checkpointer(self) -> AsyncPostgresSaver | MemorySaver:
         """Get the checkpointer for LangGraph agents.
@@ -130,28 +136,26 @@ class CheckpointManager:
                 self.__checkpointer.delete_thread(str(conversation_id))
             else:
                 await self.__checkpointer.adelete_thread(str(conversation_id))
-            logger.debug("Deleted checkpoint: %s", str(conversation_id))
+            logger.debug("checkpoint_deleted", conversation_id=str(conversation_id))
         except Exception as e:
-            logger.error(
-                "Failed to delete checkpoint %s: %s",
-                str(conversation_id),
-                str(e),
-                exc_info=True,
+            logger.exception(
+                "checkpoint_delete_failed",
+                conversation_id=str(conversation_id),
+                error=str(e),
             )
             raise
 
     async def release(self) -> None:
         """Close the database connection pool and release resources."""
         if self.__pool is None:
-            logger.warning("CheckpointManager pool is None, nothing to release")
+            logger.warning("checkpoint_manager_pool_none")
             return
 
         try:
             await self.__pool.close()
-            logger.info("CheckpointManager connection pool closed")
+            logger.info("checkpoint_manager_pool_closed")
         except Exception as e:
-            logger.error(
-                "Error closing connection pool: %s",
-                str(e),
-                exc_info=True,
+            logger.exception(
+                "checkpoint_manager_pool_close_failed",
+                error=str(e),
             )
