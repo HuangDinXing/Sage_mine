@@ -5,11 +5,13 @@ from typing import Any
 from pypandoc import convert_text  # type: ignore[import-untyped]
 
 from models.thesis.thesis import ThesisResponse
-from utils import logger
 from utils.converter.bibtex_generator import BibTeXGenerator
 from utils.converter.config import CSL_STYLES, TemplateConfigFactory
 from utils.converter.thesis_formatter import ThesisFormatter
 from utils.file_util import FileUtil
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class DocxConversionError(Exception):
@@ -44,7 +46,7 @@ class DocxConverter:
         return await asyncio.to_thread(self.convert_to_docx, thesis)
 
     def convert_to_docx(self, thesis: ThesisResponse) -> str:
-        logger.info("Thesis %s DOCX conversion starting", thesis.id)
+        logger.info("docx_conversion_started", thesis_id=str(thesis.id))
 
         bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
         absolute_path = self.__create_docx_file_path()
@@ -80,7 +82,7 @@ class DocxConverter:
                 msg = f"Thesis {thesis.id} DOCX conversion failed"
                 raise DocxConversionError(msg)
 
-            logger.info("Thesis %s DOCX conversion completed", thesis.id)
+            logger.info("docx_conversion_completed", thesis_id=str(thesis.id))
 
             return absolute_path
         finally:

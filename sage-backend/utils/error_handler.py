@@ -10,7 +10,9 @@ import functools
 from collections.abc import Callable, Coroutine
 from typing import Any, ParamSpec, TypeVar, cast
 
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 P = ParamSpec("P")
 T = TypeVar("T")
@@ -82,7 +84,10 @@ def handle_errors(
             except Exception as e:
                 error_message = _get_error_message(e, mappings, default_message)
                 logger.warning(
-                    f"Error in {func.__qualname__}: {type(e).__name__}: {e}",
+                    "error_handler_caught_exception",
+                    function=func.__qualname__,
+                    exception_type=type(e).__name__,
+                    error=str(e),
                 )
                 raise RuntimeError(error_message) from e
 
@@ -93,7 +98,10 @@ def handle_errors(
             except Exception as e:
                 error_message = _get_error_message(e, mappings, default_message)
                 logger.warning(
-                    f"Error in {func.__qualname__}: {type(e).__name__}: {e}",
+                    "error_handler_caught_exception",
+                    function=func.__qualname__,
+                    exception_type=type(e).__name__,
+                    error=str(e),
                 )
                 raise RuntimeError(error_message) from e
 

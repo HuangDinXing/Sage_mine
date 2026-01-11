@@ -4,11 +4,13 @@ from pathlib import Path
 from pypandoc import convert_text  # type: ignore[import-untyped]
 
 from models import ThesisResponse
-from utils import logger
 from utils.converter.bibtex_generator import BibTeXGenerator
 from utils.converter.config import CSL_STYLES, TemplateConfigFactory
 from utils.converter.thesis_formatter import ThesisFormatter
 from utils.file_util import FileUtil
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class PdfConversionError(Exception):
@@ -43,7 +45,7 @@ class PdfConverter:
         return await asyncio.to_thread(self.convert_to_pdf, thesis)
 
     def convert_to_pdf(self, thesis: ThesisResponse) -> str:
-        logger.info("Thesis %s PDF conversion starting", thesis.id)
+        logger.info("pdf_conversion_started", thesis_id=str(thesis.id))
 
         bibtex_path = self.__bibtex_generator.generate_bibtex_from_thesis(thesis)
         relative_path, absolute_path = self.__create_pdf_file_paths()
@@ -76,7 +78,7 @@ class PdfConverter:
                 msg = f"Thesis {thesis.id} PDF conversion failed"
                 raise PdfConversionError(msg)
 
-            logger.info("Thesis %s PDF conversion completed", thesis.id)
+            logger.info("pdf_conversion_completed", thesis_id=str(thesis.id))
 
             return relative_path
         finally:
