@@ -1,4 +1,3 @@
-import logging
 import time
 from typing import Annotated
 from uuid import UUID
@@ -11,9 +10,10 @@ from containers import ApplicationContainer
 from dependencies.database import get_db_session_dependency
 from models.db import User
 from services.auth_service import AuthService
+from utils.logging_config import get_logger
 from websocket.connection_manager import ConnectionManager
 
-logger = logging.getLogger("routers.system")
+logger = get_logger(__name__)
 
 router = APIRouter(tags=["system"])
 
@@ -28,7 +28,7 @@ async def get_user(
     token: str | None = Query(None),
 ) -> User | None:
     if not token:
-        logger.warning("Failed to authenticate WebSocket connection: missing token")
+        logger.warning("websocket_auth_missing_token")
         return None
 
     user = None
@@ -37,8 +37,8 @@ async def get_user(
         user = await auth_service.get_current_user(token, session)
     except Exception as e:
         logger.warning(
-            "Failed to authenticate WebSocket connection: not valid token: %s",
-            e,
+            "websocket_auth_invalid_token",
+            error=str(e),
         )
         return None
 
@@ -61,15 +61,15 @@ async def handle_websocket_messages(
             client_id=client_id,
         )
     except Exception:
-        logger.exception("Failed to establish WebSocket connection")
+        logger.exception("websocket_connection_failed")
         await websocket.close(code=status.WS_1011_INTERNAL_ERROR)
         return
 
     logger.info(
-        "event=CONNECT client_id=%s user_id=%s ip=%s",
-        client_id,
-        user_id,
-        client_ip,
+        "websocket_connected",
+        client_id=str(client_id),
+        user_id=str(user_id),
+        client_ip=client_ip,
     )
 
     try:
@@ -87,17 +87,17 @@ async def handle_websocket_messages(
     except WebSocketDisconnect:
         duration = time.perf_counter() - start_time
         logger.info(
-            "event=DISCONNECT client_id=%s duration=%.2fs",
-            client_id,
-            duration,
+            "websocket_disconnected",
+            client_id=str(client_id),
+            duration_seconds=round(duration, 2),
         )
         await connection_manager.disconnect(client_id)
     except Exception:
         duration = time.perf_counter() - start_time
         logger.exception(
-            "event=ERROR client_id=%s duration=%.2fs",
-            client_id,
-            duration,
+            "websocket_error",
+            client_id=str(client_id),
+            duration_seconds=round(duration, 2),
         )
         await connection_manager.disconnect(client_id)
 

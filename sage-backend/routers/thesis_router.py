@@ -1,4 +1,3 @@
-import logging
 import shutil
 import tempfile
 from pathlib import Path
@@ -28,9 +27,10 @@ from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
 from utils.converter.docx_converter import DocxConverter
+from utils.logging_config import get_logger
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 @router.post("/", response_model=APIResponse[ThesisResponse], status_code=201)
@@ -55,7 +55,9 @@ async def create_thesis(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        print(f"Error creating thesis: {e}")
+        logger.exception(
+            "thesis_creation_failed", user_id=str(current_user.id), error=str(e),
+        )
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
