@@ -5,7 +5,9 @@ from pathlib import Path
 from benchmark.dataset import BenchmarkDataset
 from benchmark.evaluator import EvaluationResult
 from benchmark.metrics import BenchmarkResults
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class BenchmarkReporter:
@@ -44,11 +46,9 @@ class BenchmarkReporter:
         report_paths["markdown"] = md_path
 
         logger.debug(
-            "reports_generated",
-            extra={
-                "output_directory": str(self.output_dir),
-                "report_count": len(report_paths),
-            },
+            "benchmark_reports_generated",
+            output_directory=str(self.output_dir),
+            report_count=len(report_paths),
         )
         return report_paths
 
@@ -74,8 +74,8 @@ class BenchmarkReporter:
             json.dump(report, f, indent=2, ensure_ascii=False)
 
         logger.debug(
-            "json_report_saved",
-            extra={"output_path": str(output_path)},
+            "benchmark_json_report_saved",
+            output_path=str(output_path),
         )
 
     def _generate_header(self, dataset: BenchmarkDataset) -> str:
@@ -106,10 +106,10 @@ class BenchmarkReporter:
         stats = dataset.calculate_statistics()
         return f"""## Dataset Statistics
 
-- **Total Samples:** {stats['total_samples']}
-- **Total Expected Errors:** {stats['total_expected_errors']}
-- **Average Errors per Sample:** {stats['avg_errors_per_sample']:.2f}
-- **Unique Rules:** {stats['unique_rules']}
+- **Total Samples:** {stats["total_samples"]}
+- **Total Expected Errors:** {stats["total_expected_errors"]}
+- **Average Errors per Sample:** {stats["avg_errors_per_sample"]:.2f}
+- **Unique Rules:** {stats["unique_rules"]}
 """
 
     def _generate_overall_performance(self, metrics: BenchmarkResults) -> str:
@@ -278,6 +278,6 @@ class BenchmarkReporter:
             f.write(report_content)
 
         logger.debug(
-            "markdown_report_saved",
-            extra={"output_path": str(output_path)},
+            "benchmark_markdown_report_saved",
+            output_path=str(output_path),
         )

@@ -10,7 +10,9 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class ErrorAnnotation(BaseModel):
@@ -72,7 +74,9 @@ class BenchmarkDataset:
     """
 
     def __init__(
-        self, dataset_path: str | Path, dataset_root: str | Path | None = None,
+        self,
+        dataset_path: str | Path,
+        dataset_root: str | Path | None = None,
     ):
         """Initialize the dataset.
 
@@ -95,8 +99,8 @@ class BenchmarkDataset:
             raise FileNotFoundError(msg)
 
         logger.debug(
-            "dataset_loading_started",
-            extra={"dataset_path": str(self.dataset_path)},
+            "benchmark_dataset_loading_started",
+            dataset_path=str(self.dataset_path),
         )
 
         line_num = 0
@@ -113,13 +117,15 @@ class BenchmarkDataset:
                         self.samples.append(sample)
                     except json.JSONDecodeError as e:
                         logger.warning(
-                            "invalid_json_in_dataset",
-                            extra={"line_number": line_num, "error": str(e)},
+                            "benchmark_invalid_json_in_dataset",
+                            line_number=line_num,
+                            error=str(e),
                         )
                     except Exception as e:
                         logger.warning(
-                            "invalid_sample_in_dataset",
-                            extra={"line_number": line_num, "error": str(e)},
+                            "benchmark_invalid_sample_in_dataset",
+                            line_number=line_num,
+                            error=str(e),
                         )
 
         except Exception as e:
@@ -131,11 +137,9 @@ class BenchmarkDataset:
             raise ValueError(msg)
 
         logger.debug(
-            "dataset_loading_completed",
-            extra={
-                "dataset_path": str(self.dataset_path),
-                "samples_count": len(self.samples),
-            },
+            "benchmark_dataset_loading_completed",
+            dataset_path=str(self.dataset_path),
+            samples_count=len(self.samples),
         )
 
     def __len__(self) -> int:
@@ -232,17 +236,15 @@ class BenchmarkDataset:
             error_msg += f"\nValid rule names: {sorted(valid_rule_names)}"
 
             logger.error(
-                "invalid_rule_names_found",
-                extra={
-                    "invalid_rules": sorted(invalid_rules),
-                    "affected_samples_count": len(samples_with_invalid_rules),
-                },
+                "benchmark_invalid_rule_names_found",
+                invalid_rules=sorted(invalid_rules),
+                affected_samples_count=len(samples_with_invalid_rules),
             )
             raise ValueError(error_msg)
 
         logger.debug(
-            "rule_validation_passed",
-            extra={"validated_rules_count": len(valid_rule_names)},
+            "benchmark_rule_validation_passed",
+            validated_rules_count=len(valid_rule_names),
         )
 
     def calculate_statistics(self) -> dict[str, Any]:

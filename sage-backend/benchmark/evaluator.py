@@ -12,8 +12,10 @@ from models.thesis.thesis import ThesisResponse, ThesisUpdateData
 from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
-from utils import logger
+from utils.logging_config import get_logger
 from utils.thesis_vector import ThesisVector
+
+logger = get_logger(__name__)
 
 BENCHMARK_USER_ID = UUID("00000000-0000-0000-0000-000000000001")
 
@@ -97,16 +99,17 @@ class BenchmarkEvaluator:
                 ),
             )
         except FileNotFoundError as e:
-            logger.error(
-                "pdf_not_found",
-                extra={"sample_id": sample.id, "error": str(e)},
+            logger.exception(
+                "benchmark_pdf_not_found",
+                sample_id=sample.id,
+                error=str(e),
             )
             return self.__build_error_result(sample, str(e))
         except Exception as e:
-            logger.error(
-                "evaluation_failed",
-                extra={"sample_id": sample.id, "error": str(e)},
-                exc_info=True,
+            logger.exception(
+                "benchmark_evaluation_failed",
+                sample_id=sample.id,
+                error=str(e),
             )
             return self.__build_error_result(sample, str(e))
         else:
