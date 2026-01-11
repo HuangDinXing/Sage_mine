@@ -74,6 +74,9 @@ services:
       # Cache directories
       - HF_HOME=/app/.cache/huggingface
       - TORCH_HOME=/app/.cache/torch
+      # Logging configuration
+      - LOG_JSON=1
+      - LOG_LEVEL=INFO
     depends_on:
       chroma:
         condition: service_started

@@ -100,7 +100,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     OMP_NUM_THREADS=4 \
     DOCLING_NUM_THREADS=4 \
     HF_HOME=/app/.cache/huggingface \
-    TORCH_HOME=/app/.cache/torch
+    TORCH_HOME=/app/.cache/torch \
+    LOG_JSON=1 \
+    LOG_LEVEL=INFO
 
 WORKDIR /app
 
