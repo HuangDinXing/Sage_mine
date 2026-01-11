@@ -1,7 +1,7 @@
 """FastAPI application entry point."""
 
 from core import create_app
-from utils.logger import setup_logging
+from utils.logging_config import setup_logging
 
 setup_logging()
 
@@ -18,4 +18,5 @@ if __name__ == "__main__":
         port=8000,
         proxy_headers=True,
         access_log=False,
+        log_config=None,
     )
