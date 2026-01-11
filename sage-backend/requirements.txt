@@ -75,6 +75,7 @@ types-python-jose==3.3.4.20240106
 
 # Logging
 rich==14.1.0
+structlog>=24.1.0
 
 # Config
 pydantic-settings==2.10.1

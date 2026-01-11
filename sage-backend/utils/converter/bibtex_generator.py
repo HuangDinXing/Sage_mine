@@ -6,7 +6,9 @@ from typing import Any, ClassVar
 
 from models.thesis import Reference
 from models.thesis.thesis import ThesisResponse
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class BibTeXGenerator:
@@ -52,7 +54,7 @@ class BibTeXGenerator:
         with Path(output_path).open("w", encoding="utf-8") as f:
             f.write(content)
 
-        logger.info("BibTeX 檔案已生成: %s", output_path)
+        logger.info("bibtex_file_generated", output_path=output_path)
 
         return output_path
 
@@ -68,7 +70,9 @@ class BibTeXGenerator:
                 entry = self.__convert_reference_to_bibtex(ref)
                 entries.append(entry)
             except Exception as e:
-                logger.error("參考文獻 %s 處理失敗: %s", i + 1, e)
+                logger.exception(
+                    "bibtex_reference_processing_failed", index=i + 1, error=str(e),
+                )
                 entries.append(self.__create_error_entry(i + 1, str(e)))
 
         header = self.HEADER_LINES

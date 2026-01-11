@@ -11,7 +11,9 @@ from rich.panel import Panel
 from rich.table import Table
 
 from containers import ApplicationContainer
-from utils import logger
+from utils.logging_config import get_logger, setup_logging
+
+logger = get_logger(__name__)
 
 if TYPE_CHECKING:
     from db.database import Database
@@ -64,10 +66,12 @@ def _setup_environment(args: argparse.Namespace) -> None:
         args: Parsed command-line arguments
     """
     os.environ["ENVIRONMENT"] = "testing"
-    logger.debug("Environment set to: testing")
+    logger.debug("benchmark_environment_set", environment="testing")
 
     if args.verbose:
         logging.getLogger().setLevel(logging.DEBUG)
+
+    setup_logging()
 
 
 async def _initialize_dependencies() -> tuple[Any, ...]:
@@ -131,9 +135,7 @@ def _create_summary_table(metrics: Any) -> Table:
     summary_table.add_row(
         "Failed",
         str(
-            (metrics.total_samples - metrics.successful_evaluations)
-            if metrics
-            else 0,
+            (metrics.total_samples - metrics.successful_evaluations) if metrics else 0,
         ),
     )
 
@@ -177,12 +179,13 @@ async def main() -> int:
     dataset_path = Path(args.dataset)
     output_dir = "datasets/benchmark/results/"
 
-    logger.debug("Dataset: %s", dataset_path)
-    logger.debug("Output: %s", output_dir)
+    logger.debug(
+        "benchmark_cli_config", dataset=str(dataset_path), output_dir=output_dir,
+    )
 
     try:
         if not dataset_path.exists():
-            logger.error("Dataset file not found: %s", dataset_path)
+            logger.error("benchmark_dataset_not_found", dataset_path=str(dataset_path))
             return 1
 
         container, _db, _checkpoint_manager, runner = await _initialize_dependencies()
@@ -197,13 +200,13 @@ async def main() -> int:
         try:
             await container.database().dispose()
         except Exception as e:
-            logger.warning("Error during container cleanup: %s", e)
+            logger.warning("benchmark_container_cleanup_error", error=str(e))
     except KeyboardInterrupt:
         console.print("\n[yellow]Benchmark interrupted by user[/yellow]")
         return 130
     except Exception as e:
         console.print(f"\n[bold red]Benchmark failed:[/bold red] {e}")
-        logger.error("Benchmark failed: %s", e, exc_info=True)
+        logger.exception("benchmark_execution_failed", error=str(e))
         return 1
     else:
         return 0

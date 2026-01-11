@@ -24,8 +24,11 @@ from docling_core.types.doc import (
     Size,
 )
 
-from utils import FileUtil, logger
+from utils import FileUtil
 from utils.config import Config
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class FileToMarkdown:
@@ -54,16 +57,19 @@ class FileToMarkdown:
 
             total_time = time.perf_counter() - total_start
             logger.info(
-                f"Document conversion completed successfully - "
-                f"file: {file_path.name}, time: {total_time:.2f}s, "
-                f"images: {len(images)}, content: {len(content)} chars",
+                "document_conversion_completed",
+                file_name=file_path.name,
+                duration_seconds=round(total_time, 2),
+                images_count=len(images),
+                content_length=len(content),
             )
         except Exception as e:
             total_time = time.perf_counter() - total_start
-            logger.error(
-                f"Document conversion failed - "
-                f"file: {file_path.name}, time: {total_time:.2f}s, error: {e}",
-                exc_info=True,
+            logger.exception(
+                "document_conversion_failed",
+                file_name=file_path.name,
+                duration_seconds=round(total_time, 2),
+                error=str(e),
             )
 
             if images:
@@ -101,8 +107,8 @@ class FileToMarkdown:
                 result.input._backend.unload()  # noqa: SLF001
             except Exception as unload_error:
                 logger.warning(
-                    f"Failed to unload backend, may cause memory leak - "
-                    f"error: {unload_error}",
+                    "document_backend_unload_failed",
+                    error=str(unload_error),
                 )
 
     def _replace_image_alts(
@@ -140,8 +146,9 @@ class FileToMarkdown:
                     error_image_path = Path("/app/static/images/error_placeholder.png")
 
                     logger.warning(
-                        f"Failed to retrieve image, using error placeholder - "
-                        f"caption: {caption}, index: {index}",
+                        "document_image_retrieval_failed",
+                        caption=caption,
+                        index=index,
                     )
 
                     img_data = error_image_path.read_bytes()

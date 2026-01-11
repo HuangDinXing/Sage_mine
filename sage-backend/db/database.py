@@ -7,7 +7,9 @@ from typing import Any
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class Database(ABC):
@@ -50,15 +52,15 @@ class Database(ABC):
             try:
                 await session.close()
             except Exception as e:
-                logger.error("Error closing database session: %s", e)
+                logger.exception("database_session_close_failed", error=str(e))
 
     async def dispose(self) -> None:
         if not hasattr(self, "async_engine") or self.async_engine is None:
-            logger.warning("Async engine is not initialized; nothing to dispose.")
+            logger.warning("database_engine_not_initialized")
             return
 
         try:
             await self.async_engine.dispose()
-            logger.info("Database connections cleaned up successfully.")
+            logger.info("database_connections_disposed")
         except Exception as e:
-            logger.error("Error during database cleanup: %s", e)
+            logger.exception("database_cleanup_failed", error=str(e))

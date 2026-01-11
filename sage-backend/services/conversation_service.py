@@ -15,7 +15,9 @@ from models.conversation import ConversationCreateData, ConversationResponse
 from models.thesis.thesis import ThesisResponse
 from repositories.conversation_repository import ConversationRepository
 from repositories.thesis_repository import ThesisRepository
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class ConversationService:
@@ -51,7 +53,8 @@ class ConversationService:
         conversations = await conversation_repository.get_by_thesis_id(thesis_id)
 
         return [
-            ConversationResponse.model_validate(conversation) for conversation in conversations
+            ConversationResponse.model_validate(conversation)
+            for conversation in conversations
         ]
 
     async def __get_conversation_by_id(
@@ -62,7 +65,9 @@ class ConversationService:
         conversation_repository = ConversationRepository(session=session)
         conversation = await conversation_repository.get_by_id(conversation_id)
 
-        return ConversationResponse.model_validate(conversation) if conversation else None
+        return (
+            ConversationResponse.model_validate(conversation) if conversation else None
+        )
 
     async def chat(
         self,
@@ -74,15 +79,18 @@ class ConversationService:
 
         if not db_thesis:
             logger.warning(
-                "Thesis not found - thesis_id=%s client_id=%s",
-                request.thesis_id,
-                request.client_id,
+                "thesis_not_found",
+                thesis_id=str(request.thesis_id),
+                client_id=request.client_id,
+                user_id=str(request.user_id),
             )
             raise HTTPException(status_code=404, detail="論文不存在")
 
         thesis = ThesisResponse.model_validate(db_thesis)
 
-        conversation = await self.__get_conversation_by_id(request.conversation_id, session)
+        conversation = await self.__get_conversation_by_id(
+            request.conversation_id, session,
+        )
         if not conversation:
             conversation = await self.create_conversation(
                 thesis_id=request.thesis_id,
@@ -98,11 +106,14 @@ class ConversationService:
                 user_id=request.user_id,
                 thesis=thesis,
             )
-        except Exception:
+        except Exception as e:
             logger.exception(
-                "Agent.chat failed for client_id=%s conversation_id=%s",
-                request.client_id,
-                request.conversation_id,
+                "agent_chat_failed",
+                client_id=request.client_id,
+                conversation_id=str(request.conversation_id),
+                user_id=str(request.user_id),
+                thesis_id=str(request.thesis_id),
+                error=str(e),
             )
 
     async def get_conversation_history(

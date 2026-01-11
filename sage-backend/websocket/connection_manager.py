@@ -1,13 +1,14 @@
-
 from uuid import UUID, uuid4
 
 from fastapi import WebSocket
 
-from utils import logger
+from utils.logging_config import get_logger
 
 from .context import RPCContext
 from .jsonrpc import JSONRPCHandler, JSONRPCRequest, JSONRPCResponse
 from .method_registry import MethodRegistry
+
+logger = get_logger(__name__)
 
 
 class ConnectionManager:
@@ -39,9 +40,11 @@ class ConnectionManager:
             try:
                 await connection.close()
             except RuntimeError as e:
-                logger.debug("WebSocket already closed for %s: %s", client_id, e)
+                logger.debug(
+                    "websocket_already_closed", client_id=str(client_id), error=str(e),
+                )
             except Exception:
-                logger.exception("Error closing websocket for %s", client_id)
+                logger.exception("websocket_close_error", client_id=str(client_id))
 
     async def send_message(
         self,
@@ -56,7 +59,7 @@ class ConnectionManager:
         try:
             await connection.send_text(message.model_dump_json())
         except Exception:
-            logger.exception("Error sending message to client %s", client_id)
+            logger.exception("websocket_send_message_failed", client_id=str(client_id))
             await self.disconnect(client_id)
             return False
 
@@ -102,9 +105,9 @@ class ConnectionManager:
 
         except Exception as e:
             logger.exception(
-                "Error handling message from client %s: %s",
-                client_id,
-                e,
+                "websocket_handle_message_failed",
+                client_id=str(client_id),
+                error=str(e),
             )
             error_response = JSONRPCHandler.create_error_response(
                 code=-32700,
@@ -138,9 +141,10 @@ class ConnectionManager:
                 )
         except Exception as e:
             logger.exception(
-                "Error calling method '%s' for client %s",
-                request.method,
-                client_id,
+                "websocket_method_call_failed",
+                method=request.method,
+                client_id=str(client_id),
+                error=str(e),
             )
 
             if not request.is_notification:

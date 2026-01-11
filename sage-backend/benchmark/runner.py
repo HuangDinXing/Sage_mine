@@ -21,8 +21,11 @@ from benchmark.reporter import BenchmarkReporter
 from db.database import Database
 from models.user import UserCreateData
 from repositories.user_repository import UserRepository
-from utils import Config, logger
+from utils import Config
+from utils.logging_config import get_logger
 from utils.thesis_vector import ThesisVector
+
+logger = get_logger(__name__)
 
 BENCHMARK_USER_ID = UUID("00000000-0000-0000-0000-000000000001")
 BENCHMARK_USER_EMAIL = "benchmark@system.internal"
@@ -98,9 +101,9 @@ class BenchmarkRunner:
         if benchmark_image_dir.exists():
             try:
                 shutil.rmtree(benchmark_image_dir)
-                logger.info("Cleaned up benchmark images directory")
+                logger.info("benchmark_images_cleanup_completed")
             except Exception as e:
-                logger.warning("Failed to clean benchmark images: %s", e)
+                logger.warning("benchmark_images_cleanup_failed", error=str(e))
 
         # Recreate the directory
         benchmark_image_dir.mkdir(parents=True, exist_ok=True)
@@ -154,16 +157,13 @@ class BenchmarkRunner:
                     sample_elapsed_time = time.time() - sample_start_time
                 except Exception as e:
                     sample_elapsed_time = time.time() - sample_start_time
-                    logger.error(
+                    logger.exception(
                         "sample_evaluation_failed",
-                        extra={
-                            "sample_index": sample_index,
-                            "total_samples": len(dataset),
-                            "sample_id": sample.id,
-                            "elapsed_time": sample_elapsed_time,
-                            "error": str(e),
-                        },
-                        exc_info=True,
+                        sample_index=sample_index,
+                        total_samples=len(dataset),
+                        sample_id=sample.id,
+                        elapsed_time=sample_elapsed_time,
+                        error=str(e),
                     )
                     result = EvaluationResult(
                         sample_id=sample.id,
@@ -185,10 +185,10 @@ class BenchmarkRunner:
         )
 
         logger.info(
-            "[green]Completed %d evaluations in %.1fs (avg: %.1fs/sample)\r\n",
-            len(dataset),
-            total_elapsed_time,
-            average_time_per_sample,
+            "benchmark_evaluations_completed",
+            total_evaluations=len(dataset),
+            total_elapsed_time=round(total_elapsed_time, 1),
+            average_time_per_sample=round(average_time_per_sample, 1),
         )
 
         return evaluation_results

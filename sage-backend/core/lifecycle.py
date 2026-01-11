@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, Any
 
 from containers import ApplicationContainer
 from exceptions.exceptions import DatabaseMigrationError
-from utils import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable
@@ -37,14 +39,14 @@ class LifecycleManager:
         Args:
             app: FastAPI application instance
         """
-        logger.info("Initializing dependency injection container...")
+        logger.info("app_startup_container_init_started")
 
         # Initialize DI container
         self.container = ApplicationContainer()
         app.container = self.container  # type: ignore[attr-defined]
 
         # Run database migrations
-        logger.info("Starting database migration...")
+        logger.info("app_startup_migration_started")
         database: Database = self.container.database()
         if not await database.migrate():
             error_msg = (
@@ -52,15 +54,15 @@ class LifecycleManager:
                 "Application cannot start without a migrated database. "
                 "Check logs above for details."
             )
-            logger.critical(error_msg)
+            logger.critical("app_startup_migration_failed", error=error_msg)
             raise DatabaseMigrationError(error_msg)
-        logger.info("Database migration completed successfully.")
+        logger.info("app_startup_migration_completed")
 
         # Setup CheckpointManager
-        logger.info("Initializing CheckpointManager...")
+        logger.info("app_startup_checkpoint_init_started")
         checkpoint_manager = self.container.checkpoint_manager()
         await checkpoint_manager.setup()
-        logger.info("CheckpointManager initialized successfully.")
+        logger.info("app_startup_checkpoint_init_completed")
 
         # Wire dependencies
         self.container.wire(
@@ -75,14 +77,14 @@ class LifecycleManager:
             ],
         )
 
-        logger.info("Dependency injection container initialized successfully.")
+        logger.info("app_startup_container_init_completed")
 
     async def shutdown(self) -> None:
         """Execute shutdown sequence with error collection."""
-        logger.info("Shutting down...")
+        logger.info("app_shutdown_started")
 
         if not self.container:
-            logger.warning("No container to shutdown")
+            logger.warning("app_shutdown_no_container")
             return
 
         errors: list[str] = []
@@ -92,10 +94,10 @@ class LifecycleManager:
             checkpoint_manager: CheckpointManager = self.container.checkpoint_manager()
             if checkpoint_manager:
                 await checkpoint_manager.release()
-                logger.info("CheckpointManager cleanup completed.")
+                logger.info("app_shutdown_checkpoint_cleanup_completed")
         except Exception as e:
             error_msg = f"CheckpointManager cleanup error: {e}"
-            logger.error(error_msg)
+            logger.exception("app_shutdown_checkpoint_cleanup_failed", error=str(e))
             errors.append(error_msg)
 
         # Cleanup Database connections
@@ -103,18 +105,21 @@ class LifecycleManager:
             database: Database = self.container.database()
             if database and hasattr(database, "dispose"):
                 await database.dispose()
-                logger.info("Database cleanup completed.")
+                logger.info("app_shutdown_database_cleanup_completed")
         except Exception as e:
             error_msg = f"Database cleanup error: {e}"
-            logger.error(error_msg)
+            logger.exception("app_shutdown_database_cleanup_failed", error=str(e))
             errors.append(error_msg)
 
         if errors:
-            logger.warning("Shutdown completed with errors: %s", "; ".join(errors))
+            logger.warning(
+                "app_shutdown_completed_with_errors",
+                error_count=len(errors),
+            )
         else:
-            logger.info("Container shutdown completed successfully.")
+            logger.info("app_shutdown_completed_successfully")
 
-        logger.info("Shutdown completed.")
+        logger.info("app_shutdown_finished")
 
     @asynccontextmanager
     async def lifespan(self, app: FastAPI) -> AsyncGenerator[None]:

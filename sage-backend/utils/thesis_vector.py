@@ -13,7 +13,9 @@ from pydantic import SecretStr
 
 from models.thesis.thesis import ThesisResponse
 from utils import Config
-from utils.logger import logger
+from utils.logging_config import get_logger
+
+logger = get_logger(__name__)
 
 
 class ThesisVector:
@@ -46,7 +48,9 @@ class ThesisVector:
         collection_name = self._get_collection_name(config.environment)
 
         logger.debug(
-            f"Initializing ThesisVector with collection: {collection_name} (environment: {config.environment})",
+            "thesis_vector_initialized",
+            collection=collection_name,
+            environment=config.environment,
         )
 
         self.__vector_store = Chroma(
@@ -91,10 +95,10 @@ class ThesisVector:
         await self.delete_thesis(thesis_id=thesis.id)
 
         logger.debug(
-            "Adding thesis %s with %d chunks to %s environment",
-            thesis.id,
-            len(chunks),
-            self.config.environment,
+            "thesis_vector_adding_thesis",
+            thesis_id=str(thesis.id),
+            chunks_count=len(chunks),
+            environment=self.config.environment,
         )
 
         await self.__vector_store.aadd_documents(chunks)
@@ -105,10 +109,10 @@ class ThesisVector:
         ).get("ids", [])
 
         logger.debug(
-            "Deleting thesis %s with %d chunks from %s environment",
-            thesis_id,
-            len(ids),
-            self.config.environment,
+            "thesis_vector_deleting_thesis",
+            thesis_id=str(thesis_id),
+            chunks_count=len(ids),
+            environment=self.config.environment,
         )
 
         if ids:
@@ -121,14 +125,14 @@ class ThesisVector:
         k: int = 4,
     ) -> list[Document]:
         if not queries:
-            logger.warning("No queries provided for search.")
+            logger.warning("thesis_vector_no_queries")
             return []
 
         logger.debug(
-            "Searching thesis %s in %s environment with %d queries",
-            thesis_id,
-            self.config.environment,
-            len(queries),
+            "thesis_vector_searching",
+            thesis_id=thesis_id,
+            environment=self.config.environment,
+            queries_count=len(queries),
         )
 
         # Build filter - always filter by thesis_id
@@ -163,8 +167,8 @@ class ThesisVector:
 
     def reset(self) -> None:
         logger.debug(
-            "Resetting vector store in %s environment",
-            self.config.environment,
+            "thesis_vector_resetting",
+            environment=self.config.environment,
         )
 
         self.__vector_store.delete_collection()
