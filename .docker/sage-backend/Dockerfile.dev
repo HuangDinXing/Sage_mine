@@ -1,0 +1,169 @@
+# syntax=docker/dockerfile:1.4
+# =============================================================================
+# 階段 1: 基礎依賴層 (不依賴 CUDA 版本，可以快取)
+# =============================================================================
+FROM ubuntu:22.04 AS base-deps
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 安裝系統依賴 + Python (這層很少變動，會被快取)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    software-properties-common \
+    gnupg \
+    gpg-agent \
+    ca-certificates \
+    curl \
+    wget \
+    git \
+    build-essential \
+    pkg-config \
+    libpq-dev \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libpng-dev \
+    libjpeg-dev \
+    libtiff-dev \
+    poppler-utils \
+    && add-apt-repository ppa:deadsnakes/ppa -y \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends \
+    python3.13 \
+    python3.13-venv \
+    python3.13-dev \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/bin/python3.13 /usr/bin/python3 \
+    && ln -sf /usr/bin/python3.13 /usr/bin/python \
+    && curl -sS https://bootstrap.pypa.io/get-pip.py | python3.13
+
+# 安裝 TeXLive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    lmodern \
+    texlive \
+    texlive-xetex \
+    texlive-latex-extra \
+    texlive-fonts-recommended \
+    texlive-lang-chinese \
+    && rm -rf /var/lib/apt/lists/*
+
+# 安裝 Pandoc (很少變動)
+RUN mkdir -p /tmp/pandoc-tools \
+    && cd /tmp/pandoc-tools \
+    && wget -q https://github.com/jgm/pandoc/releases/download/3.7.0.2/pandoc-3.7.0.2-1-amd64.deb \
+    && dpkg -i pandoc-3.7.0.2-1-amd64.deb \
+    && wget -q https://github.com/lierdakil/pandoc-crossref/releases/download/v0.3.20/pandoc-crossref-Linux-X64.tar.xz \
+    && tar -xf pandoc-crossref-Linux-X64.tar.xz \
+    && mv pandoc-crossref /usr/local/bin/ \
+    && chmod +x /usr/local/bin/pandoc-crossref \
+    && cd / \
+    && rm -rf /tmp/pandoc-tools
+
+# =============================================================================
+# 階段 2: Python 依賴層 (使用快取掛載加速)
+# =============================================================================
+FROM base-deps AS python-deps
+
+WORKDIR /app
+
+# 先複製 requirements.txt (利用 Docker 層快取)
+COPY ./sage-backend/requirements.txt .
+
+# 使用 BuildKit 快取掛載，pip 下載的套件會被快取
+# 即使重建也不需要重新下載
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements.txt
+
+# 安裝 ONNX Runtime GPU for CUDA 13.x (nightly build)
+# 官方文檔: https://onnxruntime.ai/docs/install/#nightly-for-cuda-13x
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --pre --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
+
+# 修復 OpenCV
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip uninstall -y opencv-python opencv-python-headless 2>/dev/null || true \
+    && pip install opencv-contrib-python==4.10.0.84
+
+# =============================================================================
+# 階段 3: 最終映像 (結合 CUDA + 已安裝的套件)
+# =============================================================================
+FROM nvidia/cuda:13.0.0-cudnn-runtime-ubuntu22.04 AS final
+
+# 設定環境變數
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    CUDA_HOME=/usr/local/cuda \
+    PATH=/usr/local/cuda/bin:$PATH \
+    LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH \
+    CUDA_MODULE_LOADING=LAZY \
+    DOCLING_DEVICE=cuda \
+    OMP_NUM_THREADS=4 \
+    DOCLING_NUM_THREADS=4 \
+    HF_HOME=/tmp/hf_cache \
+    TORCH_HOME=/tmp/torch_cache
+
+WORKDIR /app
+
+# 從 base-deps 複製系統工具和 Python
+COPY --from=base-deps /usr /usr
+COPY --from=base-deps /etc /etc
+COPY --from=base-deps /lib /lib
+COPY --from=base-deps /var /var
+
+# 確保 fontconfig 存在並重建字體快取，讓剛安裝的字體可用
+RUN apt-get update && apt-get install -y --no-install-recommends fontconfig \
+    && fc-cache -f -v \
+    && fc-list | head -n 20 \
+    && rm -rf /var/lib/apt/lists/*
+
+# 將專案字體複製到系統字體目錄並更新快取
+COPY ./sage-backend/static/fonts /usr/local/share/fonts/sage
+RUN chmod -R 755 /usr/local/share/fonts/sage \
+    && fc-cache -f -v
+
+# 從 python-deps 複製已安裝的 Python 套件
+COPY --from=python-deps /usr/local/lib/python3.13 /usr/local/lib/python3.13
+COPY --from=python-deps /usr/local/bin /usr/local/bin
+
+# =============================================================================
+# 安裝 PyTorch with CUDA 支援 (這是唯一需要根據 CUDA 版本變動的部分)
+# =============================================================================
+ARG TORCH_CUDA=cu130
+ARG TORCH_VERSION=2.9.1
+ARG TORCHVISION_VERSION=0.24.1
+
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install \
+    torch==${TORCH_VERSION} \
+    torchvision==${TORCHVISION_VERSION} \
+    --index-url https://download.pytorch.org/whl/${TORCH_CUDA}
+
+# Flash Attention (可選)
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install flash-attn --no-build-isolation 2>/dev/null || \
+    echo "Flash Attention 安裝失敗，將使用 SDPA 替代"
+
+# 健康檢查腳本
+RUN echo '#!/bin/bash\n\
+    python3 -c "\
+    import torch\n\
+    print(\"=\" * 50)\n\
+    print(\"GPU Status Check\")\n\
+    print(\"=\" * 50)\n\
+    print(f\"PyTorch version: {torch.__version__}\")\n\
+    print(f\"CUDA available: {torch.cuda.is_available()}\")\n\
+    if torch.cuda.is_available():\n\
+    print(f\"CUDA version: {torch.version.cuda}\")\n\
+    print(f\"GPU count: {torch.cuda.device_count()}\")\n\
+    for i in range(torch.cuda.device_count()):\n\
+    print(f\"  GPU {i}: {torch.cuda.get_device_name(i)}\")\n\
+    props = torch.cuda.get_device_properties(i)\n\
+    print(f\"    Memory: {props.total_memory / 1024**3:.1f} GB\")\n\
+    else:\n\
+    print(\"WARNING: CUDA is not available!\")\n\
+    print(\"=\" * 50)\n\
+    "' > /usr/local/bin/check-gpu && chmod +x /usr/local/bin/check-gpu
+
+EXPOSE 8000

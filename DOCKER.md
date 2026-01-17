@@ -141,24 +141,24 @@ docker compose -f compose.prod.yaml up -d --build
 docker compose -f compose.prod.yaml down
 
 # 查看特定服務的 logs
-docker compose -f compose.dev.yaml logs -f backend
-docker compose -f compose.dev.yaml logs -f thesis-editor
+docker compose -f compose.dev.yaml logs -f sage-backend
+docker compose -f compose.dev.yaml logs -f sage-frontend
 
 # 進入容器內部
-docker compose -f compose.dev.yaml exec backend bash
-docker compose -f compose.dev.yaml exec thesis-editor sh
+docker compose -f compose.dev.yaml exec sage-backend bash
+docker compose -f compose.dev.yaml exec sage-frontend sh
 ```
 
 ## 架構說明
 
 ### 服務組成
 
-1. **thesis-editor** (Next.js frontend)
+1. **sage-frontend** (Next.js frontend)
    - Port: 3000
    - 開發模式：hot-reload 支援
    - 生產模式：standalone output
 
-2. **backend** (FastAPI)
+2. **sage-backend** (FastAPI)
    - Port: 8000
    - GPU/CUDA 支援（Docling 文件處理）
    - 包含 Pandoc、TeXLive 等文件工具
@@ -184,7 +184,7 @@ docker compose -f compose.dev.yaml exec thesis-editor sh
   - Stage 3: 最終映像（CUDA runtime + 應用程式）
   - 非 root 用戶運行
 
-#### Frontend (thesis-editor)
+#### Frontend (sage-frontend)
 - **Dev**: 基於 Node 23 Alpine
   - pnpm cache mount
   - Volume mount 支援 hot-reload
@@ -302,20 +302,20 @@ docker compose -f compose.prod.yaml up --scale backend=3
 **Backend:**
 ```bash
 # 更新 requirements.txt 後重新建置
-docker compose -f compose.dev.yaml build --no-cache backend
+docker compose -f compose.dev.yaml build --no-cache sage-backend
 ```
 
 **Frontend:**
 ```bash
 # 更新 package.json 後重新建置
-docker compose -f compose.dev.yaml build --no-cache thesis-editor
+docker compose -f compose.dev.yaml build --no-cache sage-frontend
 ```
 
 ### 資料備份
 
 ```bash
 # 備份 PostgreSQL
-docker compose -f compose.prod.yaml exec postgres pg_dump -U user ask_my_thesis_db > backup.sql
+docker compose -f compose.prod.yaml exec postgres pg_dump -U user sage_db > backup.sql
 
 # 備份 Chroma 資料
 docker cp $(docker compose -f compose.prod.yaml ps -q chroma):/chroma/chroma ./chroma-backup
@@ -350,11 +350,11 @@ docker compose -f compose.prod.yaml ps
 所有服務已配置自動日誌輪替，避免日誌文件無限增長：
 
 **開發環境（compose.dev.yaml）：**
-- thesis-editor & backend: 最大 50MB，保留 5 個檔案
+- sage-frontend & sage-backend: 最大 50MB，保留 5 個檔案
 - postgres & chroma: 最大 20MB，保留 3 個檔案
 
 **生產環境（compose.prod.yaml）：**
-- thesis-editor & backend: 最大 10MB，保留 3 個檔案
+- sage-frontend & sage-backend: 最大 10MB，保留 3 個檔案
 - postgres & chroma: 最大 10MB，保留 2 個檔案
 
 所有日誌都會自動壓縮以節省空間。

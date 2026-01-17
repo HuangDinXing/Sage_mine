@@ -1,0 +1,100 @@
+# FastAPI and server
+fastapi[standard]==0.115.9
+
+# Dependency Injection
+dependency-injector==4.48.0
+
+# LangChain and its dependencies
+langchain[google-genai]==1.2.0
+langchain-google-genai==4.1.2
+google-genai==1.56.0
+langgraph==1.0.5
+langchain-chroma==1.0.0
+langchain-community==0.4.1
+langchain-classic==1.0.0
+langsmith==0.4.34
+langmem==0.0.30
+huggingface_hub[hf_xet]==0.30.2
+deepagents==0.3.0
+
+# Persistence
+langgraph-checkpoint-postgres==3.0.1
+psycopg==3.2.6
+psycopg2-binary==2.9.10
+psycopg-pool==3.2.6
+asyncpg==0.30.0
+alembic==1.16.1
+aiosqlite==0.20.0
+
+# Embeddings
+pypdf==5.4.0
+Pillow==11.2.1
+pdfplumber==0.11.4
+
+# Vector Stores
+chromadb==1.1.1
+
+# Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.3.0
+python-multipart>=0.0.18
+
+# File handling
+aiofiles==24.1.0
+
+# Markdown Conversion
+pypandoc==1.15
+mistune==3.1.3
+markitdown[pdf, docx]==0.1.2
+
+# PDF conversion with Marker
+# NOTE: 0.2.x versions have a regression bug where images appear at the bottom of pages
+# instead of their correct positions. Version 0.0.27 is the last stable version that
+# correctly positions images. See: https://github.com/pymupdf/RAG/issues/189
+pymupdf4llm==0.0.27
+
+# PDF conversion with Docling (alternative to pymupdf4llm)
+# Provides better layout detection, table structure, and image positioning using ML models
+# Models are downloaded on first use (~1GB to ~/.cache/docling/models)
+docling==2.65.0
+# NOTE: onnxruntime-gpu for CUDA 13.x is installed separately in Dockerfile using nightly build
+
+# ONNX Runtime dependencies (required for CUDA 13.x nightly build)
+coloredlogs
+flatbuffers
+packaging
+protobuf
+sympy
+
+# Linting and Formatting
+ruff==0.14.10
+mypy==1.19.1
+bandit==1.9.2
+types-python-jose==3.3.4.20240106
+
+# Logging
+rich==14.1.0
+structlog>=24.1.0
+
+# Config
+pydantic-settings==2.10.1
+
+# Rate Limiting
+slowapi==0.1.9
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.24.0
+pytest-cov==6.0.0
+faker==37.11.0
+
+# Benchmarking
+scikit-learn==1.7.2
+
+# Image Quality Assessment
+pypiqe==1.2
+cpbd-py312==1.0.3
+scipy==1.16.3
+opencv-contrib-python==4.12.0.88
+imageio>=2.0.0

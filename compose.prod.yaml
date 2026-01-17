@@ -1,8 +1,8 @@
 services:
-  thesis-editor:
+  sage-frontend:
     build:
       context: .
-      dockerfile: .docker/thesis-editor/Dockerfile.prod
+      dockerfile: .docker/sage-frontend/Dockerfile.prod
       args:
         - NEXT_PUBLIC_API_URL=${API_URL}
     ports:
@@ -12,11 +12,11 @@ services:
       - NODE_ENV=production
       - NEXT_PUBLIC_API_URL=${API_URL}
     depends_on:
-      backend:
+      sage-backend:
         condition: service_healthy
     restart: unless-stopped
     networks:
-      - ask-my-thesis-network
+      - sage-network
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
       interval: 30s
@@ -30,10 +30,10 @@ services:
         max-file: "3"
         compress: "true"
 
-  backend:
+  sage-backend:
     build:
       context: .
-      dockerfile: .docker/backend/Dockerfile.prod
+      dockerfile: .docker/sage-backend/Dockerfile.prod
     deploy:
       resources:
         reservations:
@@ -74,6 +74,9 @@ services:
       # Cache directories
       - HF_HOME=/app/.cache/huggingface
       - TORCH_HOME=/app/.cache/torch
+      # Logging configuration
+      - LOG_JSON=1
+      - LOG_LEVEL=INFO
     depends_on:
       chroma:
         condition: service_started
@@ -81,7 +84,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks:
-      - ask-my-thesis-network
+      - sage-network
     healthcheck:
       test: ["CMD", "python3", "-c", "import requests; requests.get('http://localhost:8000/health', timeout=5)"]
       interval: 30s
@@ -102,7 +105,7 @@ services:
     ports:
       - "8001:8000"
     networks:
-      - ask-my-thesis-network
+      - sage-network
     restart: unless-stopped
     logging:
       driver: "json-file"
@@ -122,10 +125,10 @@ services:
     ports:
       - "5432:5432"
     networks:
-      - ask-my-thesis-network
+      - sage-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-user} -d ${POSTGRES_DB:-ask_my_thesis_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-user} -d ${POSTGRES_DB:-sage_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -144,5 +147,5 @@ volumes:
     driver: local
 
 networks:
-  ask-my-thesis-network:
+  sage-network:
     driver: bridge

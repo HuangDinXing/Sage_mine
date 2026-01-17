@@ -1,0 +1,56 @@
+# syntax=docker.io/docker/dockerfile:1
+
+# Base image (keep Node 23 per your request)
+FROM node:23-alpine AS base
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Some native binaries may need this on Alpine
+RUN apk add --no-cache libc6-compat
+
+# Deps stage: install dependencies (assumes pnpm)
+FROM base AS deps
+WORKDIR /app
+COPY ./sage-frontend/package*.json ./
+COPY ./sage-frontend/pnpm-lock.yaml ./
+
+# Use BuildKit cache for pnpm store (requires BuildKit enabled)
+RUN --mount=type=cache,target=/root/.pnpm-store \
+    corepack enable pnpm && pnpm install --frozen-lockfile
+
+# Builder stage: copy node_modules and source, then build
+FROM base AS builder
+WORKDIR /app
+
+# Accept build argument for API URL
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY ./sage-frontend .
+
+# Disable Next.js telemetry during build
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN corepack enable pnpm && pnpm run build
+
+# Runner: use Next.js standalone output for minimal production image
+FROM node:23-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NODE_OPTIONS="--max-old-space-size=4096 --max-semi-space-size=128"
+ENV NEXT_TELEMETRY_DISABLED=1
+
+# Copy standalone output (requires next.config.js: { output: 'standalone' })
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/public ./public
+
+# If you need environment-specific files (optional), add them here
+
+EXPOSE 3000
+ENV PORT=3000
+ENV HOST=0.0.0.0
+
+# Run the standalone server produced by next build
+CMD ["node", "server.js"]
