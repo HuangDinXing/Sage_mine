@@ -68,7 +68,6 @@ from .thesis import (
 
 # User 相關
 from .user import (
-    ApiKeyUpdateRequest,
     Language,
     Rule,
     UserConfigCreateData,
@@ -89,8 +88,6 @@ __all__ = [
     "AnalysisTaskResult",
     "AnalysisTaskStatus",
     "AnalysisTaskUpdateData",
-    # User
-    "ApiKeyUpdateRequest",
     # Thesis
     "Author",
     "AuthorResponse",
