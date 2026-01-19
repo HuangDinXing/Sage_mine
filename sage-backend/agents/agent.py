@@ -113,7 +113,6 @@ class Agent:
                 return
 
             context = AgentContext(
-                client_id=client_id,
                 thesis=thesis,
                 user_config=user_config,
             )
@@ -133,7 +132,10 @@ class Agent:
                 checkpointer=self._checkpoint_manager.get_checkpointer(),
                 context_schema=AgentContext,
                 middleware=[
-                    NotificationMiddleware(self.__notification),
+                    NotificationMiddleware(
+                        notification=self.__notification,
+                        client_id=client_id,
+                    ),
                 ],
             )
 

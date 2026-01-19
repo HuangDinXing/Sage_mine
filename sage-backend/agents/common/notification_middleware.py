@@ -1,5 +1,6 @@
 from collections.abc import Awaitable, Callable
 from typing import Any
+from uuid import UUID
 
 from langchain.agents.middleware import (
     AgentMiddleware,
@@ -16,19 +17,16 @@ from agents.common.notification import Notification
 
 
 class NotificationMiddleware(AgentMiddleware):
-    def __init__(self, notification: Notification) -> None:
+    def __init__(self, notification: Notification, client_id: UUID) -> None:
         super().__init__()
         self._notification = notification
+        self._client_id = client_id
 
     async def aafter_model(
         self,
         state: AgentState[Any],
-        runtime: Runtime[AgentContext],
+        runtime: Runtime[AgentContext],  # noqa: ARG002
     ) -> dict[str, Any] | None:
-        context = runtime.context
-        if context is None or not context.client_id:
-            return None
-
         messages = state.get("messages", [])
         if not messages:
             return None
@@ -41,7 +39,7 @@ class NotificationMiddleware(AgentMiddleware):
         parser = StrOutputParser()
 
         await self._notification.send_message(
-            context.client_id,
+            self._client_id,
             await parser.ainvoke(latest_message),
         )
 
@@ -55,17 +53,13 @@ class NotificationMiddleware(AgentMiddleware):
         # Execute the tool first
         result: ToolMessage | Command[Any] = await handler(request)
 
-        context = request.runtime.context
-        if context is None or not context.client_id:
-            return result
-
         if not isinstance(result, ToolMessage):
             return result
 
         parser = StrOutputParser()
 
         await self._notification.send_message(
-            context.client_id,
+            self._client_id,
             await parser.ainvoke(result),
         )
 
