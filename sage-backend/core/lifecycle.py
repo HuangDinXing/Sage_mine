@@ -71,6 +71,7 @@ class LifecycleManager:
                 "dependencies",
                 "services",
                 "agents",
+                "utils",
             ],
             modules=[
                 "main",
