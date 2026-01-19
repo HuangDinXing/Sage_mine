@@ -1,12 +1,10 @@
 from uuid import UUID
 
 from agents.common.context import AgentContext
-from agents.common.notification import Notification
 from agents.mistakes_analysis import MistakesAnalyzer
 from agents.mistakes_analysis.report import generate_report
-from agents.mistakes_analysis.rule_parser import rules_to_string
 from db.database import Database
-from models import Language, ThesisResponse
+from models import ThesisResponse
 from models.analysis_task import (
     AnalysisTaskCreateData,
     AnalysisTaskResult,
@@ -15,30 +13,24 @@ from models.analysis_task import (
 )
 from repositories.analysis_task_repository import AnalysisTaskRepository
 from repositories.thesis_repository import ThesisRepository
-from services.api_key_service import APIKeyService
 from services.user_config_service import UserConfigService
 from utils import Config
 from utils.logging_config import get_logger
-from utils.thesis_vector import ThesisVector
 
 logger = get_logger(__name__)
 
 
 class ThesisAnalysisService:
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         database: Database,
         mistakes_analyzer: MistakesAnalyzer,
-        api_key_service: APIKeyService,
         config: Config,
-        notification: Notification,
         user_config_service: UserConfigService,
     ):
         self._database = database
         self._mistakes_analyzer = mistakes_analyzer
-        self._api_key_service = api_key_service
         self._config = config
-        self._notification = notification
         self._user_config_service = user_config_service
 
     async def _verify_thesis_ownership(
@@ -190,39 +182,15 @@ class ThesisAnalysisService:
                 from_attributes=True,
             )
 
-            # Get user's API key
-            api_key = await self._api_key_service.get_api_key_for_user(
-                session=session,
-                user_id=user_id,
-            )
-
             user_config = await self._user_config_service.get_or_create_config(
                 session=session,
                 user_id=user_id,
             )
 
-        # Create user-specific ThesisVector instance
-        thesis_vector = ThesisVector(config=self._config, api_key=api_key)
-
-        # Convert string to Language enum
-        user_language = Language(user_config.language)
-
-        # Convert custom_rules back to string format for AgentContext
-        custom_rules_str = None
-        if user_config.custom_rules:
-            custom_rules_str = rules_to_string(user_config.custom_rules)
-
-        # Execute analysis with user-specific instance
         mistakes = await self._mistakes_analyzer.ainvoke(
             context=AgentContext(
-                client_id=None,
-                user_id=user_id,
-                api_key=api_key,
                 thesis=thesis,
-                thesis_vector=thesis_vector,
-                notification=self._notification,
-                language=user_language,
-                custom_rules=custom_rules_str,
+                user_config=user_config,
             ),
         )
 
