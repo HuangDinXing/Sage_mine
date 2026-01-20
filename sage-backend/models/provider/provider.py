@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
 
 
 class LLMProvider(str, Enum):
@@ -19,6 +19,16 @@ class LLMProvider(str, Enum):
         raise ValueError(msg)
 
 
+class ModelType(str, Enum):
+    CHAT = "chat"
+    EMBEDDING = "embedding"
+
+
+class ModelInfo(BaseModel):
+    name: str
+    type: ModelType
+
+
 class BaseProviderConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -31,10 +41,26 @@ class GoogleProviderConfig(BaseProviderConfig):
     provider: Literal[LLMProvider.GOOGLE] = LLMProvider.GOOGLE
     api_key: str
 
+    @model_serializer(mode="wrap")
+    def _serialize_model(self, serializer, info):
+        data = serializer(self)
+        # Mask api_key in serialization (logs, API responses)
+        if "api_key" in data and info.mode == "json":
+            data["api_key"] = "********"
+        return data
+
 
 class OpenAIProviderConfig(BaseProviderConfig):
     provider: Literal[LLMProvider.OPENAI] = LLMProvider.OPENAI
     api_key: str
+
+    @model_serializer(mode="wrap")
+    def _serialize_model(self, serializer, info):
+        data = serializer(self)
+        # Mask api_key in serialization (logs, API responses)
+        if "api_key" in data and info.mode == "json":
+            data["api_key"] = "********"
+        return data
 
 
 class OllamaProviderConfig(BaseProviderConfig):

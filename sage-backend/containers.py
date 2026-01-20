@@ -92,6 +92,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     thesis_service: providers.Singleton[ThesisService] = providers.Singleton(
         "services.thesis_service.ThesisService",
         config=config,
+        user_config_service=user_config_service,
     )
     image_service: providers.Singleton[ImageService] = providers.Singleton(
         "services.image_service.ImageService",

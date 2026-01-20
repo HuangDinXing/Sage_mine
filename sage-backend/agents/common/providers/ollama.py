@@ -4,31 +4,66 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_ollama import ChatOllama, OllamaEmbeddings
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
+from models.provider.provider import ModelInfo, ModelType
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
 
 
-async def _list_ollama_models(endpoint: str) -> list[str]:
+async def _list_ollama_models(endpoint: str) -> list[ModelInfo]:
     try:
         async with httpx.AsyncClient() as client:
             response = await client.get(f"{endpoint}/api/tags")
             response.raise_for_status()
             data = response.json()
-            return [model["name"] for model in data.get("models", [])]
+            return [
+                ModelInfo(
+                    name=model["name"],
+                    type=ModelType.CHAT,
+                )
+                for model in data.get("models", [])
+            ]
+    except httpx.ConnectError as e:
+        logger.exception(
+            "ollama_model_list_failed",
+            endpoint=endpoint,
+            error=str(e),
+        )
+        msg = f"Failed to connect to Ollama at {endpoint}. Please ensure Ollama is running."
+        raise ValueError(msg) from e
+    except httpx.TimeoutException as e:
+        logger.exception(
+            "ollama_model_list_failed",
+            endpoint=endpoint,
+            error=str(e),
+        )
+        msg = (
+            f"Connection to Ollama at {endpoint} timed out. Please check the endpoint."
+        )
+        raise ValueError(msg) from e
+    except httpx.HTTPStatusError as e:
+        logger.exception(
+            "ollama_model_list_failed",
+            endpoint=endpoint,
+            error=str(e),
+        )
+        msg = f"Ollama API returned error {e.response.status_code}. Please check the endpoint."
+        raise ValueError(msg) from e
     except Exception as e:
         logger.exception(
             "ollama_model_list_failed",
             endpoint=endpoint,
             error=str(e),
         )
-        raise
+        # For any other unexpected errors, return generic message
+        msg = "Failed to retrieve models from Ollama. Please check your configuration and try again."
+        raise ValueError(msg) from e
 
 
 class OllamaChatProvider(BaseChatProvider):
     def __init__(self, model: str, **kwargs: object) -> None:
         super().__init__(model, **kwargs)
-        self._endpoint = kwargs.get("endpoint", "http://localhost:11434")
+        self._endpoint = kwargs.get("endpoint")
         self._temperature = kwargs.get("temperature", 0.0)
 
     def create(self) -> BaseChatModel:
@@ -39,14 +74,14 @@ class OllamaChatProvider(BaseChatProvider):
         )
 
     @staticmethod
-    async def list_models(endpoint: str) -> list[str]:
+    async def list_models(endpoint: str) -> list[ModelInfo]:
         return await _list_ollama_models(endpoint)
 
 
 class OllamaEmbeddingProvider(BaseEmbeddingProvider):
     def __init__(self, model: str, **kwargs: object) -> None:
         super().__init__(model, **kwargs)
-        self._endpoint = kwargs.get("endpoint", "http://localhost:11434")
+        self._endpoint = kwargs.get("endpoint")
 
     def create(self) -> Embeddings:
         return OllamaEmbeddings(
@@ -55,5 +90,10 @@ class OllamaEmbeddingProvider(BaseEmbeddingProvider):
         )
 
     @staticmethod
-    async def list_models(endpoint: str) -> list[str]:
-        return await _list_ollama_models(endpoint)
+    async def list_models(endpoint: str) -> list[ModelInfo]:
+        models = await _list_ollama_models(endpoint)
+
+        for model in models:
+            model.type = ModelType.EMBEDDING
+
+        return models
