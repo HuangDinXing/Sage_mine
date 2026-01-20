@@ -39,7 +39,7 @@ class OpenAIProviderConfig(BaseProviderConfig):
 
 class OllamaProviderConfig(BaseProviderConfig):
     provider: Literal[LLMProvider.OLLAMA] = LLMProvider.OLLAMA
-    base_url: str
+    endpoint: str
 
 
 ProviderConfig = Annotated[

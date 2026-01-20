@@ -15,9 +15,9 @@ class ListModelsRequest(BaseModel):
         None,
         description="API key (required for OpenAI and Google)",
     )
-    base_url: str | None = Field(
+    endpoint: str | None = Field(
         None,
-        description="Base URL (required for Ollama)",
+        description="Endpoint (required for Ollama)",
     )
 
     @model_validator(mode="after")
@@ -29,8 +29,8 @@ class ListModelsRequest(BaseModel):
             msg = f"api_key is required for {self.provider.value} provider"
             raise ValueError(msg)
 
-        if self.provider == LLMProvider.OLLAMA and not self.base_url:
-            msg = f"base_url is required for {self.provider.value} provider"
+        if self.provider == LLMProvider.OLLAMA and not self.endpoint:
+            msg = f"endpoint is required for {self.provider.value} provider"
             raise ValueError(msg)
 
         return self
@@ -70,7 +70,7 @@ async def list_models(
     ```json
     {
         "provider": "ollama",
-        "base_url": "http://localhost:11434"
+        "endpoint": "http://localhost:11434"
     }
     ```
     """
@@ -78,7 +78,7 @@ async def list_models(
         model_names = await ModelFactory.list_models(
             provider=request.provider,
             api_key=request.api_key,
-            base_url=request.base_url,
+            endpoint=request.endpoint,
         )
 
         return APIResponse.success(

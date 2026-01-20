@@ -60,14 +60,14 @@ class ModelFactory:
         cls,
         provider: LLMProvider,
         api_key: str | None = None,
-        base_url: str | None = None,
+        endpoint: str | None = None,
     ) -> list[str]:
         """List available models for a provider.
 
         Args:
             provider: The LLM provider
             api_key: API key (required for OpenAI, Google)
-            base_url: Base URL (required for Ollama)
+            endpoint: Endpoint (required for Ollama)
 
         Returns:
             List of model IDs/names
@@ -91,11 +91,11 @@ class ModelFactory:
             return await provider_class.list_models(api_key=api_key)
 
         if provider == LLMProvider.OLLAMA:
-            if not base_url:
+            if not endpoint:
                 msg = "Base URL required for Ollama"
                 raise ValueError(msg)
             provider_class = cls._chat_providers[LLMProvider.OLLAMA]
-            return await provider_class.list_models(base_url=base_url)
+            return await provider_class.list_models(endpoint=endpoint)
 
         msg = f"Unsupported provider: {provider}"
         raise ValueError(msg)

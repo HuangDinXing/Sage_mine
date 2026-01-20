@@ -29,6 +29,11 @@ async def _list_google_models(api_key: str) -> list[str]:
 
 
 class GoogleChatProvider(BaseChatProvider):
+    def __init__(self, model: str, **kwargs: object) -> None:
+        super().__init__(model, **kwargs)
+        self._api_key = kwargs.get("api_key")
+        self._temperature = kwargs.get("temperature", 0.0)
+
     def create(self) -> BaseChatModel:
         return ChatGoogleGenerativeAI(
             model=self._model,
@@ -42,6 +47,10 @@ class GoogleChatProvider(BaseChatProvider):
 
 
 class GoogleEmbeddingProvider(BaseEmbeddingProvider):
+    def __init__(self, model: str, **kwargs: object) -> None:
+        super().__init__(model, **kwargs)
+        self._api_key = kwargs.get("api_key")
+
     def create(self) -> Embeddings:
         return GoogleGenerativeAIEmbeddings(
             model=self._model,

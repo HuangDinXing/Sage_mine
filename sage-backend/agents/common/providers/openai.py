@@ -20,6 +20,11 @@ async def _list_openai_models(api_key: str) -> list[str]:
 
 
 class OpenAIChatProvider(BaseChatProvider):
+    def __init__(self, model: str, **kwargs: object) -> None:
+        super().__init__(model, **kwargs)
+        self._api_key = kwargs.get("api_key")
+        self._temperature = kwargs.get("temperature", 0.0)
+
     def create(self) -> BaseChatModel:
         return ChatOpenAI(
             model=self._model,
@@ -33,6 +38,10 @@ class OpenAIChatProvider(BaseChatProvider):
 
 
 class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
+    def __init__(self, model: str, **kwargs: object) -> None:
+        super().__init__(model, **kwargs)
+        self._api_key = kwargs.get("api_key")
+
     def create(self) -> Embeddings:
         return OpenAIEmbeddings(
             model=self._model,
