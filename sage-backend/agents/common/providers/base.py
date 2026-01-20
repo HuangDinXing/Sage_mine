@@ -25,6 +25,11 @@ class BaseChatProvider(ABC):
     def create(self) -> BaseChatModel:
         raise NotImplementedError
 
+    @staticmethod
+    @abstractmethod
+    async def list_models(**kwargs) -> list[str]:
+        raise NotImplementedError
+
 
 class BaseEmbeddingProvider(ABC):
     def __init__(
@@ -43,4 +48,9 @@ class BaseEmbeddingProvider(ABC):
 
     @abstractmethod
     def create(self) -> Embeddings:
+        raise NotImplementedError
+
+    @staticmethod
+    @abstractmethod
+    async def list_models(**kwargs) -> list[str]:
         raise NotImplementedError

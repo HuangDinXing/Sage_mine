@@ -54,3 +54,48 @@ class ModelFactory:
         )
 
         return provider_instance.create()
+
+    @classmethod
+    async def list_models(
+        cls,
+        provider: LLMProvider,
+        api_key: str | None = None,
+        base_url: str | None = None,
+    ) -> list[str]:
+        """List available models for a provider.
+
+        Args:
+            provider: The LLM provider
+            api_key: API key (required for OpenAI, Google)
+            base_url: Base URL (required for Ollama)
+
+        Returns:
+            List of model IDs/names
+
+        Raises:
+            ValueError: If required parameters are missing
+            Exception: If model listing fails
+        """
+        if provider == LLMProvider.OPENAI:
+            if not api_key:
+                msg = "API key required for OpenAI"
+                raise ValueError(msg)
+            provider_class = cls._chat_providers[LLMProvider.OPENAI]
+            return await provider_class.list_models(api_key=api_key)
+
+        if provider == LLMProvider.GOOGLE:
+            if not api_key:
+                msg = "API key required for Google"
+                raise ValueError(msg)
+            provider_class = cls._chat_providers[LLMProvider.GOOGLE]
+            return await provider_class.list_models(api_key=api_key)
+
+        if provider == LLMProvider.OLLAMA:
+            if not base_url:
+                msg = "Base URL required for Ollama"
+                raise ValueError(msg)
+            provider_class = cls._chat_providers[LLMProvider.OLLAMA]
+            return await provider_class.list_models(base_url=base_url)
+
+        msg = f"Unsupported provider: {provider}"
+        raise ValueError(msg)

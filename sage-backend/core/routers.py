@@ -9,6 +9,7 @@ from routers import (
     conversation_router,
     health_router,
     image_router,
+    models_router,
     system_router,
     thesis_router,
     user_config_router,
@@ -53,6 +54,7 @@ class RouterRegistry:
                 image_router.router,
                 system_router.router,
                 user_config_router.router,
+                models_router.router,
             ],
         )
 
