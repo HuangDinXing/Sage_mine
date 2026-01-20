@@ -7,6 +7,8 @@ dependency-injector==4.48.0
 # LangChain and its dependencies
 langchain[google-genai]==1.2.0
 langchain-google-genai==4.1.2
+langchain-openai==1.1.7
+langchain-ollama==1.0.1
 google-genai==1.56.0
 langgraph==1.0.5
 langchain-chroma==1.0.0
