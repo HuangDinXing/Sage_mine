@@ -3,7 +3,6 @@ from langchain_core.documents import Document
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from utils.thesis_vector import ThesisVector
 
 SEMANTIC_SEARCH_DESC = """\
 Perform semantic search to find relevant passages in the thesis.
@@ -40,6 +39,8 @@ async def semantic_search(
     runtime: ToolRuntime[AgentContext],
     k: int = 4,
 ) -> list[Document]:
+    from utils.thesis_vector import ThesisVector  # noqa: PLC0415
+
     thesis_vector = ThesisVector()
 
     return await thesis_vector.search(
