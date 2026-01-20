@@ -41,7 +41,7 @@ class UserConfigUpdateRequest(BaseModel):
         description="User-provided custom rules as list of Rule objects",
     )
 
-    llm_provider_config: ProviderConfig = Field(
+    provider_config: ProviderConfig = Field(
         ...,
         description="LLM provider configuration",
     )
@@ -60,7 +60,7 @@ class UserConfigUpdateData(BaseModel):
     config_id: UUID
     language: Language
     custom_rules: str | None = None
-    llm_provider_config: dict[str, Any]
+    provider_config: dict[str, Any]
 
 
 class UserConfigResponse(BaseModel):
@@ -73,7 +73,7 @@ class UserConfigResponse(BaseModel):
         None,
         description="User's custom rules as list of Rule objects",
     )
-    llm_provider_config: ProviderConfig | None = Field(
+    provider_config: ProviderConfig | None = Field(
         None,
         description="LLM provider configuration",
     )
@@ -106,9 +106,9 @@ class UserConfigResponse(BaseModel):
         msg = f"custom_rules must be str, list[Rule], or None, got {type(value)}"
         raise ValueError(msg)
 
-    @field_validator("llm_provider_config", mode="before")
+    @field_validator("provider_config", mode="before")
     @classmethod
-    def parse_llm_provider_config(cls, value: Any) -> "ProviderConfig | None":
+    def parse_provider_config_field(cls, value: Any) -> "ProviderConfig | None":
         if value is None:
             return None
 

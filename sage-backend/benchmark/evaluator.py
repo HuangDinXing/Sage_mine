@@ -93,7 +93,7 @@ class BenchmarkEvaluator:
                         user_id=BENCHMARK_USER_ID,
                         language=Language.ZH_TW,
                         custom_rules=None,
-                        llm_provider_config=GoogleProviderConfig(
+                        provider_config=GoogleProviderConfig(
                             chat_model=config.medium_llm_model,
                             embedding_model=config.embedding_model,
                             api_key=config.api_key,

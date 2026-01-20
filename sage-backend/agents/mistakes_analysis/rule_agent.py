@@ -298,7 +298,7 @@ Analyze the thesis for violations of the following rule:
         self,
         user_config: UserConfigResponse,
     ) -> Any:
-        model = ModelFactory.create_chat_model(config=user_config.llm_provider_config)
+        model = ModelFactory.create_chat_model(config=user_config.provider_config)
 
         language_label = _LANGUAGE_LABEL_MAP.get(
             user_config.language,
@@ -495,7 +495,7 @@ Analyze the thesis for violations of the following rule:
         rule: Rule,
         context: AgentContext,
     ) -> list[ThesisMistake]:
-        if context.user_config.llm_provider_config is None:
+        if context.user_config.provider_config is None:
             msg = "Provider config is required for rule analysis"
             raise ValueError(msg)
 

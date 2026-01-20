@@ -39,7 +39,9 @@ class GUID(TypeDecorator[UUID]):
         return dialect.type_descriptor(String(36))
 
     def process_bind_param(
-        self, value: UUID | str | None, _dialect: Dialect,
+        self,
+        value: UUID | str | None,
+        _dialect: Dialect,
     ) -> str | None:
         if value is None:
             return value
@@ -48,7 +50,9 @@ class GUID(TypeDecorator[UUID]):
         return str(UUID(value))
 
     def process_result_value(
-        self, value: str | UUID | None, _dialect: Dialect,
+        self,
+        value: str | UUID | None,
+        _dialect: Dialect,
     ) -> UUID | None:
         if value is None:
             return value
@@ -442,8 +446,7 @@ class UserConfig(Base):
         default=DEFAULT_LANGUAGE,
     )
 
-    # LLM Provider configuration stored as JSON
-    llm_provider_config: Mapped[dict[str, Any] | None] = mapped_column(
+    provider_config: Mapped[dict[str, Any] | None] = mapped_column(
         JSON,
         nullable=True,
         default=None,

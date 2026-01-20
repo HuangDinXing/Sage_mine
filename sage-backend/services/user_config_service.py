@@ -58,7 +58,7 @@ class UserConfigService:
                 config_id=existing_config.id,
                 language=request.language,
                 custom_rules=custom_rules_str,
-                llm_provider_config=request.llm_provider_config.model_dump(),
+                provider_config=request.provider_config.model_dump(),
             )
 
             existing_config = await repo.update(repo_data)

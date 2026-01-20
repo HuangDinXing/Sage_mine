@@ -136,13 +136,13 @@ class UploadThesisService:
                     user_id,
                 )
 
-                if user_config.llm_provider_config is None:
+                if user_config.provider_config is None:
                     thesis.title = f"{filename} - No LLM Provider Configured"
                     return thesis
 
                 thesis_extraction = await self._extractor.extract_thesis_data(
                     content,
-                    user_config.llm_provider_config,
+                    user_config.provider_config,
                 )
 
                 if thesis_extraction is None:

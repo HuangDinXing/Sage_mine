@@ -312,7 +312,7 @@ class ThesisService:
 
         try:
             thesis_vector = ThesisVector(
-                provider_config=user_config.llm_provider_config,
+                provider_config=user_config.provider_config,
             )
             pydantic_thesis = ThesisResponse.model_validate(updated_db_thesis)
             await thesis_vector.add_thesis(pydantic_thesis)

@@ -106,7 +106,7 @@ class Agent:
             )
 
             # Get provider config from user settings
-            provider_config = user_config.llm_provider_config
+            provider_config = user_config.provider_config
             if provider_config is None:
                 msg = "LLM provider not configured. Please set up your provider in settings."
                 await self.__notification.send_error(client_id, msg)

@@ -38,7 +38,7 @@ Limitations:
 
 
 @tool(description=CHECK_IMAGE_DESC)
-async def check_image_tool(
+async def check_image_tool(  # noqa: PLR0911
     image_url: str,
     request: str,
     return_description: str,
@@ -47,7 +47,7 @@ async def check_image_tool(
 ) -> str:
     try:
         # Get provider config from context
-        provider_config = runtime.context.user_config.llm_provider_config
+        provider_config = runtime.context.user_config.provider_config
         if provider_config is None:
             return "ERROR [Configuration Error]: LLM provider not configured. Please set up your provider in settings."
 
@@ -64,7 +64,7 @@ async def check_image_tool(
         # Attempt to invoke the vision model
         try:
             model = ModelFactory.create_chat_model(
-                config=runtime.context.user_config.llm_provider_config,
+                config=runtime.context.user_config.provider_config,
             )
 
             chain = model | StrOutputParser()
