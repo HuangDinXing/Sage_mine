@@ -79,7 +79,7 @@ class BenchmarkRunner:
             }
         finally:
             # Create system ThesisVector instance for cleanup
-            thesis_vector = ThesisVector(config=self.__config)
+            thesis_vector = ThesisVector()
             thesis_vector.reset()
             await self.__cleanup_benchmark_images()
 

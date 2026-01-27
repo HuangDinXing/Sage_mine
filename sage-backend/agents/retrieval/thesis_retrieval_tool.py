@@ -39,7 +39,11 @@ async def semantic_search(
     runtime: ToolRuntime[AgentContext],
     k: int = 4,
 ) -> list[Document]:
-    return await runtime.context.thesis_vector.search(
+    from utils.thesis_vector import ThesisVector  # noqa: PLC0415
+
+    thesis_vector = ThesisVector()
+
+    return await thesis_vector.search(
         queries=queries,
         thesis_id=str(runtime.context.thesis.id),
         k=k,

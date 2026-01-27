@@ -15,8 +15,6 @@ if TYPE_CHECKING:
     from benchmark.evaluator import BenchmarkEvaluator
     from benchmark.reporter import BenchmarkReporter
     from benchmark.runner import BenchmarkRunner
-    from services.api_key_service import APIKeyService
-    from services.api_key_validator import APIKeyValidator
     from services.auth_service import AuthService
     from services.conversation_service import ConversationService
     from services.image_service import ImageService
@@ -72,26 +70,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "services.auth_service.AuthService",
         config=config,
     )
-    # API Key Validator
-    api_key_validator: providers.Singleton[APIKeyValidator] = providers.Singleton(
-        "services.api_key_validator.APIKeyValidator",
-    )
-
-    # ==========================================================================
-    # API Key Service
-    # ==========================================================================
-    api_key_service: providers.Singleton[APIKeyService] = providers.Singleton(
-        "services.api_key_service.APIKeyService",
-        config=config,
-        api_key_validator=api_key_validator,
-    )
 
     # ==========================================================================
     # User Config Service
     # ==========================================================================
     user_config_service: providers.Singleton[UserConfigService] = providers.Singleton(
         "services.user_config_service.UserConfigService",
-        api_key_validator=api_key_validator,
     )
 
     # ==========================================================================
@@ -108,6 +92,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     thesis_service: providers.Singleton[ThesisService] = providers.Singleton(
         "services.thesis_service.ThesisService",
         config=config,
+        user_config_service=user_config_service,
     )
     image_service: providers.Singleton[ImageService] = providers.Singleton(
         "services.image_service.ImageService",
@@ -197,8 +182,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         notification=notification,
         config=config,
         database=database,
-        api_key_service=api_key_service,
-        api_key_validator=api_key_validator,
         user_config_service=user_config_service,
     )
 
@@ -218,7 +201,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     data_extractor: providers.Singleton[DataExtractor] = providers.Singleton(
         "agents.extractor.data_extractor.DataExtractor",
-        model_name=large_model_name,
     )
     thesis_extractor: providers.Singleton[ThesisExtractor] = providers.Singleton(
         "agents.extractor.thesis_extractor.ThesisExtractor",
@@ -230,8 +212,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     rule_agent: providers.Factory[RuleAgent] = providers.Factory(
         "agents.mistakes_analysis.RuleAgent",
-        model_name=large_model_name,
-        sub_agent_model_name=medium_model_name,
         config=config,
     )
     mistakes_analyzer: providers.Factory[MistakesAnalyzer] = providers.Factory(
@@ -250,7 +230,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
             file_to_markdown=file_to_markdown,
             config=config,
             database=database,
-            api_key_service=api_key_service,
+            user_config_service=user_config_service,
         )
     )
 
@@ -262,9 +242,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
             "services.thesis_analysis_service.ThesisAnalysisService",
             database=database,
             mistakes_analyzer=mistakes_analyzer,
-            api_key_service=api_key_service,
             config=config,
-            notification=notification,
             user_config_service=user_config_service,
         )
     )

@@ -1,63 +1,66 @@
+from collections.abc import Awaitable, Callable
 from typing import Any
+from uuid import UUID
 
-from langchain.agents.middleware import after_model, wrap_tool_call
-from langchain.agents.middleware.types import AgentState
+from langchain.agents.middleware import (
+    AgentMiddleware,
+    AgentState,
+)
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.output_parsers import StrOutputParser
+from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 
 from agents.common.context import AgentContext
+from agents.common.notification import Notification
 
 
-@after_model
-async def notification_after_model_middleware(
-    state: AgentState[Any],
-    runtime: Runtime[AgentContext],
-) -> dict[str, Any] | None:
-    context = runtime.context
-    if context is None or not context.client_id or context.notification is None:
+class NotificationMiddleware(AgentMiddleware):
+    def __init__(self, notification: Notification, client_id: UUID) -> None:
+        super().__init__()
+        self._notification = notification
+        self._client_id = client_id
+
+    async def aafter_model(
+        self,
+        state: AgentState[Any],
+        runtime: Runtime[AgentContext],  # noqa: ARG002
+    ) -> dict[str, Any] | None:
+        messages = state.get("messages", [])
+        if not messages:
+            return None
+
+        latest_message = messages[-1]
+
+        if not isinstance(latest_message, AIMessage):
+            return None
+
+        parser = StrOutputParser()
+
+        await self._notification.send_message(
+            self._client_id,
+            await parser.ainvoke(latest_message),
+        )
+
         return None
 
-    messages = state.get("messages", [])
-    if not messages:
-        return None
+    async def awrap_tool_call(
+        self,
+        request: ToolCallRequest,
+        handler: Callable[[ToolCallRequest], Awaitable[ToolMessage | Command]],
+    ) -> ToolMessage | Command:
+        # Execute the tool first
+        result: ToolMessage | Command[Any] = await handler(request)
 
-    latest_message = messages[-1]
+        if not isinstance(result, ToolMessage):
+            return result
 
-    if not isinstance(latest_message, AIMessage):
-        return None
+        parser = StrOutputParser()
 
-    parser = StrOutputParser()
+        await self._notification.send_message(
+            self._client_id,
+            await parser.ainvoke(result),
+        )
 
-    await context.notification.send_message(
-        context.client_id,
-        await parser.ainvoke(latest_message),
-    )
-
-    return None
-
-
-@wrap_tool_call  # type: ignore[call-overload]
-async def notification_wrap_tool_call_middleware(
-    request: Any,
-    handler: Any,
-) -> ToolMessage | Command[Any]:
-    # Execute the tool first
-    result: ToolMessage | Command[Any] = await handler(request)
-
-    context = request.runtime.context
-    if context is None or not context.client_id or context.notification is None:
         return result
-
-    if not isinstance(result, ToolMessage):
-        return result
-
-    parser = StrOutputParser()
-
-    await context.notification.send_message(
-        context.client_id,
-        await parser.ainvoke(result),
-    )
-
-    return result

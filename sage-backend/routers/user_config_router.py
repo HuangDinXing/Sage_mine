@@ -10,7 +10,6 @@ from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
 from models import (
-    ApiKeyUpdateRequest,
     Rule,
     UserConfigResponse,
     UserConfigUpdateRequest,
@@ -68,48 +67,6 @@ async def update_user_config(
         message="User config updated successfully",
         data=config_response,
     )
-
-
-@router.put(
-    "/api-key/",
-    response_model=APIResponse[UserConfigResponse],
-    status_code=status.HTTP_200_OK,
-)
-@inject
-async def update_api_key(
-    key_update: ApiKeyUpdateRequest,
-    current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    service: Annotated[
-        UserConfigService,
-        Depends(Provide[ApplicationContainer.user_config_service]),
-    ],
-) -> APIResponse[UserConfigResponse]:
-    config_response = await service.set_api_key(session, current_user.id, key_update)
-
-    return APIResponse.success(
-        message="API key updated successfully",
-        data=config_response,
-    )
-
-
-@router.delete(
-    "/api-key/",
-    response_model=APIResponse[None],
-    status_code=status.HTTP_200_OK,
-)
-@inject
-async def delete_api_key(
-    current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    service: Annotated[
-        UserConfigService,
-        Depends(Provide[ApplicationContainer.user_config_service]),
-    ],
-) -> APIResponse[None]:
-    await service.delete_api_key(session, current_user.id)
-
-    return APIResponse.success(message="API key deleted successfully")
 
 
 @router.get(

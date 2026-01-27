@@ -9,11 +9,11 @@ from langchain.agents.middleware import TodoListMiddleware
 from langchain.agents.middleware.summarization import SummarizationMiddleware
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.messages import HumanMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.providers.factory import ModelFactory
 from agents.image_reader import assess_image_quality_tool, check_image_tool
 from agents.mistakes_analysis.models import ThesisMistake
 from agents.retrieval import (
@@ -25,10 +25,9 @@ from agents.retrieval import (
 )
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
 from models import Language, Rule
-from models.thesis.thesis import ThesisResponse
+from models.user.user_config import UserConfigResponse
 from utils import Config
 from utils.logging_config import get_logger
-from utils.thesis_vector import ThesisVector
 
 logger = get_logger(__name__)
 
@@ -277,12 +276,8 @@ HTTP_RATE_LIMIT_EXCEEDED = 429
 class RuleAgent:
     def __init__(
         self,
-        model_name: str,
-        sub_agent_model_name: str,
         config: Config,
     ) -> None:
-        self._model_name = model_name
-        self._sub_agent_model_name = sub_agent_model_name
         self._config = config
 
     def __build_analysis_message(self, rule: Rule) -> HumanMessage:
@@ -299,20 +294,14 @@ Analyze the thesis for violations of the following rule:
 </additional>
 """)
 
-    def __initialize_agent_client(self, api_key: str, language: Language) -> Any:
-        model = ChatGoogleGenerativeAI(
-            model=self._model_name,
-            api_key=api_key,
-            temperature=0,
-        )
-        sub_agent_model = ChatGoogleGenerativeAI(
-            model=self._sub_agent_model_name,
-            api_key=api_key,
-            temperature=0,
-        )
+    def __initialize_agent_client(
+        self,
+        user_config: UserConfigResponse,
+    ) -> Any:
+        model = ModelFactory.create_chat_model(config=user_config.provider_config)
 
         language_label = _LANGUAGE_LABEL_MAP.get(
-            language,
+            user_config.language,
             _LANGUAGE_LABEL_MAP[Language.ZH_TW],
         )
         task_executor_prompt = TASK_EXECUTOR_SYSTEM_PROMPT.format(
@@ -328,7 +317,7 @@ Analyze the thesis for violations of the following rule:
 
         task_executor_runnable = (
             create_agent(
-                model=sub_agent_model,
+                model=model,
                 tools=[
                     semantic_search,
                     thesis_image_search_tool,
@@ -344,7 +333,7 @@ Analyze the thesis for violations of the following rule:
 
         style_checker_runnable = (
             create_agent(
-                model=sub_agent_model,
+                model=model,
                 tools=[
                     read_thesis_style_tool,
                     detect_cross_page_tables_tool,
@@ -358,7 +347,7 @@ Analyze the thesis for violations of the following rule:
 
         image_checker_runnable = (
             create_agent(
-                model=sub_agent_model,
+                model=model,
                 tools=[
                     check_image_tool,
                     assess_image_quality_tool,
@@ -504,20 +493,21 @@ Analyze the thesis for violations of the following rule:
     async def ainvoke(
         self,
         rule: Rule,
-        thesis: ThesisResponse,
-        user_id: UUID,
-        api_key: str,
-        language: Language,
+        context: AgentContext,
     ) -> list[ThesisMistake]:
+        if context.user_config.provider_config is None:
+            msg = "Provider config is required for rule analysis"
+            raise ValueError(msg)
+
         try:
             logger.info(
                 "rule_analysis_started",
                 rule=rule.name,
-                user_id=str(user_id),
-                thesis_id=str(thesis.id),
+                user_id=str(context.user_config.user_id),
+                thesis_id=str(context.thesis.id),
             )
 
-            agent = self.__initialize_agent_client(api_key, language)
+            agent = self.__initialize_agent_client(user_config=context.user_config)
 
             logger.debug(
                 "agent_client_initialized",
@@ -526,22 +516,11 @@ Analyze the thesis for violations of the following rule:
                 rule=rule.name,
             )
 
-            # Create user-specific ThesisVector instance
-            thesis_vector = ThesisVector(config=self._config, api_key=api_key)
-
             result = await agent.ainvoke(
                 input={
                     "messages": [self.__build_analysis_message(rule)],
                 },
-                context=AgentContext(
-                    client_id=None,
-                    user_id=user_id,
-                    api_key=api_key,
-                    thesis=thesis,
-                    thesis_vector=thesis_vector,
-                    notification=None,
-                    language=language,
-                ),
+                context=context,
             )
 
             response: Response = result["structured_response"]
@@ -549,8 +528,8 @@ Analyze the thesis for violations of the following rule:
             logger.info(
                 "rule_analysis_completed",
                 rule=rule.name,
-                user_id=str(user_id),
-                thesis_id=str(thesis.id),
+                user_id=str(context.user_config.user_id),
+                thesis_id=str(context.thesis.id),
                 mistakes_found=len(response.mistakes),
             )
 
@@ -567,6 +546,6 @@ Analyze the thesis for violations of the following rule:
             return self.__error_response_from_exception(
                 rule,
                 e,
-                user_id=user_id,
-                thesis_id=thesis.id,
+                user_id=context.user_config.user_id,
+                thesis_id=context.thesis.id,
             )

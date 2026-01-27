@@ -1,11 +1,18 @@
-"""User configuration models."""
-
 import datetime
 from enum import Enum
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from models.provider import (
+    BaseProviderConfig,
+    GoogleProviderConfig,
+    LLMProvider,
+    OllamaProviderConfig,
+    OpenAIProviderConfig,
+    ProviderConfig,
+)
 
 
 class Language(str, Enum):
@@ -21,12 +28,6 @@ class Rule(BaseModel):
     additional: str | None = None
 
 
-class ApiKeyUpdateRequest(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    api_key: str = Field(..., min_length=1, description="User's API key")
-
-
 class UserConfigUpdateRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -38,6 +39,11 @@ class UserConfigUpdateRequest(BaseModel):
     custom_rules: list[Rule] | None = Field(
         None,
         description="User-provided custom rules as list of Rule objects",
+    )
+
+    provider_config: ProviderConfig = Field(
+        ...,
+        description="LLM provider configuration",
     )
 
 
@@ -54,6 +60,7 @@ class UserConfigUpdateData(BaseModel):
     config_id: UUID
     language: Language
     custom_rules: str | None = None
+    provider_config: dict[str, Any]
 
 
 class UserConfigResponse(BaseModel):
@@ -61,15 +68,14 @@ class UserConfigResponse(BaseModel):
 
     id: UUID
     user_id: UUID
-    has_api_key: bool = Field(
-        ...,
-        description="Whether user has configured API key",
-        alias="api_key",
-    )
     language: Language = Field(..., description="User's preferred language")
     custom_rules: list[Rule] | None = Field(
         None,
         description="User's custom rules as list of Rule objects",
+    )
+    provider_config: ProviderConfig | None = Field(
+        None,
+        description="LLM provider configuration",
     )
     created_at: datetime.datetime
     updated_at: datetime.datetime
@@ -100,13 +106,40 @@ class UserConfigResponse(BaseModel):
         msg = f"custom_rules must be str, list[Rule], or None, got {type(value)}"
         raise ValueError(msg)
 
-    @field_validator("has_api_key", mode="before")
+    @field_validator("provider_config", mode="before")
     @classmethod
-    def parse_has_api_key(cls, value: Any) -> bool:
-        if isinstance(value, bool):
-            return value
-
+    def parse_provider_config_field(cls, value: Any) -> "ProviderConfig | None":
         if value is None:
-            return False
+            return None
 
-        return not (isinstance(value, str) and value.strip() == "")
+        if isinstance(value, dict):
+            return cls.parse_provider_config(value)
+
+        # Already a ProviderConfig instance
+        return value
+
+    @classmethod
+    def parse_provider_config(
+        cls,
+        data: dict[str, Any] | None,
+    ) -> ProviderConfig | None:
+        if data is None:
+            return None
+
+        provider = data.get("provider")
+        if provider is None:
+            msg = "Provider config must include 'provider' field"
+            raise ValueError(msg)
+
+        config_map: dict[LLMProvider, type[BaseProviderConfig]] = {
+            LLMProvider.GOOGLE: GoogleProviderConfig,
+            LLMProvider.OPENAI: OpenAIProviderConfig,
+            LLMProvider.OLLAMA: OllamaProviderConfig,
+        }
+
+        config_class = config_map.get(provider)
+        if config_class is None:
+            msg = f"Unknown provider: {provider}"
+            raise ValueError(msg)
+
+        return config_class.model_validate(data)

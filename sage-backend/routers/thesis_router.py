@@ -21,7 +21,6 @@ from models.thesis import (
     ThesisResponse,
     ThesisUpdateRequest,
 )
-from services.api_key_service import APIKeyService
 from services.thesis_analysis_service import ThesisAnalysisService
 from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
@@ -56,7 +55,9 @@ async def create_thesis(
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
         logger.exception(
-            "thesis_creation_failed", user_id=str(current_user.id), error=str(e),
+            "thesis_creation_failed",
+            user_id=str(current_user.id),
+            error=str(e),
         )
         raise HTTPException(status_code=500, detail=str(e)) from e
 
@@ -100,7 +101,7 @@ async def get_thesis(
 
 @router.put("/{thesis_id}/", response_model=APIResponse[ThesisResponse])
 @inject
-async def update_thesis(  # noqa: PLR0913
+async def update_thesis(
     thesis_id: UUID,
     thesis_data: ThesisUpdateRequest,
     current_user: CurrentUser,
@@ -109,21 +110,14 @@ async def update_thesis(  # noqa: PLR0913
         ThesisService,
         Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-    api_key_service: Annotated[
-        APIKeyService,
-        Depends(Provide[ApplicationContainer.api_key_service]),
-    ],
 ) -> APIResponse[ThesisResponse]:
     """Updates a thesis for the current user."""
     try:
-        api_key = await api_key_service.get_api_key_for_user(session, current_user.id)
-
         updated_thesis = await thesis_service.update_user_thesis(
             session=session,
             thesis_id=thesis_id,
             thesis_data=thesis_data,
             user_id=current_user.id,
-            api_key=api_key,
         )
         if updated_thesis is None:
             raise HTTPException(status_code=404, detail="Thesis not found")
@@ -166,20 +160,13 @@ async def delete_thesis(
         ThesisService,
         Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-    api_key_service: Annotated[
-        APIKeyService,
-        Depends(Provide[ApplicationContainer.api_key_service]),
-    ],
 ) -> APIResponse[None]:
     """Deletes a thesis for the current user."""
-    # Fetch user's API key
-    api_key = await api_key_service.get_api_key_for_user(session, current_user.id)
 
     deleted = await thesis_service.delete_user_thesis(
         session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
-        api_key=api_key,
     )
     if not deleted:
         raise HTTPException(status_code=404, detail="Thesis not found")
@@ -289,23 +276,15 @@ async def upload_thesis_file(
     status_code=202,
 )
 @inject
-async def trigger_thesis_analysis(  # noqa: PLR0913
+async def trigger_thesis_analysis(
     thesis_id: UUID,
     current_user: CurrentUser,
     background_tasks: BackgroundTasks,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_analysis_service: Annotated[
         ThesisAnalysisService,
         Depends(Provide[ApplicationContainer.thesis_analysis_service]),
     ],
-    api_key_service: Annotated[
-        APIKeyService,
-        Depends(Provide[ApplicationContainer.api_key_service]),
-    ],
 ) -> APIResponse[None]:
-    # Validate user's API key before triggering analysis
-    await api_key_service.validate_and_get_api_key(session, current_user.id)
-
     background_tasks.add_task(
         thesis_analysis_service.trigger_analysis,
         thesis_id=thesis_id,

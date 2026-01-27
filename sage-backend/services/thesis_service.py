@@ -18,6 +18,7 @@ from models import (
 from models import ThesisFormatResponse as ThesisResponseFormat
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
+from services.user_config_service import UserConfigService
 from utils import Config, FileUtil, ThesisVector
 from utils.logging_config import get_logger
 
@@ -25,8 +26,9 @@ logger = get_logger(__name__)
 
 
 class ThesisService:
-    def __init__(self, config: Config):
+    def __init__(self, config: Config, user_config_service: UserConfigService):
         self.config = config
+        self._user_config_service = user_config_service
 
     def _deduplicate_authors(self, authors: list[Author]) -> None:
         seen_names = set()
@@ -125,7 +127,8 @@ class ThesisService:
                 FileUtil.delete_file(image.path)
             except Exception:
                 logger.exception(
-                    "thesis_image_file_delete_failed", image_path=image.path,
+                    "thesis_image_file_delete_failed",
+                    image_path=image.path,
                 )
 
         # Delete PDF file
@@ -134,7 +137,8 @@ class ThesisService:
                 FileUtil.delete_file(thesis.absolute_pdf_path)
             except Exception:
                 logger.exception(
-                    "thesis_pdf_file_delete_failed", pdf_path=thesis.pdf_path,
+                    "thesis_pdf_file_delete_failed",
+                    pdf_path=thesis.pdf_path,
                 )
 
     async def _validate_and_prepare_update_data(
@@ -242,8 +246,7 @@ class ThesisService:
         # 刪除論文相關的所有檔案
         await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
-        # Use system API key for admin operations
-        thesis_vector = ThesisVector(config=self.config)
+        thesis_vector = ThesisVector()
         await thesis_vector.delete_thesis(thesis_id)
 
         return await thesis_repository.delete(thesis_id)
@@ -282,7 +285,6 @@ class ThesisService:
         thesis_id: UUID,
         thesis_data: ThesisUpdateRequest,
         user_id: UUID,
-        api_key: str,
     ) -> ThesisResponse | None:
         """Updates a thesis for a specific user with validation."""
         thesis_repository = ThesisRepository(session=session)
@@ -303,10 +305,15 @@ class ThesisService:
         if not updated_db_thesis:
             return None
 
-        # 更新向量資料庫
+        user_config = await self._user_config_service.get_or_create_config(
+            session,
+            user_id,
+        )
+
         try:
-            # Create user-specific ThesisVector instance
-            thesis_vector = ThesisVector(config=self.config, api_key=api_key)
+            thesis_vector = ThesisVector(
+                provider_config=user_config.provider_config,
+            )
             pydantic_thesis = ThesisResponse.model_validate(updated_db_thesis)
             await thesis_vector.add_thesis(pydantic_thesis)
         except Exception:
@@ -319,7 +326,6 @@ class ThesisService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-        api_key: str,
     ) -> bool:
         """Deletes a thesis for a specific user."""
         thesis_repository = ThesisRepository(session=session)
@@ -332,8 +338,7 @@ class ThesisService:
 
         await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
-        # Create user-specific ThesisVector instance
-        thesis_vector = ThesisVector(config=self.config, api_key=api_key)
+        thesis_vector = ThesisVector()
         await thesis_vector.delete_thesis(thesis_id)
 
         return await thesis_repository.delete(thesis_id)

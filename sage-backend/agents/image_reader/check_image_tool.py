@@ -1,9 +1,9 @@
 from langchain.tools import ToolRuntime, tool
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.output_parsers import StrOutputParser
-from langchain_google_genai import ChatGoogleGenerativeAI
 
 from agents.common.context import AgentContext
+from agents.common.providers.factory import ModelFactory
 
 from .helpers import get_image_base64
 
@@ -38,7 +38,7 @@ Limitations:
 
 
 @tool(description=CHECK_IMAGE_DESC)
-async def check_image_tool(
+async def check_image_tool(  # noqa: PLR0911
     image_url: str,
     request: str,
     return_description: str,
@@ -46,10 +46,10 @@ async def check_image_tool(
     context: str = "",
 ) -> str:
     try:
-        from containers import ApplicationContainer  # noqa: PLC0415
-
-        container = ApplicationContainer()
-        model_name: str = container.large_model_name()
+        # Get provider config from context
+        provider_config = runtime.context.user_config.provider_config
+        if provider_config is None:
+            return "ERROR [Configuration Error]: LLM provider not configured. Please set up your provider in settings."
 
         # Attempt to load the image
         try:
@@ -63,10 +63,8 @@ async def check_image_tool(
 
         # Attempt to invoke the vision model
         try:
-            model = ChatGoogleGenerativeAI(
-                model=model_name,
-                api_key=runtime.context.api_key,
-                temperature=0,
+            model = ModelFactory.create_chat_model(
+                config=runtime.context.user_config.provider_config,
             )
 
             chain = model | StrOutputParser()

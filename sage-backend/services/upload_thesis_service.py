@@ -9,8 +9,8 @@ from db.database import Database
 from models import ThesisCreateRequest, ThesisResponse
 from models.image import ImageCreateData
 from repositories.image_repository import ImageRepository
-from services.api_key_service import APIKeyService
 from services.thesis_service import ThesisService
+from services.user_config_service import UserConfigService
 from utils.config import Config
 from utils.file_to_markdown import FileToMarkdown
 from utils.file_util import FileUtil
@@ -34,14 +34,14 @@ class UploadThesisService:
         file_to_markdown: FileToMarkdown,
         database: Database,
         config: Config,
-        api_key_service: APIKeyService,
+        user_config_service: UserConfigService,
     ):
         self._thesis_service = thesis_service
         self._extractor = thesis_extractor
         self.__file_to_markdown = file_to_markdown
         self.__config = config
         self._database = database
-        self._api_key_service = api_key_service
+        self._user_config_service = user_config_service
 
     async def _validate_file(self, file_path: Path) -> None:
         filename = file_path.name
@@ -131,25 +131,31 @@ class UploadThesisService:
             if self.__config.environment == "testing":
                 thesis.title = f"{filename} - Test Mode"
             else:
-                api_key = await self._api_key_service.get_api_key_for_user(
+                user_config = await self._user_config_service.get_or_create_config(
                     session,
                     user_id,
                 )
+
+                if user_config.provider_config is None:
+                    thesis.title = f"{filename} - No LLM Provider Configured"
+                    return thesis
+
                 thesis_extraction = await self._extractor.extract_thesis_data(
                     content,
-                    api_key,
+                    user_config.provider_config,
                 )
 
-                if thesis_extraction is not None:
-                    thesis = ThesisCreateRequest(
-                        title=thesis_extraction.title,
-                        content=content,
-                        authors=thesis_extraction.authors,
-                        keywords=thesis_extraction.keywords,
-                        references=thesis_extraction.references,
-                    )
-                else:
+                if thesis_extraction is None:
                     thesis.title = f"{filename} - Metadata Extraction Returned None"
+                    return thesis
+
+                thesis = ThesisCreateRequest(
+                    title=thesis_extraction.title,
+                    content=content,
+                    authors=thesis_extraction.authors,
+                    keywords=thesis_extraction.keywords,
+                    references=thesis_extraction.references,
+                )
         except Exception as e:
             logger.warning(
                 "metadata_extraction_failed",
