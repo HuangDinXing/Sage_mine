@@ -12,6 +12,7 @@ from .analysis_task import (
     AnalysisTaskResult,
     AnalysisTaskStatus,
     AnalysisTaskUpdateData,
+    ThesisMistake,
 )
 
 # Auth 相關
@@ -125,6 +126,7 @@ __all__ = [
     "ThesisFormatResponse",
     "ThesisFormatUpdateData",
     "ThesisFormatUpdateRequest",
+    "ThesisMistake",
     "ThesisResponse",
     "ThesisUpdateData",
     "ThesisUpdateRequest",
