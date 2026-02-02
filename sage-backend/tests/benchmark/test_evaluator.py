@@ -12,9 +12,9 @@ from uuid import UUID
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
+from models.analysis_task import ThesisMistake
 from models.db import Thesis as DBThesis
 from models.db import User
 from models.thesis.format import ThesisFormatResponse
