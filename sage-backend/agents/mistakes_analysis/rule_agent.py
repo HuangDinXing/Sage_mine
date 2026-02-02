@@ -15,7 +15,6 @@ from pydantic import BaseModel, Field
 from agents.common.context import AgentContext
 from agents.common.providers.factory import ModelFactory
 from agents.image_reader import assess_image_quality_tool, check_image_tool
-from agents.mistakes_analysis.models import ThesisMistake
 from agents.retrieval import (
     read_lines,
     semantic_search,
@@ -25,6 +24,7 @@ from agents.retrieval import (
 )
 from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
 from models import Language, Rule
+from models.analysis_task import ThesisMistake
 from models.user.user_config import UserConfigResponse
 from utils import Config
 from utils.logging_config import get_logger

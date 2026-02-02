@@ -6,8 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agents.common.context import AgentContext
 from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
-from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample
+from models.analysis_task import ThesisMistake
 from models.provider.provider import GoogleProviderConfig
 from models.thesis.thesis import ThesisResponse, ThesisUpdateData
 from models.user.user_config import Language, UserConfigResponse

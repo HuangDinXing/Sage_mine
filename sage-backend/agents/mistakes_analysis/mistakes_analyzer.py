@@ -8,10 +8,10 @@ from langgraph.types import Send
 
 from agents.common.context import AgentContext
 from agents.mistakes_analysis.exceptions import RuleConversionError
-from agents.mistakes_analysis.models import ThesisMistake
 from agents.mistakes_analysis.rule_agent import RuleAgent
 from agents.mistakes_analysis.rule_parser import parse_rules
 from models import Rule
+from models.analysis_task import ThesisMistake
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
