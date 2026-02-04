@@ -10,6 +10,7 @@ from langchain.agents.middleware.summarization import SummarizationMiddleware
 from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.messages import HumanMessage
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
+from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
@@ -327,7 +328,7 @@ Analyze the thesis for violations of the following rule:
                 system_prompt=task_executor_prompt,
                 context_schema=AgentContext,
             )
-            .with_config({"recursion_limit": 25})
+            .with_config({"recursion_limit": 30})
             .with_retry()
         )
 
@@ -341,7 +342,7 @@ Analyze the thesis for violations of the following rule:
                 system_prompt=style_checker_prompt,
                 context_schema=AgentContext,
             )
-            .with_config({"recursion_limit": 25})
+            .with_config({"recursion_limit": 30})
             .with_retry()
         )
 
@@ -355,7 +356,7 @@ Analyze the thesis for violations of the following rule:
                 system_prompt=image_checker_prompt,
                 context_schema=AgentContext,
             )
-            .with_config({"recursion_limit": 25})
+            .with_config({"recursion_limit": 30})
             .with_retry()
         )
 
@@ -416,7 +417,7 @@ Analyze the thesis for violations of the following rule:
                 response_format=Response,
                 context_schema=AgentContext,
             )
-            .with_config({"recursion_limit": 50})
+            .with_config({"recursion_limit": 100})
             .with_retry()
         )
 
@@ -427,6 +428,22 @@ Analyze the thesis for violations of the following rule:
         user_id: UUID,
         thesis_id: UUID,
     ) -> list[ThesisMistake]:
+        if isinstance(e, GraphRecursionError):
+            logger.warning(
+                "rule_analysis_recursion_limit_exceeded",
+                rule=rule.name,
+                user_id=str(user_id) if user_id else None,
+                thesis_id=str(thesis_id) if thesis_id else None,
+            )
+            return [
+                ThesisMistake(
+                    rule_type=rule.name,
+                    location="未知位置",
+                    explanation="此規則檢查的範圍太大,超出了 Agent 執行次數的上限。",
+                    suggestion="建議縮小規則檢查的範圍(例如:限定特定章節或段落)或將此規則拆分為多個較小的規則。",
+                ),
+            ]
+
         cause = getattr(e, "__cause__", None) or getattr(e, "__context__", None)
 
         is_client_error: bool = isinstance(
