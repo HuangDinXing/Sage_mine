@@ -27,7 +27,7 @@ export const sendApiRequest = async <Response = unknown, Body = unknown>(
 
     return result.data
   } catch (error: unknown) {
-    return await handleRequestError(error, notify)
+    return await handleRequestError(error)
   }
 }
 
@@ -41,12 +41,10 @@ async function performApiRequest<Response, Body>(
   return await handleApiResponse<Response>(response, options.onSuccess)
 }
 
-async function handleRequestError(error: unknown, notify: boolean): Promise<never> {
+async function handleRequestError(error: unknown): Promise<never> {
   const apiError = handleApiError(error)
 
-  if (notify) {
-    await notifyErrorMessage(apiError)
-  }
+  await notifyErrorMessage(apiError)
 
   if (apiError.status === HTTP_STATUS.UNAUTHORIZED) {
     await handleUnauthorizedError()
