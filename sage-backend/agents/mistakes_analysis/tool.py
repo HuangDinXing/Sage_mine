@@ -34,14 +34,16 @@ Note: Rules are defined in the system configuration. The analysis covers text, i
 tables, and formulas using specialized sub-analyzers."""
 
 
-@tool(description=MISTAKES_ANALYSIS_DESC)
 @inject
-async def mistakes_analysis_tool(
-    runtime: ToolRuntime[AgentContext],
-    mistakes_analyzer: MistakesAnalyzer = Provide[
-        "containers.ApplicationContainer.mistakes_analyzer"
-    ],
+async def analyze_mistakes(
+    context: AgentContext,
+    mistakes_analyzer: MistakesAnalyzer = Provide["mistakes_analyzer"],
 ) -> str:
-    mistakes = await mistakes_analyzer.ainvoke(context=runtime.context)
+    mistakes = await mistakes_analyzer.ainvoke(context=context)
 
     return generate_report(mistakes)
+
+
+@tool(description=MISTAKES_ANALYSIS_DESC)
+async def mistakes_analysis_tool(runtime: ToolRuntime[AgentContext]) -> str:
+    return await analyze_mistakes(runtime.context)

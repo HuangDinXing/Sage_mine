@@ -31,7 +31,7 @@ class ThesisVector:
     def __init__(
         self,
         provider_config: ProviderConfig | None = None,
-        config: Config = Provide["containers.ApplicationContainer.config"],
+        config: Config = Provide["config"],
     ):
         self.config = config
 
