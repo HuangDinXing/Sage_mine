@@ -208,6 +208,7 @@ class FileToMarkdown:
                         ),
                         generate_picture_images=True,
                         do_formula_enrichment=True,
+                        images_scale=2.0,
                         table_structure_options=TableStructureOptions(
                             mode=TableFormerMode.ACCURATE,
                         ),
