@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Self, cast
+from typing import TYPE_CHECKING
 
 from dependency_injector import containers, providers
 
@@ -34,22 +34,6 @@ if TYPE_CHECKING:
 
 
 class ApplicationContainer(containers.DeclarativeContainer):
-    _instance: ApplicationContainer | None = None
-    _initialized = False
-
-    def __new__(cls) -> Self:
-        """Ensure global singleton instance."""
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cast("Self", cls._instance)
-
-    def __init__(self) -> None:
-        """Prevent duplicate initialization."""
-        if self._initialized:
-            return
-        super().__init__()
-        self.__class__._initialized = True  # noqa: SLF001
-
     # ==========================================================================
     # Core Services
     # ==========================================================================
@@ -258,6 +242,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
         mistakes_analyzer=mistakes_analyzer,
         thesis_service=thesis_service,
         upload_thesis_service=upload_thesis_service,
+        config=config,
+        database=database,
     )
     benchmark_runner: providers.Factory[BenchmarkRunner] = providers.Factory(
         "benchmark.runner.BenchmarkRunner",

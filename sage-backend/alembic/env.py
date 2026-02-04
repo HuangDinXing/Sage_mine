@@ -11,6 +11,12 @@ config = context.config
 
 # Get the synchronous URL for Alembic
 # Only set URL if running from command line (not programmatically)
+# Note: This is a bootstrap context for Alembic migrations.
+# We intentionally instantiate the container here because:
+# 1. Alembic runs outside the FastAPI application lifecycle
+# 2. We need database configuration before migrations can run
+# 3. Wiring is not available in this context
+# 4. This code runs once per migration command
 if not config.get_main_option("sqlalchemy.url"):
     container = ApplicationContainer()
     database = container.database()

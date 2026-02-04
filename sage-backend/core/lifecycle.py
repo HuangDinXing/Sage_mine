@@ -72,11 +72,17 @@ class LifecycleManager:
                 "services",
                 "agents",
                 "utils",
+                "benchmark",
             ],
             modules=[
                 "main",
             ],
         )
+
+        # Register agent router methods with method registry
+        from routers.agent_router import register_agent_routes
+
+        register_agent_routes()
 
         logger.info("app_startup_container_init_completed")
 

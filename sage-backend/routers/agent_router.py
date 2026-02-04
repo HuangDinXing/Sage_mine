@@ -13,9 +13,6 @@ from services.conversation_service import ConversationService
 from websocket.context import RPCContext
 from websocket.method_registry import MethodRegistry
 
-container = ApplicationContainer()
-method_registry: MethodRegistry = container.method_registry()
-
 # hold references to background tasks to prevent them being garbage collected
 _background_tasks: set[asyncio.Task[None]] = set()
 
@@ -44,7 +41,6 @@ async def _execute_chat_task(
         )
 
 
-@method_registry.register("agent.chat")
 @inject
 async def chat(
     message: str,
@@ -72,7 +68,6 @@ async def chat(
     )
 
 
-@method_registry.register("agent.get_task_status")
 @inject
 async def get_task_status(
     context: RPCContext,
@@ -85,3 +80,12 @@ async def get_task_status(
         raise TaskNotFoundError(msg)
 
     return task.status
+
+
+@inject
+def register_agent_routes(
+    method_registry: MethodRegistry = Provide[ApplicationContainer.method_registry],
+) -> None:
+    """Register agent RPC methods with the method registry."""
+    method_registry.register("agent.chat")(chat)
+    method_registry.register("agent.get_task_status")(get_task_status)
