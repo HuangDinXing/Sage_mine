@@ -2,7 +2,6 @@ from uuid import UUID
 
 from agents.common.context import AgentContext
 from agents.mistakes_analysis import MistakesAnalyzer
-from agents.mistakes_analysis.report import generate_report
 from db.database import Database
 from models import ThesisResponse
 from models.analysis_task import (
@@ -125,14 +124,7 @@ class ThesisAnalysisService:
         if task is None:
             return None
 
-        return AnalysisTaskResult(
-            thesis_id=task.thesis_id,
-            status=AnalysisTaskStatus(task.status),
-            result=task.result,
-            error_message=task.error_message,
-            created_at=task.created_at,
-            updated_at=task.updated_at,
-        )
+        return AnalysisTaskResult.model_validate(task)
 
     async def delete_thesis_analysis(
         self,
@@ -162,10 +154,12 @@ class ThesisAnalysisService:
                 user_id=str(user_id),
                 error=str(e),
             )
-            await self._update_task_status(
-                thesis_id=thesis_id,
-                status=AnalysisTaskStatus.FAILED,
-                error_message=str(e),
+            await self._update_task(
+                data=AnalysisTaskUpdateData(
+                    thesis_id=thesis_id,
+                    status=AnalysisTaskStatus.FAILED,
+                    error_message=str(e),
+                ),
             )
 
     async def _execute_analysis(self, thesis_id: UUID, user_id: UUID) -> None:
@@ -194,27 +188,18 @@ class ThesisAnalysisService:
             ),
         )
 
-        report = generate_report(mistakes)
-
-        await self._update_task_status(
-            thesis_id=thesis_id,
-            status=AnalysisTaskStatus.COMPLETED,
-            result=report,
+        await self._update_task(
+            data=AnalysisTaskUpdateData(
+                thesis_id=thesis_id,
+                status=AnalysisTaskStatus.COMPLETED,
+                result=mistakes,
+            ),
         )
 
-    async def _update_task_status(
+    async def _update_task(
         self,
-        thesis_id: UUID,
-        status: AnalysisTaskStatus,
-        result: str | None = None,
-        error_message: str | None = None,
+        data: AnalysisTaskUpdateData,
     ) -> None:
         async with self._database.get_session() as session:
             repo = AnalysisTaskRepository(session)
-            update_data = AnalysisTaskUpdateData(
-                thesis_id=thesis_id,
-                status=status,
-                result=result,
-                error_message=error_message,
-            )
-            await repo.update_status(update_data)
+            await repo.update_status(data)
