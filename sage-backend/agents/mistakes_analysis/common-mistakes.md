@@ -52,19 +52,31 @@
 <rule>
 <name>Reference格式</name>
 <scope>參考文獻</scope>
-<description>確保Reference的格式統一，並符合IEEE或APA格式。</description>
+<description>
+檢查參考文獻必須符合 IEEE 格式規範。
+若使用者使用 APA、自創格式或其他格式，視為違反規則。
+</description>
 </rule>
 
 <rule>
 <name>引用格式</name>
 <scope>整篇論文</scope>
-<description>在引用文獻時，如果有多位作者，必須在第一作者後加上「等人」。</description>
+<description>
+規範內文引用 (In-text Citation) 的格式與撰寫方式：
+1. **引用標註格式**：
+   - 強制使用 IEEE 格式，並注意 Markdown 語法規範。
+   - IEEE 格式：使用半形方括號標註編號，如 `[1]`、`[1, 3]`。
+   - 禁止使用 APA 格式（如 `(Chen, 2020)`）或其他格式。
+   - 引用標註風格必須整篇統一，且與 Reference List 格式一致。
+2. **多作者引用寫法**：
+   - 當文句中提及參考文獻作者時，若有多位作者，必須在第一作者後加上「等人」。
+</description>
 <example>
 <wrong-example>
-在2021年，Bob 提出了...
+在2021年，Bob 提出了... (若該文獻有多位作者)
 </wrong-example>
 <correct-example>
-在2021年，"Bob 等人" 提出了...
+在2021年，Bob 等人提出了... (對應引用標註如：Bob 等人 [1])
 </correct-example>
 </example>
 </rule>
@@ -94,6 +106,7 @@
 - 正確：
 ...會加入卷積層 (Convolutional Layer) 以及的池化層 (Maxpooling Layer)...
 </example>
+
 </rule>
 
 <rule>
@@ -208,6 +221,7 @@
 ...
 
 **流程圖**
+
 ```mermaid
 graph TD
     A((fa:fa-user)) --> B[Data Preprocessing]
@@ -219,6 +233,7 @@ graph TD
     F --> G[Image Modify]
     G --> H[/Final synthetic<br/>defect dataset/]
 ```
+
 </example>
 </rule>
 
