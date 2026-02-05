@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.mistakes_analysis.rule_parser import rules_to_string
 from models import Language
+from models.provider import MASKED_CREDENTIAL
 from models.user import (
     UserConfigCreateData,
     UserConfigResponse,
@@ -54,11 +55,24 @@ class UserConfigService:
             if request.custom_rules:
                 custom_rules_str = rules_to_string(request.custom_rules)
 
+            provider_data = request.provider_config.model_dump()
+
+            # If api_key is masked (empty), preserve the existing value from DB
+            if (
+                "api_key" in provider_data
+                and provider_data["api_key"] == MASKED_CREDENTIAL
+                and existing_config.provider_config
+            ):
+                provider_data["api_key"] = existing_config.provider_config.get(
+                    "api_key",
+                    "",
+                )
+
             repo_data = UserConfigUpdateData(
                 config_id=existing_config.id,
                 language=request.language,
                 custom_rules=custom_rules_str,
-                provider_config=request.provider_config.model_dump(),
+                provider_config=provider_data,
             )
 
             existing_config = await repo.update(repo_data)
