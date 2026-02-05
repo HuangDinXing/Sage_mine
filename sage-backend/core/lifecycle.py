@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from containers import ApplicationContainer
 from exceptions.exceptions import DatabaseMigrationError
+from routers.agent_router import register_agent_routes
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -78,9 +79,6 @@ class LifecycleManager:
                 "main",
             ],
         )
-
-        # Register agent router methods with method registry
-        from routers.agent_router import register_agent_routes
 
         register_agent_routes()
 
