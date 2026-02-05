@@ -19,14 +19,26 @@ class GoogleChatProvider(BaseChatProvider):
         self._temperature = kwargs.get("temperature", 0.0)
 
     def create(self) -> BaseChatModel:
+        api_key = self._api_key if isinstance(self._api_key, str) else None
+        temperature = (
+            float(self._temperature)
+            if isinstance(self._temperature, (int, float, str))
+            else 0.0
+        )
         return ChatGoogleGenerativeAI(
             model=self._model,
-            api_key=self._api_key,
-            temperature=self._temperature,
+            api_key=api_key,
+            temperature=temperature,
         )
 
     @staticmethod
-    async def list_models(api_key: str) -> list[ModelInfo]:
+    async def list_models(**kwargs: object) -> list[ModelInfo]:
+        api_key = kwargs.get("api_key")
+
+        if not isinstance(api_key, str):
+            msg = "api_key is required and must be a string"
+            raise TypeError(msg)
+
         try:
             client = genai.Client(api_key=api_key)
             models = client.models.list()
@@ -34,11 +46,14 @@ class GoogleChatProvider(BaseChatProvider):
             chat_models = [
                 model
                 for model in models
-                if "generateContent" in model.supported_actions
+                if model.supported_actions
+                and "generateContent" in model.supported_actions
             ]
 
             return [
-                ModelInfo(name=model.name, type=ModelType.CHAT) for model in chat_models
+                ModelInfo(name=model.name, type=ModelType.CHAT)
+                for model in chat_models
+                if model.name
             ]
         except genai_errors.ClientError as e:
             logger.exception("google_model_list_failed", error=str(e))
@@ -55,24 +70,38 @@ class GoogleEmbeddingProvider(BaseEmbeddingProvider):
         self._api_key = kwargs.get("api_key")
 
     def create(self) -> Embeddings:
+        api_key = None
+
+        if self._api_key and isinstance(self._api_key, str):
+            api_key = SecretStr(self._api_key)
+
         return GoogleGenerativeAIEmbeddings(
             model=self._model,
-            api_key=SecretStr(self._api_key) if self._api_key else None,
+            api_key=api_key,
         )
 
     @staticmethod
-    async def list_models(api_key: str) -> list[ModelInfo]:
+    async def list_models(**kwargs: object) -> list[ModelInfo]:
+        api_key = kwargs.get("api_key")
+
+        if not isinstance(api_key, str):
+            msg = "api_key is required and must be a string"
+            raise TypeError(msg)
+
         try:
             client = genai.Client(api_key=api_key)
             models = client.models.list()
 
             embedding_models = [
-                model for model in models if "embedContent" in model.supported_actions
+                model
+                for model in models
+                if model.supported_actions and "embedContent" in model.supported_actions
             ]
 
             return [
                 ModelInfo(name=model.name, type=ModelType.EMBEDDING)
                 for model in embedding_models
+                if model.name
             ]
         except genai_errors.ClientError as e:
             logger.exception("google_model_list_failed", error=str(e))

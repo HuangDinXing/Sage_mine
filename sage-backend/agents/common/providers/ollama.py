@@ -67,14 +67,28 @@ class OllamaChatProvider(BaseChatProvider):
         self._temperature = kwargs.get("temperature", 0.0)
 
     def create(self) -> BaseChatModel:
+        base_url = str(self._endpoint) if self._endpoint is not None else None
+
+        temperature = (
+            float(self._temperature)
+            if isinstance(self._temperature, (int, float, str))
+            else 0.0
+        )
+
         return ChatOllama(
             model=self._model,
-            base_url=self._endpoint,
-            temperature=self._temperature,
+            base_url=base_url,
+            temperature=temperature,
         )
 
     @staticmethod
-    async def list_models(endpoint: str) -> list[ModelInfo]:
+    async def list_models(**kwargs: object) -> list[ModelInfo]:
+        endpoint = kwargs.get("endpoint")
+
+        if not isinstance(endpoint, str):
+            msg = "endpoint is required and must be a string"
+            raise TypeError(msg)
+
         return await _list_ollama_models(endpoint)
 
 
@@ -84,13 +98,21 @@ class OllamaEmbeddingProvider(BaseEmbeddingProvider):
         self._endpoint = kwargs.get("endpoint")
 
     def create(self) -> Embeddings:
+        base_url = str(self._endpoint) if self._endpoint is not None else None
+
         return OllamaEmbeddings(
             model=self._model,
-            base_url=self._endpoint,
+            base_url=base_url,
         )
 
     @staticmethod
-    async def list_models(endpoint: str) -> list[ModelInfo]:
+    async def list_models(**kwargs: object) -> list[ModelInfo]:
+        endpoint = kwargs.get("endpoint")
+
+        if not isinstance(endpoint, str):
+            msg = "endpoint is required and must be a string"
+            raise TypeError(msg)
+
         models = await _list_ollama_models(endpoint)
 
         for model in models:

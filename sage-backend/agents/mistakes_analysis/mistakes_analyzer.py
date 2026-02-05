@@ -126,7 +126,6 @@ class MistakesAnalyzer:
         return {"result": result}
 
     async def ainvoke(self, context: AgentContext) -> list[ThesisMistake]:
-        return []
         logger.info(
             "mistakes_analysis_started",
             thesis_id=str(context.thesis.id),
@@ -141,7 +140,7 @@ class MistakesAnalyzer:
             },
             context=context,
             config={
-                "max_concurrency": 3,
+                "max_concurrency": 5,
             },
         )
 

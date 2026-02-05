@@ -6,7 +6,6 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from models.provider import (
-    BaseProviderConfig,
     GoogleProviderConfig,
     LLMProvider,
     OllamaProviderConfig,
@@ -108,15 +107,17 @@ class UserConfigResponse(BaseModel):
 
     @field_validator("provider_config", mode="before")
     @classmethod
-    def parse_provider_config_field(cls, value: Any) -> "ProviderConfig | None":
-        if value is None:
-            return None
+    def parse_provider_config_field(cls, value: Any) -> ProviderConfig | None:
+        if isinstance(
+            value,
+            (GoogleProviderConfig, OpenAIProviderConfig, OllamaProviderConfig),
+        ):
+            return value
 
         if isinstance(value, dict):
             return cls.parse_provider_config(value)
 
-        # Already a ProviderConfig instance
-        return value
+        return None
 
     @classmethod
     def parse_provider_config(
@@ -131,7 +132,10 @@ class UserConfigResponse(BaseModel):
             msg = "Provider config must include 'provider' field"
             raise ValueError(msg)
 
-        config_map: dict[LLMProvider, type[BaseProviderConfig]] = {
+        config_map: dict[
+            LLMProvider,
+            type[GoogleProviderConfig | OpenAIProviderConfig | OllamaProviderConfig],
+        ] = {
             LLMProvider.GOOGLE: GoogleProviderConfig,
             LLMProvider.OPENAI: OpenAIProviderConfig,
             LLMProvider.OLLAMA: OllamaProviderConfig,

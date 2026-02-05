@@ -1,4 +1,5 @@
 from .provider import (
+    MASKED_CREDENTIAL,
     BaseProviderConfig,
     GoogleProviderConfig,
     LLMProvider,
@@ -8,6 +9,7 @@ from .provider import (
 )
 
 __all__ = [
+    "MASKED_CREDENTIAL",
     "BaseProviderConfig",
     "GoogleProviderConfig",
     "LLMProvider",

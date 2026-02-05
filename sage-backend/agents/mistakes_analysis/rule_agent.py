@@ -299,7 +299,9 @@ Analyze the thesis for violations of the following rule:
         self,
         user_config: UserConfigResponse,
     ) -> Any:
-        model = ModelFactory.create_chat_model(config=user_config.provider_config)
+        provider_config = user_config.provider_config
+        assert provider_config is not None, "Provider config must not be None"
+        model = ModelFactory.create_chat_model(config=provider_config)
 
         language_label = _LANGUAGE_LABEL_MAP.get(
             user_config.language,
@@ -525,13 +527,6 @@ Analyze the thesis for violations of the following rule:
             )
 
             agent = self.__initialize_agent_client(user_config=context.user_config)
-
-            logger.debug(
-                "agent_client_initialized",
-                model=self._model_name,
-                subagent_model=self._sub_agent_model_name,
-                rule=rule.name,
-            )
 
             result = await agent.ainvoke(
                 input={

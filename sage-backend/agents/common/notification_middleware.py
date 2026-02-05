@@ -12,7 +12,6 @@ from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 
-from agents.common.context import AgentContext
 from agents.common.notification import Notification
 
 
@@ -25,7 +24,7 @@ class NotificationMiddleware(AgentMiddleware):
     async def aafter_model(
         self,
         state: AgentState[Any],
-        runtime: Runtime[AgentContext],  # noqa: ARG002
+        runtime: Runtime[None],  # noqa: ARG002
     ) -> dict[str, Any] | None:
         messages = state.get("messages", [])
         if not messages:
@@ -48,8 +47,8 @@ class NotificationMiddleware(AgentMiddleware):
     async def awrap_tool_call(
         self,
         request: ToolCallRequest,
-        handler: Callable[[ToolCallRequest], Awaitable[ToolMessage | Command]],
-    ) -> ToolMessage | Command:
+        handler: Callable[[ToolCallRequest], Awaitable[ToolMessage | Command[Any]]],
+    ) -> ToolMessage | Command[Any]:
         # Execute the tool first
         result: ToolMessage | Command[Any] = await handler(request)
 

@@ -1,4 +1,4 @@
-from typing import ClassVar
+from typing import ClassVar, assert_never
 
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -30,6 +30,10 @@ class ModelFactory:
     ) -> BaseChatModel:
         provider_class = cls._chat_providers.get(config.provider)
 
+        if provider_class is None:
+            msg = f"Unsupported provider: {config.provider}"
+            raise ValueError(msg)
+
         provider_instance = provider_class(
             model=config.chat_model,
             **config.model_dump(
@@ -45,6 +49,10 @@ class ModelFactory:
         config: ProviderConfig,
     ) -> Embeddings:
         provider_class = cls._embedding_providers.get(config.provider)
+
+        if provider_class is None:
+            msg = f"Unsupported provider: {config.provider}"
+            raise ValueError(msg)
 
         provider_instance = provider_class(
             model=config.embedding_model,
@@ -132,5 +140,4 @@ class ModelFactory:
 
             return sorted(model_dict.values(), key=lambda m: m.name)
 
-        msg = f"Unsupported provider: {provider}"
-        raise ValueError(msg)
+        assert_never(provider)

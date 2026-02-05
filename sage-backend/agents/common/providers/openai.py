@@ -2,6 +2,7 @@ import openai
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from pydantic import SecretStr
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
 from models.provider.provider import ModelInfo, ModelType
@@ -49,14 +50,31 @@ class OpenAIChatProvider(BaseChatProvider):
         self._temperature = kwargs.get("temperature", 0.0)
 
     def create(self) -> BaseChatModel:
+        api_key = None
+
+        if self._api_key and isinstance(self._api_key, str):
+            api_key = SecretStr(self._api_key)
+
+        temperature = (
+            float(self._temperature)
+            if isinstance(self._temperature, (int, float, str))
+            else 0.0
+        )
+
         return ChatOpenAI(
             model=self._model,
-            api_key=self._api_key,
-            temperature=self._temperature,
+            api_key=api_key,
+            temperature=temperature,
         )
 
     @staticmethod
-    async def list_models(api_key: str) -> list[ModelInfo]:
+    async def list_models(**kwargs: object) -> list[ModelInfo]:
+        api_key = kwargs.get("api_key")
+
+        if not isinstance(api_key, str):
+            msg = "api_key is required and must be a string"
+            raise TypeError(msg)
+
         return await _list_openai_models(api_key)
 
 
@@ -66,13 +84,22 @@ class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
         self._api_key = kwargs.get("api_key")
 
     def create(self) -> Embeddings:
+        api_key = None
+        if self._api_key and isinstance(self._api_key, str):
+            api_key = SecretStr(self._api_key)
         return OpenAIEmbeddings(
             model=self._model,
-            api_key=self._api_key,
+            api_key=api_key,
         )
 
     @staticmethod
-    async def list_models(api_key: str) -> list[ModelInfo]:
+    async def list_models(**kwargs: object) -> list[ModelInfo]:
+        api_key = kwargs.get("api_key")
+
+        if not isinstance(api_key, str):
+            msg = "api_key is required and must be a string"
+            raise TypeError(msg)
+
         models = await _list_openai_models(api_key)
 
         for model in models:

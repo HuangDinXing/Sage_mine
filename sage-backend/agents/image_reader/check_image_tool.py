@@ -64,7 +64,7 @@ async def check_image_tool(  # noqa: PLR0911
         # Attempt to invoke the vision model
         try:
             model = ModelFactory.create_chat_model(
-                config=runtime.context.user_config.provider_config,
+                config=provider_config,
             )
 
             chain = model | StrOutputParser()

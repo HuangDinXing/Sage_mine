@@ -1,7 +1,9 @@
 from enum import Enum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer
+from pydantic.functional_serializers import SerializerFunctionWrapHandler
+from pydantic_core import core_schema
 
 
 class LLMProvider(str, Enum):
@@ -29,6 +31,9 @@ class ModelInfo(BaseModel):
     type: ModelType
 
 
+MASKED_CREDENTIAL = ""
+
+
 class BaseProviderConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -42,11 +47,16 @@ class GoogleProviderConfig(BaseProviderConfig):
     api_key: str
 
     @model_serializer(mode="wrap")
-    def _serialize_model(self, serializer, info):
+    def _serialize_model(
+        self,
+        serializer: SerializerFunctionWrapHandler,
+        info: core_schema.SerializationInfo,
+    ) -> Any:
         data = serializer(self)
         # Mask api_key in serialization (logs, API responses)
         if "api_key" in data and info.mode == "json":
-            data["api_key"] = "********"
+            data["api_key"] = MASKED_CREDENTIAL
+
         return data
 
 
@@ -55,11 +65,15 @@ class OpenAIProviderConfig(BaseProviderConfig):
     api_key: str
 
     @model_serializer(mode="wrap")
-    def _serialize_model(self, serializer, info):
+    def _serialize_model(
+        self,
+        serializer: SerializerFunctionWrapHandler,
+        info: core_schema.SerializationInfo,
+    ) -> Any:
         data = serializer(self)
         # Mask api_key in serialization (logs, API responses)
         if "api_key" in data and info.mode == "json":
-            data["api_key"] = "********"
+            data["api_key"] = MASKED_CREDENTIAL
         return data
 
 

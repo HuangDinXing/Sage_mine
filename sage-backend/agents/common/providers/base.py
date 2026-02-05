@@ -1,7 +1,10 @@
 from abc import ABC, abstractmethod
+from typing import Any
 
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
+
+from models.provider.provider import ModelInfo
 
 
 class BaseChatProvider(ABC):
@@ -19,7 +22,7 @@ class BaseChatProvider(ABC):
 
     @staticmethod
     @abstractmethod
-    async def list_models(**kwargs) -> list[str]:
+    async def list_models(**kwargs: Any) -> list[ModelInfo]:
         raise NotImplementedError
 
 
@@ -38,5 +41,5 @@ class BaseEmbeddingProvider(ABC):
 
     @staticmethod
     @abstractmethod
-    async def list_models(**kwargs) -> list[str]:
+    async def list_models(**kwargs: Any) -> list[ModelInfo]:
         raise NotImplementedError

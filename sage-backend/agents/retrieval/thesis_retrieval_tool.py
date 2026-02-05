@@ -38,10 +38,15 @@ async def semantic_search(
     queries: list[str],
     runtime: ToolRuntime[AgentContext],
     k: int = 4,
-) -> list[Document]:
+) -> list[Document] | str:
     from utils.thesis_vector import ThesisVector  # noqa: PLC0415
 
-    thesis_vector = ThesisVector()
+    if runtime.context.user_config.provider_config is None:
+        return "ERROR [Configuration Error]: LLM provider not configured. Please set up your provider in settings."
+
+    thesis_vector = ThesisVector(
+        provider_config=runtime.context.user_config.provider_config,
+    )
 
     return await thesis_vector.search(
         queries=queries,

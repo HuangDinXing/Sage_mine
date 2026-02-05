@@ -124,7 +124,7 @@ class TestThesisAnalysisService:
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
                 status=AnalysisTaskStatus.COMPLETED,
-                result=[{"rule_type":"old","location":"old","explanation":"old","suggestion":"old"}],
+                result=[ThesisMistake(rule_type="old", location="old", explanation="old", suggestion="old")],
                 error_message="old error",
             ),
         )
@@ -153,7 +153,7 @@ class TestThesisAnalysisService:
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
                 status=AnalysisTaskStatus.FAILED,
-                result=[{"rule_type":"old","location":"old","explanation":"old","suggestion":"old"}],
+                result=[ThesisMistake(rule_type="old", location="old", explanation="old", suggestion="old")],
                 error_message="Previous error",
             ),
         )
@@ -252,7 +252,7 @@ class TestThesisAnalysisService:
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
                 status=AnalysisTaskStatus.COMPLETED,
-                result=[{"rule_type":"Image Quality","location":"Chapter 1","explanation":"Test explanation","suggestion":"Test suggestion"}],
+                result=[ThesisMistake(rule_type="Image Quality", location="Chapter 1", explanation="Test explanation", suggestion="Test suggestion")],
                 error_message=None,
             ),
         )

@@ -72,10 +72,6 @@ class DataExtractor:
         content: str,
         provider_config: ProviderConfig,
     ) -> ThesisExtraction:
-        if provider_config is None:
-            msg = "Provider config is required for data extraction"
-            raise ValueError(msg)
-
         model = ModelFactory.create_chat_model(config=provider_config)
 
         structured_llm = model.with_structured_output(ThesisExtraction)
