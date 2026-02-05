@@ -2,7 +2,7 @@
 
 <rule>
 <name>字體格式</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>
 1. 內文的字體大小統一。
 2. 內文字型一律使用標楷體(中文)\Times New Roman(英文)。
@@ -12,7 +12,7 @@
 
 <rule>
 <name>圖片規範</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>
 1. 圖片內容不能模糊，可以接受中等畫質。
 2. 架構圖不能只有單純的圖形，而沒有標示文字說明。
@@ -23,7 +23,7 @@
 
 <rule>
 <name>圖片格式</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>
 1. 圖片的下方都需要有編號以及解釋。
 2. 圖片附近的上下文要有對圖片的解釋或說明。
@@ -32,7 +32,7 @@
 
 <rule>
 <name>數學公式格式</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>
 1. 數學公式需要有編號。
 2. 數學公式附近的上下文要有對該公式的解釋或說明。
@@ -42,7 +42,7 @@
 
 <rule>
 <name>表格格式</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>
 1. 表格上方需要有編號。
 2. 表格附近的上下文要有對該表格的解釋或說明。
@@ -51,7 +51,7 @@
 
 <rule>
 <name>Reference格式</name>
-<scope>參考文獻</scope>
+<scope>參考文獻, References</scope>
 <description>
 檢查參考文獻必須符合 IEEE 格式規範。
 若使用者使用 APA、自創格式或其他格式，視為違反規則。
@@ -60,7 +60,7 @@
 
 <rule>
 <name>引用格式</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>
 規範內文引用 (In-text Citation) 的格式與撰寫方式：
 1. **引用標註格式**：
@@ -69,100 +69,80 @@
    - 禁止使用 APA 格式（如 `(Chen, 2020)`）或其他格式。
    - 引用標註風格必須整篇統一，且與 Reference List 格式一致。
 2. **多作者引用寫法**：
-   - 當文句中提及參考文獻作者時，若有多位作者，必須在第一作者後加上「等人」。
+   - 當文句中提及參考文獻作者時，若有多位作者，必須在第一作者後加上「等人」（中文）或「et al.」（英文）。
+   - 嚴禁僅列出第一作者而省略後綴。例如：若文獻 [1] 由 Bob 等多位作者撰寫，應寫為「Bob 等人 [1] 提出了...」，不可寫為「Bob 提出了...」。
 </description>
-<example>
-<wrong-example>
-在2021年，Bob 提出了... (若該文獻有多位作者)
-</wrong-example>
-<correct-example>
-在2021年，Bob 等人提出了... (對應引用標註如：Bob 等人 [1])
-</correct-example>
-</example>
 </rule>
 
 <rule>
 <name>用詞格式</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>
-1. 內文中專有名詞的英文大小寫須一致。
-2. 禁止出現不明確或未定義的用詞。
+規範專有名詞與縮寫的使用邏輯：
+1. **縮寫定義原則**：所有英文縮寫（Acronyms）在文中第一次出現時，必須明確列出全名（Full Spell-out）並以括號標註縮寫。例如：「卷積神經網路 (Convolutional Neural Networks, CNN)」。
+2. **一致性原則**：一旦定義了縮寫（如 CNN），後續內文應統一使用該縮寫，不應再混用全名或中文譯名。
+3. **大小寫規範**：專有名詞的英文大小寫（Case Sensitivity）在全文中必須保持一致（例如：不能混用 "YOLO", "Yolo", "yolo"）。
 </description>
 </rule>
 
 <rule>
 <name>標點符號格式</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>
-當需要補充英文專有名詞時，確保整篇論文括號使用一致。
+當在內文中需要為專有名詞補充英文說明時，必須遵守以下一致性規範：
+1. **括號種類統一**：全篇論文需統一使用「半形括號 `()`」或「全形括號 `（）`」，嚴禁混用。
+2. **空白間隔統一**：若是使用半形括號，建議在左括號前加上一個半形空白；若是全形括號則通常不加空白。整篇論文的空白規則必須一致。
+3. **括號內英文字型統一**：括號內的英文專有名詞，其首字母大寫慣例（Capitalization）須保持一致（例如：全部使用 Title Case），不可有的全小寫、有的首字大寫、或混雜使用。
 </description>
-<example>
-- 錯誤(括號內字型不一致)：
-...會加入卷積層 (Convolutional Layer) 以及的池化層 (maxpooling layer)...
-
-- 錯誤(括號同時有半形及全形)：
-...會加入卷積層 （Convolutional Layer） 以及的池化層 (Maxpooling Layer)...
-
-- 正確：
-...會加入卷積層 (Convolutional Layer) 以及的池化層 (Maxpooling Layer)...
-</example>
-
 </rule>
 
 <rule>
 <name>表格位置</name>
-<scope>整篇論文</scope>
-<description>
-表格不能跨頁。
-</description>
+<scope>整篇論文, Whole Thesis</scope>
+<description>表格不能跨頁。</description>
 </rule>
 
 <rule>
 <name>段落分配</name>
-<scope>整篇論文</scope>
-<description>確保內文段落適當，防止太少或太多。</description>
+<scope>整篇論文, Whole Thesis</scope>
+<description>
+確保段落結構具備學術嚴謹性，避免結構破碎或閱讀疲勞：
+1. **禁止單句成段 (No Single-Sentence Paragraphs)**：學術論文的段落應由「主題句 (Topic Sentence)」與「支持句 (Supporting Sentences)」組成，嚴禁出現只有一句話的孤立段落（除非是條列式項目的引言）。
+2. **避免長篇文字牆 (Avoid Walls of Text)**：若單一段落涵蓋了多個轉折邏輯（例如同時包含優點與缺點，或混合了多個不相關的實驗步驟），應適當拆分為不同段落以利閱讀。
+</description>
 </rule>
 
 <rule>
 <name>條列式呈現說明步驟</name>
-<scope>整篇論文</scope>
-<description>使用數字條列式呈現說明步驟。</description>
-<example>
-1. step1...
-2. step2...
-3. step3...
-<example>
+<scope>整篇論文, Whole Thesis</scope>
+<description>
+當需要描述一系列具有順序性或邏輯步驟的說明時，必須使用「數字條列式（Ordered List）」呈現，以提升閱讀清晰度。
+1. **使用情境**：實驗設置步驟、演算法流程、系統操作流程等具有先後順序的內容。
+2. **格式要求**：使用 `1.`, `2.`, `3.` 等數字編號開頭，而非使用無序符號（如圓點、破折號）。
+</description>
 </rule>
 
 <rule>
 <name>目錄編號格式要一致</name>
-<scope>整篇論文</scope>
+<scope>整篇論文, Whole Thesis</scope>
 <description>目錄的標號跟內文中的章節編號必須一致。</description>
 </rule>
 
 <rule>
 <name>研究背景規範</name>
-<scope>緒論</scope>
+<scope>緒論, Introduction</scope>
 <description>
-1. 在緒論章節中，必須包含「研究背景」子章節。
-2. 在研究背景章節中，必須清楚說明當前存在的具體挑戰。
+1. **章節結構**：在緒論章節中，必須明確包含名為「研究背景」或類似名稱的獨立子章節。
+2. **內容要求**：
+   - 必須具體說明該領域當前遭遇的困難與挑戰 (Challenges)。
+   - 禁止僅使用籠統的敘述（如「這項任務很具挑戰性」）帶過，必須深入解釋「為什麼」具挑戰性（例如：因光影變化複雜、資料樣本稀缺、或特徵難以提取等具體原因）。
+   - 需提供充分的背景脈絡，建立從「應用場景」到「具體難點」的邏輯連結，以支持後續的研究動機。
 </description>
-<example>
-<wrong-example>
-在工業場域中，針織布的瑕疵檢測是一個重要的任務...這給針織布瑕疵檢測帶來了＂挑戰＂。
-</wrong-example>
-<correct-example>
-在工程場域中，針織布的瑕疵檢測是一個重要的任務...＂因為不同類型的針織不可能有不同的瑕疵樣態，而需要採取不同的策略＂。
-</correct-example>
-<explanation>
-- 沒有說明清楚為什麼有不同的樣態會給瑕疵檢測帶來挑戰。
-</explanation>
-</example>
 </rule>
 
 <rule>
 <name>研究動機規範</name>
-<scope>緒論</scope>
+<scope>緒論, Introduction</scope>
 <description>
 1. 在緒論章節中，必須包含「研究動機」子章節。
 2. 在研究動機章節中，必須清楚說明現在方法的限制。
@@ -171,7 +151,7 @@
 
 <rule>
 <name>問題定義規範</name>
-<scope>緒論</scope>
+<scope>緒論, Introduction</scope>
 <description>
 1. 在緒論章節中，必須包含「問題定義」子章節。
 2. 問題定義中的描述需要精確，不能出現誤導或模糊的敘述。
@@ -180,11 +160,12 @@
 
 <rule>
 <name>研究貢獻規範</name>
-<scope>緒論</scope>
+<scope>緒論, Introduction</scope>
 <description>
-1. 在緒論章節中，必須包含「研究貢獻」子章節。
-2. 貢獻是指「提出了什麼新東西」（例如：改善的模型或方法）。
-3. Metrics不能作為貢獻，Metrics只能是支持貢獻的證據。
+區分「方法論貢獻 (Methodological Contribution)」與「實證證據 (Empirical Evidence)」，並嚴格禁止將量化指標直接列為條列式貢獻之一：
+1. **貢獻定義**：貢獻必須是關於「提出了什麼新機制、新架構、新模組、或新資料集」。例如：「提出了一種基於注意力機制的特徵融合模組」。
+2. **證據區隔**：量化指標（Metrics，如 Accuracy 提升 5%、FPS 達到 30）僅能作為「支持貢獻的證據」，不得直接作為獨立的貢獻點列出。
+3. **錯誤範例**：禁止寫「本研究的貢獻是達到了 99% 準確率」。正確寫法應由方法出發，如「提出 X 方法，經實驗證實可將準確率提升至 99%」。
 </description>
 </rule>
 
@@ -197,7 +178,12 @@
 <rule>
 <name>相關研究要引用論文</name>
 <scope>相關研究, Related Work</scope>
-<description>相關研究章節中，所有內容或技術，都要引用相關的學術論文，請勿單純的描述技術。</description>
+<description>
+嚴格執行「有主張必有引用 (Citation for Claims)」的原則：
+1. **技術名稱引用**：當提及特定的演算法名稱（如 YOLO, Transformer）、架構或現有技術時，必須在該語句或段落中加上引用標註。
+2. **比較對象引用**：當描述「現有方法的限制」或「前人的研究成果」時，必須明確引用具體的文獻來源，禁止使用模糊的主詞（如「許多研究指出...」而無引用）。
+3. **禁止空泛描述**：不可僅單純描述一項技術的原理（如教科書式的解釋），除非該解釋伴隨著對原始論文的引用與評論。
+</description>
 </rule>
 
 <rule>
@@ -209,32 +195,12 @@
 <rule>
 <name>解決方案章節編排要對應流程圖或架構圖</name>
 <scope>解決方案, Proposed Method</scope>
-<description>解決方案的章節編排順序需與流程圖或架構圖相同。</description>
-<example>
-**目錄**
-...
-3-1 資料前處理
-- 3-2 合成影像組成
-    - 3-2.1 影像指引生成器
-    - 3-2.2 基本單元影像生成器
-- 3-3 合成影像修正
-...
-
-**流程圖**
-
-```mermaid
-graph TD
-    A((fa:fa-user)) --> B[Data Preprocessing]
-    B --> C[/Normal LID segmentation<br/>paired dataset/]
-    B --> D[/Defect LID segmentation<br/>paired dataset/]
-    C --> E[Image synthesis]
-    D --> E
-    E --> F[/Synthetic scratch dataset/]
-    F --> G[Image Modify]
-    G --> H[/Final synthetic<br/>defect dataset/]
-```
-
-</example>
+<description>
+解決方案章節的撰寫結構必須與系統流程圖或架構圖保持嚴格的對應關係（Isomorphic Structure）：
+1. **結構一致性**：文中的子章節順序，應與流程圖中的資料流向或處理步驟順序完全一致。
+2. **標題對應**：子章節的標題應能對應到流程圖中的關鍵模組名稱。
+3. **禁止邏輯跳躍**：不可在尚未介紹前置模組（流程圖上游）的情況下，先跳躍撰寫後端模組的章節。
+</description>
 </rule>
 
 <rule>
@@ -258,11 +224,11 @@ graph TD
 <rule>
 <name>提及公式時列出完整公式</name>
 <scope>解決方案, Proposed Method</scope>
-<description>若在文中提及公式，就須將其完整數學式列出。</description>
-<example>
-在介紹3-2-1 章節中，我們提到需要計算蒸餾損失（Distillation Loss），其公式如下：
-$$ ... $$
-</example>
+<description>
+當文中使用文字提及特定數學概念、損失函數 (Loss Function) 或演算法計算步驟時，必須展現完整的數學定義：
+1. **Explicit Formulation**：禁止僅用文字描述計算邏輯（例如：「我們計算了兩者的均方差」），必須明確列出對應的數學公式（使用 LaTeX 區塊 `$$...$$`）。
+2. **Contextual Proximity**：提及該數學概念的文字敘述應與其公式緊鄰，確保讀者能即時對照理解，避免概念與定義分離過遠。
+</description>
 </rule>
 
 <rule>
@@ -284,22 +250,12 @@ $$ ... $$
 <rule>
 <name>實驗設計要對應問題定義</name>
 <scope>實驗設計, Experiments, 問題定義</scope>
-<description>實驗內容必須完整對應「問題定義」。</description>
-<example>
-<problem-definition>
-因此本研究的問題定義為：尋找一種基於輕量化（檢測速度低於30毫秒）的針織布瑕疵檢測方法，該方法能在有限資料量（少於15筆標記資料）的情況下，應用最適合的語意特性模型，並與現有方法相比可以達到相似或較佳的檢測效果。
-</problem-definition>
-<wrong-example>
-使用不同的檢測方法在各個資料集上測試五次的平均結果如表4.5(a) 所示，我們的方法相較於另外兩個檢測方法（RFDD&FDSM）都在不同的資料集中都取得較佳的DET-curve的面積，代表我們的方法在檢測性能上具有一定程度的能力。其中每個資料集DET-curve如圖4.7~4.11所示，我們的方法取線幾乎都呈現現在靠近左下角的地方，表示方法整體的穩定度較佳。
-</wrong-example>
-<correct-example>
-使用不同的檢測方在各個資料集上測試5次的平均結果如表4.6(a) 所示，我們的方法相較於另外兩個檢測方法（RFDD&FDSM）都在不同的資料集中都取得較佳的DET-curve的面積，代表我們的方法在檢測性能上具有一定程度的能力。其中每個資料集的DET-curve 如圖4.8~4.12所示，我們的方法曲線幾乎都呈現在靠近左下角的地方，表示方法整體的穩定度較佳。表4.7中顯示了我們的方法檢測時間，在不同資料集的測試下大約可以達到每張影像花費4ms的速度，符合在工廠需要即時檢測的需求。
-</correct-example>
-<explanation>
-- 在問題定義中提到了檢測速度，而在後面的實驗中卻沒有檢測速度的實驗。
-- 改善後新增加了檢測速度的實驗結果。
-</explanation>
-</example>
+<description>
+實驗設計必須嚴格驗證「問題定義」中提出的所有目標與約束條件（Claim-Evidence Alignment）：
+1. **逐項驗證**：若問題定義中宣稱了解決某項特定挑戰（如：輕量化、少樣本學習、抗噪能力），則實驗章節必須包含對應的量化實驗或比較分析。
+2. **完整性檢查**：禁止出現「問題定義承諾了 A、B、C，但實驗只驗證了 A 和 B」的情況。缺少的驗證項目視為邏輯漏洞。
+3. **指標對應**：所使用的評估指標（Metrics）必須能直接反映問題定義中的目標（例如：若強調「即時性」，則必須包含 FPS 或 Inference Time 的測試）。
+</description>
 </rule>
 
 <rule>
@@ -323,7 +279,12 @@ $$ ... $$
 <rule>
 <name>實驗結果討論與延伸</name>
 <scope>實驗設計, Experiments</scope>
-<description>對每個實驗的結果進行討論與延伸，說明實驗結果的意義與未來應用的說明。</description>
+<description>
+針對實驗數據必須進行深入的「歸因分析 (Reasoning & Attribution)」，禁止僅進行「數據複述」：
+1. **歸因要求**：對於每一個關鍵的實驗結果（無論是優於用是劣於 SOTA），都必須解釋「為什麼」會產生這樣的結果（例如：受益於某個模組的特徵提取能力）。
+2. **禁止純描述**：禁止只寫「我們的方法達到 90%，比其他方法高 2%」就結束。必須接著寫「這顯示了...」或「這是因為...」。
+3. **延伸意義**：討論該結果對實際應用場景的意義（例如：速度提升意味著可部署於邊緣裝置）。
+</description>
 </rule>
 
 <rule>
