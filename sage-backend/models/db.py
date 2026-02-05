@@ -2,7 +2,16 @@ from datetime import UTC, datetime
 from typing import Any, ClassVar, Optional
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, TypeDecorator, event
+from sqlalchemy import (
+    JSON,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    TypeDecorator,
+    event,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.engine.interfaces import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -29,14 +38,22 @@ class GUID(TypeDecorator[UUID]):
             return dialect.type_descriptor(PG_UUID())
         return dialect.type_descriptor(String(36))
 
-    def process_bind_param(self, value: UUID | str | None, _dialect: Dialect) -> str | None:
+    def process_bind_param(
+        self,
+        value: UUID | str | None,
+        _dialect: Dialect,
+    ) -> str | None:
         if value is None:
             return value
         if isinstance(value, UUID):
             return str(value)
         return str(UUID(value))
 
-    def process_result_value(self, value: str | UUID | None, _dialect: Dialect) -> UUID | None:
+    def process_result_value(
+        self,
+        value: str | UUID | None,
+        _dialect: Dialect,
+    ) -> UUID | None:
         if value is None:
             return value
         if isinstance(value, UUID):
@@ -324,7 +341,7 @@ class AnalysisTask(Base):
         nullable=False,
         default="pending",
     )  # pending, processing, completed, failed
-    result: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON or report
+    result: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -418,7 +435,6 @@ class UserConfig(Base):
         unique=True,
         index=True,
     )
-    api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # User-provided custom rules (raw markdown content). Nullable means no custom
     # rules set and default rules should be used.
@@ -428,6 +444,12 @@ class UserConfig(Base):
         String(10),
         nullable=False,
         default=DEFAULT_LANGUAGE,
+    )
+
+    provider_config: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON,
+        nullable=True,
+        default=None,
     )
 
     created_at: Mapped[datetime] = mapped_column(

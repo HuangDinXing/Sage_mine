@@ -12,9 +12,9 @@ from uuid import UUID
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample, ErrorAnnotation
 from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
+from models.analysis_task import ThesisMistake
 from models.db import Thesis as DBThesis
 from models.db import User
 from models.thesis.format import ThesisFormatResponse
@@ -100,17 +100,35 @@ class TestBenchmarkEvaluator:
         return service
 
     @pytest.fixture
+    def mock_config(self) -> MagicMock:
+        """Create a mock Config."""
+        config = MagicMock()
+        config.api_key = "test-api-key"
+        config.medium_llm_model = "gemini-1.5-flash"
+        config.embedding_model = "text-embedding-004"
+        return config
+
+    @pytest.fixture
+    def mock_database(self) -> MagicMock:
+        """Create a mock Database."""
+        return MagicMock()
+
+    @pytest.fixture
     def evaluator(
         self,
         mock_mistakes_analyzer: AsyncMock,
         mock_thesis_service: MagicMock,
         mock_upload_service: MagicMock,
+        mock_config: MagicMock,
+        mock_database: MagicMock,
     ) -> BenchmarkEvaluator:
         """Create a BenchmarkEvaluator with mocked dependencies."""
         return BenchmarkEvaluator(
             mistakes_analyzer=mock_mistakes_analyzer,
             thesis_service=mock_thesis_service,
             upload_thesis_service=mock_upload_service,
+            config=mock_config,
+            database=mock_database,
         )
 
     @pytest.fixture

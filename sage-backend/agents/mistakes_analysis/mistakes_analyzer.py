@@ -1,6 +1,5 @@
 import operator
 from typing import Annotated, Any, TypedDict
-from uuid import UUID
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -9,11 +8,10 @@ from langgraph.types import Send
 
 from agents.common.context import AgentContext
 from agents.mistakes_analysis.exceptions import RuleConversionError
-from agents.mistakes_analysis.models import ThesisMistake
 from agents.mistakes_analysis.rule_agent import RuleAgent
-from agents.mistakes_analysis.rule_parser import parse_rules, parse_rules_from_string
-from models import Language, Rule
-from models.thesis.thesis import ThesisResponse
+from agents.mistakes_analysis.rule_parser import parse_rules
+from models import Rule
+from models.analysis_task import ThesisMistake
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -64,20 +62,20 @@ class MistakesAnalyzer:
         _: MistakesAnalysisState,
         runtime: Runtime[AgentContext],
     ) -> MistakesAnalysisState:
-        custom = runtime.context.custom_rules
+        custom = runtime.context.user_config.custom_rules
 
         try:
-            rules = parse_rules_from_string(custom) if custom else parse_rules()
+            rules = custom if custom else parse_rules()
             logger.debug(
                 "rules_parsed",
                 rules_count=len(rules),
                 custom_rules_used=bool(custom),
-                user_id=str(runtime.context.user_id),
+                user_id=str(runtime.context.user_config.user_id),
             )
         except Exception as exc:
             logger.exception(
                 "rule_conversion_failed",
-                user_id=str(runtime.context.user_id),
+                user_id=str(runtime.context.user_config.user_id),
                 error=str(exc),
             )
             msg = "Unable to convert rules"
@@ -100,10 +98,7 @@ class MistakesAnalyzer:
                 "check_rule",
                 {
                     "rule": rule,
-                    "thesis": runtime.context.thesis,
-                    "user_id": runtime.context.user_id,
-                    "api_key": runtime.context.api_key,
-                    "language": runtime.context.language,
+                    "context": runtime.context,
                 },
             )
             for rule in rules
@@ -114,33 +109,18 @@ class MistakesAnalyzer:
         state: dict[str, Any],
     ) -> dict[str, Any]:
         rule = state.get("rule")
-        thesis = state.get("thesis")
-        user_id = state.get("user_id")
-        api_key = state.get("api_key")
-        language = state.get("language")
+        context = state.get("context")
 
         if not isinstance(rule, Rule):
             msg = "Invalid rule"
             raise TypeError(msg)
-        if not isinstance(thesis, ThesisResponse):
-            msg = "Invalid thesis"
-            raise TypeError(msg)
-        if not isinstance(user_id, UUID):
-            msg = "Invalid user_id"
-            raise TypeError(msg)
-        if not isinstance(api_key, str):
-            msg = "Invalid api_key"
-            raise TypeError(msg)
-        if not isinstance(language, Language):
-            msg = "Invalid language"
+        if not isinstance(context, AgentContext):
+            msg = "Invalid context"
             raise TypeError(msg)
 
         result = await self.__rule_agent.ainvoke(
             rule=rule,
-            thesis=thesis,
-            user_id=user_id,
-            api_key=api_key,
-            language=language,
+            context=context,
         )
 
         return {"result": result}
@@ -149,8 +129,8 @@ class MistakesAnalyzer:
         logger.info(
             "mistakes_analysis_started",
             thesis_id=str(context.thesis.id),
-            user_id=str(context.user_id),
-            custom_rules_provided=bool(context.custom_rules),
+            user_id=str(context.user_config.user_id),
+            custom_rules_provided=bool(context.user_config.custom_rules),
         )
 
         response = await self.__workflow.ainvoke(
@@ -160,7 +140,7 @@ class MistakesAnalyzer:
             },
             context=context,
             config={
-                "max_concurrency": 3,
+                "max_concurrency": 5,
             },
         )
 
@@ -176,7 +156,7 @@ class MistakesAnalyzer:
         logger.info(
             "mistakes_analysis_completed",
             thesis_id=str(context.thesis.id),
-            user_id=str(context.user_id),
+            user_id=str(context.user_config.user_id),
             mistakes_found=len(result),
         )
 

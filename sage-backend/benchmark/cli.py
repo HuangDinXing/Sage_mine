@@ -75,12 +75,20 @@ def _setup_environment(args: argparse.Namespace) -> None:
 
 
 async def _initialize_dependencies() -> tuple[Any, ...]:
-    """Initialize application dependencies.
+    """Initialize application dependencies with proper DI setup.
 
     Returns:
         Tuple of (container, database, checkpoint_manager, runner)
     """
+    # Create and wire container for CLI context
     container = ApplicationContainer()
+
+    # Wire the packages needed for benchmark execution
+    container.wire(
+        packages=["benchmark", "agents", "services", "utils"],
+    )
+
+    # Now extract dependencies (wiring enables @inject to work)
     db: Database = container.database()
     checkpoint_manager = container.checkpoint_manager()
     runner = container.benchmark_runner()

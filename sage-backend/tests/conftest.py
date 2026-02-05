@@ -1,4 +1,3 @@
-
 """Pytest configuration and fixtures for testing."""
 
 from collections.abc import AsyncGenerator
@@ -137,13 +136,10 @@ async def thesis_analysis_service(
     mock_config.api_key = "test-api-key"
     mock_config.chroma_host = "localhost"
     mock_config.environment = "testing"
-    mock_notification = MagicMock()
 
     return ThesisAnalysisService(
         database=mock_database,
         mistakes_analyzer=mock_mistakes_analyzer,
-        api_key_service=mock_api_key_service,
         config=mock_config,
-        notification=mock_notification,
         user_config_service=mock_user_config_service,
     )

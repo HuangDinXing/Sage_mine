@@ -5,6 +5,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langsmith import traceable
 
 from agents.extractor.data_extractor import DataExtractor, ThesisExtraction
+from models.provider.provider import ProviderConfig
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -16,7 +17,7 @@ class ThesisDataExtractionError(Exception):
 
 class ThesisExtractionState(MessagesState):
     content: str
-    api_key: str
+    provider_config: ProviderConfig
     extracted_data: ThesisExtraction | None
 
 
@@ -37,14 +38,16 @@ class ThesisExtractor:
 
     @traceable
     async def extract_thesis_data(
-        self, content: str, api_key: str,
+        self,
+        content: str,
+        provider_config: ProviderConfig,
     ) -> ThesisExtraction | None:
         self._validate_input(content)
 
         initial_state: ThesisExtractionState = {
             "messages": [],
             "content": content,
-            "api_key": api_key,
+            "provider_config": provider_config,
             "extracted_data": None,
         }
 
@@ -72,7 +75,7 @@ class ThesisExtractor:
         try:
             state["extracted_data"] = await self._data_extractor.extract(
                 state["content"],
-                state["api_key"],
+                state["provider_config"],
             )
         except Exception as e:
             logger.exception("data_extraction_failed", error=str(e))

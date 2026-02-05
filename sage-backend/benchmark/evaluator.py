@@ -6,14 +6,17 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agents.common.context import AgentContext
 from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
-from agents.mistakes_analysis.models import ThesisMistake
 from benchmark.dataset import BenchmarkSample
+from db.database import Database
+from models.analysis_task import ThesisMistake
+from models.provider.provider import GoogleProviderConfig
 from models.thesis.thesis import ThesisResponse, ThesisUpdateData
+from models.user.user_config import Language, UserConfigResponse
 from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
+from utils import Config
 from utils.logging_config import get_logger
-from utils.thesis_vector import ThesisVector
 
 logger = get_logger(__name__)
 
@@ -56,10 +59,14 @@ class BenchmarkEvaluator:
         mistakes_analyzer: MistakesAnalyzer,
         thesis_service: ThesisService,
         upload_thesis_service: UploadThesisService,
+        config: Config,
+        database: Database,
     ):
         self.mistakes_analyzer = mistakes_analyzer
         self.thesis_service = thesis_service
         self.upload_thesis_service = upload_thesis_service
+        self.config = config
+        self.database = database
 
     async def evaluate_sample(
         self,
@@ -79,23 +86,22 @@ class BenchmarkEvaluator:
                 pdf_path=pdf_path,
             )
 
-            from containers import ApplicationContainer  # noqa: PLC0415
-
-            container = ApplicationContainer()
-            notification = container.notification()
-            config = container.config()
-
-            # Create system ThesisVector instance for benchmark (uses system API key)
-            thesis_vector = ThesisVector(config=config)
-
             detected_mistakes = await self.mistakes_analyzer.ainvoke(
                 context=AgentContext(
-                    client_id=None,
-                    user_id=BENCHMARK_USER_ID,
-                    api_key=config.api_key,
                     thesis=thesis,
-                    thesis_vector=thesis_vector,
-                    notification=notification,
+                    user_config=UserConfigResponse(
+                        id=UUID("00000000-0000-0000-0000-000000000002"),
+                        user_id=BENCHMARK_USER_ID,
+                        language=Language.ZH_TW,
+                        custom_rules=None,
+                        provider_config=GoogleProviderConfig(
+                            chat_model=self.config.medium_llm_model,
+                            embedding_model=self.config.embedding_model,
+                            api_key=self.config.api_key,
+                        ),
+                        created_at=thesis.created_at,
+                        updated_at=thesis.updated_at,
+                    ),
                 ),
             )
         except FileNotFoundError as e:
@@ -136,14 +142,9 @@ class BenchmarkEvaluator:
         thesis_id: UUID,
         pdf_path: Path,
     ) -> ThesisResponse:
-        from containers import ApplicationContainer  # noqa: PLC0415
-
-        container = ApplicationContainer()
-        database = container.database()
-
         thesis = None
 
-        async with database.get_session() as db_session:
+        async with self.database.get_session() as db_session:
             thesis_repository = ThesisRepository(db_session)
             existing_thesis = await thesis_repository.get_by_id(thesis_id)
             if not existing_thesis:

@@ -1,6 +1,8 @@
+from dependency_injector.wiring import Provide, inject
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
+from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
 
 from .report import generate_report
 
@@ -32,14 +34,16 @@ Note: Rules are defined in the system configuration. The analysis covers text, i
 tables, and formulas using specialized sub-analyzers."""
 
 
-@tool(description=MISTAKES_ANALYSIS_DESC)
-async def mistakes_analysis_tool(runtime: ToolRuntime[AgentContext]) -> str:
-    from containers import ApplicationContainer  # noqa: PLC0415
-
-    container = ApplicationContainer()
-
-    mistakes_analyzer = container.mistakes_analyzer()
-
-    mistakes = await mistakes_analyzer.ainvoke(context=runtime.context)
+@inject
+async def analyze_mistakes(
+    context: AgentContext,
+    mistakes_analyzer: MistakesAnalyzer = Provide["mistakes_analyzer"],
+) -> str:
+    mistakes = await mistakes_analyzer.ainvoke(context=context)
 
     return generate_report(mistakes)
+
+
+@tool(description=MISTAKES_ANALYSIS_DESC)
+async def mistakes_analysis_tool(runtime: ToolRuntime[AgentContext]) -> str:
+    return await analyze_mistakes(runtime.context)

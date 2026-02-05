@@ -117,6 +117,7 @@ def configure_third_party_loggers() -> None:
     logging.getLogger("httpcore").setLevel(logging.WARNING)
     logging.getLogger("urllib3").setLevel(logging.WARNING)
     logging.getLogger("chromadb").setLevel(logging.WARNING)
+    logging.getLogger("langsmith").setLevel(logging.WARNING)
 
     # Called before alembic is imported, so it will inherit our structlog configuration
     alembic_logger = logging.getLogger("alembic")

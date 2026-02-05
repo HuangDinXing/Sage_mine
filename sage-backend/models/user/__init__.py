@@ -2,7 +2,6 @@
 
 from .user import UserCreateData, UserCreateRequest, UserLogin, UserResponse
 from .user_config import (
-    ApiKeyUpdateRequest,
     Language,
     Rule,
     UserConfigCreateData,
@@ -13,7 +12,6 @@ from .user_config import (
 
 __all__ = [
     # UserConfig models
-    "ApiKeyUpdateRequest",
     "Language",
     "Rule",
     "UserConfigCreateData",

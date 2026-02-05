@@ -4,19 +4,14 @@ from typing import TYPE_CHECKING
 
 from deepagents import create_deep_agent
 from langchain_core.messages import HumanMessage
-from langchain_google_genai import ChatGoogleGenerativeAI
 
 from agents.common.context import AgentContext
-from agents.common.notification_middleware import (
-    notification_after_model_middleware,
-    notification_wrap_tool_call_middleware,
-)
+from agents.common.notification_middleware import NotificationMiddleware
+from agents.common.providers import ModelFactory
 from agents.mistakes_analysis import mistakes_analysis_tool
-from agents.mistakes_analysis.rule_parser import rules_to_string
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from models import Language
 from utils.logging_config import get_logger
-from utils.thesis_vector import ThesisVector
 
 logger = get_logger(__name__)
 
@@ -27,8 +22,6 @@ if TYPE_CHECKING:
     from agents.common.notification import Notification
     from db.database import Database
     from models.thesis.thesis import ThesisResponse
-    from services.api_key_service import APIKeyService
-    from services.api_key_validator import APIKeyValidator
     from services.user_config_service import UserConfigService
     from utils import Config
 
@@ -83,8 +76,6 @@ class Agent:
         config: Config,
         notification: Notification,
         database: Database,
-        api_key_service: APIKeyService,
-        api_key_validator: APIKeyValidator,
         user_config_service: UserConfigService,
     ) -> None:
         self.__notification = notification
@@ -92,26 +83,7 @@ class Agent:
         self._checkpoint_manager = checkpoint_manager
         self._config = config
         self._database = database
-        self._api_key_service = api_key_service
-        self._api_key_validator = api_key_validator
         self._user_config_service = user_config_service
-
-    async def get_user_api_key(self, user_id: UUID) -> str:
-        try:
-            async with self._database.get_session() as session:
-                api_key = await self._api_key_service.get_api_key_for_user(
-                    session=session,
-                    user_id=user_id,
-                )
-        except Exception as e:
-            raise APIKeyNotFoundError from e
-
-        valid = await self._api_key_validator.validate_api_key(api_key)
-
-        if not valid:
-            raise InvalidAPIKeyError
-
-        return api_key
 
     async def chat(
         self,
@@ -122,49 +94,34 @@ class Agent:
         thesis: ThesisResponse,
     ) -> None:
         try:
-            api_key = await self.get_user_api_key(user_id=user_id)
-
             async with self._database.get_session() as session:
                 user_config = await self._user_config_service.get_or_create_config(
                     session=session,
                     user_id=user_id,
                 )
 
-            # Convert string to Language enum
-            user_language = Language(user_config.language)
             language_label = _LANGUAGE_LABEL_MAP.get(
-                user_language,
+                user_config.language,
                 _LANGUAGE_LABEL_MAP[Language.ZH_TW],
             )
 
-            # Create user-specific ThesisVector instance
-            thesis_vector = ThesisVector(config=self._config, api_key=api_key)
-
-            # Convert custom_rules back to string format for AgentContext
-            custom_rules_str = None
-            if user_config.custom_rules:
-                custom_rules_str = rules_to_string(user_config.custom_rules)
+            # Get provider config from user settings
+            provider_config = user_config.provider_config
+            if provider_config is None:
+                msg = "LLM provider not configured. Please set up your provider in settings."
+                await self.__notification.send_error(client_id, msg)
+                return
 
             context = AgentContext(
-                client_id=client_id,
-                user_id=user_id,
-                api_key=api_key,
                 thesis=thesis,
-                thesis_vector=thesis_vector,
-                notification=self.__notification,
-                language=user_language,
-                custom_rules=custom_rules_str,
+                user_config=user_config,
             )
 
             initial_input = {
                 "messages": [HumanMessage(content=message)],
             }
 
-            model = ChatGoogleGenerativeAI(
-                model=self._model_name,
-                api_key=api_key,
-                temperature=0,
-            )
+            model = ModelFactory.create_chat_model(config=provider_config)
 
             agent_engine = create_deep_agent(
                 model=model,
@@ -175,8 +132,10 @@ class Agent:
                 checkpointer=self._checkpoint_manager.get_checkpointer(),
                 context_schema=AgentContext,
                 middleware=[
-                    notification_after_model_middleware,
-                    notification_wrap_tool_call_middleware,
+                    NotificationMiddleware(
+                        notification=self.__notification,
+                        client_id=client_id,
+                    ),
                 ],
             )
 

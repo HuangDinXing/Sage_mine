@@ -1,4 +1,4 @@
-from agents.mistakes_analysis.models import ThesisMistake
+from models.analysis_task import ThesisMistake
 
 ANALYSIS_REPORT_TEMPLATE = """
 ### **錯誤類型:**

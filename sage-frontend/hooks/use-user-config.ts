@@ -3,10 +3,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { sendApiRequest } from "@/lib/api/client"
-import type { ApiKeyUpdate, Rule, UserConfigResponse, UserConfigUpdate } from "@/types/user-config"
+import type {
+  ListModelsRequest,
+  ModelInfo,
+  Rule,
+  UserConfigResponse,
+  UserConfigUpdate,
+} from "@/types/user-config"
 
 const BASE_URL = "/user-config"
-const API_KEY_URL = "/user-config/api-key"
+const MODELS_URL = "/models/list"
 const USER_CONFIG_QUERY_KEY = ["user-config"]
 const RULES_DEFAULT_QUERY_KEY = ["rules", "default"]
 
@@ -53,33 +59,12 @@ export function useUserConfig() {
     },
   })
 
-  const setApiKeyMutation = useMutation({
-    mutationFn: async (data: ApiKeyUpdate) =>
-      await sendApiRequest<UserConfigResponse>(
-        API_KEY_URL,
-        {
-          method: "PUT",
-          data,
-        },
-        true
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: USER_CONFIG_QUERY_KEY })
-    },
-  })
-
-  const deleteApiKeyMutation = useMutation({
-    mutationFn: async () =>
-      await sendApiRequest<null>(
-        API_KEY_URL,
-        {
-          method: "DELETE",
-        },
-        true
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: USER_CONFIG_QUERY_KEY })
-    },
+  const listModelsMutation = useMutation({
+    mutationFn: async (request: ListModelsRequest) =>
+      await sendApiRequest<ModelInfo[]>(MODELS_URL, {
+        method: "POST",
+        data: request,
+      }),
   })
 
   return {
@@ -94,10 +79,10 @@ export function useUserConfig() {
     defaultRules,
     isLoadingDefaultRules,
     refetchDefaultRules,
-    // api key mutations
-    setApiKey: setApiKeyMutation.mutateAsync,
-    deleteApiKey: deleteApiKeyMutation.mutateAsync,
-    isSettingApiKey: setApiKeyMutation.isPending,
-    isDeletingApiKey: deleteApiKeyMutation.isPending,
+    // list models
+    listModels: listModelsMutation.mutateAsync,
+    isListingModels: listModelsMutation.isPending,
+    listModelsError: listModelsMutation.error,
+    resetListModelsError: listModelsMutation.reset,
   }
 }

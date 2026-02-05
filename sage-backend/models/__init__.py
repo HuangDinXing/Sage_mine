@@ -12,6 +12,7 @@ from .analysis_task import (
     AnalysisTaskResult,
     AnalysisTaskStatus,
     AnalysisTaskUpdateData,
+    ThesisMistake,
 )
 
 # Auth 相關
@@ -68,7 +69,6 @@ from .thesis import (
 
 # User 相關
 from .user import (
-    ApiKeyUpdateRequest,
     Language,
     Rule,
     UserConfigCreateData,
@@ -89,8 +89,6 @@ __all__ = [
     "AnalysisTaskResult",
     "AnalysisTaskStatus",
     "AnalysisTaskUpdateData",
-    # User
-    "ApiKeyUpdateRequest",
     # Thesis
     "Author",
     "AuthorResponse",
@@ -128,6 +126,7 @@ __all__ = [
     "ThesisFormatResponse",
     "ThesisFormatUpdateData",
     "ThesisFormatUpdateRequest",
+    "ThesisMistake",
     "ThesisResponse",
     "ThesisUpdateData",
     "ThesisUpdateRequest",

@@ -4,13 +4,14 @@ from uuid import UUID
 
 from chromadb import HttpClient
 from chromadb.config import Settings
+from dependency_injector.wiring import Provide, inject
 from langchain_chroma import Chroma
 from langchain_classic.retrievers import EnsembleRetriever
 from langchain_core.documents import Document
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import MarkdownHeaderTextSplitter
-from pydantic import SecretStr
 
+from agents.common.providers.factory import ModelFactory
+from models.provider.provider import ProviderConfig
 from models.thesis.thesis import ThesisResponse
 from utils import Config
 from utils.logging_config import get_logger
@@ -26,23 +27,18 @@ class ThesisVector:
         ("####", "Header 4"),
     ]
 
-    def __init__(self, config: Config, api_key: str | None = None):
-        """
-        Initialize ThesisVector with configuration and optional API key.
-
-        Args:
-            config: Application configuration
-            api_key: User's API key. If None, uses config.api_key (for testing/system use)
-        """
+    @inject
+    def __init__(
+        self,
+        provider_config: ProviderConfig | None = None,
+        config: Config = Provide["config"],
+    ):
         self.config = config
 
-        # Use provided api_key if available, otherwise fall back to system key
-        # This maintains backward compatibility for testing environment
-        effective_api_key = api_key if api_key is not None else config.api_key
-
-        embeddings = GoogleGenerativeAIEmbeddings(
-            model="models/gemini-embedding-001",
-            api_key=SecretStr(effective_api_key),
+        embeddings = (
+            ModelFactory.create_embedding(config=provider_config)
+            if provider_config
+            else None
         )
 
         collection_name = self._get_collection_name(config.environment)

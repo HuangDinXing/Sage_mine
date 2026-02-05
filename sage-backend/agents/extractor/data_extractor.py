@@ -2,9 +2,10 @@ from typing import cast
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
-from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, Field
 
+from agents.common.providers.factory import ModelFactory
+from models.provider.provider import ProviderConfig
 from models.thesis.author import Author
 from models.thesis.keyword import Keyword
 from models.thesis.reference import Reference
@@ -58,9 +59,7 @@ SYSTEM_PROMPT = """你是一個專業的學術論文資料提取專家,專門負
 
 
 class DataExtractor:
-    def __init__(self, model_name: str):
-        self._model_name = model_name
-
+    def __init__(self) -> None:
         self._prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", SYSTEM_PROMPT),
@@ -68,12 +67,12 @@ class DataExtractor:
             ],
         )
 
-    async def extract(self, content: str, api_key: str) -> ThesisExtraction:
-        model = ChatGoogleGenerativeAI(
-            model=self._model_name,
-            api_key=api_key,
-            temperature=0,
-        )
+    async def extract(
+        self,
+        content: str,
+        provider_config: ProviderConfig,
+    ) -> ThesisExtraction:
+        model = ModelFactory.create_chat_model(config=provider_config)
 
         structured_llm = model.with_structured_output(ThesisExtraction)
         extractor = self._prompt | structured_llm

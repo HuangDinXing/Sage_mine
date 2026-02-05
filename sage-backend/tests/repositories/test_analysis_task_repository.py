@@ -1,3 +1,4 @@
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -11,6 +12,9 @@ from models.analysis_task import (
 )
 from models.db import Thesis
 from repositories.analysis_task_repository import AnalysisTaskRepository
+
+if TYPE_CHECKING:
+    from models.analysis_task.thesis_mistake import ThesisMistake
 
 
 @pytest.mark.asyncio
@@ -116,7 +120,7 @@ class TestAnalysisTaskRepository:
         test_thesis: Thesis,
     ) -> None:
         repo = AnalysisTaskRepository(test_session)
-        result_report = "# Analysis Report\nNo errors found."
+        result_report: list[ThesisMistake] = []
 
         await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
@@ -132,7 +136,7 @@ class TestAnalysisTaskRepository:
 
         assert updated_task is not None
         assert updated_task.status == AnalysisTaskStatus.COMPLETED.value
-        assert updated_task.result == result_report
+        assert updated_task.result == [m.model_dump() for m in result_report]
 
     async def test_update_status_to_failed(
         self,
@@ -170,7 +174,7 @@ class TestAnalysisTaskRepository:
             data=AnalysisTaskUpdateData(
                 thesis_id=test_thesis.id,
                 status=AnalysisTaskStatus.COMPLETED,
-                result="Old result",
+                result=[],
             ),
         )
         await test_session.commit()
