@@ -77,6 +77,8 @@ services:
       # Logging configuration
       - LOG_JSON=1
       - LOG_LEVEL=INFO
+    volumes:
+      - backend-files:/app/files
     depends_on:
       chroma:
         condition: service_started
@@ -144,6 +146,8 @@ volumes:
   chroma-data:
     driver: local
   postgres-data:
+    driver: local
+  backend-files:
     driver: local
 
 networks:
