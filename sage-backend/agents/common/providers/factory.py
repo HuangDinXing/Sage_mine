@@ -2,6 +2,7 @@ from typing import ClassVar, assert_never
 
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_core.rate_limiters import InMemoryRateLimiter
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
 from agents.common.providers.google import GoogleChatProvider, GoogleEmbeddingProvider
@@ -23,6 +24,19 @@ class ModelFactory:
         LLMProvider.OLLAMA: OllamaEmbeddingProvider,
     }
 
+    _rate_limiters: ClassVar[dict[LLMProvider, InMemoryRateLimiter]] = {
+        LLMProvider.GOOGLE: InMemoryRateLimiter(
+            requests_per_second=10,
+            check_every_n_seconds=0.1,
+            max_bucket_size=10,
+        ),
+        LLMProvider.OPENAI: InMemoryRateLimiter(
+            requests_per_second=10,
+            check_every_n_seconds=0.1,
+            max_bucket_size=10,
+        ),
+    }
+
     @classmethod
     def create_chat_model(
         cls,
@@ -41,7 +55,13 @@ class ModelFactory:
             ),
         )
 
-        return provider_instance.create()
+        model = provider_instance.create()
+
+        rate_limiter = cls._rate_limiters.get(config.provider)
+        if rate_limiter:
+            model.rate_limiter = rate_limiter
+
+        return model
 
     @classmethod
     def create_embedding(
