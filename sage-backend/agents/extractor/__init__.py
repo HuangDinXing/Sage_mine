@@ -1,8 +1,6 @@
-"""
-Thesis Content Extractor package initialization
-"""
+"""Thesis Content Extractor package initialization."""
 
-from .data_extractor import DataExtractor
+from .exceptions import ThesisDataExtractionError
 from .thesis_extractor import ThesisExtractor
 
-__all__ = ["DataExtractor", "ThesisExtractor"]
+__all__ = ["ThesisDataExtractionError", "ThesisExtractor"]

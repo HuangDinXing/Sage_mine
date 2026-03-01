@@ -5,6 +5,7 @@
 from models.analysis_task import AnalysisTaskResult
 
 from .author import Author, AuthorResponse
+from .extraction import MetadataExtraction, ReferencesExtraction, ThesisExtraction
 from .format import (
     ThesisFormat,
     ThesisFormatResponse,
@@ -32,11 +33,14 @@ __all__ = [
     "AuthorResponse",
     "Keyword",
     "KeywordResponse",
+    "MetadataExtraction",
     "Reference",
     "ReferenceResponse",
+    "ReferencesExtraction",
     "Thesis",
     "ThesisCreateData",
     "ThesisCreateRequest",
+    "ThesisExtraction",
     "ThesisFormat",
     "ThesisFormatResponse",
     "ThesisFormatUpdateData",

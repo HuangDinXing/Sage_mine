@@ -9,7 +9,6 @@ if TYPE_CHECKING:
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
     from agents.common.task_manager import TaskManager
-    from agents.extractor.data_extractor import DataExtractor
     from agents.extractor.thesis_extractor import ThesisExtractor
     from agents.mistakes_analysis import MistakesAnalyzer, RuleAgent
     from benchmark.evaluator import BenchmarkEvaluator
@@ -183,12 +182,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     # Data Extractors
     # ==========================================================================
-    data_extractor: providers.Singleton[DataExtractor] = providers.Singleton(
-        "agents.extractor.data_extractor.DataExtractor",
-    )
     thesis_extractor: providers.Singleton[ThesisExtractor] = providers.Singleton(
         "agents.extractor.thesis_extractor.ThesisExtractor",
-        data_extractor=data_extractor,
     )
 
     # ==========================================================================
