@@ -23,7 +23,7 @@ from agents.extractor.section_classifier import (
     classify_sections,
     split_sections,
 )
-from models.provider.provider import BaseProviderConfig, ProviderConfig
+from models.provider.provider import ProviderConfig
 from models.thesis.author import Author
 from models.thesis.extraction import (
     MetadataExtraction,
@@ -51,6 +51,11 @@ class SectionExtractionState(TypedDict):
     authors: Annotated[list[Author], operator.add]
     keywords: Annotated[list[Keyword], operator.add]
     references: Annotated[list[Reference], operator.add]
+
+
+class ExtractNodeState(TypedDict):
+    content: str
+    provider_config: ProviderConfig
 
 
 class ThesisExtractor:
@@ -172,14 +177,10 @@ class ThesisExtractor:
 
     async def __extract_metadata(
         self,
-        state: dict[str, Any],
+        state: ExtractNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
         provider_config = state["provider_config"]
-
-        if not isinstance(provider_config, BaseProviderConfig):
-            msg = "Invalid provider_config"
-            raise TypeError(msg)
 
         model = ModelFactory.create_chat_model(config=provider_config)
         structured_llm = model.with_structured_output(MetadataExtraction)
@@ -220,14 +221,10 @@ class ThesisExtractor:
 
     async def __extract_references(
         self,
-        state: dict[str, Any],
+        state: ExtractNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
         provider_config = state["provider_config"]
-
-        if not isinstance(provider_config, BaseProviderConfig):
-            msg = "Invalid provider_config"
-            raise TypeError(msg)
 
         model = ModelFactory.create_chat_model(config=provider_config)
         structured_llm = model.with_structured_output(ReferencesExtraction)
@@ -262,14 +259,10 @@ class ThesisExtractor:
 
     async def __extract_full(
         self,
-        state: dict[str, Any],
+        state: ExtractNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
         provider_config = state["provider_config"]
-
-        if not isinstance(provider_config, BaseProviderConfig):
-            msg = "Invalid provider_config"
-            raise TypeError(msg)
 
         model = ModelFactory.create_chat_model(config=provider_config)
         structured_llm = model.with_structured_output(ThesisExtraction)
