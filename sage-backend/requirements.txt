@@ -56,10 +56,16 @@ markitdown[pdf, docx]==0.1.2
 # correctly positions images. See: https://github.com/pymupdf/RAG/issues/189
 pymupdf4llm==0.0.27
 
+# PDF conversion with Marker
+marker-pdf[full]
+
+# Hierarchical header inference for Docling
+docling-hierarchical-pdf==0.1.5
+
 # PDF conversion with Docling (alternative to pymupdf4llm)
 # Provides better layout detection, table structure, and image positioning using ML models
 # Models are downloaded on first use (~1GB to ~/.cache/docling/models)
-docling==2.65.0
+docling==2.75.0
 # NOTE: onnxruntime-gpu for CUDA 13.x is installed separately in Dockerfile using nightly build
 
 # ONNX Runtime dependencies (required for CUDA 13.x nightly build)

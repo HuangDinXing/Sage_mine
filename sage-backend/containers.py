@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from utils.converter.docx_converter import DocxConverter
     from utils.converter.pdf_converter import PdfConverter
     from utils.converter.thesis_formatter import ThesisFormatter
-    from utils.file_to_markdown import FileToMarkdown
     from websocket.connection_manager import ConnectionManager
     from websocket.method_registry import MethodRegistry
 
@@ -101,9 +100,16 @@ class ApplicationContainer(containers.DeclarativeContainer):
         thesis_formatter=thesis_formatter,
         bibtex_generator=bibtex_generator,
     )
-    file_to_markdown: providers.Singleton[FileToMarkdown] = providers.Singleton(
-        "utils.file_to_markdown.FileToMarkdown",
-        config=config,
+    file_to_markdown: providers.Selector = providers.Selector(
+        config.provided.conversion_mode,
+        docling=providers.Singleton(
+            "utils.docling_file_to_markdown.DoclingFileToMarkdown",
+            config=config,
+        ),
+        marker=providers.Singleton(
+            "utils.marker_file_to_markdown.MarkerFileToMarkdown",
+            config=config,
+        ),
     )
 
     # ==========================================================================

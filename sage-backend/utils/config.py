@@ -28,6 +28,13 @@ class Config(BaseSettings):
     access_token_expire_minutes: int = 300
     refresh_token_expire_days: int = 7
 
+    # Google API key (used by Marker conversion backend)
+    google_api_key: str = Field(default="", validation_alias="GOOGLE_API_KEY")
+
+    # File conversion backend
+    # Supported values: "docling", "marker"
+    conversion_mode: str = Field(default="docling", validation_alias="CONVERSION_MODE")
+
     # Environment settings
     # Supported values: "dev", "prod", "testing"
     environment: str = Field(default="prod", validation_alias="ENVIRONMENT")
