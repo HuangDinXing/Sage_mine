@@ -108,7 +108,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     HF_HOME=/app/.cache/huggingface \
     TORCH_HOME=/app/.cache/torch \
     LOG_JSON=1 \
-    LOG_LEVEL=INFO
+    LOG_LEVEL=INFO \
+    PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 
 WORKDIR /app
 
@@ -131,6 +132,12 @@ RUN chmod -R 755 /usr/local/share/fonts/sage \
 # Copy Python packages from python-deps
 COPY --from=python-deps /usr/local/lib/python3.13 /usr/local/lib/python3.13
 COPY --from=python-deps /usr/local/bin /usr/local/bin
+
+# Remove system pkg_resources incompatible with Python 3.13 (pkgutil.ImpImporter was removed).
+# apt chain (software-properties-common → python3-apt → python3-pkg-resources) installs the old
+# version, and /usr/lib/python3/dist-packages/ appears before the uv-managed path in sys.path.
+RUN rm -rf /usr/lib/python3/dist-packages/pkg_resources \
+    /usr/lib/python3/dist-packages/setuptools
 
 # =============================================================================
 # Install PyTorch with CUDA support

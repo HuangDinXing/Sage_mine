@@ -108,7 +108,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     OMP_NUM_THREADS=4 \
     DOCLING_NUM_THREADS=4 \
     HF_HOME=/tmp/hf_cache \
-    TORCH_HOME=/tmp/torch_cache
+    TORCH_HOME=/tmp/torch_cache \
+    PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
 
 WORKDIR /app
 
@@ -132,6 +133,12 @@ RUN chmod -R 755 /usr/local/share/fonts/sage \
 # 從 python-deps 複製已安裝的 Python 套件
 COPY --from=python-deps /usr/local/lib/python3.13 /usr/local/lib/python3.13
 COPY --from=python-deps /usr/local/bin /usr/local/bin
+
+# 移除系統舊版 pkg_resources，解決 Python 3.13 移除 pkgutil.ImpImporter 的相容性問題
+# apt 依賴鏈 (software-properties-common → python3-apt → python3-pkg-resources) 會裝入舊版，
+# 且 /usr/lib/python3/dist-packages/ 在 sys.path 上比 uv 安裝路徑更前面
+RUN rm -rf /usr/lib/python3/dist-packages/pkg_resources \
+    /usr/lib/python3/dist-packages/setuptools
 
 # =============================================================================
 # 安裝 PyTorch with CUDA 支援 (這是唯一需要根據 CUDA 版本變動的部分)
