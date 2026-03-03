@@ -139,11 +139,6 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     torchvision==${TORCHVISION_VERSION} \
     --index-url https://download.pytorch.org/whl/${TORCH_CUDA}
 
-# Flash Attention (optional)
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install flash-attn --no-build-isolation 2>/dev/null || \
-    echo "Flash Attention installation failed, will use SDPA fallback"
-
 # Copy application code
 COPY ./sage-backend .
 
