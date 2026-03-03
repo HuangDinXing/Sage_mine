@@ -21,7 +21,10 @@ class MarkerFileToMarkdown(FileToMarkdown):
     def __init__(self, config: Config):
         self.__config = config
 
-    async def convert(self, file_path: Path) -> tuple[str, list[dict[str, str]]]:
+    async def convert(
+        self,
+        file_path: Path,
+    ) -> tuple[str, list[dict[str, str]]]:
         total_start = time.perf_counter()
         images: list[dict[str, str]] = []
 
@@ -58,13 +61,14 @@ class MarkerFileToMarkdown(FileToMarkdown):
 
         return content, images
 
-    def _process_with_marker(self, file_path: Path) -> tuple[str, list[dict[str, str]]]:
+    def _process_with_marker(
+        self,
+        file_path: Path,
+    ) -> tuple[str, list[dict[str, str]]]:
         marker_config = {
-            "use_llm": True,
-            "gemini_model_name": "gemini-3-flash-preview",
-            "gemini_api_key": self.__config.google_api_key,
             "output_format": "markdown",
             "timeout": 300,
+            "use_llm": False,
         }
         config_parser = ConfigParser(marker_config)
 

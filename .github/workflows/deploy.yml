@@ -61,8 +61,6 @@ jobs:
           LARGE_LLM_MODEL=${{ vars.LARGE_LLM_MODEL }}
           EMBEDDING_MODEL=${{ vars.EMBEDDING_MODEL }}
           CHROMA_HOST=${{ vars.CHROMA_HOST }}
-          GOOGLE_API_KEY=${{ secrets.GOOGLE_API_KEY }}
-          CONVERSION_MODE=${{ vars.CONVERSION_MODE }}
           DB_HOST=${{ vars.DB_HOST }}
           DB_USER=${{ vars.POSTGRES_USER }}
           DB_PASSWORD=${{ secrets.POSTGRES_PASSWORD }}

@@ -25,7 +25,9 @@ from docling_core.types.doc import (
     PictureItem,
     Size,
 )
-from hierarchical.postprocessor import ResultPostprocessor  # type: ignore[import-untyped]
+from hierarchical.postprocessor import (
+    ResultPostprocessor,  # type: ignore[import-untyped]
+)
 
 from utils import FileUtil
 from utils.config import Config
@@ -39,7 +41,10 @@ class DoclingFileToMarkdown(FileToMarkdown):
     def __init__(self, config: Config):
         self.__config = config
 
-    async def convert(self, file_path: Path) -> tuple[str, list[dict[str, str]]]:
+    async def convert(
+        self,
+        file_path: Path,
+    ) -> tuple[str, list[dict[str, str]]]:
         total_start = time.perf_counter()
         images: list[dict[str, str]] = []
 

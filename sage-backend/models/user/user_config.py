@@ -19,6 +19,11 @@ class Language(str, Enum):
     ZH_TW = "zh-TW"
 
 
+class ConversionMode(str, Enum):
+    DOCLING = "docling"
+    MARKER = "marker"
+
+
 class Rule(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -45,6 +50,11 @@ class UserConfigUpdateRequest(BaseModel):
         description="LLM provider configuration",
     )
 
+    conversion_mode: ConversionMode = Field(
+        ConversionMode.DOCLING,
+        description="File conversion backend (docling, marker). Only applies to PDF files; DOCX always uses docling.",
+    )
+
 
 class UserConfigCreateData(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -60,6 +70,7 @@ class UserConfigUpdateData(BaseModel):
     language: Language
     custom_rules: str | None = None
     provider_config: dict[str, Any]
+    conversion_mode: ConversionMode = ConversionMode.DOCLING
 
 
 class UserConfigResponse(BaseModel):
@@ -75,6 +86,10 @@ class UserConfigResponse(BaseModel):
     provider_config: ProviderConfig | None = Field(
         None,
         description="LLM provider configuration",
+    )
+    conversion_mode: ConversionMode = Field(
+        ConversionMode.DOCLING,
+        description="File conversion backend (docling, marker)",
     )
     created_at: datetime.datetime
     updated_at: datetime.datetime

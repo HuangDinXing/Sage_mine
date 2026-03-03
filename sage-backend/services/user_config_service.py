@@ -73,6 +73,7 @@ class UserConfigService:
                 language=request.language,
                 custom_rules=custom_rules_str,
                 provider_config=provider_data,
+                conversion_mode=request.conversion_mode,
             )
 
             existing_config = await repo.update(repo_data)
