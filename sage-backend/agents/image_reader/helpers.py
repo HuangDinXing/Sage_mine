@@ -119,7 +119,7 @@ async def get_image_as_numpy(path_or_url: str) -> NDArray[Any]:
     # Convert bytes to numpy array
     nparr = np.frombuffer(image_bytes, np.uint8)
 
-    result = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+    result: NDArray[Any] | None = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if result is None:
         error_msg = f"Failed to decode image from {path_or_url}"
         raise ValueError(error_msg)
