@@ -1,6 +1,7 @@
 from uuid import UUID, uuid4
 
 from fastapi import WebSocket
+from fastapi.websockets import WebSocketState
 
 from utils.logging_config import get_logger
 
@@ -36,12 +37,14 @@ class ConnectionManager:
     async def disconnect(self, client_id: UUID) -> None:
         connection = self._connections.pop(client_id, None)
 
-        if connection:
+        if connection and connection.client_state != WebSocketState.DISCONNECTED:
             try:
                 await connection.close()
             except RuntimeError as e:
                 logger.debug(
-                    "websocket_already_closed", client_id=str(client_id), error=str(e),
+                    "websocket_already_closed",
+                    client_id=str(client_id),
+                    error=str(e),
                 )
             except Exception:
                 logger.exception("websocket_close_error", client_id=str(client_id))
