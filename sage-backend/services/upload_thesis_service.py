@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 from pathlib import Path
 from uuid import UUID
@@ -8,6 +9,7 @@ from agents.extractor.thesis_extractor import ThesisExtractor
 from db.database import Database
 from models import ThesisCreateRequest, ThesisResponse
 from models.image import ImageCreateData
+from models.user.user_config import ConversionMode, UserConfigResponse
 from repositories.image_repository import ImageRepository
 from services.thesis_service import ThesisService
 from services.user_config_service import UserConfigService
@@ -17,6 +19,8 @@ from utils.file_util import FileUtil
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
+
+_conversion_semaphore = asyncio.Semaphore(1)
 
 MAX_FILE_SIZE_MB = 50 * 1024 * 1024  # max file size limit of 50MB
 VALID_EXTENSIONS = (".docx", ".pdf")
@@ -31,17 +35,30 @@ class UploadThesisService:
         self,
         thesis_service: ThesisService,
         thesis_extractor: ThesisExtractor,
-        file_to_markdown: FileToMarkdown,
+        docling_converter: FileToMarkdown,
+        marker_converter: FileToMarkdown,
         database: Database,
         config: Config,
         user_config_service: UserConfigService,
     ):
         self._thesis_service = thesis_service
         self._extractor = thesis_extractor
-        self.__file_to_markdown = file_to_markdown
+        self.__docling_converter = docling_converter
+        self.__marker_converter = marker_converter
         self.__config = config
         self._database = database
         self._user_config_service = user_config_service
+
+    def _get_converter(
+        self,
+        file_path: Path,
+        user_config: UserConfigResponse,
+    ) -> FileToMarkdown:
+        if file_path.suffix.lower() == ".docx":
+            return self.__docling_converter
+        if user_config.conversion_mode == ConversionMode.MARKER:
+            return self.__marker_converter
+        return self.__docling_converter
 
     async def _validate_file(self, file_path: Path) -> None:
         filename = file_path.name
@@ -70,7 +87,14 @@ class UploadThesisService:
         try:
             await self._validate_file(file_path)
 
-            content, images = await self.__file_to_markdown.convert(file_path)
+            async with self._database.get_session() as session:
+                user_config = await self._user_config_service.get_or_create_config(
+                    session,
+                    user_id,
+                )
+            converter = self._get_converter(file_path, user_config)
+            async with _conversion_semaphore:
+                content, images = await converter.convert(file_path)
 
             async with self._database.get_session() as session:
                 thesis = await self.extract_thesis_metadata(

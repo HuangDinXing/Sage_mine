@@ -24,10 +24,13 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
       - name: Install dependencies
         run: |
           cd sage-backend
-          pip install -r requirements.txt
+          uv pip install --system -r requirements.txt --override overrides.txt
 
       - name: Run Ruff linting
         run: |
@@ -37,7 +40,7 @@ jobs:
       - name: Run mypy type checking
         run: |
           cd sage-backend
-          mypy .
+          mypy --no-incremental .
 
   frontend-lint:
     name: Frontend Linting

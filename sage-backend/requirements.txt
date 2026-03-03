@@ -16,7 +16,7 @@ langchain-community==0.4.1
 langchain-classic==1.0.0
 langsmith==0.4.34
 langmem==0.0.30
-huggingface_hub[hf_xet]==0.30.2
+huggingface_hub[hf_xet]==0.36.2
 deepagents==0.3.0
 
 # Persistence
@@ -30,7 +30,7 @@ aiosqlite==0.20.0
 
 # Embeddings
 pypdf==5.4.0
-Pillow==11.2.1
+Pillow==10.4.0
 pdfplumber==0.11.4
 
 # Vector Stores
@@ -56,10 +56,19 @@ markitdown[pdf, docx]==0.1.2
 # correctly positions images. See: https://github.com/pymupdf/RAG/issues/189
 pymupdf4llm==0.0.27
 
+# PDF conversion with Marker
+# NOTE: marker-pdf==1.10.2 pins anthropic<0.47.0, conflicting with langchain-anthropic.
+# Resolved via overrides.txt (uv --override): anthropic is overridden to >=0.78.0.
+# marker uses use_llm=False so anthropic is never called at runtime.
+marker-pdf==1.10.2
+
+# Hierarchical header inference for Docling
+docling-hierarchical-pdf==0.1.5
+
 # PDF conversion with Docling (alternative to pymupdf4llm)
 # Provides better layout detection, table structure, and image positioning using ML models
 # Models are downloaded on first use (~1GB to ~/.cache/docling/models)
-docling==2.65.0
+docling==2.75.0
 # NOTE: onnxruntime-gpu for CUDA 13.x is installed separately in Dockerfile using nightly build
 
 # ONNX Runtime dependencies (required for CUDA 13.x nightly build)

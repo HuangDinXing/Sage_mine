@@ -11,7 +11,7 @@ from db.database import Database
 from models.analysis_task import ThesisMistake
 from models.provider.provider import GoogleProviderConfig
 from models.thesis.thesis import ThesisResponse, ThesisUpdateData
-from models.user.user_config import Language, UserConfigResponse
+from models.user.user_config import ConversionMode, Language, UserConfigResponse
 from repositories.thesis_repository import ThesisRepository
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
@@ -99,6 +99,7 @@ class BenchmarkEvaluator:
                             embedding_model=self.config.embedding_model,
                             api_key=self.config.api_key,
                         ),
+                        conversion_mode=ConversionMode.DOCLING,
                         created_at=thesis.created_at,
                         updated_at=thesis.updated_at,
                     ),

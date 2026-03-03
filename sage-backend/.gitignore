@@ -68,3 +68,8 @@ files/docx/*
 
 # Cache files
 .cache/
+.mypy_cache/
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+

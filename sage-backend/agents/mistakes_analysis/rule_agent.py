@@ -331,7 +331,7 @@ Analyze the thesis for violations of the following rule:
                 context_schema=AgentContext,
             )
             .with_config({"recursion_limit": 30})
-            .with_retry()
+            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
         )
 
         style_checker_runnable = (
@@ -345,7 +345,7 @@ Analyze the thesis for violations of the following rule:
                 context_schema=AgentContext,
             )
             .with_config({"recursion_limit": 30})
-            .with_retry()
+            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
         )
 
         image_checker_runnable = (
@@ -359,7 +359,7 @@ Analyze the thesis for violations of the following rule:
                 context_schema=AgentContext,
             )
             .with_config({"recursion_limit": 30})
-            .with_retry()
+            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
         )
 
         return (
@@ -420,7 +420,7 @@ Analyze the thesis for violations of the following rule:
                 context_schema=AgentContext,
             )
             .with_config({"recursion_limit": 100})
-            .with_retry()
+            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
         )
 
     def __error_response_from_exception(

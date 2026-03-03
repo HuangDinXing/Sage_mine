@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import { Download, ExternalLink, RefreshCw, Settings } from "lucide-react"
-import { Document, Page, pdfjs } from "react-pdf"
+import dynamic from "next/dynamic"
+
+import { Download, ExternalLink, Loader2, RefreshCw, Settings } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -13,7 +14,18 @@ import type { Thesis } from "@/types"
 
 import { ThesisFormatDialog } from "./thesis-format-dialog"
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`
+// Dynamically imported to prevent `DOMMatrix is not defined` during SSR —
+// react-pdf relies on browser-only Canvas/DOM APIs unavailable in Node.js.
+const Document = dynamic(
+  () =>
+    import("react-pdf").then(mod => {
+      mod.pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${mod.pdfjs.version}/build/pdf.worker.min.mjs`
+      return mod.Document
+    }),
+  { ssr: false }
+)
+
+const Page = dynamic(() => import("react-pdf").then(mod => mod.Page), { ssr: false })
 
 interface DocxPreviewProps {
   thesis: Thesis
@@ -137,13 +149,20 @@ const DocxActions = ({
   isReloading: boolean
 }) => {
   const { downloadDocx } = useThesisApi()
+  const [isDownloading, setIsDownloading] = useState(false)
 
   const handleOpenInNewWindow = () => {
     window.open(pdfUrl, "_blank", "noopener,noreferrer")
   }
 
   const handleDownloadDocx = async () => {
-    await downloadDocx(thesisId)
+    if (isDownloading) return
+    setIsDownloading(true)
+    try {
+      await downloadDocx(thesisId)
+    } finally {
+      setIsDownloading(false)
+    }
   }
 
   const handleReload = async () => {
@@ -164,12 +183,23 @@ const DocxActions = ({
       </Tooltip>
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button size="icon" variant="outline" onClick={handleDownloadDocx}>
-            <Download className="h-4 w-4" />
-          </Button>
+          <span>
+            <Button
+              disabled={isDownloading}
+              size="icon"
+              variant="outline"
+              onClick={handleDownloadDocx}
+            >
+              {isDownloading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+            </Button>
+          </span>
         </TooltipTrigger>
         <TooltipContent>
-          <p>Download DOCX</p>
+          <p>{isDownloading ? "Downloading..." : "Download DOCX"}</p>
         </TooltipContent>
       </Tooltip>
       <Tooltip>

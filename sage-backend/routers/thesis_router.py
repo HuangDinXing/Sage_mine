@@ -1,12 +1,14 @@
 import shutil
 import tempfile
+from collections.abc import Generator
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import quote
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
@@ -30,6 +32,14 @@ from utils.logging_config import get_logger
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
 logger = get_logger(__name__)
+
+
+def _iter_file_and_delete(path: str) -> Generator[bytes]:
+    try:
+        with Path(path).open("rb") as f:
+            yield from f
+    finally:
+        Path(path).unlink(missing_ok=True)
 
 
 @router.post("/", response_model=APIResponse[ThesisResponse], status_code=201)
@@ -210,7 +220,7 @@ async def download_thesis_docx(
         DocxConverter,
         Depends(Provide[ApplicationContainer.docx_converter]),
     ],
-) -> FileResponse:
+) -> StreamingResponse:
     """下載論文的DOCX格式檔案"""
     # 檢查論文是否存在且屬於當前用戶
     thesis = await thesis_service.get_user_thesis_by_id(
@@ -230,7 +240,15 @@ async def download_thesis_docx(
 
     try:
         path = await docx_converter.convert_to_docx_async(thesis)
-        return FileResponse(path)
+        filename = f"{thesis.title or thesis_id}.docx"
+        encoded_filename = quote(filename)
+        return StreamingResponse(
+            _iter_file_and_delete(path),
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={
+                "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
+            },
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {e!s}") from e
 

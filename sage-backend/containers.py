@@ -9,7 +9,6 @@ if TYPE_CHECKING:
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
     from agents.common.task_manager import TaskManager
-    from agents.extractor.data_extractor import DataExtractor
     from agents.extractor.thesis_extractor import ThesisExtractor
     from agents.mistakes_analysis import MistakesAnalyzer, RuleAgent
     from benchmark.evaluator import BenchmarkEvaluator
@@ -28,7 +27,8 @@ if TYPE_CHECKING:
     from utils.converter.docx_converter import DocxConverter
     from utils.converter.pdf_converter import PdfConverter
     from utils.converter.thesis_formatter import ThesisFormatter
-    from utils.file_to_markdown import FileToMarkdown
+    from utils.docling_file_to_markdown import DoclingFileToMarkdown
+    from utils.marker_file_to_markdown import MarkerFileToMarkdown
     from websocket.connection_manager import ConnectionManager
     from websocket.method_registry import MethodRegistry
 
@@ -102,8 +102,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
         thesis_formatter=thesis_formatter,
         bibtex_generator=bibtex_generator,
     )
-    file_to_markdown: providers.Singleton[FileToMarkdown] = providers.Singleton(
-        "utils.file_to_markdown.FileToMarkdown",
+    docling_file_to_markdown: providers.Singleton[DoclingFileToMarkdown] = providers.Singleton(
+        "utils.docling_file_to_markdown.DoclingFileToMarkdown",
+        config=config,
+    )
+    marker_file_to_markdown: providers.Singleton[MarkerFileToMarkdown] = providers.Singleton(
+        "utils.marker_file_to_markdown.MarkerFileToMarkdown",
         config=config,
     )
 
@@ -183,12 +187,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     # Data Extractors
     # ==========================================================================
-    data_extractor: providers.Singleton[DataExtractor] = providers.Singleton(
-        "agents.extractor.data_extractor.DataExtractor",
-    )
     thesis_extractor: providers.Singleton[ThesisExtractor] = providers.Singleton(
         "agents.extractor.thesis_extractor.ThesisExtractor",
-        data_extractor=data_extractor,
     )
 
     # ==========================================================================
@@ -211,7 +211,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
             "services.upload_thesis_service.UploadThesisService",
             thesis_service=thesis_service,
             thesis_extractor=thesis_extractor,
-            file_to_markdown=file_to_markdown,
+            docling_converter=docling_file_to_markdown,
+            marker_converter=marker_file_to_markdown,
             config=config,
             database=database,
             user_config_service=user_config_service,

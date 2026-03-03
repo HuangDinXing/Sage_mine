@@ -67,21 +67,26 @@ FROM base-deps AS python-deps
 
 WORKDIR /app
 
-COPY ./sage-backend/requirements.txt .
+# Install uv (fast Python package manager)
+RUN pip install uv
+ENV UV_SYSTEM_PYTHON=1
 
-# Install Python packages with cache
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --upgrade pip \
-    && pip install -r requirements.txt
+COPY ./sage-backend/requirements.txt ./sage-backend/overrides.txt ./
+
+# Install Python packages with uv (10-100x faster than pip)
+# --override ignores marker-pdf's anthropic<0.47.0 constraint
+# (marker uses use_llm=False, so anthropic is never called at runtime)
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install -r requirements.txt --override overrides.txt
 
 # Install ONNX Runtime GPU for CUDA 13.x
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --pre --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --prerelease=allow --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
 
 # Fix OpenCV
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip uninstall -y opencv-python opencv-python-headless 2>/dev/null || true \
-    && pip install opencv-contrib-python==4.10.0.84
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip uninstall opencv-python opencv-python-headless 2>/dev/null || true \
+    && uv pip install opencv-contrib-python==4.10.0.84
 
 # =============================================================================
 # Stage 3: Final production image with CUDA runtime
@@ -133,16 +138,11 @@ ARG TORCH_CUDA=cu130
 ARG TORCH_VERSION=2.9.1
 ARG TORCHVISION_VERSION=0.24.1
 
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install \
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install \
     torch==${TORCH_VERSION} \
     torchvision==${TORCHVISION_VERSION} \
     --index-url https://download.pytorch.org/whl/${TORCH_CUDA}
-
-# Flash Attention (optional)
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install flash-attn --no-build-isolation 2>/dev/null || \
-    echo "Flash Attention installation failed, will use SDPA fallback"
 
 # Copy application code
 COPY ./sage-backend .
