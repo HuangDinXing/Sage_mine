@@ -99,6 +99,7 @@ FROM nvidia/cuda:13.0.0-cudnn-runtime-ubuntu22.04 AS final
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
+    UV_SYSTEM_PYTHON=1 \
     CUDA_HOME=/usr/local/cuda \
     PATH=/usr/local/cuda/bin:$PATH \
     LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH \
@@ -143,7 +144,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install \
     torch==${TORCH_VERSION} \
     torchvision==${TORCHVISION_VERSION} \
-    --index-url https://download.pytorch.org/whl/${TORCH_CUDA}
+    --index-url https://download.pytorch.org/whl/${TORCH_CUDA} \
+    --extra-index-url https://pypi.org/simple
 
 # 健康檢查腳本
 RUN echo '#!/bin/bash\n\
