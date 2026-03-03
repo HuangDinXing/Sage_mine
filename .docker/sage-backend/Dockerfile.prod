@@ -161,7 +161,9 @@ RUN mkdir -p /app/.cache/huggingface /app/.cache/torch
 
 # Create non-root user for security
 RUN useradd -r -s /bin/false -m -u 1000 appuser \
-    && chown -R appuser:appuser /app
+    && chown -R appuser:appuser /app \
+    && mkdir -p /usr/local/lib/python3.13/dist-packages/static \
+    && chown -R appuser:appuser /usr/local/lib/python3.13/dist-packages/static
 
 USER appuser
 
