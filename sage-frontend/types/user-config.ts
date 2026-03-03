@@ -5,6 +5,21 @@ export enum Language {
   ZH_TW = "zh-TW",
 }
 
+export enum ConversionMode {
+  DOCLING = "docling",
+  MARKER = "marker",
+}
+
+export const CONVERSION_MODE_LABELS: Record<ConversionMode, string> = {
+  [ConversionMode.DOCLING]: "Docling",
+  [ConversionMode.MARKER]: "Marker",
+}
+
+export const CONVERSION_MODE_OPTIONS = Object.values(ConversionMode) as ConversionMode[]
+
+export const isConversionMode = (v: unknown): v is ConversionMode =>
+  typeof v === "string" && (Object.values(ConversionMode) as string[]).includes(v)
+
 export const LANGUAGE_LABELS: Record<Language, string> = {
   [Language.EN]: "English",
   [Language.ZH_TW]: "繁體中文",
@@ -91,6 +106,7 @@ export interface UserConfig {
   language: Language
   custom_rules?: Rule[]
   provider_config?: ProviderConfig | null
+  conversion_mode: ConversionMode
   created_at: string
   updated_at: string
 }
@@ -101,6 +117,7 @@ export interface UserConfigResponse {
   language: Language
   custom_rules?: Rule[]
   provider_config?: ProviderConfig | null
+  conversion_mode: ConversionMode
   created_at: string
   updated_at: string
 }
@@ -109,4 +126,5 @@ export interface UserConfigUpdate {
   language: Language
   custom_rules?: Rule[]
   provider_config: ProviderConfig
+  conversion_mode: ConversionMode
 }

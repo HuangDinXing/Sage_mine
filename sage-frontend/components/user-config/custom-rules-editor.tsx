@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 
-import { Edit, Plus, RefreshCcw, Save, Trash2 } from "lucide-react"
+import { Edit, Plus, RefreshCcw, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -28,7 +28,6 @@ import type { Rule } from "@/types/user-config"
 interface Props {
   rules?: Rule[]
   defaultRules?: Rule[]
-  onSave: (rules: Rule[]) => Promise<void>
   isSaving?: boolean
   isLoadingDefaults?: boolean
   onChange?: (rules: Rule[]) => void
@@ -37,7 +36,6 @@ interface Props {
 export default function CustomRulesEditor({
   rules = [],
   defaultRules,
-  onSave,
   isSaving = false,
   isLoadingDefaults = false,
   onChange,
@@ -110,10 +108,6 @@ export default function CustomRulesEditor({
     if (typeof onChange === "function") onChange(defaultRules)
   }
 
-  const handleSave = async () => {
-    await onSave(items)
-  }
-
   return (
     <Card className="h-full">
       <CardHeader>
@@ -141,18 +135,6 @@ export default function CustomRulesEditor({
               onClick={resetToDefaults}
             >
               <RefreshCcw className="mr-2 h-4 w-4" /> Reset
-            </Button>
-            <Button className="w-auto flex-shrink-0" disabled={isSaving} onClick={handleSave}>
-              {isSaving ? (
-                <>
-                  <span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" /> Save
-                </>
-              )}
             </Button>
           </div>
         </div>

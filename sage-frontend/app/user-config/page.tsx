@@ -23,6 +23,10 @@ import CustomRulesEditor from "@/components/user-config/custom-rules-editor"
 import { useUserConfig } from "@/hooks/use-user-config"
 import type { ModelInfo, ProviderConfig, Rule } from "@/types/user-config"
 import {
+  CONVERSION_MODE_LABELS,
+  CONVERSION_MODE_OPTIONS,
+  ConversionMode,
+  isConversionMode,
   isLanguage,
   isLLMProvider,
   Language,
@@ -86,6 +90,50 @@ const LanguageSection = ({
             </Select>
           </FormControl>
           <FormDescription>Select the language the AI Agent will use for responses</FormDescription>
+        </FormItem>
+      </div>
+    </Form>
+  )
+}
+
+const ConversionModeSection = ({
+  conversionMode,
+  setConversionMode,
+}: {
+  conversionMode: ConversionMode
+  setConversionMode: (m: ConversionMode) => void
+}) => {
+  const form = useForm()
+
+  return (
+    <Form {...form}>
+      <div className="space-y-4">
+        <FormItem>
+          <FormLabel>File Conversion Mode</FormLabel>
+          <FormControl>
+            <Select
+              value={conversionMode}
+              onValueChange={v => {
+                if (isConversionMode(v)) {
+                  setConversionMode(v)
+                }
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CONVERSION_MODE_OPTIONS.map(key => (
+                  <SelectItem key={key} value={key}>
+                    {CONVERSION_MODE_LABELS[key as ConversionMode]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormControl>
+          <FormDescription>
+            Select the backend used to convert PDF files (DOCX always uses Docling)
+          </FormDescription>
         </FormItem>
       </div>
     </Form>
@@ -292,6 +340,11 @@ export default function UserConfigPage() {
   // Language state
   const [language, setLanguage] = useState<Language>(userConfig?.language ?? Language.EN)
 
+  // Conversion mode state
+  const [conversionMode, setConversionMode] = useState<ConversionMode>(
+    userConfig?.conversion_mode ?? ConversionMode.DOCLING
+  )
+
   // Provider state
   const [provider, setProvider] = useState<LLMProvider>(
     userConfig?.provider_config?.provider ?? LLMProvider.OPENAI
@@ -319,6 +372,13 @@ export default function UserConfigPage() {
       setLanguage(userConfig.language)
     }
   }, [userConfig?.language])
+
+  // Sync conversion mode from server
+  useEffect(() => {
+    if (userConfig?.conversion_mode) {
+      setConversionMode(userConfig.conversion_mode)
+    }
+  }, [userConfig?.conversion_mode])
 
   // Sync provider config from server
   useEffect(() => {
@@ -457,35 +517,7 @@ export default function UserConfigPage() {
       language,
       custom_rules: customRulesState,
       provider_config: providerConfig,
-    })
-  }
-
-  const handleSaveCustomRules = async (rules: Rule[]) => {
-    // Need to include provider_config when saving custom rules
-    const requiresApiKey = providerRequiresApiKey(provider)
-
-    let providerConfig: ProviderConfig
-
-    if (requiresApiKey) {
-      providerConfig = {
-        provider: provider as LLMProvider.GOOGLE | LLMProvider.OPENAI,
-        api_key: apiKey || (maskedApiKey ?? ""),
-        chat_model: chatModel,
-        embedding_model: embeddingModel,
-      }
-    } else {
-      providerConfig = {
-        provider: LLMProvider.OLLAMA,
-        endpoint,
-        chat_model: chatModel,
-        embedding_model: embeddingModel,
-      }
-    }
-
-    await updateUserConfig({
-      language,
-      custom_rules: rules,
-      provider_config: providerConfig,
+      conversion_mode: conversionMode,
     })
   }
 
@@ -517,8 +549,12 @@ export default function UserConfigPage() {
             <CardTitle>User Profile</CardTitle>
             <CardDescription>Update your user settings</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <LanguageSection language={language} setLanguage={setLanguage} />
+            <ConversionModeSection
+              conversionMode={conversionMode}
+              setConversionMode={setConversionMode}
+            />
           </CardContent>
         </Card>
 
@@ -548,20 +584,6 @@ export default function UserConfigPage() {
               toggleApiKeyVisibility={toggleApiKeyVisibility}
               onFetchModels={handleFetchModels}
             />
-
-            <Button className="w-full" disabled={isProcessing || !canSave} onClick={handleSave}>
-              {isUpdatingUserConfig ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="mr-2 h-4 w-4" />
-                  Save Configuration
-                </>
-              )}
-            </Button>
           </CardContent>
         </Card>
 
@@ -572,8 +594,23 @@ export default function UserConfigPage() {
             isSaving={isUpdatingUserConfig}
             rules={customRulesState}
             onChange={setCustomRulesState}
-            onSave={handleSaveCustomRules}
           />
+        </div>
+
+        <div className="md:col-span-2">
+          <Button className="w-full" disabled={isProcessing || !canSave} onClick={handleSave}>
+            {isUpdatingUserConfig ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <Save className="mr-2 h-4 w-4" />
+                Save Configuration
+              </>
+            )}
+          </Button>
         </div>
       </div>
     </div>
