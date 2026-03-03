@@ -37,7 +37,7 @@ jobs:
       - name: Run mypy type checking
         run: |
           cd sage-backend
-          mypy .
+          mypy --no-incremental .
 
   frontend-lint:
     name: Frontend Linting
