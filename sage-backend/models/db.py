@@ -452,6 +452,12 @@ class UserConfig(Base):
         default=None,
     )
 
+    conversion_mode: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default="docling",
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utcnow,
