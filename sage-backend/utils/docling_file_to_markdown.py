@@ -25,9 +25,7 @@ from docling_core.types.doc import (
     PictureItem,
     Size,
 )
-from hierarchical.postprocessor import (
-    ResultPostprocessor,  # type: ignore[import-untyped]
-)
+from hierarchical.postprocessor import ResultPostprocessor
 
 from utils import FileUtil
 from utils.config import Config

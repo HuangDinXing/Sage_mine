@@ -1,5 +1,6 @@
 import shutil
 import tempfile
+from collections.abc import Generator
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
@@ -33,9 +34,9 @@ router = APIRouter(prefix="/theses", tags=["thesis"])
 logger = get_logger(__name__)
 
 
-def _iter_file_and_delete(path: str):
+def _iter_file_and_delete(path: str) -> Generator[bytes]:
     try:
-        with Path.open(path, "rb") as f:
+        with Path(path).open("rb") as f:
             yield from f
     finally:
         Path(path).unlink(missing_ok=True)

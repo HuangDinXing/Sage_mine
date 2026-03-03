@@ -107,17 +107,20 @@ def _extract_col_positions(table: pymupdf.table.Table) -> list[float]:
 
 
 def _extract_all_tables(doc: pymupdf.Document) -> list[TableInfo]:
-    return [
-        TableInfo(
-            page=page_num + 1,
-            bbox=tuple(table.bbox),
-            col_count=table.col_count,
-            row_count=table.row_count,
-            col_positions=_extract_col_positions(table),
+    result: list[TableInfo] = []
+    for page_num in range(len(doc)):
+        page = doc.load_page(page_num)
+        result.extend(
+            TableInfo(
+                page=page_num + 1,
+                bbox=tuple(table.bbox),
+                col_count=table.col_count,
+                row_count=table.row_count,
+                col_positions=_extract_col_positions(table),
+            )
+            for table in page.find_tables()
         )
-        for page_num, page in enumerate(doc)
-        for table in page.find_tables()
-    ]
+    return result
 
 
 def _columns_aligned(
@@ -256,7 +259,7 @@ def _find_cross_page_tables(
         if next_page not in tables_by_page:
             continue
 
-        page_height = doc[page_num - 1].rect.height
+        page_height = doc.load_page(page_num - 1).rect.height
         matches = _find_matching_tables(
             tables_by_page[page_num],
             tables_by_page[next_page],
