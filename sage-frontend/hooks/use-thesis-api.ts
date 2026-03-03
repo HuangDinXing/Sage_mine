@@ -107,7 +107,7 @@ export function useThesisApi() {
         headers.Authorization = `Bearer ${token}`
       }
 
-      const response = await fetch(`${API_CONFIG.baseUrl}/theses/${id}/download-docx`, {
+      const response = await fetch(`${API_CONFIG.baseUrl}/theses/${id}/download-docx/`, {
         method: "GET",
         headers,
       })
