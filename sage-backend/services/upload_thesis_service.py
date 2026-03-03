@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 from pathlib import Path
 from uuid import UUID
@@ -18,6 +19,8 @@ from utils.file_util import FileUtil
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
+
+_conversion_semaphore = asyncio.Semaphore(1)
 
 MAX_FILE_SIZE_MB = 50 * 1024 * 1024  # max file size limit of 50MB
 VALID_EXTENSIONS = (".docx", ".pdf")
@@ -90,7 +93,8 @@ class UploadThesisService:
                     user_id,
                 )
             converter = self._get_converter(file_path, user_config)
-            content, images = await converter.convert(file_path)
+            async with _conversion_semaphore:
+                content, images = await converter.convert(file_path)
 
             async with self._database.get_session() as session:
                 thesis = await self.extract_thesis_metadata(
