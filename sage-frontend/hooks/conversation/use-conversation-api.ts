@@ -92,7 +92,9 @@ export function useConversationApi() {
         },
         true
       ),
-    onSuccess: () => {
+    onSuccess: (_, conversationId) => {
+      // Remove the deleted conversation's history from cache immediately
+      queryClient.removeQueries({ queryKey: ["conversation", conversationId, "history"] })
       // Invalidate conversation history and all conversations lists
       queryClient.invalidateQueries({ queryKey: ["conversations", "thesis"] })
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
