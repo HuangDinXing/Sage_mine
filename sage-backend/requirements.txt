@@ -57,6 +57,9 @@ markitdown[pdf, docx]==0.1.2
 pymupdf4llm==0.0.27
 
 # PDF conversion with Marker
+# NOTE: marker-pdf==1.10.2 pins anthropic<0.47.0, conflicting with langchain-anthropic.
+# Resolved via overrides.txt (uv --override): anthropic is overridden to >=0.78.0.
+# marker uses use_llm=False so anthropic is never called at runtime.
 marker-pdf==1.10.2
 
 # Hierarchical header inference for Docling

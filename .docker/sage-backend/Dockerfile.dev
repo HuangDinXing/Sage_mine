@@ -67,23 +67,28 @@ FROM base-deps AS python-deps
 
 WORKDIR /app
 
-# 先複製 requirements.txt (利用 Docker 層快取)
-COPY ./sage-backend/requirements.txt .
+# 安裝 uv (快速 Python 套件管理器)
+RUN pip install uv
+ENV UV_SYSTEM_PYTHON=1
 
-# 使用 BuildKit 快取掛載，pip 下載的套件會被快取
-# 即使重建也不需要重新下載
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install -r requirements.txt
+# 先複製 requirements.txt (利用 Docker 層快取)
+COPY ./sage-backend/requirements.txt ./sage-backend/overrides.txt ./
+
+# 使用 uv 安裝套件（比 pip 快 10-100x）
+# --override 讓 marker-pdf 的 anthropic<0.47.0 約束被忽略
+# (marker 的 use_llm=False，runtime 從不呼叫 anthropic)
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install -r requirements.txt --override overrides.txt
 
 # 安裝 ONNX Runtime GPU for CUDA 13.x (nightly build)
 # 官方文檔: https://onnxruntime.ai/docs/install/#nightly-for-cuda-13x
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --pre --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install --prerelease=allow --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
 
 # 修復 OpenCV
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip uninstall -y opencv-python opencv-python-headless 2>/dev/null || true \
-    && pip install opencv-contrib-python==4.10.0.84
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip uninstall opencv-python opencv-python-headless 2>/dev/null || true \
+    && uv pip install opencv-contrib-python==4.10.0.84
 
 # =============================================================================
 # 階段 3: 最終映像 (結合 CUDA + 已安裝的套件)
@@ -134,8 +139,8 @@ ARG TORCH_CUDA=cu130
 ARG TORCH_VERSION=2.9.1
 ARG TORCHVISION_VERSION=0.24.1
 
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install \
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install \
     torch==${TORCH_VERSION} \
     torchvision==${TORCHVISION_VERSION} \
     --index-url https://download.pytorch.org/whl/${TORCH_CUDA}
