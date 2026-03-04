@@ -1,0 +1,9 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opencv-python"
+version = "999.0.0"
+description = "Stub: redirects to opencv-contrib-python"
+dependencies = ["opencv-contrib-python==4.12.0.88"]

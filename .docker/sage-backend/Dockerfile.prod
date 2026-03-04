@@ -72,6 +72,7 @@ RUN pip install uv
 ENV UV_SYSTEM_PYTHON=1
 
 COPY ./sage-backend/requirements.txt ./sage-backend/overrides.txt ./
+COPY ./sage-backend/stubs ./stubs
 
 # Install Python packages with uv (10-100x faster than pip)
 # --override ignores marker-pdf's anthropic<0.47.0 constraint
@@ -82,11 +83,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Install ONNX Runtime GPU for CUDA 13.x
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --prerelease=allow --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
-
-# Fix OpenCV
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip uninstall opencv-python opencv-python-headless 2>/dev/null || true \
-    && uv pip install opencv-contrib-python==4.10.0.84
 
 # =============================================================================
 # Stage 3: Final production image with CUDA runtime
