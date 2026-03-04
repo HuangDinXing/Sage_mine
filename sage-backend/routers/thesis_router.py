@@ -4,7 +4,7 @@ from collections.abc import Generator
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
@@ -266,11 +266,13 @@ async def upload_thesis_file(
         ),
     ],
 ) -> APIResponse[None]:
-    # Save the uploaded file to a temporary location
+    # Save the uploaded file to a unique temporary directory to avoid filename collisions
     if not file.filename:
         raise HTTPException(status_code=400, detail="檔案名稱不能為空")
     sys_temp = Path(tempfile.gettempdir())
-    file_path = sys_temp / file.filename
+    upload_dir = sys_temp / str(uuid4())
+    upload_dir.mkdir()
+    file_path = upload_dir / file.filename
     with file_path.open("wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
 

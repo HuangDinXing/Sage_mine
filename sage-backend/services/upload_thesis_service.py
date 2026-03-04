@@ -136,8 +136,12 @@ class UploadThesisService:
                     file_path.resolve().relative_to(sys_temp.resolve())
                     # File is in temp directory, safe to delete
                     file_path.unlink()
-                except ValueError:
-                    # File is not in temp directory, don't delete it
+                    # Remove unique upload directory if empty
+                    parent = file_path.parent
+                    if parent != sys_temp:
+                        parent.rmdir()
+                except (ValueError, OSError):
+                    # File is not in temp directory, or dir not empty — don't delete
                     pass
 
         return result
