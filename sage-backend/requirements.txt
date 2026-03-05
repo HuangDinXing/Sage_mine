@@ -17,7 +17,7 @@ langchain-classic==1.0.0
 langsmith==0.4.34
 langmem==0.0.30
 huggingface_hub[hf_xet]==0.36.2
-deepagents==0.3.0
+deepagents==0.4.5
 
 # Persistence
 langgraph-checkpoint-postgres==3.0.1
