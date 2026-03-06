@@ -23,11 +23,10 @@ from models.thesis import (
     ThesisResponse,
     ThesisUpdateRequest,
 )
+from services.export_service import ExportService
 from services.thesis_analysis_service import ThesisAnalysisService
-from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
-from utils.converter.docx_converter import DocxConverter
 from utils.logging_config import get_logger
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
@@ -104,8 +103,6 @@ async def get_thesis(
         thesis_id,
         current_user.id,
     )
-    if thesis is None:
-        raise HTTPException(status_code=404, detail="Thesis not found")
     return APIResponse.success(message="論文獲取成功", data=thesis)
 
 
@@ -189,17 +186,17 @@ async def generate_thesis_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_pdf_service: Annotated[
-        ThesisPdfService,
-        Depends(Provide[ApplicationContainer.thesis_pdf_service]),
+    export_service: Annotated[
+        ExportService,
+        Depends(Provide[ApplicationContainer.export_service]),
     ],
 ) -> APIResponse[ThesisResponse]:
-    """生成論文的PDF檔案"""
-    updated_thesis = await thesis_pdf_service.generate_pdf(
+    updated_thesis = await export_service.export_pdf(
         session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
     )
+
     return APIResponse.success(
         message="PDF生成成功",
         data=updated_thesis,
@@ -212,45 +209,28 @@ async def download_thesis_docx(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
-    ],
-    docx_converter: Annotated[
-        DocxConverter,
-        Depends(Provide[ApplicationContainer.docx_converter]),
+    export_service: Annotated[
+        ExportService,
+        Depends(Provide[ApplicationContainer.export_service]),
     ],
 ) -> StreamingResponse:
-    """下載論文的DOCX格式檔案"""
-    # 檢查論文是否存在且屬於當前用戶
-    thesis = await thesis_service.get_user_thesis_by_id(
-        session,
-        thesis_id,
-        current_user.id,
+    path, thesis = await export_service.export_docx(
+        session=session,
+        thesis_id=thesis_id,
+        user_id=current_user.id,
     )
-    if thesis is None:
-        raise HTTPException(status_code=404, detail="Thesis not found")
 
-    # 檢查論文是否有內容
-    if not thesis.content:
-        raise HTTPException(
-            status_code=400,
-            detail="論文內容為空,無法生成DOCX檔案",
-        )
+    filename = f"{thesis.title or thesis_id}.docx"
 
-    try:
-        path = await docx_converter.convert_to_docx_async(thesis)
-        filename = f"{thesis.title or thesis_id}.docx"
-        encoded_filename = quote(filename)
-        return StreamingResponse(
-            _iter_file_and_delete(path),
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            headers={
-                "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
-            },
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {e!s}") from e
+    encoded_filename = quote(filename)
+
+    return StreamingResponse(
+        _iter_file_and_delete(path),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
+        },
+    )
 
 
 @router.post("/upload/", response_model=APIResponse[ThesisResponse], status_code=201)

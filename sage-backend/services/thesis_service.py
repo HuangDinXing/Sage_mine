@@ -1,6 +1,7 @@
 from typing import Any
 from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import (
@@ -221,13 +222,13 @@ class ThesisService:
         self,
         session: AsyncSession,
         update_data: ThesisUpdateData,
-    ) -> ThesisResponse | None:
+    ) -> ThesisResponse:
         """Updates a thesis."""
         thesis_repository = ThesisRepository(session=session)
         updated_db_thesis = await thesis_repository.update(update_data)
 
         if not updated_db_thesis:
-            return None
+            raise HTTPException(status_code=500, detail="Failed to update thesis")
 
         return ThesisResponse.model_validate(updated_db_thesis)
 
@@ -268,13 +269,13 @@ class ThesisService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-    ) -> ThesisResponse | None:
+    ) -> ThesisResponse:
         """Retrieves a single thesis by ID for a specific user."""
         thesis_repository = ThesisRepository(session=session)
         db_thesis = await thesis_repository.get_by_id_and_user(thesis_id, user_id)
 
         if not db_thesis:
-            return None
+            raise HTTPException(status_code=404, detail="Thesis not found")
 
         # analysis_task is now eagerly loaded via selectinload in repository
         return ThesisResponse.model_validate(db_thesis)
