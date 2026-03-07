@@ -43,7 +43,6 @@ def upgrade() -> None:
     op.drop_column('thesis_settings', 'figure_caption_prefix')
     op.drop_column('thesis_settings', 'table_caption_prefix')
     op.drop_column('thesis_settings', 'equation_prefix')
-    op.drop_column('thesis_settings', 'thesis_meta')
 
     # 4. Add language column to thesis_settings
     op.add_column('thesis_settings', sa.Column('language', sa.String(length=10), nullable=False, server_default='zh-TW'))
@@ -64,7 +63,6 @@ def downgrade() -> None:
     op.add_column('thesis_settings', sa.Column('figure_caption_prefix', sa.VARCHAR(), nullable=False, server_default='Figure'))
     op.add_column('thesis_settings', sa.Column('table_caption_prefix', sa.VARCHAR(), nullable=False, server_default='Table'))
     op.add_column('thesis_settings', sa.Column('equation_prefix', sa.VARCHAR(), nullable=False, server_default='Equation'))
-    op.add_column('thesis_settings', sa.Column('thesis_meta', sa.JSON(), nullable=True))
 
     # 3. Rename back
     op.rename_table('thesis_settings', 'thesis_format')
