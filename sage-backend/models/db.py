@@ -143,6 +143,8 @@ class Thesis(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     title: Mapped[str] = mapped_column(String, nullable=False)
     content: Mapped[str | None] = mapped_column(Text, nullable=True)
+    abstract: Mapped[str | None] = mapped_column(Text, nullable=True)
+    acknowledgement: Mapped[str | None] = mapped_column(Text, nullable=True)
     pdf_path: Mapped[str | None] = mapped_column(String, nullable=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -177,9 +179,15 @@ class Thesis(Base):
         back_populates="thesis",
         cascade="all, delete-orphan",
     )
-    format_settings: Mapped[Optional["ThesisFormat"]] = relationship(
+    thesis_settings: Mapped[Optional["ThesisSettings"]] = relationship(
         back_populates="thesis",
         cascade="all, delete-orphan",
+        uselist=False,
+    )
+    thesis_metadata: Mapped[Optional["ThesisMetadata"]] = relationship(
+        back_populates="thesis",
+        cascade="all, delete-orphan",
+        uselist=False,
     )
     analysis_task: Mapped[Optional["AnalysisTask"]] = relationship(
         back_populates="thesis",
@@ -360,8 +368,8 @@ class AnalysisTask(Base):
         return f"<AnalysisTask(id={self.id}, status='{self.status}')>"
 
 
-class ThesisFormat(Base):
-    __tablename__ = "thesis_format"
+class ThesisSettings(Base):
+    __tablename__ = "thesis_settings"
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     thesis_id: Mapped[UUID] = mapped_column(
@@ -370,36 +378,21 @@ class ThesisFormat(Base):
         unique=True,
     )
 
-    # === 模板設定 ===
     template_name: Mapped[str] = mapped_column(
         String,
         nullable=False,
         default="thesis",
-    )  # thesis, conference
-
-    # === 引用與參考文獻設定 ===
+    )
     csl_style: Mapped[str] = mapped_column(
         String,
         nullable=False,
         default="ieee",
-    )  # CSL樣式 (ieee, nature, apa-numeric)
-
-    # === 圖表設定 ===
-    figure_caption_prefix: Mapped[str] = mapped_column(
-        String,
+    )
+    language: Mapped[str] = mapped_column(
+        String(10),
         nullable=False,
-        default="Figure",
-    )  # 圖片標題前綴
-    table_caption_prefix: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-        default="Table",
-    )  # 表格標題前綴
-    equation_prefix: Mapped[str] = mapped_column(
-        String,
-        nullable=False,
-        default="Equation",
-    )  # 公式前綴
+        default="zh-TW",
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -412,12 +405,47 @@ class ThesisFormat(Base):
     )
 
     # Relationships
-    thesis: Mapped["Thesis"] = relationship(back_populates="format_settings")
+    thesis: Mapped["Thesis"] = relationship(back_populates="thesis_settings")
 
     def __repr__(self) -> str:
         return (
-            f"<ThesisFormat(id={self.id}, thesis_id={self.thesis_id}, "
+            f"<ThesisSettings(id={self.id}, thesis_id={self.thesis_id}, "
             f"template='{self.template_name}')>"
+        )
+
+
+class ThesisMetadata(Base):
+    __tablename__ = "thesis_metadata"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    thesis_id: Mapped[UUID] = mapped_column(
+        ForeignKey("theses.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+
+    advisor: Mapped[str | None] = mapped_column(String, nullable=True)
+    doi: Mapped[str | None] = mapped_column(String, nullable=True)
+    defense_year: Mapped[str | None] = mapped_column(String, nullable=True)
+    defense_month: Mapped[str | None] = mapped_column(String, nullable=True)
+    defense_day: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        onupdate=utcnow,
+    )
+
+    # Relationships
+    thesis: Mapped["Thesis"] = relationship(back_populates="thesis_metadata")
+
+    def __repr__(self) -> str:
+        return (
+            f"<ThesisMetadata(id={self.id}, thesis_id={self.thesis_id})>"
         )
 
 

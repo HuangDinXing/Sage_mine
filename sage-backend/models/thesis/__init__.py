@@ -6,11 +6,17 @@ from models.analysis_task import AnalysisTaskResult
 
 from .author import Author, AuthorResponse
 from .extraction import MetadataExtraction, ReferencesExtraction, ThesisExtraction
-from .format import (
-    ThesisFormat,
-    ThesisFormatResponse,
-    ThesisFormatUpdateData,
-    ThesisFormatUpdateRequest,
+from .metadata import (
+    ThesisMetadata,
+    ThesisMetadataResponse,
+    ThesisMetadataUpdateData,
+    ThesisMetadataUpdateRequest,
+)
+from .settings import (
+    ThesisSettings,
+    ThesisSettingsResponse,
+    ThesisSettingsUpdateData,
+    ThesisSettingsUpdateRequest,
 )
 from .keyword import Keyword, KeywordResponse
 from .reference import Reference, ReferenceResponse
@@ -41,10 +47,14 @@ __all__ = [
     "ThesisCreateData",
     "ThesisCreateRequest",
     "ThesisExtraction",
-    "ThesisFormat",
-    "ThesisFormatResponse",
-    "ThesisFormatUpdateData",
-    "ThesisFormatUpdateRequest",
+    "ThesisMetadata",
+    "ThesisMetadataResponse",
+    "ThesisMetadataUpdateData",
+    "ThesisMetadataUpdateRequest",
+    "ThesisSettings",
+    "ThesisSettingsResponse",
+    "ThesisSettingsUpdateData",
+    "ThesisSettingsUpdateRequest",
     "ThesisResponse",
     "ThesisUpdateData",
     "ThesisUpdateRequest",
