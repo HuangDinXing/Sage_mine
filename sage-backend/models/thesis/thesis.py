@@ -7,10 +7,10 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .author import Author, AuthorResponse
-from .metadata import ThesisMetadataResponse
-from .settings import ThesisSettingsResponse
 from .keyword import Keyword, KeywordResponse
+from .metadata import ThesisMetadataResponse
 from .reference import Reference, ReferenceResponse
+from .settings import ThesisSettingsResponse
 
 if TYPE_CHECKING:
     from models.analysis_task import AnalysisTaskResult
