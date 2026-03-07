@@ -8,7 +8,14 @@ import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
 import { DocxPreview } from "@/components/thesis-editor/file/docx-preview"
 import { ImageManagement } from "@/components/thesis-editor/image/image-management"
 import { AnimatedContainer, MainToolbar } from "@/components/thesis-editor/layout"
-import { MetadataMode } from "@/components/thesis-editor/modes"
+import {
+  AuthorsMode,
+  KeywordsMode,
+  ReferencesMode,
+  SettingsMode,
+  ThesisInfoMode,
+  ThesisMetadataMode,
+} from "@/components/thesis-editor/modes"
 import { ThesisPreview } from "@/components/thesis-editor/preview"
 import { ThesisEditorProvider, useThesisDataContext } from "@/components/thesis-editor/providers"
 import { ErrorState, LoadingState } from "@/components/thesis-editor/shared"
@@ -35,8 +42,18 @@ function ThesisEditorContent() {
     switch (leftSideTab) {
       case "editor":
         return <MarkdownEditor />
+      case "thesis-info":
+        return <ThesisInfoMode />
       case "metadata":
-        return <MetadataMode />
+        return <ThesisMetadataMode />
+      case "authors":
+        return <AuthorsMode />
+      case "keywords":
+        return <KeywordsMode />
+      case "references":
+        return <ReferencesMode />
+      case "settings":
+        return <SettingsMode />
       case "optimize":
         return <DiffEditor />
       case "images":

@@ -9,7 +9,6 @@ import { z } from "zod"
 
 import { AddItemButton } from "@/components/thesis-editor/metadata/add-item-button"
 import { ItemActionButtons } from "@/components/thesis-editor/metadata/item-action-buttons"
-import { MetadataSection } from "@/components/thesis-editor/metadata/metadata-section"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { DraggableList } from "@/components/ui/draggable-list"
 import { Input } from "@/components/ui/input"
@@ -142,14 +141,8 @@ export function AuthorsForm() {
     [formErrors.authors, authors.length, register, moveAuthor, removeAuthor, handleBlur]
   )
 
-  const errorCount = useMemo(() => {
-    if (!formErrors.authors?.length || !Array.isArray(formErrors.authors)) return 0
-
-    return formErrors.authors.filter(error => error?.name ?? error?.email).length
-  }, [formErrors.authors])
-
   return (
-    <MetadataSection errorCount={errorCount} title="Authors" value="authors">
+    <div className="space-y-4">
       <DraggableList
         className="space-y-2"
         getItemId={author => author.id}
@@ -158,6 +151,6 @@ export function AuthorsForm() {
         onItemsReorder={updateAuthors}
       />
       <AddItemButton label="Add Author" tooltip="Add a new author" onClick={addAuthor} />
-    </MetadataSection>
+    </div>
   )
 }
