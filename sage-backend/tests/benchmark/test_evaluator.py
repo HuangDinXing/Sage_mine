@@ -17,29 +17,25 @@ from benchmark.evaluator import BENCHMARK_USER_ID, BenchmarkEvaluator
 from models.analysis_task import ThesisMistake
 from models.db import Thesis as DBThesis
 from models.db import User
-from models.thesis.format import ThesisFormatResponse
+from models.thesis.settings import ThesisSettingsResponse
 from models.thesis.thesis import ThesisResponse
 
 
 def create_mock_thesis() -> ThesisResponse:
     """Create a properly structured mock thesis that can pass Pydantic validation."""
     thesis_id = UUID("12345678-1234-1234-1234-123456789abc")
-    format_id = UUID("87654321-4321-4321-4321-cba987654321")
+    settings_id = UUID("87654321-4321-4321-4321-cba987654321")
 
-    # Create a proper ThesisFormat object
-    format_settings = ThesisFormatResponse(
-        id=format_id,
+    thesis_settings = ThesisSettingsResponse(
+        id=settings_id,
         thesis_id=thesis_id,
         template_name="thesis",
         csl_style="ieee",
-        figure_caption_prefix="Figure",
-        table_caption_prefix="Table",
-        equation_prefix="Equation",
+        language="zh-TW",
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),
     )
 
-    # Create a proper Thesis object
     return ThesisResponse(
         id=thesis_id,
         title="Test Thesis",
@@ -48,7 +44,7 @@ def create_mock_thesis() -> ThesisResponse:
         authors=[],
         keywords=[],
         references=[],
-        format_settings=format_settings,
+        thesis_settings=thesis_settings,
         analysis_task=None,
         created_at=datetime.now(UTC),
         updated_at=datetime.now(UTC),

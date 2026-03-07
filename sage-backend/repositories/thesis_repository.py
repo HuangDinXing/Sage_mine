@@ -12,13 +12,15 @@ from models.db import Author as DBAuthor
 from models.db import Keyword as DBKeyword
 from models.db import Reference as DBReference
 from models.db import Thesis as DBThesis
-from models.db import ThesisFormat as DBThesisFormat
+from models.db import ThesisMetadata as DBThesisMetadata
+from models.db import ThesisSettings as DBThesisSettings
 from models.thesis import (
     ThesisCreateData,
-    ThesisFormatUpdateData,
+    ThesisMetadataUpdateData,
+    ThesisSettingsUpdateData,
     ThesisUpdateData,
 )
-from models.thesis.format import ThesisFormat
+from models.thesis.settings import ThesisSettings
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import CursorResult
@@ -37,7 +39,8 @@ class ThesisRepository:
             selectinload(DBThesis.authors),
             selectinload(DBThesis.keywords),
             selectinload(DBThesis.references),
-            selectinload(DBThesis.format_settings),
+            selectinload(DBThesis.thesis_settings),
+            selectinload(DBThesis.thesis_metadata),
             selectinload(DBThesis.conversations),
             selectinload(DBThesis.analysis_task),
         )
@@ -101,11 +104,11 @@ class ThesisRepository:
         self._add_related_items(DBKeyword, data.keywords, new_thesis.id)
         self._add_related_items(DBReference, data.references, new_thesis.id)
 
-        format_settings = DBThesisFormat(
+        thesis_settings = DBThesisSettings(
             thesis_id=new_thesis.id,
-            **ThesisFormat().model_dump(),
+            **ThesisSettings().model_dump(),
         )
-        self.session.add(format_settings)
+        self.session.add(thesis_settings)
 
         await self.session.flush()
 
@@ -115,7 +118,8 @@ class ThesisRepository:
                 "authors",
                 "keywords",
                 "references",
-                "format_settings",
+                "thesis_settings",
+                "thesis_metadata",
                 "analysis_task",
             ],
         )
@@ -194,7 +198,8 @@ class ThesisRepository:
                 "authors",
                 "keywords",
                 "references",
-                "format_settings",
+                "thesis_settings",
+                "thesis_metadata",
                 "conversations",
                 "analysis_task",
             ],
@@ -207,30 +212,58 @@ class ThesisRepository:
         result: CursorResult[tuple[()]] = await self.session.execute(stmt)  # type: ignore[assignment]
         return bool(result.rowcount and result.rowcount > 0)
 
-    async def update_format_settings(
+    async def update_thesis_settings(
         self,
-        data: ThesisFormatUpdateData,
-    ) -> DBThesisFormat | None:
+        data: ThesisSettingsUpdateData,
+    ) -> DBThesisSettings | None:
         result = await self.session.execute(
-            select(DBThesisFormat).where(DBThesisFormat.thesis_id == data.thesis_id),
+            select(DBThesisSettings).where(
+                DBThesisSettings.thesis_id == data.thesis_id,
+            ),
         )
-        existing_format = result.scalar_one_or_none()
+        existing = result.scalar_one_or_none()
 
-        format_values = data.model_dump(exclude={"thesis_id"})
+        values = data.model_dump(exclude={"thesis_id"})
 
-        if existing_format:
+        if existing:
             stmt = (
-                sqlalchemy_update(DBThesisFormat)
-                .where(DBThesisFormat.thesis_id == data.thesis_id)
-                .values(**format_values)
-                .returning(DBThesisFormat)
+                sqlalchemy_update(DBThesisSettings)
+                .where(DBThesisSettings.thesis_id == data.thesis_id)
+                .values(**values)
+                .returning(DBThesisSettings)
             )
             result = await self.session.execute(stmt)
-            updated_format = result.scalar_one_or_none()
-        else:
-            new_format = DBThesisFormat(thesis_id=data.thesis_id, **format_values)
-            self.session.add(new_format)
-            await self.session.flush()
-            updated_format = new_format
+            return result.scalar_one_or_none()
 
-        return updated_format
+        new_settings = DBThesisSettings(thesis_id=data.thesis_id, **values)
+        self.session.add(new_settings)
+        await self.session.flush()
+        return new_settings
+
+    async def update_thesis_metadata(
+        self,
+        data: ThesisMetadataUpdateData,
+    ) -> DBThesisMetadata | None:
+        result = await self.session.execute(
+            select(DBThesisMetadata).where(
+                DBThesisMetadata.thesis_id == data.thesis_id,
+            ),
+        )
+        existing = result.scalar_one_or_none()
+
+        values = data.model_dump(exclude={"thesis_id"})
+
+        if existing:
+            stmt = (
+                sqlalchemy_update(DBThesisMetadata)
+                .where(DBThesisMetadata.thesis_id == data.thesis_id)
+                .values(**values)
+                .returning(DBThesisMetadata)
+            )
+            result = await self.session.execute(stmt)
+            return result.scalar_one_or_none()
+
+        new_metadata = DBThesisMetadata(thesis_id=data.thesis_id, **values)
+        self.session.add(new_metadata)
+        await self.session.flush()
+        return new_metadata

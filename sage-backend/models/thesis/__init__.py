@@ -6,14 +6,20 @@ from models.analysis_task import AnalysisTaskResult
 
 from .author import Author, AuthorResponse
 from .extraction import MetadataExtraction, ReferencesExtraction, ThesisExtraction
-from .format import (
-    ThesisFormat,
-    ThesisFormatResponse,
-    ThesisFormatUpdateData,
-    ThesisFormatUpdateRequest,
-)
 from .keyword import Keyword, KeywordResponse
+from .metadata import (
+    ThesisMetadata,
+    ThesisMetadataResponse,
+    ThesisMetadataUpdateData,
+    ThesisMetadataUpdateRequest,
+)
 from .reference import Reference, ReferenceResponse
+from .settings import (
+    ThesisSettings,
+    ThesisSettingsResponse,
+    ThesisSettingsUpdateData,
+    ThesisSettingsUpdateRequest,
+)
 
 # Import main thesis model last as it depends on the above models
 from .thesis import (
@@ -41,11 +47,15 @@ __all__ = [
     "ThesisCreateData",
     "ThesisCreateRequest",
     "ThesisExtraction",
-    "ThesisFormat",
-    "ThesisFormatResponse",
-    "ThesisFormatUpdateData",
-    "ThesisFormatUpdateRequest",
+    "ThesisMetadata",
+    "ThesisMetadataResponse",
+    "ThesisMetadataUpdateData",
+    "ThesisMetadataUpdateRequest",
     "ThesisResponse",
+    "ThesisSettings",
+    "ThesisSettingsResponse",
+    "ThesisSettingsUpdateData",
+    "ThesisSettingsUpdateRequest",
     "ThesisUpdateData",
     "ThesisUpdateRequest",
 ]

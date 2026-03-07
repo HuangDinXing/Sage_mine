@@ -33,11 +33,11 @@ class DocxExporter(Exporter):
         logger.info("docx_export_started", thesis_id=str(thesis.id))
 
         output_file_path = self._create_file_path()
-        template_path = _TEMPLATE_FILES.get(thesis.format_settings.template_name)
+        template_path = _TEMPLATE_FILES.get(thesis.thesis_settings.template_name)
 
         if not template_path or not Path(template_path).exists():
             raise TemplateNotFoundError(
-                thesis.format_settings.template_name,
+                thesis.thesis_settings.template_name,
                 str(thesis.id),
             )
 

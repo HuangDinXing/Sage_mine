@@ -113,7 +113,7 @@ class ExportService:
         format_type: Literal["pdf", "docx"],
     ) -> str:
         renderer = RendererFactory.get_renderer(
-            thesis.format_settings.template_name,
+            thesis.thesis_settings.template_name,
         )
 
         rendered_document = renderer.render(thesis)

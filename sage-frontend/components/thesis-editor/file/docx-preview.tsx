@@ -6,15 +6,13 @@ import dynamic from "next/dynamic"
 import "react-pdf/dist/Page/AnnotationLayer.css"
 import "react-pdf/dist/Page/TextLayer.css"
 
-import { Download, ExternalLink, Loader2, RefreshCw, Settings } from "lucide-react"
+import { Download, ExternalLink, Loader2, RefreshCw } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useThesisApi } from "@/hooks/use-thesis-api"
 import { createApiEndpoint } from "@/lib/api/core"
 import type { Thesis } from "@/types"
-
-import { ThesisFormatDialog } from "./thesis-format-dialog"
 
 // Dynamically imported to prevent `DOMMatrix is not defined` during SSR —
 // react-pdf relies on browser-only Canvas/DOM APIs unavailable in Node.js.
@@ -112,14 +110,6 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
 
       {!loading && (
         <div className="absolute right-8 top-4 z-10 flex items-center gap-2">
-          <ThesisFormatDialog
-            thesis={thesis}
-            trigger={
-              <Button size="icon" title="Format Settings" variant="outline">
-                <Settings className="h-4 w-4" />
-              </Button>
-            }
-          />
           <DocxActions
             isReloading={isGeneratePdfLoading}
             pdfUrl={pdfFileUrl}

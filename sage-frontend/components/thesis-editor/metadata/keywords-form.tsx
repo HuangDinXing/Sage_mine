@@ -9,7 +9,6 @@ import { z } from "zod"
 
 import { AddItemButton } from "@/components/thesis-editor/metadata/add-item-button"
 import { ItemActionButtons } from "@/components/thesis-editor/metadata/item-action-buttons"
-import { MetadataSection } from "@/components/thesis-editor/metadata/metadata-section"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { DraggableList } from "@/components/ui/draggable-list"
 import { Input } from "@/components/ui/input"
@@ -125,14 +124,8 @@ export function KeywordsForm() {
     [formErrors.keywords, keywords.length, register, moveKeyword, removeKeyword, handleBlur]
   )
 
-  const errorCount = useMemo(() => {
-    if (!formErrors.keywords?.length || !Array.isArray(formErrors.keywords)) return 0
-
-    return formErrors.keywords.filter(error => error?.name).length
-  }, [formErrors.keywords])
-
   return (
-    <MetadataSection errorCount={errorCount} title="Keywords" value="keywords">
+    <div className="space-y-4">
       <DraggableList
         className="space-y-2"
         getItemId={keyword => keyword.id}
@@ -141,6 +134,6 @@ export function KeywordsForm() {
         onItemsReorder={updateKeywords}
       />
       <AddItemButton label="Add Keyword" tooltip="Add a new keyword" onClick={addKeyword} />
-    </MetadataSection>
+    </div>
   )
 }

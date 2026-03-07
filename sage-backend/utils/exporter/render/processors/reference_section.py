@@ -42,7 +42,7 @@ class ReferenceSectionProcessor(RenderProcessor):
         reference_metdata: MetadataDict = {
             "references": [self._to_csl(ref) for ref in context.thesis.references],
             "csl": _CSL_FILES.get(
-                context.thesis.format_settings.csl_style,
+                context.thesis.thesis_settings.csl_style,
                 _CSL_FILES["ieee"],
             ),
             "nocite": "@*",

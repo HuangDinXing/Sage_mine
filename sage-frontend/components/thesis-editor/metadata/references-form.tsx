@@ -9,7 +9,6 @@ import { z } from "zod"
 
 import { AddItemButton } from "@/components/thesis-editor/metadata/add-item-button"
 import { ItemActionButtons } from "@/components/thesis-editor/metadata/item-action-buttons"
-import { MetadataSection } from "@/components/thesis-editor/metadata/metadata-section"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { DraggableList } from "@/components/ui/draggable-list"
 import { Input } from "@/components/ui/input"
@@ -326,14 +325,8 @@ export function ReferencesForm() {
     ]
   )
 
-  const errorCount = useMemo(() => {
-    if (!formErrors.references?.length || !Array.isArray(formErrors.references)) return 0
-
-    return formErrors.references.filter(error => error?.cite_key ?? error?.entry_type).length
-  }, [formErrors.references])
-
   return (
-    <MetadataSection errorCount={errorCount} title="References" value="references">
+    <div className="space-y-4">
       <DraggableList
         className="space-y-2"
         getItemId={reference => reference.id}
@@ -342,6 +335,6 @@ export function ReferencesForm() {
         onItemsReorder={updateReferences}
       />
       <AddItemButton label="Add Reference" tooltip="Add a new reference" onClick={addReference} />
-    </MetadataSection>
+    </div>
   )
 }
