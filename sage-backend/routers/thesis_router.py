@@ -18,9 +18,11 @@ from models.analysis_task import AnalysisTaskResult
 from models.base import APIResponse
 from models.thesis import (
     ThesisCreateRequest,
-    ThesisFormatResponse,
-    ThesisFormatUpdateRequest,
+    ThesisMetadataResponse,
+    ThesisMetadataUpdateRequest,
     ThesisResponse,
+    ThesisSettingsResponse,
+    ThesisSettingsUpdateRequest,
     ThesisUpdateRequest,
 )
 from services.export_service import ExportService
@@ -133,28 +135,55 @@ async def update_thesis(
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.put("/{thesis_id}/format/", response_model=APIResponse[ThesisFormatResponse])
+@router.put("/{thesis_id}/settings/", response_model=APIResponse[ThesisSettingsResponse])
 @inject
-async def update_thesis_format(
+async def update_thesis_settings(
     thesis_id: UUID,
-    format_data: ThesisFormatUpdateRequest,
+    settings_data: ThesisSettingsUpdateRequest,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
         ThesisService,
         Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-) -> APIResponse[ThesisFormatResponse]:
-    """Updates format settings for a thesis."""
-    updated_format = await thesis_service.update_user_thesis_format(
+) -> APIResponse[ThesisSettingsResponse]:
+    """Updates settings for a thesis."""
+    updated = await thesis_service.update_user_thesis_settings(
         session=session,
         thesis_id=thesis_id,
-        format_data=format_data,
+        settings_data=settings_data,
         user_id=current_user.id,
     )
-    if updated_format is None:
+    if updated is None:
         raise HTTPException(status_code=404, detail="Thesis not found")
-    return APIResponse.success(message="論文格式設定更新成功", data=updated_format)
+    return APIResponse.success(message="論文設定更新成功", data=updated)
+
+
+@router.put(
+    "/{thesis_id}/metadata/",
+    response_model=APIResponse[ThesisMetadataResponse],
+)
+@inject
+async def update_thesis_metadata(
+    thesis_id: UUID,
+    metadata_data: ThesisMetadataUpdateRequest,
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    thesis_service: Annotated[
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
+) -> APIResponse[ThesisMetadataResponse]:
+    """Updates metadata for a thesis."""
+    updated = await thesis_service.update_user_thesis_metadata(
+        session=session,
+        thesis_id=thesis_id,
+        metadata_data=metadata_data,
+        user_id=current_user.id,
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Thesis not found")
+    return APIResponse.success(message="論文元資料更新成功", data=updated)
 
 
 @router.delete("/{thesis_id}/", response_model=APIResponse[None], status_code=200)

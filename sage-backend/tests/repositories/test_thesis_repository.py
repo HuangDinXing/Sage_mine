@@ -12,7 +12,7 @@ from models.thesis import (
     Keyword,
     Reference,
     ThesisCreateData,
-    ThesisFormatUpdateData,
+    ThesisSettingsUpdateData,
     ThesisUpdateData,
 )
 from models.thesis import ThesisResponse as PydanticThesis
@@ -56,9 +56,9 @@ class TestThesisRepository:
         assert thesis.title == title
         assert thesis.user_id == test_user.id
         assert thesis.content == ""
-        assert thesis.format_settings is not None
-        assert thesis.format_settings.template_name == "thesis"
-        assert thesis.format_settings.csl_style == "ieee"
+        assert thesis.thesis_settings is not None
+        assert thesis.thesis_settings.template_name == "thesis"
+        assert thesis.thesis_settings.csl_style == "ieee"
 
     async def test_create_thesis_with_content(
         self,
@@ -165,12 +165,12 @@ class TestThesisRepository:
         assert thesis.references[0].cite_key == "doe2023"
         assert thesis.references[0].entry_type == "article"
 
-    async def test_create_thesis_with_custom_format_settings(
+    async def test_create_thesis_with_default_settings(
         self,
         test_session: AsyncSession,
         test_user: User,
     ) -> None:
-        """Test creating a thesis with default format settings (custom settings require dedicated format update functions)."""
+        """Test creating a thesis with default settings."""
         repo = ThesisRepository(test_session)
 
         thesis = await repo.create(
@@ -181,11 +181,10 @@ class TestThesisRepository:
         )
         await test_session.commit()
 
-        # Verify default format settings are created
-        assert thesis.format_settings is not None
-        assert thesis.format_settings.template_name == "thesis"
-        assert thesis.format_settings.csl_style == "ieee"
-        assert thesis.format_settings.figure_caption_prefix == "Figure"
+        assert thesis.thesis_settings is not None
+        assert thesis.thesis_settings.template_name == "thesis"
+        assert thesis.thesis_settings.csl_style == "ieee"
+        assert thesis.thesis_settings.language == "zh-TW"
 
     async def test_get_all_theses(
         self,
@@ -583,7 +582,7 @@ class TestThesisRepository:
 
         assert result is False
 
-    async def test_update_format_settings_existing(
+    async def test_update_thesis_settings_existing(
         self,
         test_session: AsyncSession,
         test_user: User,
@@ -596,26 +595,20 @@ class TestThesisRepository:
         )
         await test_session.commit()
 
-        format_update_data = ThesisFormatUpdateData(
+        settings_update_data = ThesisSettingsUpdateData(
             thesis_id=thesis.id,
             template_name="conference",
             csl_style="nature",
-            figure_caption_prefix="Fig.",
-            table_caption_prefix="Tbl.",
-            equation_prefix="Eq.",
         )
 
-        updated_format = await repo.update_format_settings(format_update_data)
+        updated = await repo.update_thesis_settings(settings_update_data)
         await test_session.commit()
 
-        assert updated_format is not None
-        assert updated_format.template_name == "conference"
-        assert updated_format.csl_style == "nature"
-        assert updated_format.figure_caption_prefix == "Fig."
-        assert updated_format.table_caption_prefix == "Tbl."
-        assert updated_format.equation_prefix == "Eq."
+        assert updated is not None
+        assert updated.template_name == "conference"
+        assert updated.csl_style == "nature"
 
-    async def test_update_format_settings_non_existing_thesis(
+    async def test_update_thesis_settings_non_existing_thesis(
         self,
         test_session: AsyncSession,
         test_user: User,
@@ -628,24 +621,21 @@ class TestThesisRepository:
         )
         await test_session.commit()
 
-        # Delete existing format settings
-        thesis.format_settings = None
+        # Delete existing settings
+        thesis.thesis_settings = None
 
-        format_update_data = ThesisFormatUpdateData(
+        settings_update_data = ThesisSettingsUpdateData(
             thesis_id=thesis.id,
             template_name="conference",
             csl_style="apa-numeric",
-            figure_caption_prefix="Fig.",
-            table_caption_prefix="Table",
-            equation_prefix="Equation",
         )
 
-        updated_format = await repo.update_format_settings(format_update_data)
+        updated = await repo.update_thesis_settings(settings_update_data)
         await test_session.commit()
 
-        assert updated_format is not None
-        assert updated_format.template_name == "conference"
-        assert updated_format.csl_style == "apa-numeric"
+        assert updated is not None
+        assert updated.template_name == "conference"
+        assert updated.csl_style == "apa-numeric"
 
     # ==================== 錯誤處理測試 ====================
 
