@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 
 import dynamic from "next/dynamic"
+import "react-pdf/dist/Page/AnnotationLayer.css"
+import "react-pdf/dist/Page/TextLayer.css"
 
 import { Download, ExternalLink, Loader2, RefreshCw, Settings } from "lucide-react"
 
