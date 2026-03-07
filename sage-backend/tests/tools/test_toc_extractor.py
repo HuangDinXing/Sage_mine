@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 
 from agents.retrieval.thesis_toc_tool import extract_toc
-from models import ThesisFormatResponse, ThesisResponse
+from models import ThesisResponse, ThesisSettingsResponse
 
 # =============================================================================
 # Test Constants
@@ -52,7 +52,7 @@ def create_thesis() -> Callable[..., ThesisResponse]:
             title=title,
             content=content,
             pdf_path=None,
-            format_settings=ThesisFormatResponse(
+            thesis_settings=ThesisSettingsResponse(
                 id=uuid4(),
                 thesis_id=thesis_id,
                 created_at=datetime.datetime.now(datetime.UTC),
