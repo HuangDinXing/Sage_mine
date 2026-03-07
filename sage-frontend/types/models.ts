@@ -57,10 +57,48 @@ export interface Reference extends ReferenceBase {
   updated_at?: Date
 }
 
+// Thesis Settings related interfaces
+export interface ThesisSettingsBase {
+  template_name: string
+  csl_style: string
+  language: string
+}
+
+export type ThesisSettingsCreate = ThesisSettingsBase
+
+export type ThesisSettingsUpdate = ThesisSettingsBase
+
+export interface ThesisSettings extends ThesisSettingsBase {
+  id: string
+  thesis_id: string
+  created_at?: Date
+  updated_at?: Date
+}
+
+// Thesis Metadata related interfaces
+export interface ThesisMetadataBase {
+  advisor: string
+  doi: string
+  defense_year: string
+  defense_month: string
+  defense_day: string
+}
+
+export type ThesisMetadataUpdate = ThesisMetadataBase
+
+export interface ThesisMetadata extends ThesisMetadataBase {
+  id: string
+  thesis_id: string
+  created_at?: Date
+  updated_at?: Date
+}
+
 // Thesis related interfaces
 export interface ThesisBase {
   title: string
   content: string
+  abstract: string
+  acknowledgement: string
 }
 
 export interface ThesisCreate extends ThesisBase {
@@ -72,6 +110,8 @@ export interface ThesisCreate extends ThesisBase {
 export interface ThesisUpdate {
   title?: string
   content?: string
+  abstract?: string
+  acknowledgement?: string
   authors?: Author[]
   keywords?: Keyword[]
   references?: Reference[]
@@ -85,7 +125,8 @@ export interface Thesis extends ThesisBase {
   authors: Author[]
   keywords: Keyword[]
   references: Reference[]
-  format_settings: ThesisFormat
+  thesis_settings: ThesisSettings
+  thesis_metadata?: ThesisMetadata
   conversations: Conversation[]
   analysis_task?: AnalysisTaskResult
 }
@@ -106,26 +147,6 @@ export interface ImageCreate {
 
 export interface ImageUpdate {
   alt: string
-}
-
-// Thesis Format related interfaces
-export interface ThesisFormatBase {
-  template_name: string
-  csl_style: string
-  figure_caption_prefix: string
-  table_caption_prefix: string
-  equation_prefix: string
-}
-
-export type ThesisFormatCreate = ThesisFormatBase
-
-export type ThesisFormatUpdate = ThesisFormatBase
-
-export interface ThesisFormat extends ThesisFormatBase {
-  id: string
-  thesis_id: string
-  created_at?: Date
-  updated_at?: Date
 }
 
 // Conversation related interfaces

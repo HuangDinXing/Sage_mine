@@ -7,7 +7,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { FileUploadProgress } from "@/lib/api/client"
 import { API_CONFIG, sendApiRequest, uploadFileWithProgress } from "@/lib/api/client"
 import { useAuthStore } from "@/store/auth-store"
-import type { Thesis, ThesisCreate, ThesisFormatUpdate, ThesisUpdate } from "@/types/models"
+import type {
+  Thesis,
+  ThesisCreate,
+  ThesisMetadataUpdate,
+  ThesisSettingsUpdate,
+  ThesisUpdate,
+} from "@/types/models"
 
 const BASE_URL = "/theses"
 
@@ -124,14 +130,43 @@ export function useThesisApi() {
     }
   }
 
-  // Update thesis format mutation
-  const updateThesisFormatMutation = useMutation({
-    mutationFn: async ({ id, formatData }: { id: string; formatData: ThesisFormatUpdate }) =>
+  // Update thesis settings mutation
+  const updateThesisSettingsMutation = useMutation({
+    mutationFn: async ({
+      id,
+      settingsData,
+    }: {
+      id: string
+      settingsData: ThesisSettingsUpdate
+    }) =>
       await sendApiRequest<null>(
-        `${BASE_URL}/${id}/format`,
+        `${BASE_URL}/${id}/settings/`,
         {
           method: "PUT",
-          data: formatData,
+          data: settingsData,
+        },
+        true
+      ),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ["thesis", id] })
+      queryClient.invalidateQueries({ queryKey: ["thesis"] })
+    },
+  })
+
+  // Update thesis metadata mutation
+  const updateThesisMetadataMutation = useMutation({
+    mutationFn: async ({
+      id,
+      metadataData,
+    }: {
+      id: string
+      metadataData: ThesisMetadataUpdate
+    }) =>
+      await sendApiRequest<null>(
+        `${BASE_URL}/${id}/metadata/`,
+        {
+          method: "PUT",
+          data: metadataData,
         },
         true
       ),
@@ -177,12 +212,24 @@ export function useThesisApi() {
     }
   }
 
-  const updateThesisFormat = async (
+  const updateThesisSettings = async (
     id: string,
-    formatData: ThesisFormatUpdate
+    settingsData: ThesisSettingsUpdate
   ): Promise<boolean> => {
     try {
-      await updateThesisFormatMutation.mutateAsync({ id, formatData })
+      await updateThesisSettingsMutation.mutateAsync({ id, settingsData })
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  const updateThesisMetadata = async (
+    id: string,
+    metadataData: ThesisMetadataUpdate
+  ): Promise<boolean> => {
+    try {
+      await updateThesisMetadataMutation.mutateAsync({ id, metadataData })
       return true
     } catch {
       return false
@@ -254,7 +301,8 @@ export function useThesisApi() {
       createThesisMutation.isPending ||
       updateThesisMutation.isPending ||
       deleteThesisMutation.isPending ||
-      updateThesisFormatMutation.isPending ||
+      updateThesisSettingsMutation.isPending ||
+      updateThesisMetadataMutation.isPending ||
       uploadThesisMutation.isPending ||
       generatePdfMutation.isPending,
 
@@ -262,7 +310,8 @@ export function useThesisApi() {
     isCreateLoading: createThesisMutation.isPending,
     isUpdateLoading: updateThesisMutation.isPending,
     isDeleteLoading: deleteThesisMutation.isPending,
-    isUpdateFormatLoading: updateThesisFormatMutation.isPending,
+    isUpdateSettingsLoading: updateThesisSettingsMutation.isPending,
+    isUpdateMetadataLoading: updateThesisMetadataMutation.isPending,
     isUploadLoading: uploadThesisMutation.isPending,
     isGeneratePdfLoading: generatePdfMutation.isPending,
 
@@ -272,7 +321,8 @@ export function useThesisApi() {
     deleteThesis,
     uploadThesis,
     downloadDocx,
-    updateThesisFormat,
+    updateThesisSettings,
+    updateThesisMetadata,
     generatePdf,
 
     // Error states
@@ -280,7 +330,8 @@ export function useThesisApi() {
     createError: createThesisMutation.error,
     updateError: updateThesisMutation.error,
     deleteError: deleteThesisMutation.error,
-    updateFormatError: updateThesisFormatMutation.error,
+    updateSettingsError: updateThesisSettingsMutation.error,
+    updateMetadataError: updateThesisMetadataMutation.error,
     uploadError: uploadThesisMutation.error,
     generatePdfError: generatePdfMutation.error,
 
@@ -288,7 +339,8 @@ export function useThesisApi() {
     createThesisMutation,
     updateThesisMutation,
     deleteThesisMutation,
-    updateThesisFormatMutation,
+    updateThesisSettingsMutation,
+    updateThesisMetadataMutation,
     uploadThesisMutation,
     generatePdfMutation,
   }
