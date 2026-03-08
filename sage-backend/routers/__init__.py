@@ -9,6 +9,7 @@ from . import (
     models_router,
     system_router,
     thesis_router,
+    user_affiliation_router,
     user_config_router,
 )
 
@@ -21,5 +22,6 @@ __all__ = [
     "models_router",
     "system_router",
     "thesis_router",
+    "user_affiliation_router",
     "user_config_router",
 ]

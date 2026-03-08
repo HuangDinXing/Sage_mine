@@ -19,7 +19,10 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import AffiliationForm from "@/components/user-config/affiliation-form"
 import CustomRulesEditor from "@/components/user-config/custom-rules-editor"
+import { useAffiliation } from "@/hooks/use-affiliation"
 import { useUserConfig } from "@/hooks/use-user-config"
 import type { ModelInfo, ProviderConfig, Rule } from "@/types/user-config"
 import {
@@ -38,21 +41,6 @@ import {
   PROVIDER_OPTIONS,
   providerRequiresApiKey,
 } from "@/types/user-config"
-
-const ConfigSkeleton = () => (
-  <div className="container mx-auto max-w-2xl p-6">
-    <Card>
-      <CardHeader>
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-full" />
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-32" />
-      </CardContent>
-    </Card>
-  </div>
-)
 
 const LanguageSection = ({
   language,
@@ -337,6 +325,9 @@ export default function UserConfigPage() {
     resetListModelsError,
   } = useUserConfig()
 
+  const { affiliation, isLoading: isLoadingAffiliation, upsertAffiliation, isUpserting } =
+    useAffiliation()
+
   // Language state
   const [language, setLanguage] = useState<Language>(userConfig?.language ?? Language.EN)
 
@@ -525,17 +516,13 @@ export default function UserConfigPage() {
     setShowApiKey(!showApiKey)
   }
 
-  if (isLoading) {
-    return <ConfigSkeleton />
-  }
-
   const isProcessing = isUpdatingUserConfig || isListingModels
   const hasModels = models.length > 0
   const canSave = hasModels && chatModel && embeddingModel
 
   return (
     <div className="container mx-auto max-w-4xl p-6">
-      <div className="mb-4">
+      <div className="mb-6">
         <div className="flex items-center gap-2 text-lg font-semibold">
           <Settings className="h-5 w-5" />
           <span>User Configuration</span>
@@ -543,51 +530,117 @@ export default function UserConfigPage() {
         <p className="text-sm text-muted-foreground">Manage your LLM provider and user settings</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <Card className="h-full">
-          <CardHeader>
-            <CardTitle>User Profile</CardTitle>
-            <CardDescription>Update your user settings</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <LanguageSection language={language} setLanguage={setLanguage} />
-            <ConversionModeSection
-              conversionMode={conversionMode}
-              setConversionMode={setConversionMode}
-            />
-          </CardContent>
-        </Card>
+      <Tabs defaultValue="settings">
+        <TabsList className="mb-6 w-full">
+          <TabsTrigger className="flex-1" value="settings">
+            Settings
+          </TabsTrigger>
+          <TabsTrigger className="flex-1" value="affiliation">
+            Affiliation
+          </TabsTrigger>
+          <TabsTrigger className="flex-1" value="custom-rules">
+            Custom Rules
+          </TabsTrigger>
+        </TabsList>
 
-        <Card className="h-full">
-          <CardHeader>
-            <CardTitle>LLM Provider</CardTitle>
-            <CardDescription>Configure your AI model provider</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <ProviderSection
-              apiKey={apiKey}
-              chatModel={chatModel}
-              embeddingModel={embeddingModel}
-              endpoint={endpoint}
-              hasExistingConfig={Boolean(existingConfig)}
-              isListingModels={isListingModels}
-              listModelsError={listModelsError}
-              maskedApiKey={maskedApiKey}
-              models={models}
-              provider={provider}
-              setApiKey={setApiKey}
-              setChatModel={setChatModel}
-              setEmbeddingModel={setEmbeddingModel}
-              setEndpoint={setEndpoint}
-              setProvider={handleProviderChange}
-              showApiKey={showApiKey}
-              toggleApiKeyVisibility={toggleApiKeyVisibility}
-              onFetchModels={handleFetchModels}
-            />
-          </CardContent>
-        </Card>
+        {/* ── Settings Tab ── */}
+        <TabsContent value="settings" className="space-y-6">
+          {isLoading ? (
+            <div className="space-y-4">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-32" />
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <Card className="h-full">
+                  <CardHeader>
+                    <CardTitle>User Profile</CardTitle>
+                    <CardDescription>Update your user settings</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <LanguageSection language={language} setLanguage={setLanguage} />
+                    <ConversionModeSection
+                      conversionMode={conversionMode}
+                      setConversionMode={setConversionMode}
+                    />
+                  </CardContent>
+                </Card>
 
-        <div className="md:col-span-2">
+                <Card className="h-full">
+                  <CardHeader>
+                    <CardTitle>LLM Provider</CardTitle>
+                    <CardDescription>Configure your AI model provider</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <ProviderSection
+                      apiKey={apiKey}
+                      chatModel={chatModel}
+                      embeddingModel={embeddingModel}
+                      endpoint={endpoint}
+                      hasExistingConfig={Boolean(existingConfig)}
+                      isListingModels={isListingModels}
+                      listModelsError={listModelsError}
+                      maskedApiKey={maskedApiKey}
+                      models={models}
+                      provider={provider}
+                      setApiKey={setApiKey}
+                      setChatModel={setChatModel}
+                      setEmbeddingModel={setEmbeddingModel}
+                      setEndpoint={setEndpoint}
+                      setProvider={handleProviderChange}
+                      showApiKey={showApiKey}
+                      toggleApiKeyVisibility={toggleApiKeyVisibility}
+                      onFetchModels={handleFetchModels}
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Button
+                className="w-full"
+                disabled={isProcessing || !canSave}
+                onClick={handleSave}
+              >
+                {isUpdatingUserConfig ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="mr-2 h-4 w-4" />
+                    Save Configuration
+                  </>
+                )}
+              </Button>
+            </>
+          )}
+        </TabsContent>
+
+        {/* ── Affiliation Tab ── */}
+        <TabsContent value="affiliation">
+          <Card>
+            <CardHeader>
+              <CardTitle>Affiliation</CardTitle>
+              <CardDescription>
+                Enter your institution details. This information is used to identify your academic
+                or organizational affiliation.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AffiliationForm
+                affiliation={affiliation}
+                isLoading={isLoadingAffiliation}
+                isUpserting={isUpserting}
+                upsertAffiliation={upsertAffiliation}
+              />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ── Custom Rules Tab ── */}
+        <TabsContent value="custom-rules" className="space-y-6">
           <CustomRulesEditor
             defaultRules={defaultRules}
             isLoadingDefaults={isLoadingDefaultRules}
@@ -595,10 +648,12 @@ export default function UserConfigPage() {
             rules={customRulesState}
             onChange={setCustomRulesState}
           />
-        </div>
 
-        <div className="md:col-span-2">
-          <Button className="w-full" disabled={isProcessing || !canSave} onClick={handleSave}>
+          <Button
+            className="w-full"
+            disabled={isProcessing || !canSave}
+            onClick={handleSave}
+          >
             {isUpdatingUserConfig ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -611,8 +666,8 @@ export default function UserConfigPage() {
               </>
             )}
           </Button>
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

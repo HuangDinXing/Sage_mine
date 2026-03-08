@@ -1,0 +1,40 @@
+"use client"
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+
+import { APIError, sendApiRequest } from "@/lib/api/client"
+import type { AffiliationResponse, AffiliationUpdateRequest } from "@/types/affiliation"
+
+const BASE_URL = "/users/me/affiliation"
+const AFFILIATION_QUERY_KEY = ["affiliation"]
+
+export function useAffiliation() {
+  const queryClient = useQueryClient()
+
+  const { data: affiliation, isLoading } = useQuery({
+    queryKey: AFFILIATION_QUERY_KEY,
+    queryFn: async () => {
+      try {
+        return await sendApiRequest<AffiliationResponse>(BASE_URL, { method: "GET" })
+      } catch (err) {
+        if (err instanceof APIError && err.status === 404) return null
+        throw err
+      }
+    },
+  })
+
+  const upsertMutation = useMutation({
+    mutationFn: async (data: AffiliationUpdateRequest) =>
+      await sendApiRequest<AffiliationResponse>(BASE_URL, { method: "PUT", data }, true),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: AFFILIATION_QUERY_KEY })
+    },
+  })
+
+  return {
+    affiliation,
+    isLoading,
+    upsertAffiliation: upsertMutation.mutateAsync,
+    isUpserting: upsertMutation.isPending,
+  }
+}
