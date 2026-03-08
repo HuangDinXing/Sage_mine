@@ -76,6 +76,10 @@ from .thesis import (
 
 # User 相關
 from .user import (
+    AffiliationCreateData,
+    AffiliationResponse,
+    AffiliationUpdateData,
+    AffiliationUpdateRequest,
     Language,
     Rule,
     UserConfigCreateData,
@@ -91,6 +95,11 @@ from .user import (
 __all__ = [
     # 通用型別
     "APIResponse",
+    # Affiliation
+    "AffiliationCreateData",
+    "AffiliationResponse",
+    "AffiliationUpdateData",
+    "AffiliationUpdateRequest",
     # AnalysisTask
     "AnalysisTaskCreateData",
     "AnalysisTaskResult",
