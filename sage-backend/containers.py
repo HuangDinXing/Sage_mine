@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from benchmark.evaluator import BenchmarkEvaluator
     from benchmark.reporter import BenchmarkReporter
     from benchmark.runner import BenchmarkRunner
+    from services.affiliation_service import AffiliationService
     from services.auth_service import AuthService
     from services.conversation_service import ConversationService
     from services.export_service import ExportService
@@ -56,6 +57,13 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     user_config_service: providers.Singleton[UserConfigService] = providers.Singleton(
         "services.user_config_service.UserConfigService",
+    )
+
+    # ==========================================================================
+    # Affiliation Service
+    # ==========================================================================
+    affiliation_service: providers.Singleton[AffiliationService] = providers.Singleton(
+        "services.affiliation_service.AffiliationService",
     )
 
     # ==========================================================================
