@@ -39,6 +39,9 @@ class ReferenceSectionProcessor(RenderProcessor):
         if not context.thesis.references:
             return state
 
+        lang = context.thesis.thesis_settings.language
+        ref_title = "References" if lang == "en" else "參考文獻"
+
         reference_metdata: MetadataDict = {
             "references": [self._to_csl(ref) for ref in context.thesis.references],
             "csl": _CSL_FILES.get(
@@ -46,12 +49,11 @@ class ReferenceSectionProcessor(RenderProcessor):
                 _CSL_FILES["ieee"],
             ),
             "nocite": "@*",
+            "reference-section-title": ref_title,
         }
 
-        content_with_references = state.content.rstrip() + "\n\n# 參考文獻\n\n"
-
         return RenderState(
-            content=content_with_references,
+            content=state.content,
             metadata=state.metadata | reference_metdata,
             header_includes=state.header_includes,
         )

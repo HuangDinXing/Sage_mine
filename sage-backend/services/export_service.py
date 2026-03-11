@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import ThesisResponse
 from models.thesis import ThesisUpdateData
+from models.user import AffiliationResponse
 from services.thesis_service import ThesisService
 from utils.exporter.base import ExportError
 from utils.exporter.factory import ExporterFactory
@@ -29,6 +30,7 @@ class ExportService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
+        affiliation: AffiliationResponse,
     ) -> ThesisResponse:
         logger.info(
             "pdf_export_started",
@@ -46,7 +48,7 @@ class ExportService:
             if thesis.absolute_pdf_path:
                 self._cleanup_file(thesis.absolute_pdf_path)
 
-            pdf_path = await self._do_export(thesis, "pdf")
+            pdf_path = await self._do_export(thesis, "pdf", affiliation=affiliation)
 
             try:
                 update_data = ThesisUpdateData(
@@ -79,6 +81,7 @@ class ExportService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
+        affiliation: AffiliationResponse | None = None,
     ) -> tuple[str, ThesisResponse]:
         logger.info(
             "docx_export_started",
@@ -93,7 +96,7 @@ class ExportService:
                 user_id,
             )
 
-            path = await self._do_export(thesis, "docx")
+            path = await self._do_export(thesis, "docx", affiliation=affiliation)
 
             logger.info("docx_export_completed", thesis_id=str(thesis_id))
         except HTTPException:
@@ -111,12 +114,13 @@ class ExportService:
         self,
         thesis: ThesisResponse,
         format_type: Literal["pdf", "docx"],
+        affiliation: AffiliationResponse,
     ) -> str:
         renderer = RendererFactory.get_renderer(
             thesis.thesis_settings.template_name,
         )
 
-        rendered_document = renderer.render(thesis)
+        rendered_document = renderer.render(thesis, affiliation=affiliation)
 
         exporter = ExporterFactory.get_exporter(format_type)
 

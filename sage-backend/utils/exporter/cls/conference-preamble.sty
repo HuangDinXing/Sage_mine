@@ -1,0 +1,63 @@
+\ProvidesPackage{conference-preamble}
+%% IEEEtran handles: margins, twocolumn, font size, line spacing, paragraph
+%% indentation/spacing, float params, section formatting, and column balancing.
+
+%% ─── Basic Packages ──────────────────────────────────────────────────────────
+%% titlesec/indentfirst/geometry omitted: handled by IEEEtran
+
+\RequirePackage{calc}
+
+%% ─── Font ────────────────────────────────────────────────────────────────────
+
+\RequirePackage{fontspec}
+\RequirePackage{xeCJK}
+\RequirePackage{microtype}
+
+%% ─── Images ──────────────────────────────────────────────────────────────────
+
+\RequirePackage{graphicx}
+\RequirePackage{float}
+\RequirePackage{adjustbox}
+\RequirePackage{rotating}
+\RequirePackage{pdflscape}
+
+%% ─── Tables ──────────────────────────────────────────────────────────────────
+
+\RequirePackage{booktabs}
+\RequirePackage{array}
+\RequirePackage{tabularx}
+
+%% ─── URLs ────────────────────────────────────────────────────────────────────
+%% xurl: URL line breaking (hyperref loaded by Pandoc)
+
+\RequirePackage{xurl}
+
+%% ─── Float Barriers ──────────────────────────────────────────────────────────
+
+\RequirePackage{placeins}
+
+%% ─── Image Settings ──────────────────────────────────────────────────────────
+
+\setkeys{Gin}{width=\columnwidth,totalheight=\textheight,keepaspectratio}
+
+%% ─── Table Settings ──────────────────────────────────────────────────────────
+
+\renewcommand{\tabularxcolumn}[1]{>{\centering\arraybackslash\raggedright}X}
+\newcolumntype{Y}{>{\centering\arraybackslash\raggedright}X}
+\setlength{\extrarowheight}{2pt}
+\setlength{\tabcolsep}{6pt}
+
+%% ─── Font Settings ───────────────────────────────────────────────────────────
+%% XeLaTeX does not inherit IEEEtran's Times automatically
+
+\setmainfont{Times New Roman}
+\setCJKmainfont[AutoFakeBold=true]{DFKai-SB}
+
+%% ─── longtable Workaround ────────────────────────────────────────────────────
+%% Pandoc always emits \begin{longtable}, but longtable is incompatible with
+%% IEEEtran's two-column mode. Redefine it to wrap the original longtable in
+%% \onecolumn/\twocolumn so it runs in single-column mode.
+
+\let\LTorig\longtable
+\let\LTorigend\endlongtable
+\renewenvironment{longtable}[2][c]{\onecolumn\LTorig[#1]{#2}}{\LTorigend\twocolumn}

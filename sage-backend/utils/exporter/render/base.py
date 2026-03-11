@@ -8,6 +8,7 @@ import yaml
 
 if TYPE_CHECKING:
     from models import ThesisResponse
+    from models.user import AffiliationResponse
 
 type MetadataDict = dict[str, str | int | bool | list[str] | list[dict[Any, Any]]]
 
@@ -16,6 +17,7 @@ type MetadataDict = dict[str, str | int | bool | list[str] | list[dict[Any, Any]
 class RenderContext:
     thesis: ThesisResponse
     renderer: DocumentRenderer
+    affiliation: AffiliationResponse
 
 
 @dataclass
@@ -32,20 +34,16 @@ class RenderProcessor(ABC):
 
 class DocumentRenderer(ABC):
     document_class: ClassVar[str] = "article"
-    class_options: ClassVar[list[str]] = ["12pt"]
-    enable_toc: ClassVar[bool] = True
-    header_includes: ClassVar[list[str]] = []
+    class_options: ClassVar[list[str]] = []
 
-    def render(self, thesis: ThesisResponse) -> str:
-        context = RenderContext(thesis=thesis, renderer=self)
+    def render(self, thesis: ThesisResponse, affiliation: AffiliationResponse) -> str:
+        context = RenderContext(thesis=thesis, renderer=self, affiliation=affiliation)
         state = RenderState(
             content=thesis.content,
             metadata={
                 "documentclass": self.document_class,
                 "classoption": self.class_options,
-                "toc": self.enable_toc,
             },
-            header_includes=list(self.header_includes),
         )
 
         for processor in self._get_processors():
