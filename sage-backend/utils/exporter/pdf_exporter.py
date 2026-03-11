@@ -9,6 +9,7 @@ from utils.file_util import FileUtil
 from utils.logging_config import get_logger
 
 _CLS_DIR = str(Path(__file__).parent / "cls")
+_PANDOC_CONFIGS_DIR = Path(__file__).parent / "pandoc_configs"
 
 logger = get_logger(__name__)
 
@@ -25,21 +26,21 @@ class PdfExporter(Exporter):
 
         output_file_path = self._create_file_path()
 
+        template = thesis.thesis_settings.template_name
+        defaults_file = _PANDOC_CONFIGS_DIR / f"{template}.yaml"
+        template_file = _PANDOC_CONFIGS_DIR / f"{template}.latex"
+
+        extra_args = [f"--defaults={defaults_file}"]
+        if template_file.exists():
+            extra_args.append(f"--template={template_file}")
+
         try:
             convert_text(
                 content_with_metadata,
                 "pdf",
                 format="markdown-raw_tex",
                 outputfile=output_file_path,
-                extra_args=[
-                    "--from=markdown-raw_tex",
-                    "--standalone",
-                    "--citeproc",
-                    "--pdf-engine=xelatex",
-                    "--resource-path",
-                    "./:./images/:./files/images/",
-                ],
-                filters=["pandoc-crossref"],
+                extra_args=extra_args,
             )
         except OSError as e:
             logger.exception(

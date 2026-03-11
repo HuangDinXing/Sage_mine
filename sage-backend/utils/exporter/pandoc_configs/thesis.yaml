@@ -1,0 +1,13 @@
+from: markdown-raw_tex
+standalone: true
+pdf-engine: xelatex
+top-level-division: chapter
+citeproc: true
+variables:
+  indent: true
+filters:
+  - pandoc-crossref
+resource-path:
+  - ./
+  - ./images/
+  - ./files/images/
