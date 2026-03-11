@@ -58,6 +58,7 @@
 %% IEEEtran's two-column mode. Redefine it to wrap the original longtable in
 %% \onecolumn/\twocolumn so it runs in single-column mode.
 
+\RequirePackage{longtable}
 \let\LTorig\longtable
 \let\LTorigend\endlongtable
 \renewenvironment{longtable}[2][c]{\onecolumn\LTorig[#1]{#2}}{\LTorigend\twocolumn}
