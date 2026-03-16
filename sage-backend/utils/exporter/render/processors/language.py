@@ -1,6 +1,13 @@
 from __future__ import annotations
 
-from utils.exporter.render.base import RenderContext, RenderProcessor, RenderState
+from typing import cast
+
+from utils.exporter.render.base import (
+    MetadataDict,
+    RenderContext,
+    RenderProcessor,
+    RenderState,
+)
 
 
 class LanguageProcessor(RenderProcessor):
@@ -10,9 +17,13 @@ class LanguageProcessor(RenderProcessor):
         lang = context.thesis.thesis_settings.language
         lang_option = "english" if lang == "en" else "chinese"
 
-        existing = list(state.metadata.get("classoption", []))
+        existing = cast("list[str]", state.metadata.get("classoption", []))
+        updated: MetadataDict = {
+            **state.metadata,
+            "classoption": [*existing, lang_option],
+        }
         return RenderState(
             content=state.content,
-            metadata=state.metadata | {"classoption": [*existing, lang_option]},
+            metadata=updated,
             header_includes=state.header_includes,
         )

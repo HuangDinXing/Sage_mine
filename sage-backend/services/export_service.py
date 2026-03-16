@@ -83,7 +83,7 @@ class ExportService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-        affiliation: AffiliationResponse | None = None,
+        affiliation: AffiliationResponse,
     ) -> tuple[str, ThesisResponse]:
         logger.info(
             "docx_export_started",

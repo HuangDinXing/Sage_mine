@@ -227,6 +227,8 @@ async def generate_thesis_pdf(
     ],
 ) -> APIResponse[ThesisResponse]:
     affiliation = await affiliation_service.get_affiliation(session, current_user.id)
+    if affiliation is None:
+        raise HTTPException(status_code=422, detail="請先設定所屬單位資訊")
     updated_thesis = await export_service.export_pdf(
         session=session,
         thesis_id=thesis_id,
@@ -256,6 +258,8 @@ async def download_thesis_docx(
     ],
 ) -> StreamingResponse:
     affiliation = await affiliation_service.get_affiliation(session, current_user.id)
+    if affiliation is None:
+        raise HTTPException(status_code=422, detail="請先設定所屬單位資訊")
     path, thesis = await export_service.export_docx(
         session=session,
         thesis_id=thesis_id,
