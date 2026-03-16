@@ -138,7 +138,7 @@ class ThesisService:
         # Delete PDF file
         if thesis.pdf_path:
             try:
-                FileUtil.delete_file(thesis.absolute_pdf_path)
+                FileUtil.delete_file(FileUtil.get_absolute_path(thesis.pdf_path))
             except Exception:
                 logger.exception(
                     "thesis_pdf_file_delete_failed",
