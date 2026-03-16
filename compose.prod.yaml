@@ -99,6 +99,10 @@ services:
         max-size: "10m"
         max-file: "3"
         compress: "true"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
 
   chroma:
     image: chromadb/chroma:1.1.1
