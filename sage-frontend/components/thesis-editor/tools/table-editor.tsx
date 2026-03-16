@@ -48,6 +48,8 @@ export function TableEditor({
     ],
     alignments: ["left", "left", "left"],
   })
+  const [caption, setCaption] = useState("Table Caption")
+  const [label, setLabel] = useState("table-1")
 
   // Use controlled open state if provided, otherwise use internal state
   const open = controlledOpen ?? internalOpen
@@ -158,8 +160,11 @@ export function TableEditor({
   }
 
   const handleInsert = () => {
-    const markdown = generateMarkdown()
-    onInsert(markdown)
+    const tableMarkdown = generateMarkdown()
+    const captionLine = caption.trim()
+      ? `\n: ${caption.trim()} {#tbl:${label.trim() || "table"}}\n`
+      : ""
+    onInsert(tableMarkdown + captionLine)
     setOpen(false)
   }
 
@@ -170,6 +175,8 @@ export function TableEditor({
         setOpen(newOpen)
         if (newOpen) {
           initializeTable()
+          setCaption("Table Caption")
+          setLabel("table-1")
         }
       }}
     >
@@ -326,6 +333,30 @@ export function TableEditor({
                   </tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="table-caption">Caption</Label>
+              <Input
+                id="table-caption"
+                placeholder="Table Caption"
+                value={caption}
+                onChange={e => setCaption(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="table-label">Label</Label>
+              <div className="flex items-center gap-1">
+                <span className="text-sm text-muted-foreground">tbl:</span>
+                <Input
+                  id="table-label"
+                  placeholder="table-1"
+                  value={label}
+                  onChange={e => setLabel(e.target.value)}
+                />
+              </div>
             </div>
           </div>
 

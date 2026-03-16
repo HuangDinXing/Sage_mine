@@ -2,6 +2,7 @@
 
 import {
   Bold,
+  BookOpen,
   ActivityIcon as Function,
   Heading1,
   Heading2,
@@ -14,6 +15,8 @@ import {
 
 import { KeyboardShortcutsHelp } from "@/components/help/keyboard-shortcuts-help"
 import type { CodeMirrorEditorRef } from "@/components/thesis-editor/core/code-mirror-editor"
+import { useThesisDataContext } from "@/components/thesis-editor/providers"
+import { CitationPicker } from "@/components/thesis-editor/tools/citation-picker"
 import { LatexEditor } from "@/components/thesis-editor/tools/latex-editor"
 import { TableEditor } from "@/components/thesis-editor/tools/table-editor"
 import { ActionButton } from "@/components/ui/action-button"
@@ -37,45 +40,58 @@ const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
 ] as const
 
 interface EditorToolbarProps {
-  editorRef: CodeMirrorEditorRef | null
+  editorRef: React.RefObject<CodeMirrorEditorRef | null>
 }
 
-export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => (
-  <div className="flex items-center justify-between border-b bg-background px-3 py-2">
-    <div className="flex flex-wrap items-center gap-2">
-      {TOOLBAR_ACTIONS.map(({ icon: Icon, label, content, options }) => (
-        <ActionButton
-          key={label}
-          icon={<Icon className="h-4 w-4" />}
-          label={label}
-          onClick={() => editorRef?.insertContent(content, options)}
-        />
-      ))}
+export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => {
+  const { thesis } = useThesisDataContext()
+  const references = thesis?.references ?? []
 
-      <LatexEditor
-        trigger={<ActionButton icon={<Function className="h-4 w-4" />} label="Insert LaTeX" />}
-        onInsert={(latexCode, isInline) => {
-          const content = isInline ? `$${latexCode}$` : `\n$$\n${latexCode}\n$$\n`
-          editorRef?.insertContent(content)
-        }}
-      />
-
-      <TableEditor
-        trigger={<ActionButton icon={<Table className="h-4 w-4" />} label="Insert Table" />}
-        onInsert={tableMarkdown => editorRef?.insertContent(`\n${tableMarkdown}\n`)}
-      />
-
-      <KeyboardShortcutsHelp />
-
-      {/* TODO: image feature */}
-      {/* {onAddImage && onImageInsert && (
-          <ImageManagement
-            trigger={<EditorAction icon={<Image className="h-4 w-4" />} label="Insert Image" />}
-            images={images || []}
-            onAddImage={onAddImage}
-            onInsertImage={onImageInsert}
+  return (
+    <div className="flex items-center justify-between border-b bg-background px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {TOOLBAR_ACTIONS.map(({ icon: Icon, label, content, options }) => (
+          <ActionButton
+            key={label}
+            icon={<Icon className="h-4 w-4" />}
+            label={label}
+            onClick={() => editorRef.current?.insertContent(content, options)}
           />
-        )} */}
+        ))}
+
+        <LatexEditor
+          trigger={<ActionButton icon={<Function className="h-4 w-4" />} label="Insert LaTeX" />}
+          onInsert={(latexCode, isInline) => {
+            const content = isInline ? `$${latexCode}$` : `\n$$\n${latexCode}\n$$\n`
+            editorRef.current?.insertContent(content)
+          }}
+        />
+
+        <TableEditor
+          trigger={<ActionButton icon={<Table className="h-4 w-4" />} label="Insert Table" />}
+          onInsert={tableMarkdown => editorRef.current?.insertContent(`\n${tableMarkdown}\n`)}
+        />
+
+        <CitationPicker
+          references={references}
+          trigger={
+            <ActionButton icon={<BookOpen className="h-4 w-4" />} label="Insert Citation" />
+          }
+          onSelect={citeKey => editorRef.current?.insertContent(`[@${citeKey}]`)}
+        />
+
+        <KeyboardShortcutsHelp />
+
+        {/* TODO: image feature */}
+        {/* {onAddImage && onImageInsert && (
+            <ImageManagement
+              trigger={<EditorAction icon={<Image className="h-4 w-4" />} label="Insert Image" />}
+              images={images || []}
+              onAddImage={onAddImage}
+              onInsertImage={onImageInsert}
+            />
+          )} */}
+      </div>
     </div>
-  </div>
-)
+  )
+}

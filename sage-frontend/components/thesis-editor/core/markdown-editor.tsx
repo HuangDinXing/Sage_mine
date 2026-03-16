@@ -15,7 +15,7 @@ export const MarkdownEditor = () => {
 
   return (
     <div className="flex h-full flex-1 flex-col">
-      <EditorToolbar editorRef={editorRef.current} />
+      <EditorToolbar editorRef={editorRef} />
       <CodeMirrorEditor
         ref={editorRef}
         className="flex-1 overflow-auto"
