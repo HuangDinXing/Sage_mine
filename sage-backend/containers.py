@@ -14,19 +14,16 @@ if TYPE_CHECKING:
     from benchmark.evaluator import BenchmarkEvaluator
     from benchmark.reporter import BenchmarkReporter
     from benchmark.runner import BenchmarkRunner
+    from services.affiliation_service import AffiliationService
     from services.auth_service import AuthService
     from services.conversation_service import ConversationService
+    from services.export_service import ExportService
     from services.image_service import ImageService
     from services.thesis_analysis_service import ThesisAnalysisService
-    from services.thesis_pdf_service import ThesisPdfService
     from services.thesis_service import ThesisService
     from services.upload_thesis_service import UploadThesisService
     from services.user_config_service import UserConfigService
     from utils.config import Config
-    from utils.converter.bibtex_generator import BibTeXGenerator
-    from utils.converter.docx_converter import DocxConverter
-    from utils.converter.pdf_converter import PdfConverter
-    from utils.converter.thesis_formatter import ThesisFormatter
     from utils.docling_file_to_markdown import DoclingFileToMarkdown
     from utils.marker_file_to_markdown import MarkerFileToMarkdown
     from websocket.connection_manager import ConnectionManager
@@ -63,6 +60,13 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
+    # Affiliation Service
+    # ==========================================================================
+    affiliation_service: providers.Singleton[AffiliationService] = providers.Singleton(
+        "services.affiliation_service.AffiliationService",
+    )
+
+    # ==========================================================================
     # Checkpoint Manager
     # ==========================================================================
     checkpoint_manager: providers.Singleton[CheckpointManager] = providers.Singleton(
@@ -84,40 +88,23 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Converters
+    # Exporters
     # ==========================================================================
-    thesis_formatter: providers.Factory[ThesisFormatter] = providers.Factory(
-        "utils.converter.thesis_formatter.ThesisFormatter",
-    )
-    bibtex_generator: providers.Factory[BibTeXGenerator] = providers.Factory(
-        "utils.converter.bibtex_generator.BibTeXGenerator",
-    )
-    pdf_converter: providers.Factory[PdfConverter] = providers.Factory(
-        "utils.converter.pdf_converter.PdfConverter",
-        thesis_formatter=thesis_formatter,
-        bibtex_generator=bibtex_generator,
-    )
-    docx_converter: providers.Factory[DocxConverter] = providers.Factory(
-        "utils.converter.docx_converter.DocxConverter",
-        thesis_formatter=thesis_formatter,
-        bibtex_generator=bibtex_generator,
-    )
-    docling_file_to_markdown: providers.Singleton[DoclingFileToMarkdown] = providers.Singleton(
-        "utils.docling_file_to_markdown.DoclingFileToMarkdown",
-        config=config,
-    )
-    marker_file_to_markdown: providers.Singleton[MarkerFileToMarkdown] = providers.Singleton(
-        "utils.marker_file_to_markdown.MarkerFileToMarkdown",
-        config=config,
-    )
-
-    # ==========================================================================
-    # Composite Services
-    # ==========================================================================
-    thesis_pdf_service: providers.Singleton[ThesisPdfService] = providers.Singleton(
-        "services.thesis_pdf_service.ThesisPdfService",
+    export_service: providers.Singleton[ExportService] = providers.Singleton(
+        "services.export_service.ExportService",
         thesis_service=thesis_service,
-        pdf_converter=pdf_converter,
+    )
+    docling_file_to_markdown: providers.Singleton[DoclingFileToMarkdown] = (
+        providers.Singleton(
+            "utils.docling_file_to_markdown.DoclingFileToMarkdown",
+            config=config,
+        )
+    )
+    marker_file_to_markdown: providers.Singleton[MarkerFileToMarkdown] = (
+        providers.Singleton(
+            "utils.marker_file_to_markdown.MarkerFileToMarkdown",
+            config=config,
+        )
     )
 
     # ==========================================================================

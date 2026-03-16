@@ -8,6 +8,7 @@ import { Check, Copy, Edit, ImageIcon, Loader2, Save } from "lucide-react"
 import NextImage from "next/image"
 
 import { UploadImageDialog } from "@/components/thesis-editor/image/upload-image-dialog"
+import { generateSlug } from "@/lib/slug"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -34,7 +35,8 @@ export const ImageManagement = () => {
   const managedImages: Image[] = images ?? []
 
   const copyImageMarkdown = (image: Image) => {
-    const markdownText = `![${image.alt}](${image.url})`
+    const slug = generateSlug(image.alt || "image")
+    const markdownText = `![${image.alt}](${image.url}){#fig:${slug}}`
     navigator.clipboard.writeText(markdownText)
     setCopiedId(image.id)
     setTimeout(() => setCopiedId(null), COPY_TIMEOUT)

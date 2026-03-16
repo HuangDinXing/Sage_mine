@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 from uuid import UUID
 
@@ -363,13 +364,13 @@ Analyze the thesis for violations of the following rule:
         )
 
         return (
-            create_agent(
+            create_agent(  # type: ignore[misc]
                 model,
                 system_prompt=rule_agent_prompt,
                 tools=[thesis_toc_tool],
                 middleware=[
                     TodoListMiddleware(),
-                    SubAgentMiddleware(
+                    SubAgentMiddleware(  # type: ignore[call-arg]
                         default_model=model,
                         default_tools=[thesis_toc_tool],
                         subagents=[
@@ -528,11 +529,14 @@ Analyze the thesis for violations of the following rule:
 
             agent = self.__initialize_agent_client(user_config=context.user_config)
 
-            result = await agent.ainvoke(
-                input={
-                    "messages": [self.__build_analysis_message(rule)],
-                },
-                context=context,
+            result = await asyncio.wait_for(
+                agent.ainvoke(
+                    input={
+                        "messages": [self.__build_analysis_message(rule)],
+                    },
+                    context=context,
+                ),
+                timeout=self._config.rule_analysis_timeout,
             )
 
             response: Response = result["structured_response"]
@@ -553,6 +557,22 @@ Analyze the thesis for violations of the following rule:
                     suggestion=mistake.suggestion,
                 )
                 for mistake in response.mistakes
+            ]
+        except TimeoutError:
+            logger.warning(
+                "rule_analysis_timeout",
+                rule=rule.name,
+                user_id=str(context.user_config.user_id),
+                thesis_id=str(context.thesis.id),
+                timeout=self._config.rule_analysis_timeout,
+            )
+            return [
+                ThesisMistake(
+                    rule_type=rule.name,
+                    location="未知位置",
+                    explanation=f"此規則檢查超過時間上限 ({self._config.rule_analysis_timeout} 秒),已自動中止。",
+                    suggestion="建議縮小規則檢查的範圍或簡化規則。",
+                ),
             ]
         except Exception as e:
             return self.__error_response_from_exception(

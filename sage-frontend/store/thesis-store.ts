@@ -17,6 +17,8 @@ export interface ThesisState {
   // Content operations
   setTitle: (title: string) => void
   setContent: (content: string) => void
+  setAbstract: (abstract: string) => void
+  setAcknowledgement: (acknowledgement: string) => void
 
   // Author operations
   addAuthor: () => void
@@ -69,6 +71,14 @@ export const useThesisStore = create<ThesisState>()((set, get) => ({
 
   setContent: content => {
     get().updateThesis(thesis => ({ ...thesis, content }))
+  },
+
+  setAbstract: abstract => {
+    get().updateThesis(thesis => ({ ...thesis, abstract }))
+  },
+
+  setAcknowledgement: acknowledgement => {
+    get().updateThesis(thesis => ({ ...thesis, acknowledgement }))
   },
 
   // Author operations

@@ -1,3 +1,4 @@
+import asyncio
 import shutil
 import tempfile
 from collections.abc import Generator
@@ -18,16 +19,18 @@ from models.analysis_task import AnalysisTaskResult
 from models.base import APIResponse
 from models.thesis import (
     ThesisCreateRequest,
-    ThesisFormatResponse,
-    ThesisFormatUpdateRequest,
+    ThesisMetadataResponse,
+    ThesisMetadataUpdateRequest,
     ThesisResponse,
+    ThesisSettingsResponse,
+    ThesisSettingsUpdateRequest,
     ThesisUpdateRequest,
 )
+from services.affiliation_service import AffiliationService
+from services.export_service import ExportService
 from services.thesis_analysis_service import ThesisAnalysisService
-from services.thesis_pdf_service import ThesisPdfService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
-from utils.converter.docx_converter import DocxConverter
 from utils.logging_config import get_logger
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
@@ -104,8 +107,6 @@ async def get_thesis(
         thesis_id,
         current_user.id,
     )
-    if thesis is None:
-        raise HTTPException(status_code=404, detail="Thesis not found")
     return APIResponse.success(message="論文獲取成功", data=thesis)
 
 
@@ -136,28 +137,55 @@ async def update_thesis(
         raise HTTPException(status_code=400, detail=str(e)) from e
 
 
-@router.put("/{thesis_id}/format/", response_model=APIResponse[ThesisFormatResponse])
+@router.put("/{thesis_id}/settings/", response_model=APIResponse[ThesisSettingsResponse])
 @inject
-async def update_thesis_format(
+async def update_thesis_settings(
     thesis_id: UUID,
-    format_data: ThesisFormatUpdateRequest,
+    settings_data: ThesisSettingsUpdateRequest,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
     thesis_service: Annotated[
         ThesisService,
         Depends(Provide[ApplicationContainer.thesis_service]),
     ],
-) -> APIResponse[ThesisFormatResponse]:
-    """Updates format settings for a thesis."""
-    updated_format = await thesis_service.update_user_thesis_format(
+) -> APIResponse[ThesisSettingsResponse]:
+    """Updates settings for a thesis."""
+    updated = await thesis_service.update_user_thesis_settings(
         session=session,
         thesis_id=thesis_id,
-        format_data=format_data,
+        settings_data=settings_data,
         user_id=current_user.id,
     )
-    if updated_format is None:
+    if updated is None:
         raise HTTPException(status_code=404, detail="Thesis not found")
-    return APIResponse.success(message="論文格式設定更新成功", data=updated_format)
+    return APIResponse.success(message="論文設定更新成功", data=updated)
+
+
+@router.put(
+    "/{thesis_id}/metadata/",
+    response_model=APIResponse[ThesisMetadataResponse],
+)
+@inject
+async def update_thesis_metadata(
+    thesis_id: UUID,
+    metadata_data: ThesisMetadataUpdateRequest,
+    current_user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    thesis_service: Annotated[
+        ThesisService,
+        Depends(Provide[ApplicationContainer.thesis_service]),
+    ],
+) -> APIResponse[ThesisMetadataResponse]:
+    """Updates metadata for a thesis."""
+    updated = await thesis_service.update_user_thesis_metadata(
+        session=session,
+        thesis_id=thesis_id,
+        metadata_data=metadata_data,
+        user_id=current_user.id,
+    )
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Thesis not found")
+    return APIResponse.success(message="論文元資料更新成功", data=updated)
 
 
 @router.delete("/{thesis_id}/", response_model=APIResponse[None], status_code=200)
@@ -189,17 +217,25 @@ async def generate_thesis_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_pdf_service: Annotated[
-        ThesisPdfService,
-        Depends(Provide[ApplicationContainer.thesis_pdf_service]),
+    export_service: Annotated[
+        ExportService,
+        Depends(Provide[ApplicationContainer.export_service]),
+    ],
+    affiliation_service: Annotated[
+        AffiliationService,
+        Depends(Provide[ApplicationContainer.affiliation_service]),
     ],
 ) -> APIResponse[ThesisResponse]:
-    """生成論文的PDF檔案"""
-    updated_thesis = await thesis_pdf_service.generate_pdf(
+    affiliation = await affiliation_service.get_affiliation(session, current_user.id)
+    if affiliation is None:
+        raise HTTPException(status_code=422, detail="請先設定所屬單位資訊")
+    updated_thesis = await export_service.export_pdf(
         session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
+        affiliation=affiliation,
     )
+
     return APIResponse.success(
         message="PDF生成成功",
         data=updated_thesis,
@@ -212,45 +248,36 @@ async def download_thesis_docx(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
+    export_service: Annotated[
+        ExportService,
+        Depends(Provide[ApplicationContainer.export_service]),
     ],
-    docx_converter: Annotated[
-        DocxConverter,
-        Depends(Provide[ApplicationContainer.docx_converter]),
+    affiliation_service: Annotated[
+        AffiliationService,
+        Depends(Provide[ApplicationContainer.affiliation_service]),
     ],
 ) -> StreamingResponse:
-    """下載論文的DOCX格式檔案"""
-    # 檢查論文是否存在且屬於當前用戶
-    thesis = await thesis_service.get_user_thesis_by_id(
-        session,
-        thesis_id,
-        current_user.id,
+    affiliation = await affiliation_service.get_affiliation(session, current_user.id)
+    if affiliation is None:
+        raise HTTPException(status_code=422, detail="請先設定所屬單位資訊")
+    path, thesis = await export_service.export_docx(
+        session=session,
+        thesis_id=thesis_id,
+        user_id=current_user.id,
+        affiliation=affiliation,
     )
-    if thesis is None:
-        raise HTTPException(status_code=404, detail="Thesis not found")
 
-    # 檢查論文是否有內容
-    if not thesis.content:
-        raise HTTPException(
-            status_code=400,
-            detail="論文內容為空,無法生成DOCX檔案",
-        )
+    filename = f"{thesis.title or thesis_id}.docx"
 
-    try:
-        path = await docx_converter.convert_to_docx_async(thesis)
-        filename = f"{thesis.title or thesis_id}.docx"
-        encoded_filename = quote(filename)
-        return StreamingResponse(
-            _iter_file_and_delete(path),
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            headers={
-                "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
-            },
-        )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"生成DOCX檔案失敗: {e!s}") from e
+    encoded_filename = quote(filename)
+
+    return StreamingResponse(
+        _iter_file_and_delete(path),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
+        },
+    )
 
 
 @router.post("/upload/", response_model=APIResponse[ThesisResponse], status_code=201)
@@ -289,6 +316,14 @@ async def upload_thesis_file(
 # Analysis Endpoints (Thesis-based)
 # =============================================================================
 
+_analysis_tasks: set[asyncio.Task[None]] = set()
+
+
+def _on_analysis_done(task: asyncio.Task[None]) -> None:
+    _analysis_tasks.discard(task)
+    if not task.cancelled() and (exc := task.exception()):
+        logger.exception("analysis_task_unhandled_error", error=str(exc))
+
 
 @router.post(
     "/{thesis_id}/analysis/",
@@ -299,17 +334,19 @@ async def upload_thesis_file(
 async def trigger_thesis_analysis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
     thesis_analysis_service: Annotated[
         ThesisAnalysisService,
         Depends(Provide[ApplicationContainer.thesis_analysis_service]),
     ],
 ) -> APIResponse[None]:
-    background_tasks.add_task(
-        thesis_analysis_service.trigger_analysis,
-        thesis_id=thesis_id,
-        user_id=current_user.id,
+    task = asyncio.create_task(
+        thesis_analysis_service.trigger_analysis(
+            thesis_id=thesis_id,
+            user_id=current_user.id,
+        ),
     )
+    _analysis_tasks.add(task)
+    task.add_done_callback(_on_analysis_done)
 
     return APIResponse.success(message="分析已觸發,正在背景執行")
 

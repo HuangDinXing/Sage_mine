@@ -1,0 +1,71 @@
+\ProvidesPackage{thesis-preamble}
+
+%% ─── Basic Packages ──────────────────────────────────────────────────────────
+
+\RequirePackage{calc}
+
+%% ─── Font ────────────────────────────────────────────────────────────────────
+%% fontspec needed for \setmainfont; xeCJK loaded by thesis.cls
+
+\RequirePackage{fontspec}
+\RequirePackage{microtype}
+
+%% ─── Images ──────────────────────────────────────────────────────────────────
+
+\RequirePackage{graphicx}
+\RequirePackage{float}
+\RequirePackage{adjustbox}
+\RequirePackage{rotating}
+\RequirePackage{pdflscape}
+
+%% ─── Tables ──────────────────────────────────────────────────────────────────
+
+\RequirePackage{booktabs}
+\RequirePackage{array}
+\RequirePackage{ltablex}  %% internally loads longtable and tabularx
+
+%% ─── Text Layout ─────────────────────────────────────────────────────────────
+
+\RequirePackage{ragged2e}
+\RequirePackage{indentfirst}  %% indent first paragraph after every heading (Chinese standard)
+
+%% ─── URLs ────────────────────────────────────────────────────────────────────
+%% xurl: URL line breaking (hyperref loaded by Pandoc)
+
+\RequirePackage{xurl}
+
+%% ─── Float Barriers ──────────────────────────────────────────────────────────
+
+\RequirePackage{placeins}
+
+%% ─── Image Settings ──────────────────────────────────────────────────────────
+
+\setkeys{Gin}{width=\linewidth,height=0.8\textheight,keepaspectratio}
+
+%% ─── Float Optimization ──────────────────────────────────────────────────────
+
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.9}
+
+%% ─── Table Settings ──────────────────────────────────────────────────────────
+
+\keepXColumns
+\renewcommand{\tabularxcolumn}[1]{>{\centering\arraybackslash\RaggedRight}X}
+\newcolumntype{Y}{>{\centering\arraybackslash\RaggedRight}X}
+\setlength{\extrarowheight}{2pt}
+\setlength{\tabcolsep}{6pt}
+
+%% ─── Font Settings ───────────────────────────────────────────────────────────
+%% thesis.cls loads xeCJK but does not set specific fonts
+
+\setmainfont{Times New Roman}
+\setCJKmainfont[AutoFakeBold=true]{DFKai-SB}
+
+%% ─── Text Layout Optimization ────────────────────────────────────────────────
+
+\RaggedRight
+\sloppy
+\hbadness=10000
+\tolerance=1000

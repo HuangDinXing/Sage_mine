@@ -1,4 +1,4 @@
-"""Thesis format-related models."""
+"""Thesis settings models."""
 
 import datetime
 from typing import Literal
@@ -7,25 +7,23 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class ThesisFormat(BaseModel):
+class ThesisSettings(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     template_name: Literal["thesis", "conference"] = Field(default="thesis")
     csl_style: Literal["ieee", "nature", "apa-numeric"] = Field(default="ieee")
-    figure_caption_prefix: str = Field(default="Figure", min_length=1)
-    table_caption_prefix: str = Field(default="Table", min_length=1)
-    equation_prefix: str = Field(default="Equation", min_length=1)
+    language: Literal["en", "zh-TW"] = Field(default="zh-TW")
 
 
-class ThesisFormatUpdateRequest(ThesisFormat):
+class ThesisSettingsUpdateRequest(ThesisSettings):
     pass
 
 
-class ThesisFormatUpdateData(ThesisFormat):
+class ThesisSettingsUpdateData(ThesisSettings):
     thesis_id: UUID
 
 
-class ThesisFormatResponse(ThesisFormat):
+class ThesisSettingsResponse(ThesisSettings):
     id: UUID
     thesis_id: UUID
     created_at: datetime.datetime

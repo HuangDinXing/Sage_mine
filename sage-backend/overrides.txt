@@ -5,3 +5,9 @@
 # marker-pdf==1.10.2 declares anthropic<0.47.0, but we use use_llm=False
 # so anthropic is never called at runtime. Override to satisfy langchain-anthropic.
 anthropic>=0.78.0
+
+# OpenCV conflict resolution: transitive deps may pull in opencv-python or
+# opencv-python-headless, which overwrite cv2 from opencv-contrib-python.
+# Stub packages satisfy the requirement without installing the real package.
+opencv-python @ file:./stubs/opencv-python-stub
+opencv-python-headless @ file:./stubs/opencv-python-headless-stub

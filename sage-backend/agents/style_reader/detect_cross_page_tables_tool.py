@@ -1,3 +1,4 @@
+import asyncio
 from collections import defaultdict
 from enum import Enum
 from pathlib import Path
@@ -334,7 +335,7 @@ async def detect_cross_page_tables_tool(
     try:
         pdf_path = _get_thesis_pdf_path(runtime.context.thesis)
 
-        cross_page_tables, total_tables = detect_cross_page_tables(pdf_path)
+        cross_page_tables, total_tables = await asyncio.to_thread(detect_cross_page_tables, pdf_path)
 
         return {
             "cross_page_tables": cross_page_tables,

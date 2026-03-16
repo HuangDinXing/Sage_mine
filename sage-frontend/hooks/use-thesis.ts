@@ -58,9 +58,8 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
 
     try {
       const formattedContent = await formatThesis(currentThesis.content)
-      const success = await updateThesis(thesisId, { ...currentThesis, content: formattedContent })
-
       updateContent(formattedContent)
+      const success = await updateThesis(thesisId, { ...currentThesis, content: formattedContent })
 
       if (!success) {
         toast({

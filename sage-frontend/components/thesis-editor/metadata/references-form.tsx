@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useRef } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { GripVertical } from "lucide-react"
@@ -9,7 +9,6 @@ import { z } from "zod"
 
 import { AddItemButton } from "@/components/thesis-editor/metadata/add-item-button"
 import { ItemActionButtons } from "@/components/thesis-editor/metadata/item-action-buttons"
-import { MetadataSection } from "@/components/thesis-editor/metadata/metadata-section"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { DraggableList } from "@/components/ui/draggable-list"
 import { Input } from "@/components/ui/input"
@@ -22,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { useValidationStore } from "@/store"
+import { useThesisStore, useValidationStore } from "@/store"
 import type { Reference } from "@/types/models"
 
 const referenceSchema = z.object({
@@ -56,6 +55,33 @@ export function ReferencesForm() {
 
   const references = useMemo(() => thesis?.references ?? [], [thesis?.references])
 
+  const previousCiteKeys = useRef<Record<string, string>>({})
+
+  useEffect(() => {
+    const keyMap: Record<string, string> = {}
+    for (const ref of references) {
+      keyMap[ref.id] = previousCiteKeys.current[ref.id] || ref.cite_key
+    }
+    previousCiteKeys.current = keyMap
+  }, [references])
+
+  const replaceCiteKeyInContent = useCallback((oldKey: string, newKey: string) => {
+    if (!oldKey || !newKey || oldKey === newKey) return
+
+    // Read latest content directly from the store to avoid stale closures
+    const { currentThesis } = useThesisStore.getState()
+    const currentContent = currentThesis?.content
+    if (!currentContent) return
+
+    const escapedOldKey = oldKey.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    const regex = new RegExp(`\\[@${escapedOldKey}\\]`, "g")
+    const updatedContent = currentContent.replace(regex, `[@${newKey}]`)
+
+    if (updatedContent !== currentContent) {
+      useThesisStore.getState().setContent(updatedContent)
+    }
+  }, [])
+
   const {
     register,
     formState: { errors: formErrors },
@@ -80,6 +106,14 @@ export function ReferencesForm() {
     const currentValues = getValues("references")
 
     if (JSON.stringify(currentValues) !== JSON.stringify(references)) {
+      for (const currentRef of currentValues) {
+        const oldKey = previousCiteKeys.current[currentRef.id]
+        if (oldKey && oldKey !== currentRef.cite_key && currentRef.cite_key.trim()) {
+          replaceCiteKeyInContent(oldKey, currentRef.cite_key)
+          previousCiteKeys.current[currentRef.id] = currentRef.cite_key
+        }
+      }
+
       updateReferences(currentValues)
     }
   }, [getValues, references, updateReferences, trigger])
@@ -326,14 +360,8 @@ export function ReferencesForm() {
     ]
   )
 
-  const errorCount = useMemo(() => {
-    if (!formErrors.references?.length || !Array.isArray(formErrors.references)) return 0
-
-    return formErrors.references.filter(error => error?.cite_key ?? error?.entry_type).length
-  }, [formErrors.references])
-
   return (
-    <MetadataSection errorCount={errorCount} title="References" value="references">
+    <div className="space-y-4">
       <DraggableList
         className="space-y-2"
         getItemId={reference => reference.id}
@@ -342,6 +370,6 @@ export function ReferencesForm() {
         onItemsReorder={updateReferences}
       />
       <AddItemButton label="Add Reference" tooltip="Add a new reference" onClick={addReference} />
-    </MetadataSection>
+    </div>
   )
 }

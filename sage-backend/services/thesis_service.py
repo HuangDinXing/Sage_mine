@@ -1,6 +1,7 @@
 from typing import Any
 from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import (
@@ -9,13 +10,16 @@ from models import (
     Reference,
     ThesisCreateData,
     ThesisCreateRequest,
-    ThesisFormatUpdateData,
-    ThesisFormatUpdateRequest,
+    ThesisMetadataResponse,
+    ThesisMetadataUpdateData,
+    ThesisMetadataUpdateRequest,
     ThesisResponse,
+    ThesisSettingsResponse,
+    ThesisSettingsUpdateData,
+    ThesisSettingsUpdateRequest,
     ThesisUpdateData,
     ThesisUpdateRequest,
 )
-from models import ThesisFormatResponse as ThesisResponseFormat
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.user_config_service import UserConfigService
@@ -134,7 +138,7 @@ class ThesisService:
         # Delete PDF file
         if thesis.pdf_path:
             try:
-                FileUtil.delete_file(thesis.absolute_pdf_path)
+                FileUtil.delete_file(FileUtil.get_absolute_path(thesis.pdf_path))
             except Exception:
                 logger.exception(
                     "thesis_pdf_file_delete_failed",
@@ -221,13 +225,13 @@ class ThesisService:
         self,
         session: AsyncSession,
         update_data: ThesisUpdateData,
-    ) -> ThesisResponse | None:
+    ) -> ThesisResponse:
         """Updates a thesis."""
         thesis_repository = ThesisRepository(session=session)
         updated_db_thesis = await thesis_repository.update(update_data)
 
         if not updated_db_thesis:
-            return None
+            raise HTTPException(status_code=500, detail="Failed to update thesis")
 
         return ThesisResponse.model_validate(updated_db_thesis)
 
@@ -268,13 +272,13 @@ class ThesisService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-    ) -> ThesisResponse | None:
+    ) -> ThesisResponse:
         """Retrieves a single thesis by ID for a specific user."""
         thesis_repository = ThesisRepository(session=session)
         db_thesis = await thesis_repository.get_by_id_and_user(thesis_id, user_id)
 
         if not db_thesis:
-            return None
+            raise HTTPException(status_code=404, detail="Thesis not found")
 
         # analysis_task is now eagerly loaded via selectinload in repository
         return ThesisResponse.model_validate(db_thesis)
@@ -343,14 +347,14 @@ class ThesisService:
 
         return await thesis_repository.delete(thesis_id)
 
-    async def update_user_thesis_format(
+    async def update_user_thesis_settings(
         self,
         session: AsyncSession,
         thesis_id: UUID,
-        format_data: ThesisFormatUpdateRequest,
+        settings_data: ThesisSettingsUpdateRequest,
         user_id: UUID,
-    ) -> ThesisResponseFormat | None:
-        """Updates format settings for a specific user's thesis."""
+    ) -> ThesisSettingsResponse | None:
+        """Updates settings for a specific user's thesis."""
         thesis_repository = ThesisRepository(session=session)
         existing_thesis = await thesis_repository.get_by_id_and_user(
             thesis_id,
@@ -359,15 +363,38 @@ class ThesisService:
         if not existing_thesis:
             return None
 
-        # Use Pydantic native methods for data transformation
-        data_dict = format_data.model_dump()
+        data_dict = settings_data.model_dump()
         data_dict["thesis_id"] = thesis_id
-        format_update_data = ThesisFormatUpdateData.model_validate(data_dict)
+        update_data = ThesisSettingsUpdateData.model_validate(data_dict)
 
-        updated_format = await thesis_repository.update_format_settings(
-            format_update_data,
-        )
-        if not updated_format:
+        updated = await thesis_repository.update_thesis_settings(update_data)
+        if not updated:
             return None
 
-        return ThesisResponseFormat.model_validate(updated_format)
+        return ThesisSettingsResponse.model_validate(updated)
+
+    async def update_user_thesis_metadata(
+        self,
+        session: AsyncSession,
+        thesis_id: UUID,
+        metadata_data: ThesisMetadataUpdateRequest,
+        user_id: UUID,
+    ) -> ThesisMetadataResponse | None:
+        """Updates metadata for a specific user's thesis."""
+        thesis_repository = ThesisRepository(session=session)
+        existing_thesis = await thesis_repository.get_by_id_and_user(
+            thesis_id,
+            user_id,
+        )
+        if not existing_thesis:
+            return None
+
+        data_dict = metadata_data.model_dump()
+        data_dict["thesis_id"] = thesis_id
+        update_data = ThesisMetadataUpdateData.model_validate(data_dict)
+
+        updated = await thesis_repository.update_thesis_metadata(update_data)
+        if not updated:
+            return None
+
+        return ThesisMetadataResponse.model_validate(updated)

@@ -60,6 +60,11 @@ RUN mkdir -p /tmp/pandoc-tools \
     && cd / \
     && rm -rf /tmp/pandoc-tools
 
+# 安裝 LibreOffice Writer (用於 DOCX 轉 PDF，這是唯一需要在基礎層安裝的辦公軟體，且版本不太會變動)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libreoffice-writer-nogui && \
+    rm -rf /var/lib/apt/lists/*
+
 # =============================================================================
 # 階段 2: Python 依賴層 (使用快取掛載加速)
 # =============================================================================
@@ -73,6 +78,7 @@ ENV UV_SYSTEM_PYTHON=1
 
 # 先複製 requirements.txt (利用 Docker 層快取)
 COPY ./sage-backend/requirements.txt ./sage-backend/overrides.txt ./
+COPY ./sage-backend/stubs ./stubs
 
 # 使用 uv 安裝套件（比 pip 快 10-100x）
 # --override 讓 marker-pdf 的 anthropic<0.47.0 約束被忽略
@@ -84,11 +90,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # 官方文檔: https://onnxruntime.ai/docs/install/#nightly-for-cuda-13x
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --prerelease=allow --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
-
-# 修復 OpenCV
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip uninstall opencv-python opencv-python-headless 2>/dev/null || true \
-    && uv pip install opencv-contrib-python==4.10.0.84
 
 # =============================================================================
 # 階段 3: 最終映像 (結合 CUDA + 已安裝的套件)

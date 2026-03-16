@@ -1,4 +1,6 @@
 import asyncio
+import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from uuid import UUID
@@ -7,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.extractor.thesis_extractor import ThesisExtractor
 from db.database import Database
-from models import ThesisCreateRequest, ThesisResponse
+from models import ThesisCreateRequest, ThesisResponse, ThesisUpdateData
 from models.image import ImageCreateData
 from models.user.user_config import ConversionMode, UserConfigResponse
 from repositories.image_repository import ImageRepository
@@ -60,6 +62,92 @@ class UploadThesisService:
             return self.__marker_converter
         return self.__docling_converter
 
+    async def _convert_docx_to_pdf(self, file_path: Path) -> str | None:
+        if file_path.suffix.lower() != ".docx":
+            return None
+
+        try:
+            pdf_dir = Path("/app/files/pdfs")
+            pdf_dir.mkdir(parents=True, exist_ok=True)
+
+            # LibreOffice outputs to the same directory as the input file,
+            # with the same basename but .pdf extension
+            result = await asyncio.to_thread(
+                subprocess.run,
+                [
+                    "soffice",
+                    "--headless",
+                    "--convert-to",
+                    "pdf",
+                    "--outdir",
+                    str(file_path.parent),
+                    str(file_path),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=300,
+            )
+
+            if result.returncode != 0:
+                logger.warning(
+                    "docx_to_pdf_libreoffice_failed",
+                    filename=file_path.name,
+                    stderr=result.stderr,
+                )
+                return None
+
+            # LibreOffice outputs {basename}.pdf in the outdir
+            lo_output = file_path.with_suffix(".pdf")
+            if not lo_output.exists():
+                logger.warning(
+                    "docx_to_pdf_output_missing",
+                    filename=file_path.name,
+                )
+                return None
+
+            # Move to final destination with a UUID filename
+            filename = FileUtil.generate_random_filename("pdf")
+            output_path = pdf_dir / filename
+            shutil.move(str(lo_output), str(output_path))
+
+            logger.info(
+                "docx_to_pdf_conversion_completed",
+                filename=file_path.name,
+                output=str(output_path),
+            )
+            return FileUtil.absolute_to_url(str(output_path))
+        except Exception:
+            logger.exception(
+                "docx_to_pdf_conversion_failed",
+                filename=file_path.name,
+            )
+            return None
+
+    async def _store_uploaded_pdf(self, file_path: Path) -> str | None:
+        if file_path.suffix.lower() != ".pdf":
+            return None
+
+        try:
+            pdf_dir = Path("/app/files/pdfs")
+            pdf_dir.mkdir(parents=True, exist_ok=True)
+
+            filename = FileUtil.generate_random_filename("pdf")
+            output_path = pdf_dir / filename
+            shutil.copy2(str(file_path), str(output_path))
+
+            logger.info(
+                "uploaded_pdf_stored",
+                filename=file_path.name,
+                output=str(output_path),
+            )
+            return FileUtil.absolute_to_url(str(output_path))
+        except Exception:
+            logger.exception(
+                "uploaded_pdf_store_failed",
+                filename=file_path.name,
+            )
+            return None
+
     async def _validate_file(self, file_path: Path) -> None:
         filename = file_path.name
         file_content = file_path.read_bytes()
@@ -83,9 +171,14 @@ class UploadThesisService:
     async def upload(self, file_path: Path, user_id: UUID) -> ThesisResponse:
         images: list[dict[str, str]] = []
         thesis = ThesisCreateRequest(title=file_path.name, content="")
+        pdf_url: str | None = None
 
         try:
             await self._validate_file(file_path)
+
+            pdf_url = await self._convert_docx_to_pdf(file_path)
+            if pdf_url is None:
+                pdf_url = await self._store_uploaded_pdf(file_path)
 
             async with self._database.get_session() as session:
                 user_config = await self._user_config_service.get_or_create_config(
@@ -121,6 +214,9 @@ class UploadThesisService:
             if result is None:
                 msg = "Failed to save thesis to database"
                 raise ValueError(msg)
+
+            if pdf_url:
+                result = await self._update_pdf_path(result, pdf_url)
 
             logger.info(
                 "thesis_upload_completed",
@@ -195,6 +291,29 @@ class UploadThesisService:
             thesis.title = f"{filename} - Metadata Extraction Failed"
 
         return thesis
+
+    async def _update_pdf_path(
+        self,
+        thesis: ThesisResponse,
+        pdf_url: str,
+    ) -> ThesisResponse:
+        try:
+            async with self._database.get_session() as session:
+                update_data = ThesisUpdateData(
+                    thesis_id=thesis.id,
+                    pdf_path=pdf_url,
+                )
+                return await self._thesis_service.update_thesis(
+                    session,
+                    update_data,
+                )
+        except Exception:
+            logger.warning(
+                "docx_to_pdf_path_update_failed",
+                thesis_id=str(thesis.id),
+                pdf_url=pdf_url,
+            )
+            return thesis
 
     async def save_thesis(
         self,

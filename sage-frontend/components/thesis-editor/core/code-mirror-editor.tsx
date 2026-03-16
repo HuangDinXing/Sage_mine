@@ -8,6 +8,7 @@ import { githubDark, githubLight } from "@uiw/codemirror-theme-github"
 import ReactCodeMirror, { EditorView, keymap } from "@uiw/react-codemirror"
 import { useTheme } from "next-themes"
 
+import { citationHighlighting } from "@/components/thesis-editor/extensions/citation-highlighting"
 import { useAutoSave } from "@/hooks/auto-save"
 import type { EditorCommands } from "@/hooks/use-editor-commands"
 import { useEditorCommands } from "@/hooks/use-editor-commands"
@@ -152,6 +153,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
         editorTheme,
         keymap.of([...shortcuts, ...standardKeymap]),
         EditorView.lineWrapping,
+        citationHighlighting,
       ]
     }, [handleSave, insertContent])
 

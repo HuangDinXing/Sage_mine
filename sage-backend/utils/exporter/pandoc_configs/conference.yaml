@@ -1,0 +1,10 @@
+from: markdown-raw_tex
+standalone: true
+pdf-engine: xelatex
+citeproc: true
+filters:
+  - pandoc-crossref
+resource-path:
+  - ./
+  - ./images/
+  - ./files/images/
