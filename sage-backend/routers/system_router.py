@@ -91,7 +91,6 @@ async def handle_websocket_messages(
             client_id=str(client_id),
             duration_seconds=round(duration, 2),
         )
-        await connection_manager.disconnect(client_id)
     except Exception:
         duration = time.perf_counter() - start_time
         logger.exception(
@@ -99,6 +98,7 @@ async def handle_websocket_messages(
             client_id=str(client_id),
             duration_seconds=round(duration, 2),
         )
+    finally:
         await connection_manager.disconnect(client_id)
 
 
