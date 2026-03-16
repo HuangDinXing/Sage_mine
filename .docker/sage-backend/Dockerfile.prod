@@ -60,6 +60,11 @@ RUN mkdir -p /tmp/pandoc-tools \
     && cd / \
     && rm -rf /tmp/pandoc-tools
 
+# Install LibreOffice Writer (for DOCX to PDF conversion, this is the only office software we need in the base layer, and its version doesn't change much)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libreoffice-writer-nogui && \
+    rm -rf /var/lib/apt/lists/*
+
 # =============================================================================
 # Stage 2: Python dependencies
 # =============================================================================

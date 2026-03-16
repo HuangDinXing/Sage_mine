@@ -60,6 +60,11 @@ RUN mkdir -p /tmp/pandoc-tools \
     && cd / \
     && rm -rf /tmp/pandoc-tools
 
+# 安裝 LibreOffice Writer (用於 DOCX 轉 PDF，這是唯一需要在基礎層安裝的辦公軟體，且版本不太會變動)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libreoffice-writer-nogui && \
+    rm -rf /var/lib/apt/lists/*
+
 # =============================================================================
 # 階段 2: Python 依賴層 (使用快取掛載加速)
 # =============================================================================
