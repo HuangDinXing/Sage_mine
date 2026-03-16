@@ -36,3 +36,8 @@ class Config(BaseSettings):
         default=["*"],
         validation_alias="TRUSTED_HOSTS",
     )
+
+    rule_analysis_timeout: int = Field(
+        default=600,
+        validation_alias="RULE_ANALYSIS_TIMEOUT",
+    )

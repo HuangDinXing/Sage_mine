@@ -140,7 +140,7 @@ class MistakesAnalyzer:
             },
             context=context,
             config={
-                "max_concurrency": 5,
+                "max_concurrency": 1,
             },
         )
 

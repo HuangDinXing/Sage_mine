@@ -1,3 +1,4 @@
+import asyncio
 import statistics
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -355,6 +356,6 @@ async def read_thesis_style_tool(
     try:
         pdf_path = get_thesis_pdf_path(runtime.context.thesis)
 
-        return read_thesis_style(pdf_path)
+        return await asyncio.to_thread(read_thesis_style, pdf_path)
     except Exception as e:
         return f"Failed to read thesis style: {e!s}"

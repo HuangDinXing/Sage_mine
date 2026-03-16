@@ -1,3 +1,4 @@
+import asyncio
 import shutil
 import tempfile
 from collections.abc import Generator
@@ -311,6 +312,14 @@ async def upload_thesis_file(
 # Analysis Endpoints (Thesis-based)
 # =============================================================================
 
+_analysis_tasks: set[asyncio.Task[None]] = set()
+
+
+def _on_analysis_done(task: asyncio.Task[None]) -> None:
+    _analysis_tasks.discard(task)
+    if not task.cancelled() and (exc := task.exception()):
+        logger.exception("analysis_task_unhandled_error", error=str(exc))
+
 
 @router.post(
     "/{thesis_id}/analysis/",
@@ -321,17 +330,19 @@ async def upload_thesis_file(
 async def trigger_thesis_analysis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    background_tasks: BackgroundTasks,
     thesis_analysis_service: Annotated[
         ThesisAnalysisService,
         Depends(Provide[ApplicationContainer.thesis_analysis_service]),
     ],
 ) -> APIResponse[None]:
-    background_tasks.add_task(
-        thesis_analysis_service.trigger_analysis,
-        thesis_id=thesis_id,
-        user_id=current_user.id,
+    task = asyncio.create_task(
+        thesis_analysis_service.trigger_analysis(
+            thesis_id=thesis_id,
+            user_id=current_user.id,
+        ),
     )
+    _analysis_tasks.add(task)
+    task.add_done_callback(_on_analysis_done)
 
     return APIResponse.success(message="分析已觸發,正在背景執行")
 

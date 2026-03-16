@@ -146,7 +146,7 @@ class Agent:
                         "thread_id": str(conversation_id),
                     },
                 },
-                context=context,
+                context=context,  # type: ignore[arg-type]
             )
         except APIKeyNotFoundError:
             await self.__notification.send_error(
