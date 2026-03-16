@@ -45,8 +45,7 @@ class ExportService:
                 user_id,
             )
 
-            if thesis.absolute_pdf_path:
-                self._cleanup_file(thesis.absolute_pdf_path)
+            old_pdf_path = thesis.absolute_pdf_path
 
             pdf_path = await self._do_export(thesis, "pdf", affiliation=affiliation)
 
@@ -63,6 +62,9 @@ class ExportService:
             except Exception:
                 self._cleanup_file(pdf_path)
                 raise
+
+            if old_pdf_path:
+                self._cleanup_file(old_pdf_path)
 
             logger.info("pdf_export_completed", thesis_id=str(thesis_id))
         except HTTPException:
