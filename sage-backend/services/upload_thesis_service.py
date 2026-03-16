@@ -123,6 +123,31 @@ class UploadThesisService:
             )
             return None
 
+    async def _store_uploaded_pdf(self, file_path: Path) -> str | None:
+        if file_path.suffix.lower() != ".pdf":
+            return None
+
+        try:
+            pdf_dir = Path("/app/files/pdfs")
+            pdf_dir.mkdir(parents=True, exist_ok=True)
+
+            filename = FileUtil.generate_random_filename("pdf")
+            output_path = pdf_dir / filename
+            shutil.copy2(str(file_path), str(output_path))
+
+            logger.info(
+                "uploaded_pdf_stored",
+                filename=file_path.name,
+                output=str(output_path),
+            )
+            return FileUtil.absolute_to_url(str(output_path))
+        except Exception:
+            logger.exception(
+                "uploaded_pdf_store_failed",
+                filename=file_path.name,
+            )
+            return None
+
     async def _validate_file(self, file_path: Path) -> None:
         filename = file_path.name
         file_content = file_path.read_bytes()
@@ -152,6 +177,8 @@ class UploadThesisService:
             await self._validate_file(file_path)
 
             pdf_url = await self._convert_docx_to_pdf(file_path)
+            if pdf_url is None:
+                pdf_url = await self._store_uploaded_pdf(file_path)
 
             async with self._database.get_session() as session:
                 user_config = await self._user_config_service.get_or_create_config(
