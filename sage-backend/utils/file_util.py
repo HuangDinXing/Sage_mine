@@ -1,11 +1,7 @@
 import uuid
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from fastapi import UploadFile
-
-    from utils.config import Config
+from fastapi import UploadFile
 
 
 class PathOutsideAppRootError(ValueError):
@@ -154,8 +150,7 @@ class FileUtil:
 
     @staticmethod
     async def save_uploaded_image(
-        file: "UploadFile | bytes",
-        config: "Config | None" = None,
+        file: UploadFile | bytes,
         *,
         filename: str | None = None,
         skip_validation: bool = False,
@@ -208,5 +203,5 @@ class FileUtil:
                 raise ImageValidationError(msg)
 
         # Save and return URL
-        _, url = FileUtil.save_image_file(image_data, image_filename, config)
+        _, url = FileUtil.save_image_file(image_data, image_filename)
         return url

@@ -87,7 +87,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
     image_service: providers.Singleton[ImageService] = providers.Singleton(
         "services.image_service.ImageService",
-        config=config,
     )
 
     # ==========================================================================

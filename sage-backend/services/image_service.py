@@ -14,16 +14,12 @@ from models.image import (
 )
 from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
-from utils.config import Config
 from utils.file_util import FileUtil
 
 image_list_adapter = TypeAdapter(list[ImageResponse])
 
 
 class ImageService:
-    def __init__(self, config: Config):
-        self.config = config
-
     async def create_image(
         self,
         db_session: AsyncSession,
@@ -37,7 +33,7 @@ class ImageService:
             msg = "Thesis not found or access denied"
             raise ValueError(msg)
 
-        url = await FileUtil.save_uploaded_image(file, self.config)
+        url = await FileUtil.save_uploaded_image(file)
 
         try:
             # 轉換為 Repository 層格式
