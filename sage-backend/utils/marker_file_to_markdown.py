@@ -9,8 +9,8 @@ from marker.converters.pdf import PdfConverter
 from marker.models import create_model_dict
 from marker.output import text_from_rendered
 
-from utils.file_util import FileUtil
 from utils.file_to_markdown import FileToMarkdown
+from utils.file_util import FileUtil
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

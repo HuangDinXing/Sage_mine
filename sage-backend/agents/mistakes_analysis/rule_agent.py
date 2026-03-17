@@ -300,9 +300,13 @@ Analyze the thesis for violations of the following rule:
     ) -> Any:
         provider_config = user_config.provider_config
         assert provider_config is not None, "Provider config must not be None"
-        from agents.common.providers.factory import ModelFactory
-        from agents.image_reader.assess_image_quality_tool import assess_image_quality_tool
-        from agents.image_reader.check_image_tool import check_image_tool
+        from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
+        from agents.image_reader.assess_image_quality_tool import (  # noqa: PLC0415
+            assess_image_quality_tool,
+        )
+        from agents.image_reader.check_image_tool import (  # noqa: PLC0415
+            check_image_tool,
+        )
 
         model = ModelFactory.create_chat_model(config=provider_config)
 

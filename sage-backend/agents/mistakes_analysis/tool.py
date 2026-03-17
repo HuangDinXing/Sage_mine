@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from dependency_injector.wiring import Provide, inject
 from langchain.tools import ToolRuntime, tool
 
-from agents.common.context import AgentContext
+from agents.common.context import AgentContext  # noqa: TC001
 
 if TYPE_CHECKING:
     from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer

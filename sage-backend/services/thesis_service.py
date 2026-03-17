@@ -24,8 +24,8 @@ from repositories.image_repository import ImageRepository
 from repositories.thesis_repository import ThesisRepository
 from services.user_config_service import UserConfigService
 from utils import Config, FileUtil
-from utils.thesis_vector import ThesisVector
 from utils.logging_config import get_logger
+from utils.thesis_vector import ThesisVector
 
 logger = get_logger(__name__)
 

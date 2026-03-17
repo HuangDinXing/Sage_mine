@@ -27,8 +27,8 @@ from docling_core.types.doc import (
 )
 from hierarchical.postprocessor import ResultPostprocessor
 
-from utils.file_util import FileUtil
 from utils.file_to_markdown import FileToMarkdown
+from utils.file_util import FileUtil
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

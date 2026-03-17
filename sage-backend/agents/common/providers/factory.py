@@ -1,21 +1,28 @@
 from __future__ import annotations
 
-from typing import ClassVar, assert_never
+from typing import TYPE_CHECKING, ClassVar, assert_never
 
-from langchain_core.embeddings import Embeddings
-from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.rate_limiters import InMemoryRateLimiter
 
-from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
 from agents.common.providers.google import GoogleChatProvider, GoogleEmbeddingProvider
 from agents.common.providers.openai import OpenAIChatProvider, OpenAIEmbeddingProvider
 from models.provider.provider import LLMProvider, ModelInfo, ProviderConfig
 
+if TYPE_CHECKING:
+    from langchain_core.embeddings import Embeddings
+    from langchain_core.language_models.chat_models import BaseChatModel
 
-def _get_ollama_providers() -> (
-    tuple[type[BaseChatProvider], type[BaseEmbeddingProvider]]
-):
-    from agents.common.providers.ollama import OllamaChatProvider, OllamaEmbeddingProvider
+    from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
+
+
+def _get_ollama_providers() -> tuple[
+    type[BaseChatProvider],
+    type[BaseEmbeddingProvider],
+]:
+    from agents.common.providers.ollama import (  # noqa: PLC0415
+        OllamaChatProvider,
+        OllamaEmbeddingProvider,
+    )
 
     return OllamaChatProvider, OllamaEmbeddingProvider
 
@@ -52,7 +59,10 @@ class ModelFactory:
         return cls._chat_providers.get(provider)
 
     @classmethod
-    def _get_embedding_provider(cls, provider: LLMProvider) -> type[BaseEmbeddingProvider] | None:
+    def _get_embedding_provider(
+        cls,
+        provider: LLMProvider,
+    ) -> type[BaseEmbeddingProvider] | None:
         if provider == LLMProvider.OLLAMA:
             _, embedding = _get_ollama_providers()
             return embedding
