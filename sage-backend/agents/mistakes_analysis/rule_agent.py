@@ -24,14 +24,17 @@ from agents.mistakes_analysis.prompts import (
     TASK_EXECUTOR_DESC,
     TASK_EXECUTOR_SYSTEM_PROMPT,
 )
-from agents.retrieval import (
+from agents.tools.retrieval import (
     read_lines,
     semantic_search,
     thesis_formula_search_tool,
     thesis_image_search_tool,
     thesis_toc_tool,
 )
-from agents.style_reader import detect_cross_page_tables_tool, read_thesis_style_tool
+from agents.tools.style_reader import (
+    detect_cross_page_tables_tool,
+    read_thesis_style_tool,
+)
 from models import Language, Rule
 from models.analysis_task import ThesisMistake
 from models.user.user_config import UserConfigResponse
@@ -98,10 +101,10 @@ Analyze the thesis for violations of the following rule:
         provider_config = user_config.provider_config
         assert provider_config is not None, "Provider config must not be None"
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
-        from agents.image_reader.assess_image_quality_tool import (  # noqa: PLC0415
+        from agents.tools.image_reader.assess_image_quality_tool import (  # noqa: PLC0415
             assess_image_quality_tool,
         )
-        from agents.image_reader.check_image_tool import (  # noqa: PLC0415
+        from agents.tools.image_reader.check_image_tool import (  # noqa: PLC0415
             check_image_tool,
         )
 

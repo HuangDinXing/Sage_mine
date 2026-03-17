@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-from agents.style_reader.read_thesis_style_tool import (
+from agents.tools.style_reader.read_thesis_style_tool import (
     DEFAULT_LINE_HEIGHT,
     ParagraphStyle,
     StyleReaderConfig,
@@ -155,7 +155,7 @@ class TestReadThesisStyle:
         with pytest.raises(FileNotFoundError):
             read_thesis_style(Path("/nonexistent/file.pdf"))
 
-    @patch("agents.style_reader.read_thesis_style_tool.pdfplumber.open")
+    @patch("agents.tools.style_reader.read_thesis_style_tool.pdfplumber.open")
     def test_invalid_pdf(
         self,
         mock_pdfplumber_open: Mock,
@@ -170,7 +170,7 @@ class TestReadThesisStyle:
         with pytest.raises(ValueError, match="無法讀取 PDF 檔案"):
             read_thesis_style(fake_pdf)
 
-    @patch("agents.style_reader.read_thesis_style_tool.pdfplumber.open")
+    @patch("agents.tools.style_reader.read_thesis_style_tool.pdfplumber.open")
     def test_success(
         self,
         mock_pdfplumber_open: Mock,
