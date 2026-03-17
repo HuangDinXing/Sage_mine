@@ -52,21 +52,32 @@ class ModelFactory:
     }
 
     @classmethod
-    def _get_chat_provider(cls, provider: LLMProvider) -> type[BaseChatProvider] | None:
+    def _get_chat_provider(cls, provider: LLMProvider) -> type[BaseChatProvider]:
         if provider == LLMProvider.OLLAMA:
             chat, _ = _get_ollama_providers()
             return chat
-        return cls._chat_providers.get(provider)
+
+        provider_class = cls._chat_providers.get(provider)
+
+        if provider_class is None:
+            msg = f"Unsupported chat provider: {provider}"
+            raise ValueError(msg)
+
+        return provider_class
 
     @classmethod
     def _get_embedding_provider(
         cls,
         provider: LLMProvider,
-    ) -> type[BaseEmbeddingProvider] | None:
+    ) -> type[BaseEmbeddingProvider]:
         if provider == LLMProvider.OLLAMA:
             _, embedding = _get_ollama_providers()
             return embedding
-        return cls._embedding_providers.get(provider)
+        provider_class = cls._embedding_providers.get(provider)
+        if provider_class is None:
+            msg = f"Unsupported embedding provider: {provider}"
+            raise ValueError(msg)
+        return provider_class
 
     @classmethod
     def create_chat_model(
@@ -74,10 +85,6 @@ class ModelFactory:
         config: ProviderConfig,
     ) -> BaseChatModel:
         provider_class = cls._get_chat_provider(config.provider)
-
-        if provider_class is None:
-            msg = f"Unsupported provider: {config.provider}"
-            raise ValueError(msg)
 
         provider_instance = provider_class(
             model=config.chat_model,
@@ -100,10 +107,6 @@ class ModelFactory:
         config: ProviderConfig,
     ) -> Embeddings:
         provider_class = cls._get_embedding_provider(config.provider)
-
-        if provider_class is None:
-            msg = f"Unsupported provider: {config.provider}"
-            raise ValueError(msg)
 
         provider_instance = provider_class(
             model=config.embedding_model,
