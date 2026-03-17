@@ -27,7 +27,7 @@ marked.use(
   })
 )
 
-marked.use(markedKatex({ output: "html" }))
+marked.use(markedKatex({ output: "html", throwOnError: false }))
 
 marked.use({
   renderer: {
