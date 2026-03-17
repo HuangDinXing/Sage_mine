@@ -11,13 +11,18 @@ from langgraph.types import Send
 from langsmith import traceable
 
 from agents.common.providers.factory import ModelFactory
-from agents.extractor.exceptions import ThesisDataExtractionError
-from agents.extractor.prompts import (
+from agents.parser.exceptions import ThesisParsingError
+from agents.parser.prompts import (
     FULL_EXTRACTION_SYSTEM_PROMPT,
     METADATA_SYSTEM_PROMPT,
     REFERENCES_SYSTEM_PROMPT,
 )
-from agents.extractor.section_classifier import (
+from agents.parser.schemas import (
+    MetadataExtraction,
+    ReferencesExtraction,
+    ThesisExtraction,
+)
+from agents.parser.section_classifier import (
     SectionTag,
     TaggedSection,
     classify_sections,
@@ -25,26 +30,20 @@ from agents.extractor.section_classifier import (
 )
 from models.provider.provider import ProviderConfig
 from models.thesis.author import Author
-from models.thesis.extraction import (
-    MetadataExtraction,
-    ReferencesExtraction,
-    ThesisExtraction,
-)
 from models.thesis.keyword import Keyword
 from models.thesis.reference import Reference
+from models.thesis.thesis import Thesis
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
 
-CONTENT_PREVIEW_LENGTH = 200
-
 
 @dataclass
-class ExtractionContext:
+class ParserContext:
     provider_config: ProviderConfig
 
 
-class SectionExtractionState(TypedDict):
+class SectionParseState(TypedDict):
     content: str
     sections: list[TaggedSection]
     title: str
@@ -53,26 +52,26 @@ class SectionExtractionState(TypedDict):
     references: Annotated[list[Reference], operator.add]
 
 
-class ExtractNodeState(TypedDict):
+class ParseNodeState(TypedDict):
     content: str
     provider_config: ProviderConfig
 
 
-class ThesisExtractor:
+class ThesisParser:
     def __init__(self) -> None:
         self.__workflow = self.__create_workflow()
 
     def __create_workflow(
         self,
     ) -> CompiledStateGraph[
-        SectionExtractionState,
-        ExtractionContext,
-        SectionExtractionState,
-        SectionExtractionState,
+        SectionParseState,
+        ParserContext,
+        SectionParseState,
+        SectionParseState,
     ]:
         builder = StateGraph(
-            SectionExtractionState,
-            context_schema=ExtractionContext,
+            SectionParseState,
+            context_schema=ParserContext,
         )
 
         builder.add_node("split_and_classify", self.__split_and_classify)
@@ -90,8 +89,8 @@ class ThesisExtractor:
 
     async def __split_and_classify(
         self,
-        state: SectionExtractionState,
-        runtime: Runtime[ExtractionContext],
+        state: SectionParseState,
+        runtime: Runtime[ParserContext],
     ) -> dict[str, Any]:
         content = state["content"]
         sections = split_sections(content)
@@ -124,8 +123,8 @@ class ThesisExtractor:
 
     def __fan_out(
         self,
-        state: SectionExtractionState,
-        runtime: Runtime[ExtractionContext],
+        state: SectionParseState,
+        runtime: Runtime[ParserContext],
     ) -> list[Send]:
         sections = state.get("sections", [])
         metadata = [s for s in sections if s.tag == SectionTag.METADATA]
@@ -177,7 +176,7 @@ class ThesisExtractor:
 
     async def __extract_metadata(
         self,
-        state: ExtractNodeState,
+        state: ParseNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
         provider_config = state["provider_config"]
@@ -200,7 +199,7 @@ class ThesisExtractor:
         result = await chain.ainvoke(
             {"content": content},
             config=RunnableConfig(
-                tags=["thesis_extractor", "metadata"],
+                tags=["thesis_parser", "metadata"],
                 metadata={"content_length": len(content)},
             ),
         )
@@ -221,7 +220,7 @@ class ThesisExtractor:
 
     async def __extract_references(
         self,
-        state: ExtractNodeState,
+        state: ParseNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
         provider_config = state["provider_config"]
@@ -244,7 +243,7 @@ class ThesisExtractor:
         result = await chain.ainvoke(
             {"content": content},
             config=RunnableConfig(
-                tags=["thesis_extractor", "references"],
+                tags=["thesis_parser", "references"],
                 metadata={"content_length": len(content)},
             ),
         )
@@ -259,7 +258,7 @@ class ThesisExtractor:
 
     async def __extract_full(
         self,
-        state: ExtractNodeState,
+        state: ParseNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
         provider_config = state["provider_config"]
@@ -282,7 +281,7 @@ class ThesisExtractor:
         result = await chain.ainvoke(
             {"content": content},
             config=RunnableConfig(
-                tags=["thesis_extractor", "full"],
+                tags=["thesis_parser", "full"],
                 metadata={"content_length": len(content)},
             ),
         )
@@ -304,15 +303,15 @@ class ThesisExtractor:
         }
 
     @traceable
-    async def extract_thesis_data(
+    async def parse(
         self,
         content: str,
         provider_config: ProviderConfig,
-    ) -> ThesisExtraction | None:
+    ) -> Thesis | None:
         self._validate_input(content)
 
         logger.info(
-            "thesis_extraction_started",
+            "thesis_parsing_started",
             content_length=len(content),
         )
 
@@ -326,36 +325,37 @@ class ThesisExtractor:
                     "keywords": [],
                     "references": [],
                 },
-                context=ExtractionContext(provider_config=provider_config),
+                context=ParserContext(provider_config=provider_config),
                 config={
                     "max_concurrency": 3,
                 },
             )
         except Exception as e:
             logger.exception(
-                "thesis_extraction_failed",
+                "thesis_parsing_failed",
                 content_length=len(content),
                 error=str(e),
             )
-            msg = f"Thesis data extraction failed: {e!s}"
-            raise ThesisDataExtractionError(msg) from e
+            msg = f"Thesis parsing failed: {e!s}"
+            raise ThesisParsingError(msg) from e
 
-        extraction = ThesisExtraction(
+        thesis = Thesis(
             title=response.get("title", ""),
+            content=content,
             authors=response.get("authors", []),
             keywords=response.get("keywords", []),
             references=response.get("references", []),
         )
 
         logger.info(
-            "thesis_extraction_completed",
-            title=extraction.title,
-            authors_count=len(extraction.authors),
-            keywords_count=len(extraction.keywords),
-            references_count=len(extraction.references),
+            "thesis_parsing_completed",
+            title=thesis.title,
+            authors_count=len(thesis.authors),
+            keywords_count=len(thesis.keywords),
+            references_count=len(thesis.references),
         )
 
-        return extraction
+        return thesis
 
     def _validate_input(self, content: str) -> None:
         if not content or not content.strip():

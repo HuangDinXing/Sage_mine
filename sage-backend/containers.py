@@ -10,9 +10,9 @@ if TYPE_CHECKING:
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
     from agents.common.task_manager import TaskManager
-    from agents.extractor.thesis_extractor import ThesisExtractor
     from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
     from agents.mistakes_analysis.rule_agent import RuleAgent
+    from agents.parser.thesis_parser import ThesisParser
     from services.affiliation_service import AffiliationService
     from services.auth_service import AuthService
     from services.conversation_service import ConversationService
@@ -168,10 +168,10 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Data Extractors
+    # Thesis Parser
     # ==========================================================================
-    thesis_extractor: providers.Singleton[ThesisExtractor] = providers.Singleton(
-        "agents.extractor.thesis_extractor.ThesisExtractor",
+    thesis_parser: providers.Singleton[ThesisParser] = providers.Singleton(
+        "agents.parser.thesis_parser.ThesisParser",
     )
 
     # ==========================================================================
@@ -193,7 +193,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         providers.Singleton(
             "services.upload_thesis_service.UploadThesisService",
             thesis_service=thesis_service,
-            thesis_extractor=thesis_extractor,
+            thesis_parser=thesis_parser,
             docling_converter=docling_file_to_markdown,
             marker_converter=marker_file_to_markdown,
             config=config,

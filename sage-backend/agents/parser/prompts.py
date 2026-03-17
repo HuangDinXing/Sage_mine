@@ -1,4 +1,4 @@
-"""System prompts for thesis extraction pipeline."""
+"""System prompts for thesis parser."""
 
 CLASSIFICATION_SYSTEM_PROMPT = """你是一個學術論文結構分析專家。根據論文的章節標題與內容預覽,判斷每個章節屬於哪種類型。
 

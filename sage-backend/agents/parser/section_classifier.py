@@ -9,7 +9,7 @@ from langchain_text_splitters import MarkdownHeaderTextSplitter
 from pydantic import BaseModel, Field
 
 from agents.common.providers.factory import ModelFactory
-from agents.extractor.prompts import CLASSIFICATION_SYSTEM_PROMPT
+from agents.parser.prompts import CLASSIFICATION_SYSTEM_PROMPT
 from models.provider.provider import ProviderConfig
 from utils.logging_config import get_logger
 

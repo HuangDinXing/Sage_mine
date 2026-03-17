@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.extractor.thesis_extractor import ThesisExtractor
+from agents.parser.thesis_parser import ThesisParser
 from db.database import Database
 from models import ThesisCreateRequest, ThesisResponse, ThesisUpdateData
 from models.image import ImageCreateData
@@ -36,7 +36,7 @@ class UploadThesisService:
     def __init__(  # noqa: PLR0913
         self,
         thesis_service: ThesisService,
-        thesis_extractor: ThesisExtractor,
+        thesis_parser: ThesisParser,
         docling_converter: FileToMarkdown,
         marker_converter: FileToMarkdown,
         database: Database,
@@ -44,7 +44,7 @@ class UploadThesisService:
         user_config_service: UserConfigService,
     ):
         self._thesis_service = thesis_service
-        self._extractor = thesis_extractor
+        self._parser = thesis_parser
         self.__docling_converter = docling_converter
         self.__marker_converter = marker_converter
         self.__config = config
@@ -264,21 +264,21 @@ class UploadThesisService:
                     thesis.title = f"{filename} - No LLM Provider Configured"
                     return thesis
 
-                thesis_extraction = await self._extractor.extract_thesis_data(
+                result = await self._parser.parse(
                     content,
                     user_config.provider_config,
                 )
 
-                if thesis_extraction is None:
-                    thesis.title = f"{filename} - Metadata Extraction Returned None"
+                if result is None:
+                    thesis.title = f"{filename} - Parsing Returned None"
                     return thesis
 
                 thesis = ThesisCreateRequest(
-                    title=thesis_extraction.title,
+                    title=result.title,
                     content=content,
-                    authors=thesis_extraction.authors,
-                    keywords=thesis_extraction.keywords,
-                    references=thesis_extraction.references,
+                    authors=result.authors,
+                    keywords=result.keywords,
+                    references=result.references,
                 )
         except Exception as e:
             logger.warning(
