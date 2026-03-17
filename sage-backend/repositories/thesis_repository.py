@@ -95,6 +95,8 @@ class ThesisRepository:
         new_thesis = DBThesis(
             title=data.title,
             content=data.content,
+            abstract=data.abstract,
+            acknowledgement=data.acknowledgement,
             user_id=data.user_id,
         )
         self.session.add(new_thesis)

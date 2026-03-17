@@ -276,6 +276,8 @@ class UploadThesisService:
                 thesis = ThesisCreateRequest(
                     title=result.title,
                     content=content,
+                    abstract=result.abstract,
+                    acknowledgement=result.acknowledgement,
                     authors=result.authors,
                     keywords=result.keywords,
                     references=result.references,

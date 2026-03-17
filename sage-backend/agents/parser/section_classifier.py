@@ -27,6 +27,7 @@ class SectionTag(str, Enum):
     METADATA = "metadata"
     REFERENCES = "references"
     BODY = "body"
+    ACKNOWLEDGEMENT = "acknowledgement"
     OTHER = "other"
 
 
@@ -149,6 +150,7 @@ async def classify_sections(
     metadata_count = sum(1 for t in tagged if t.tag == SectionTag.METADATA)
     ref_count = sum(1 for t in tagged if t.tag == SectionTag.REFERENCES)
     body_count = sum(1 for t in tagged if t.tag == SectionTag.BODY)
+    ack_count = sum(1 for t in tagged if t.tag == SectionTag.ACKNOWLEDGEMENT)
     other_count = sum(1 for t in tagged if t.tag == SectionTag.OTHER)
 
     logger.info(
@@ -156,6 +158,7 @@ async def classify_sections(
         metadata_count=metadata_count,
         references_count=ref_count,
         body_count=body_count,
+        acknowledgement_count=ack_count,
         other_count=other_count,
     )
 

@@ -47,6 +47,8 @@ class SectionParseState(TypedDict):
     content: str
     sections: list[TaggedSection]
     title: str
+    abstract: str
+    acknowledgement: str
     authors: Annotated[list[Author], operator.add]
     keywords: Annotated[list[Keyword], operator.add]
     references: Annotated[list[Reference], operator.add]
@@ -91,7 +93,7 @@ class ThesisParser:
         self,
         state: SectionParseState,
         runtime: Runtime[ParserContext],
-    ) -> dict[str, Any]:
+    ) -> SectionParseState:
         content = state["content"]
         sections = split_sections(content)
 
@@ -103,7 +105,7 @@ class ThesisParser:
 
         if len(sections) <= 1:
             logger.info("single_section_fallback", sections_count=len(sections))
-            return {"sections": []}
+            return {"sections": [], "acknowledgement": ""}
 
         try:
             tagged = await classify_sections(
@@ -117,9 +119,12 @@ class ThesisParser:
                 "section_classification_failed_fallback",
                 sections_count=len(sections),
             )
-            return {"sections": []}
+            return {"sections": [], "acknowledgement": ""}
 
-        return {"sections": tagged}
+        ack_sections = [s for s in tagged if s.tag == SectionTag.ACKNOWLEDGEMENT]
+        acknowledgement = "\n\n".join(_strip_heading(s.content) for s in ack_sections)
+
+        return {"sections": tagged, "acknowledgement": acknowledgement}
 
     def __fan_out(
         self,
@@ -208,12 +213,14 @@ class ThesisParser:
         logger.info(
             "metadata_extraction_completed",
             title=extraction.title,
+            abstract_length=len(extraction.abstract),
             authors_count=len(extraction.authors),
             keywords_count=len(extraction.keywords),
         )
 
         return {
             "title": extraction.title,
+            "abstract": extraction.abstract,
             "authors": extraction.authors,
             "keywords": extraction.keywords,
         }
@@ -290,6 +297,8 @@ class ThesisParser:
         logger.info(
             "full_extraction_completed",
             title=extraction.title,
+            abstract_length=len(extraction.abstract),
+            acknowledgement_length=len(extraction.acknowledgement),
             authors_count=len(extraction.authors),
             keywords_count=len(extraction.keywords),
             references_count=len(extraction.references),
@@ -297,6 +306,8 @@ class ThesisParser:
 
         return {
             "title": extraction.title,
+            "abstract": extraction.abstract,
+            "acknowledgement": extraction.acknowledgement,
             "authors": extraction.authors,
             "keywords": extraction.keywords,
             "references": extraction.references,
@@ -321,6 +332,8 @@ class ThesisParser:
                     "content": content,
                     "sections": [],
                     "title": "",
+                    "abstract": "",
+                    "acknowledgement": "",
                     "authors": [],
                     "keywords": [],
                     "references": [],
@@ -342,6 +355,8 @@ class ThesisParser:
         thesis = Thesis(
             title=response.get("title", ""),
             content=content,
+            abstract=response.get("abstract", ""),
+            acknowledgement=response.get("acknowledgement", ""),
             authors=response.get("authors", []),
             keywords=response.get("keywords", []),
             references=response.get("references", []),
@@ -350,6 +365,8 @@ class ThesisParser:
         logger.info(
             "thesis_parsing_completed",
             title=thesis.title,
+            abstract_length=len(thesis.abstract),
+            acknowledgement_length=len(thesis.acknowledgement),
             authors_count=len(thesis.authors),
             keywords_count=len(thesis.keywords),
             references_count=len(thesis.references),
@@ -361,3 +378,11 @@ class ThesisParser:
         if not content or not content.strip():
             msg = "Input markdown content cannot be empty"
             raise ValueError(msg)
+
+
+def _strip_heading(content: str) -> str:
+    """Remove the leading markdown heading line from section content."""
+    lines = content.split("\n", 1)
+    if lines[0].strip().startswith("#"):
+        return lines[1].strip() if len(lines) > 1 else ""
+    return content
