@@ -8,15 +8,15 @@ from langchain.tools import ToolRuntime, tool
 from agents.common.context import AgentContext  # noqa: TC001
 
 if TYPE_CHECKING:
-    from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
+    from agents.review.reviewer import Reviewer
 
 from .report import generate_report
 
-MISTAKES_ANALYSIS_DESC = """\
-Analyze the thesis against predefined formatting and content rules.
+REVIEW_TOOL_DESC = """\
+Review the thesis against predefined formatting and content rules.
 
 Use this tool when:
-- User requests a thesis review, quality check, or mistake analysis
+- User requests a thesis review, quality check, or compliance check
 - User asks to "check my thesis", "find errors", or "review formatting"
 - Preparing the thesis for submission and need compliance verification
 
@@ -27,29 +27,29 @@ Returns a Chinese report (繁體中文) with each violation containing:
 - `suggestion`: Concrete fix the author can apply
 
 Example output:
-  # 論文錯誤分析報告
+  # 論文審查報告
   ## 錯誤 1
   ### 錯誤類型: Reference格式
   ### 錯誤位置: 參考文獻 > 第 5 條
   ### 錯誤解釋: 該參考文獻未遵循 IEEE 格式...
   ### 修改建議: 將格式修改為...
 
-If no violations found, returns a message indicating no errors were found.
+If no violations found, returns a message indicating no issues were found.
 
 Note: Rules are defined in the system configuration. The analysis covers text, images,
 tables, and formulas using specialized sub-analyzers."""
 
 
 @inject
-async def analyze_mistakes(
+async def review(
     context: AgentContext,
-    mistakes_analyzer: MistakesAnalyzer = Provide["mistakes_analyzer"],
+    reviewer: Reviewer = Provide["reviewer"],
 ) -> str:
-    mistakes = await mistakes_analyzer.ainvoke(context=context)
+    issues = await reviewer.ainvoke(context=context)
 
-    return generate_report(mistakes)
+    return generate_report(issues)
 
 
-@tool(description=MISTAKES_ANALYSIS_DESC)
-async def mistakes_analysis_tool(runtime: ToolRuntime[AgentContext]) -> str:
-    return await analyze_mistakes(runtime.context)
+@tool(description=REVIEW_TOOL_DESC)
+async def review_tool(runtime: ToolRuntime[AgentContext]) -> str:
+    return await review(runtime.context)

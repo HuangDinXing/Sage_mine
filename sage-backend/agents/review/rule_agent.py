@@ -15,7 +15,7 @@ from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.mistakes_analysis.prompts import (
+from agents.review.prompts import (
     IMAGE_CHECKER_DESC,
     IMAGE_CHECKER_SYSTEM_PROMPT,
     RULE_AGENT_PROMPT,
@@ -36,7 +36,7 @@ from agents.tools.style_reader import (
     read_thesis_style_tool,
 )
 from models import Language, Rule
-from models.analysis_task import ThesisMistake
+from models.analysis_task import ReviewIssue
 from models.user.user_config import UserConfigResponse
 from utils import Config
 from utils.logging_config import get_logger
@@ -49,10 +49,10 @@ _LANGUAGE_LABEL_MAP = {
 }
 
 
-class Mistake(BaseModel):
+class Issue(BaseModel):
     location: str = Field(
-        title="Mistake location",
-        description="The full chapter/section where the mistake was found.",
+        title="Issue location",
+        description="The full chapter/section where the issue was found.",
     )
     explanation: str = Field(
         title="Explanation",
@@ -65,8 +65,8 @@ class Mistake(BaseModel):
 
 
 class Response(BaseModel):
-    mistakes: list[Mistake] = Field(
-        description="List of thesis mistakes found, or empty if none.",
+    issues: list[Issue] = Field(
+        description="List of review issues found, or empty if none.",
     )
 
 
@@ -236,7 +236,7 @@ Analyze the thesis for violations of the following rule:
         e: Exception,
         user_id: UUID,
         thesis_id: UUID,
-    ) -> list[ThesisMistake]:
+    ) -> list[ReviewIssue]:
         if isinstance(e, GraphRecursionError):
             logger.warning(
                 "rule_analysis_recursion_limit_exceeded",
@@ -245,7 +245,7 @@ Analyze the thesis for violations of the following rule:
                 thesis_id=str(thesis_id) if thesis_id else None,
             )
             return [
-                ThesisMistake(
+                ReviewIssue(
                     rule_type=rule.name,
                     location="未知位置",
                     explanation="此規則檢查的範圍太大,超出了 Agent 執行次數的上限。",
@@ -272,7 +272,7 @@ Analyze the thesis for violations of the following rule:
                 error_type="unexpected",
             )
             return [
-                ThesisMistake(
+                ReviewIssue(
                     rule_type=rule.name,
                     location="未知位置",
                     explanation="規則分析失敗,無法提供詳細資訊。",
@@ -291,7 +291,7 @@ Analyze the thesis for violations of the following rule:
                 http_code=http_code,
             )
             return [
-                ThesisMistake(
+                ReviewIssue(
                     rule_type=rule.name,
                     location="未知位置",
                     explanation="規則分析因流量限制而無法完成。",
@@ -308,7 +308,7 @@ Analyze the thesis for violations of the following rule:
             error_message=message,
         )
         return [
-            ThesisMistake(
+            ReviewIssue(
                 rule_type=rule.name,
                 location="未知位置",
                 explanation="未知的用戶端錯誤導致規則分析失敗。",
@@ -320,7 +320,7 @@ Analyze the thesis for violations of the following rule:
         self,
         rule: Rule,
         context: AgentContext,
-    ) -> list[ThesisMistake]:
+    ) -> list[ReviewIssue]:
         if context.user_config.provider_config is None:
             msg = "Provider config is required for rule analysis"
             raise ValueError(msg)
@@ -352,17 +352,17 @@ Analyze the thesis for violations of the following rule:
                 rule=rule.name,
                 user_id=str(context.user_config.user_id),
                 thesis_id=str(context.thesis.id),
-                mistakes_found=len(response.mistakes),
+                issues_found=len(response.issues),
             )
 
             return [
-                ThesisMistake(
+                ReviewIssue(
                     rule_type=rule.name,
-                    location=mistake.location,
-                    explanation=mistake.explanation,
-                    suggestion=mistake.suggestion,
+                    location=issue.location,
+                    explanation=issue.explanation,
+                    suggestion=issue.suggestion,
                 )
-                for mistake in response.mistakes
+                for issue in response.issues
             ]
         except TimeoutError:
             logger.warning(
@@ -373,7 +373,7 @@ Analyze the thesis for violations of the following rule:
                 timeout=self._config.rule_analysis_timeout,
             )
             return [
-                ThesisMistake(
+                ReviewIssue(
                     rule_type=rule.name,
                     location="未知位置",
                     explanation=f"此規則檢查超過時間上限 ({self._config.rule_analysis_timeout} 秒),已自動中止。",

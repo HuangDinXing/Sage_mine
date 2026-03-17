@@ -7,22 +7,22 @@ from langgraph.runtime import Runtime
 from langgraph.types import Send
 
 from agents.common.context import AgentContext
-from agents.mistakes_analysis.exceptions import RuleConversionError
-from agents.mistakes_analysis.rule_agent import RuleAgent
-from agents.mistakes_analysis.rule_parser import parse_rules
+from agents.review.exceptions import RuleConversionError
+from agents.review.rule_agent import RuleAgent
+from agents.review.rule_parser import parse_rules
 from models import Rule
-from models.analysis_task import ThesisMistake
+from models.analysis_task import ReviewIssue
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
 
 
-class MistakesAnalysisState(TypedDict):
+class ReviewState(TypedDict):
     rules: list[Rule]
-    result: Annotated[list[ThesisMistake], operator.add]
+    result: Annotated[list[ReviewIssue], operator.add]
 
 
-class MistakesAnalyzer:
+class Reviewer:
     def __init__(
         self,
         rule_agent: RuleAgent,
@@ -33,13 +33,13 @@ class MistakesAnalyzer:
     def __create_workflow(
         self,
     ) -> CompiledStateGraph[
-        MistakesAnalysisState,
+        ReviewState,
         AgentContext,
-        MistakesAnalysisState,
-        MistakesAnalysisState,
+        ReviewState,
+        ReviewState,
     ]:
         workflow_builder = StateGraph(
-            MistakesAnalysisState,
+            ReviewState,
             context_schema=AgentContext,
         )
 
@@ -59,9 +59,9 @@ class MistakesAnalyzer:
 
     def __transform_rules(
         self,
-        _: MistakesAnalysisState,
+        _: ReviewState,
         runtime: Runtime[AgentContext],
-    ) -> MistakesAnalysisState:
+    ) -> ReviewState:
         custom = runtime.context.user_config.custom_rules
 
         try:
@@ -88,7 +88,7 @@ class MistakesAnalyzer:
 
     def __map_rules(
         self,
-        state: MistakesAnalysisState,
+        state: ReviewState,
         runtime: Runtime[AgentContext],
     ) -> list[Send]:
         rules = state.get("rules", [])
@@ -125,9 +125,9 @@ class MistakesAnalyzer:
 
         return {"result": result}
 
-    async def ainvoke(self, context: AgentContext) -> list[ThesisMistake]:
+    async def ainvoke(self, context: AgentContext) -> list[ReviewIssue]:
         logger.info(
-            "mistakes_analysis_started",
+            "review_started",
             thesis_id=str(context.thesis.id),
             user_id=str(context.user_config.user_id),
             custom_rules_provided=bool(context.user_config.custom_rules),
@@ -154,10 +154,10 @@ class MistakesAnalyzer:
             return []
 
         logger.info(
-            "mistakes_analysis_completed",
+            "review_completed",
             thesis_id=str(context.thesis.id),
             user_id=str(context.user_config.user_id),
-            mistakes_found=len(result),
+            issues_found=len(result),
         )
 
         return result

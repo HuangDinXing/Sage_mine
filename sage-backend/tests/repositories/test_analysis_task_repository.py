@@ -14,7 +14,7 @@ from models.db import Thesis
 from repositories.analysis_task_repository import AnalysisTaskRepository
 
 if TYPE_CHECKING:
-    from models.analysis_task.thesis_mistake import ThesisMistake
+    from models.analysis_task.review_issue import ReviewIssue
 
 
 @pytest.mark.asyncio
@@ -120,7 +120,7 @@ class TestAnalysisTaskRepository:
         test_thesis: Thesis,
     ) -> None:
         repo = AnalysisTaskRepository(test_session)
-        result_report: list[ThesisMistake] = []
+        result_report: list[ReviewIssue] = []
 
         await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()

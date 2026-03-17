@@ -100,8 +100,8 @@ async def test_thesis(test_session: AsyncSession, test_user: User) -> Thesis:
 
 
 @pytest.fixture
-def mock_mistakes_analyzer() -> AsyncMock:
-    """Mock mistakes analyzer."""
+def mock_reviewer() -> AsyncMock:
+    """Mock reviewer."""
     analyzer = AsyncMock()
     analyzer.ainvoke = AsyncMock(return_value=[])
     return analyzer
@@ -118,7 +118,7 @@ def mock_user_config_service() -> AsyncMock:
 @pytest.fixture
 async def thesis_analysis_service(
     test_session: AsyncSession,
-    mock_mistakes_analyzer: AsyncMock,
+    mock_reviewer: AsyncMock,
     mock_user_config_service: AsyncMock,
 ) -> ThesisAnalysisService:
     """Create ThesisAnalysisService with test session and mocked dependencies."""
@@ -139,7 +139,7 @@ async def thesis_analysis_service(
 
     return ThesisAnalysisService(
         database=mock_database,
-        mistakes_analyzer=mock_mistakes_analyzer,
+        reviewer=mock_reviewer,
         config=mock_config,
         user_config_service=mock_user_config_service,
     )

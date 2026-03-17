@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from agents.common.context import AgentContext
-from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
+from agents.review.reviewer import Reviewer
 from db.database import Database
 from models import ThesisResponse
 from models.analysis_task import (
@@ -23,12 +23,12 @@ class ThesisAnalysisService:
     def __init__(
         self,
         database: Database,
-        mistakes_analyzer: MistakesAnalyzer,
+        reviewer: Reviewer,
         config: Config,
         user_config_service: UserConfigService,
     ):
         self._database = database
-        self._mistakes_analyzer = mistakes_analyzer
+        self._reviewer = reviewer
         self._config = config
         self._user_config_service = user_config_service
 
@@ -181,7 +181,7 @@ class ThesisAnalysisService:
                 user_id=user_id,
             )
 
-        mistakes = await self._mistakes_analyzer.ainvoke(
+        issues = await self._reviewer.ainvoke(
             context=AgentContext(
                 thesis=thesis,
                 user_config=user_config,
@@ -192,7 +192,7 @@ class ThesisAnalysisService:
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis_id,
                 status=AnalysisTaskStatus.COMPLETED,
-                result=mistakes,
+                result=issues,
             ),
         )
 

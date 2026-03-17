@@ -5,7 +5,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from agents.mistakes_analysis.rule_parser import parse_rules
+from agents.review.rule_parser import parse_rules
 from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency

@@ -8,8 +8,8 @@ from langchain_core.messages import HumanMessage
 from agents.common.context import AgentContext
 from agents.common.notification_middleware import NotificationMiddleware
 from agents.common.providers.factory import ModelFactory
-from agents.mistakes_analysis.tool import mistakes_analysis_tool
 from agents.prompts import DEEP_AGENT_SYSTEM_PROMPT
+from agents.review.tool import review_tool
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from models import Language
 from utils.logging_config import get_logger
@@ -89,7 +89,7 @@ class Agent:
 
             agent_engine = create_deep_agent(
                 model=model,
-                tools=[mistakes_analysis_tool],
+                tools=[review_tool],
                 system_prompt=DEEP_AGENT_SYSTEM_PROMPT.format(
                     language_label=language_label,
                 ),

@@ -107,7 +107,7 @@ class UserConfigResponse(BaseModel):
             if value.strip() == "":
                 return None
 
-            from agents.mistakes_analysis.rule_parser import (  # noqa: PLC0415
+            from agents.review.rule_parser import (  # noqa: PLC0415
                 parse_rules_from_string,
             )
 

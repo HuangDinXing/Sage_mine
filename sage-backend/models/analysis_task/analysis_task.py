@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from models.analysis_task.thesis_mistake import ThesisMistake
+from models.analysis_task.review_issue import ReviewIssue
 
 
 class AnalysisTaskStatus(str, Enum):
@@ -26,25 +26,25 @@ class AnalysisTask(BaseModel):
 
     thesis_id: UUID
     status: AnalysisTaskStatus = Field(default=AnalysisTaskStatus.PENDING)
-    result: list[ThesisMistake] | None = None
+    result: list[ReviewIssue] | None = None
     error_message: str | None = None
 
     @field_validator("result", mode="before")
     @classmethod
     def convert_result(
         cls,
-        v: list[dict[str, Any]] | list[ThesisMistake] | None,
-    ) -> list[ThesisMistake] | None:
+        v: list[dict[str, Any]] | list[ReviewIssue] | None,
+    ) -> list[ReviewIssue] | None:
         if isinstance(v, list):
             if len(v) == 0:
                 return []
 
-            if isinstance(v[0], ThesisMistake):
-                return cast("list[ThesisMistake]", v)
+            if isinstance(v[0], ReviewIssue):
+                return cast("list[ReviewIssue]", v)
 
             if isinstance(v[0], dict):
                 dict_list = cast("list[dict[str, Any]]", v)
-                return [ThesisMistake(**item) for item in dict_list]
+                return [ReviewIssue(**item) for item in dict_list]
 
         return None
 

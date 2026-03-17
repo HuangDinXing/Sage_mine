@@ -12,7 +12,7 @@ from .analysis_task import (
     AnalysisTaskResult,
     AnalysisTaskStatus,
     AnalysisTaskUpdateData,
-    ThesisMistake,
+    ReviewIssue,
 )
 
 # Auth 相關
@@ -129,6 +129,7 @@ __all__ = [
     "PasswordResetConfirm",
     "Reference",
     "ReferenceResponse",
+    "ReviewIssue",
     # Rules
     "Rule",
     "Thesis",
@@ -139,7 +140,6 @@ __all__ = [
     "ThesisMetadataResponse",
     "ThesisMetadataUpdateData",
     "ThesisMetadataUpdateRequest",
-    "ThesisMistake",
     "ThesisResponse",
     "ThesisSettings",
     "ThesisSettingsResponse",

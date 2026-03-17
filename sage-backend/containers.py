@@ -10,9 +10,9 @@ if TYPE_CHECKING:
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
     from agents.common.task_manager import TaskManager
-    from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
-    from agents.mistakes_analysis.rule_agent import RuleAgent
     from agents.parser.thesis_parser import ThesisParser
+    from agents.review.reviewer import Reviewer
+    from agents.review.rule_agent import RuleAgent
     from services.affiliation_service import AffiliationService
     from services.auth_service import AuthService
     from services.conversation_service import ConversationService
@@ -175,14 +175,14 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Mistakes Analysis Agents
+    # Review Agents
     # ==========================================================================
     rule_agent: providers.Factory[RuleAgent] = providers.Factory(
-        "agents.mistakes_analysis.rule_agent.RuleAgent",
+        "agents.review.rule_agent.RuleAgent",
         config=config,
     )
-    mistakes_analyzer: providers.Factory[MistakesAnalyzer] = providers.Factory(
-        "agents.mistakes_analysis.mistakes_analyzer.MistakesAnalyzer",
+    reviewer: providers.Factory[Reviewer] = providers.Factory(
+        "agents.review.reviewer.Reviewer",
         rule_agent=rule_agent,
     )
 
@@ -209,7 +209,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         providers.Singleton(
             "services.thesis_analysis_service.ThesisAnalysisService",
             database=database,
-            mistakes_analyzer=mistakes_analyzer,
+            reviewer=reviewer,
             config=config,
             user_config_service=user_config_service,
         )

@@ -3,7 +3,7 @@ from pathlib import Path
 
 from models import Rule
 
-COMMON_MISTAKES_RULES_PATH = "/app/agents/mistakes_analysis/common-mistakes.md"
+DEFAULT_RULES_PATH = "/app/agents/review/default-rules.md"
 
 
 def _extract_tag(content: str, tag: str) -> str | None:
@@ -49,7 +49,7 @@ def parse_rules_from_string(content: str) -> list[Rule]:
     return [_parse_rule(m) for m in matches]
 
 
-def parse_rules(rules_file_path: str = COMMON_MISTAKES_RULES_PATH) -> list[Rule]:
+def parse_rules(rules_file_path: str = DEFAULT_RULES_PATH) -> list[Rule]:
     """Parse rules from markdown file containing <rule> blocks."""
     path = Path(rules_file_path)
 

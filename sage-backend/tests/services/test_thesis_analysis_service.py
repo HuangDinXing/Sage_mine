@@ -9,7 +9,7 @@ from models.analysis_task import (
     AnalysisTaskCreateData,
     AnalysisTaskStatus,
     AnalysisTaskUpdateData,
-    ThesisMistake,
+    ReviewIssue,
 )
 from models.db import Thesis as DBThesis
 from models.db import User
@@ -22,7 +22,7 @@ from services.thesis_analysis_service import ThesisAnalysisService
 @dataclass(frozen=True)
 class _TaskSnapshot:
     status: str
-    result: list[ThesisMistake] | None
+    result: list[ReviewIssue] | None
     error_message: str | None
 
 
@@ -56,10 +56,10 @@ async def _get_task_snapshot(
     task = await repo.get_by_thesis_id(thesis_id)
     if task is None:
         return None
-    # Convert JSONB (list of dicts) to list[ThesisMistake]
+    # Convert JSONB (list of dicts) to list[ReviewIssue]
     result_data = None
     if task.result:
-        result_data = [ThesisMistake(**item) for item in task.result]
+        result_data = [ReviewIssue(**item) for item in task.result]
     return _TaskSnapshot(
         status=task.status,
         result=result_data,
@@ -124,7 +124,7 @@ class TestThesisAnalysisService:
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
                 status=AnalysisTaskStatus.COMPLETED,
-                result=[ThesisMistake(rule_type="old", location="old", explanation="old", suggestion="old")],
+                result=[ReviewIssue(rule_type="old", location="old", explanation="old", suggestion="old")],
                 error_message="old error",
             ),
         )
@@ -136,7 +136,7 @@ class TestThesisAnalysisService:
         assert snapshot is not None
         assert snapshot.error_message is None
         assert snapshot.result is None or (
-            isinstance(snapshot.result, list) and snapshot.result != [ThesisMistake(rule_type="old", location="old", explanation="old", suggestion="old")]
+            isinstance(snapshot.result, list) and snapshot.result != [ReviewIssue(rule_type="old", location="old", explanation="old", suggestion="old")]
         )
 
     async def test_trigger_analysis_retries_after_failed_clears_previous_state(
@@ -153,7 +153,7 @@ class TestThesisAnalysisService:
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
                 status=AnalysisTaskStatus.FAILED,
-                result=[ThesisMistake(rule_type="old", location="old", explanation="old", suggestion="old")],
+                result=[ReviewIssue(rule_type="old", location="old", explanation="old", suggestion="old")],
                 error_message="Previous error",
             ),
         )
@@ -186,11 +186,11 @@ class TestThesisAnalysisService:
         test_session: AsyncSession,
         test_user: User,
         thesis_analysis_service: ThesisAnalysisService,
-        mock_mistakes_analyzer: AsyncMock,
+        mock_reviewer: AsyncMock,
     ) -> None:
         thesis = await _create_thesis(session=test_session, user_id=test_user.id)
 
-        mock_mistakes_analyzer.ainvoke = AsyncMock(side_effect=RuntimeError("boom"))
+        mock_reviewer.ainvoke = AsyncMock(side_effect=RuntimeError("boom"))
 
         await thesis_analysis_service.trigger_analysis(thesis.id, test_user.id)
 
@@ -252,7 +252,7 @@ class TestThesisAnalysisService:
             data=AnalysisTaskUpdateData(
                 thesis_id=thesis.id,
                 status=AnalysisTaskStatus.COMPLETED,
-                result=[ThesisMistake(rule_type="Image Quality", location="Chapter 1", explanation="Test explanation", suggestion="Test suggestion")],
+                result=[ReviewIssue(rule_type="Image Quality", location="Chapter 1", explanation="Test explanation", suggestion="Test suggestion")],
                 error_message=None,
             ),
         )
@@ -266,7 +266,7 @@ class TestThesisAnalysisService:
         assert result is not None
         assert result.thesis_id == thesis.id
         assert result.status == AnalysisTaskStatus.COMPLETED
-        assert result.result == [ThesisMistake(rule_type="Image Quality", location="Chapter 1", explanation="Test explanation", suggestion="Test suggestion")]
+        assert result.result == [ReviewIssue(rule_type="Image Quality", location="Chapter 1", explanation="Test explanation", suggestion="Test suggestion")]
         assert result.error_message is None
 
     async def test_delete_thesis_analysis_returns_false_for_wrong_user(

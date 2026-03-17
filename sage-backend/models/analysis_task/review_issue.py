@@ -1,9 +1,9 @@
-"""Pydantic model for thesis mistakes."""
+"""Pydantic model for review issues."""
 
 from pydantic import BaseModel
 
 
-class ThesisMistake(BaseModel):
+class ReviewIssue(BaseModel):
     rule_type: str
     location: str
     explanation: str
