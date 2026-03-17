@@ -6,8 +6,10 @@ from urllib.parse import urlparse
 import cv2
 import httpx
 import numpy as np
+from dependency_injector.wiring import Provide, inject
 from numpy.typing import NDArray
 
+from containers import ApplicationContainer
 from utils.error_handler import handle_errors
 from utils.file_util import FileUtil, PathOutsideAppRootError
 
@@ -61,12 +63,16 @@ class ImageReader:
         },
         default_message="讀取圖片檔案時發生未預期的錯誤",
     )
-    async def __fetch_image_from_url(self, url: str) -> bytes:
+    @inject
+    async def __fetch_image_from_url(
+        self,
+        url: str,
+        http_client: httpx.AsyncClient = Provide[ApplicationContainer.http_client],
+    ) -> bytes:
         """Fetch image from HTTP/HTTPS URL and return raw bytes."""
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.get(url)
-            response.raise_for_status()
-            return response.content
+        response = await http_client.get(url)
+        response.raise_for_status()
+        return response.content
 
     @handle_errors(
         {

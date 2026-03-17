@@ -12,8 +12,8 @@ logger = get_logger(__name__)
 
 
 async def _list_openai_models(api_key: str) -> list[ModelInfo]:
+    client = openai.AsyncOpenAI(api_key=api_key)
     try:
-        client = openai.AsyncOpenAI(api_key=api_key)
         models = await client.models.list()
         return [ModelInfo(name=model.id, type=ModelType.CHAT) for model in models.data]
     except openai.AuthenticationError as e:
@@ -41,6 +41,8 @@ async def _list_openai_models(api_key: str) -> list[ModelInfo]:
         # For any other unexpected errors, return generic message
         msg = "Failed to retrieve models from OpenAI API. Please check your configuration and try again."
         raise ValueError(msg) from e
+    finally:
+        await client.close()
 
 
 class OpenAIChatProvider(BaseChatProvider):

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import httpx
 from dependency_injector import containers, providers
 
 if TYPE_CHECKING:
@@ -42,6 +43,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
         testing=providers.Singleton("db.sqlite.SqliteDatabase"),
         dev=providers.Singleton("db.postgres.PostgresDataBase", config=config),
         prod=providers.Singleton("db.postgres.PostgresDataBase", config=config),
+    )
+
+    http_client: providers.Singleton[httpx.AsyncClient] = providers.Singleton(
+        httpx.AsyncClient,
+        timeout=httpx.Timeout(30.0),
     )
 
     # ==========================================================================

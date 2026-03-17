@@ -62,6 +62,8 @@ class GoogleChatProvider(BaseChatProvider):
             logger.exception("google_model_list_failed", error=str(e))
             msg = "Failed to retrieve models from Google API. Please check your configuration and try again."
             raise ValueError(msg) from e
+        finally:
+            client.close()
 
 
 class GoogleEmbeddingProvider(BaseEmbeddingProvider):

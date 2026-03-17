@@ -105,6 +105,16 @@ class LifecycleManager:
             logger.exception("app_shutdown_checkpoint_cleanup_failed", error=str(e))
             errors.append(error_msg)
 
+        # Cleanup shared HTTP client
+        try:
+            http_client = self.container.http_client()
+            await http_client.aclose()
+            logger.info("app_shutdown_http_client_closed")
+        except Exception as e:
+            error_msg = f"HTTP client cleanup error: {e}"
+            logger.exception("app_shutdown_http_client_close_failed", error=str(e))
+            errors.append(error_msg)
+
         # Cleanup Database connections
         try:
             database: Database = self.container.database()
