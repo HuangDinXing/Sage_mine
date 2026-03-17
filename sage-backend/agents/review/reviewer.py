@@ -1,5 +1,5 @@
 import operator
-from typing import Annotated, Any, TypedDict
+from typing import Annotated, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -20,6 +20,11 @@ logger = get_logger(__name__)
 class ReviewState(TypedDict):
     rules: list[Rule]
     result: Annotated[list[ReviewIssue], operator.add]
+
+
+class CheckRulePayload(TypedDict):
+    rule: Rule
+    context: AgentContext
 
 
 class Reviewer:
@@ -44,7 +49,7 @@ class Reviewer:
         )
 
         workflow_builder.add_node("transform_rules", self.__transform_rules)  # type: ignore[arg-type]
-        workflow_builder.add_node("check_rule", self.__check_rule)  # type: ignore[type-var]
+        workflow_builder.add_node("check_rule", self.__check_rule)
 
         workflow_builder.add_edge(START, "transform_rules")
 
@@ -106,21 +111,11 @@ class Reviewer:
 
     async def __check_rule(
         self,
-        state: dict[str, Any],
-    ) -> dict[str, Any]:
-        rule = state.get("rule")
-        context = state.get("context")
-
-        if not isinstance(rule, Rule):
-            msg = "Invalid rule"
-            raise TypeError(msg)
-        if not isinstance(context, AgentContext):
-            msg = "Invalid context"
-            raise TypeError(msg)
-
+        state: CheckRulePayload,
+    ) -> dict[str, list[ReviewIssue]]:
         result = await self.__rule_agent.ainvoke(
-            rule=rule,
-            context=context,
+            rule=state["rule"],
+            context=state["context"],
         )
 
         return {"result": result}

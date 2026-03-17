@@ -7,7 +7,7 @@ from .analysis_task import (
     AnalysisTaskStatus,
     AnalysisTaskUpdateData,
 )
-from .review_issue import ReviewIssue
+from .review_issue import ReviewIssue, ReviewIssueLLM
 
 __all__ = [
     "AnalysisTask",
@@ -16,4 +16,5 @@ __all__ = [
     "AnalysisTaskStatus",
     "AnalysisTaskUpdateData",
     "ReviewIssue",
+    "ReviewIssueLLM",
 ]

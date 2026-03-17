@@ -1,20 +1,11 @@
 import asyncio
 from typing import Any
-from uuid import UUID
 
-from deepagents.middleware.patch_tool_calls import PatchToolCallsMiddleware
-from deepagents.middleware.subagents import CompiledSubAgent, SubAgentMiddleware
-from google.genai.errors import ClientError
-from langchain.agents import create_agent
-from langchain.agents.middleware import TodoListMiddleware
-from langchain.agents.middleware.summarization import SummarizationMiddleware
-from langchain_anthropic.middleware import AnthropicPromptCachingMiddleware
 from langchain_core.messages import HumanMessage
-from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
-from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.review.error_handling import create_error_response, create_timeout_response
 from agents.review.prompts import (
     IMAGE_CHECKER_DESC,
     IMAGE_CHECKER_SYSTEM_PROMPT,
@@ -36,7 +27,7 @@ from agents.tools.style_reader import (
     read_thesis_style_tool,
 )
 from models import Language, Rule
-from models.analysis_task import ReviewIssue
+from models.analysis_task import ReviewIssue, ReviewIssueLLM
 from models.user.user_config import UserConfigResponse
 from utils import Config
 from utils.logging_config import get_logger
@@ -49,28 +40,10 @@ _LANGUAGE_LABEL_MAP = {
 }
 
 
-class Issue(BaseModel):
-    location: str = Field(
-        title="Issue location",
-        description="The full chapter/section where the issue was found.",
-    )
-    explanation: str = Field(
-        title="Explanation",
-        description="Detailed explanation of why this violates the rule.",
-    )
-    suggestion: str = Field(
-        title="Suggestion",
-        description="Suggested fix for the author.",
-    )
-
-
-class Response(BaseModel):
-    issues: list[Issue] = Field(
+class RuleAnalysisResponse(BaseModel):
+    issues: list[ReviewIssueLLM] = Field(
         description="List of review issues found, or empty if none.",
     )
-
-
-HTTP_RATE_LIMIT_EXCEEDED = 429
 
 
 class RuleAgent:
@@ -94,12 +67,29 @@ Analyze the thesis for violations of the following rule:
 </additional>
 """)
 
-    def __initialize_agent_client(
+    def __create_agent(
         self,
         user_config: UserConfigResponse,
     ) -> Any:
         provider_config = user_config.provider_config
         assert provider_config is not None, "Provider config must not be None"
+
+        from deepagents.middleware.patch_tool_calls import (  # noqa: PLC0415
+            PatchToolCallsMiddleware,
+        )
+        from deepagents.middleware.subagents import (  # noqa: PLC0415
+            CompiledSubAgent,
+            SubAgentMiddleware,
+        )
+        from langchain.agents import create_agent  # noqa: PLC0415
+        from langchain.agents.middleware import TodoListMiddleware  # noqa: PLC0415
+        from langchain.agents.middleware.summarization import (  # noqa: PLC0415
+            SummarizationMiddleware,
+        )
+        from langchain_anthropic.middleware import (  # noqa: PLC0415
+            AnthropicPromptCachingMiddleware,
+        )
+
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
         from agents.tools.image_reader.assess_image_quality_tool import (  # noqa: PLC0415
             assess_image_quality_tool,
@@ -223,98 +213,12 @@ Analyze the thesis for violations of the following rule:
                     ),
                     PatchToolCallsMiddleware(),
                 ],
-                response_format=Response,
+                response_format=RuleAnalysisResponse,
                 context_schema=AgentContext,
             )
             .with_config({"recursion_limit": 100})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
         )
-
-    def __error_response_from_exception(
-        self,
-        rule: Rule,
-        e: Exception,
-        user_id: UUID,
-        thesis_id: UUID,
-    ) -> list[ReviewIssue]:
-        if isinstance(e, GraphRecursionError):
-            logger.warning(
-                "rule_analysis_recursion_limit_exceeded",
-                rule=rule.name,
-                user_id=str(user_id) if user_id else None,
-                thesis_id=str(thesis_id) if thesis_id else None,
-            )
-            return [
-                ReviewIssue(
-                    rule_type=rule.name,
-                    location="未知位置",
-                    explanation="此規則檢查的範圍太大,超出了 Agent 執行次數的上限。",
-                    suggestion="建議縮小規則檢查的範圍(例如:限定特定章節或段落)或將此規則拆分為多個較小的規則。",
-                ),
-            ]
-
-        cause = getattr(e, "__cause__", None) or getattr(e, "__context__", None)
-
-        is_client_error: bool = isinstance(
-            e,
-            ChatGoogleGenerativeAIError,
-        ) and isinstance(
-            cause,
-            ClientError,
-        )
-
-        if not is_client_error:
-            logger.exception(
-                "rule_analysis_failed",
-                rule=rule.name,
-                user_id=str(user_id) if user_id else None,
-                thesis_id=str(thesis_id) if thesis_id else None,
-                error_type="unexpected",
-            )
-            return [
-                ReviewIssue(
-                    rule_type=rule.name,
-                    location="未知位置",
-                    explanation="規則分析失敗,無法提供詳細資訊。",
-                    suggestion="請稍後重試或聯絡支援人員。",
-                ),
-            ]
-
-        http_code = cause.code if cause else None
-        message = cause.message if cause else "Unknown error"
-        if http_code == HTTP_RATE_LIMIT_EXCEEDED:
-            logger.warning(
-                "rule_analysis_rate_limited",
-                rule=rule.name,
-                user_id=str(user_id) if user_id else None,
-                thesis_id=str(thesis_id) if thesis_id else None,
-                http_code=http_code,
-            )
-            return [
-                ReviewIssue(
-                    rule_type=rule.name,
-                    location="未知位置",
-                    explanation="規則分析因流量限制而無法完成。",
-                    suggestion=message,
-                ),
-            ]
-
-        logger.exception(
-            "rule_analysis_client_error",
-            rule=rule.name,
-            user_id=str(user_id) if user_id else None,
-            thesis_id=str(thesis_id) if thesis_id else None,
-            http_code=http_code,
-            error_message=message,
-        )
-        return [
-            ReviewIssue(
-                rule_type=rule.name,
-                location="未知位置",
-                explanation="未知的用戶端錯誤導致規則分析失敗。",
-                suggestion=message,
-            ),
-        ]
 
     async def ainvoke(
         self,
@@ -325,15 +229,19 @@ Analyze the thesis for violations of the following rule:
             msg = "Provider config is required for rule analysis"
             raise ValueError(msg)
 
+        user_id = context.user_config.user_id
+        thesis_id = context.thesis.id
+        language = context.user_config.language
+
         try:
             logger.info(
                 "rule_analysis_started",
                 rule=rule.name,
-                user_id=str(context.user_config.user_id),
-                thesis_id=str(context.thesis.id),
+                user_id=str(user_id),
+                thesis_id=str(thesis_id),
             )
 
-            agent = self.__initialize_agent_client(user_config=context.user_config)
+            agent = self.__create_agent(user_config=context.user_config)
 
             result = await asyncio.wait_for(
                 agent.ainvoke(
@@ -345,45 +253,36 @@ Analyze the thesis for violations of the following rule:
                 timeout=self._config.rule_analysis_timeout,
             )
 
-            response: Response = result["structured_response"]
+            response: RuleAnalysisResponse = result["structured_response"]
 
             logger.info(
                 "rule_analysis_completed",
                 rule=rule.name,
-                user_id=str(context.user_config.user_id),
-                thesis_id=str(context.thesis.id),
+                user_id=str(user_id),
+                thesis_id=str(thesis_id),
                 issues_found=len(response.issues),
             )
 
-            return [
-                ReviewIssue(
-                    rule_type=rule.name,
-                    location=issue.location,
-                    explanation=issue.explanation,
-                    suggestion=issue.suggestion,
-                )
+            issues = [
+                ReviewIssue(rule_type=rule.name, **issue.model_dump())
                 for issue in response.issues
             ]
+
         except TimeoutError:
-            logger.warning(
-                "rule_analysis_timeout",
-                rule=rule.name,
-                user_id=str(context.user_config.user_id),
-                thesis_id=str(context.thesis.id),
-                timeout=self._config.rule_analysis_timeout,
+            return create_timeout_response(
+                rule,
+                language,
+                self._config.rule_analysis_timeout,
+                user_id,
+                thesis_id,
             )
-            return [
-                ReviewIssue(
-                    rule_type=rule.name,
-                    location="未知位置",
-                    explanation=f"此規則檢查超過時間上限 ({self._config.rule_analysis_timeout} 秒),已自動中止。",
-                    suggestion="建議縮小規則檢查的範圍或簡化規則。",
-                ),
-            ]
         except Exception as e:
-            return self.__error_response_from_exception(
+            return create_error_response(
                 rule,
                 e,
-                user_id=context.user_config.user_id,
-                thesis_id=context.thesis.id,
+                language,
+                user_id,
+                thesis_id,
             )
+        else:
+            return issues
