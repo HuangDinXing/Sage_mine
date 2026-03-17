@@ -1,8 +1,14 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from dependency_injector.wiring import Provide, inject
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
-from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
+
+if TYPE_CHECKING:
+    from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
 
 from .report import generate_report
 

@@ -7,8 +7,8 @@ from langchain_core.messages import HumanMessage
 
 from agents.common.context import AgentContext
 from agents.common.notification_middleware import NotificationMiddleware
-from agents.common.providers import ModelFactory
-from agents.mistakes_analysis import mistakes_analysis_tool
+from agents.common.providers.factory import ModelFactory
+from agents.mistakes_analysis.tool import mistakes_analysis_tool
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from models import Language
 from utils.logging_config import get_logger

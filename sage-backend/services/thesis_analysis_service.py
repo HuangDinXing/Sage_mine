@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from agents.common.context import AgentContext
-from agents.mistakes_analysis import MistakesAnalyzer
+from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
 from db.database import Database
 from models import ThesisResponse
 from models.analysis_task import (

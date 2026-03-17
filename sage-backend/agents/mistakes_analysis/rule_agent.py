@@ -15,8 +15,6 @@ from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.providers.factory import ModelFactory
-from agents.image_reader import assess_image_quality_tool, check_image_tool
 from agents.retrieval import (
     read_lines,
     semantic_search,
@@ -302,6 +300,10 @@ Analyze the thesis for violations of the following rule:
     ) -> Any:
         provider_config = user_config.provider_config
         assert provider_config is not None, "Provider config must not be None"
+        from agents.common.providers.factory import ModelFactory
+        from agents.image_reader.assess_image_quality_tool import assess_image_quality_tool
+        from agents.image_reader.check_image_tool import check_image_tool
+
         model = ModelFactory.create_chat_model(config=provider_config)
 
         language_label = _LANGUAGE_LABEL_MAP.get(

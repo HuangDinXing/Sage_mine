@@ -11,7 +11,8 @@ if TYPE_CHECKING:
     from agents.common.notification import Notification
     from agents.common.task_manager import TaskManager
     from agents.extractor.thesis_extractor import ThesisExtractor
-    from agents.mistakes_analysis import MistakesAnalyzer, RuleAgent
+    from agents.mistakes_analysis.mistakes_analyzer import MistakesAnalyzer
+    from agents.mistakes_analysis.rule_agent import RuleAgent
     from services.affiliation_service import AffiliationService
     from services.auth_service import AuthService
     from services.conversation_service import ConversationService
@@ -24,8 +25,7 @@ if TYPE_CHECKING:
     from utils.config import Config
     from utils.docling_file_to_markdown import DoclingFileToMarkdown
     from utils.marker_file_to_markdown import MarkerFileToMarkdown
-    from websocket.connection_manager import ConnectionManager
-    from websocket.method_registry import MethodRegistry
+    from websocket import ConnectionManager, MethodRegistry
 
 
 class ApplicationContainer(containers.DeclarativeContainer):
@@ -179,11 +179,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # Mistakes Analysis Agents
     # ==========================================================================
     rule_agent: providers.Factory[RuleAgent] = providers.Factory(
-        "agents.mistakes_analysis.RuleAgent",
+        "agents.mistakes_analysis.rule_agent.RuleAgent",
         config=config,
     )
     mistakes_analyzer: providers.Factory[MistakesAnalyzer] = providers.Factory(
-        "agents.mistakes_analysis.MistakesAnalyzer",
+        "agents.mistakes_analysis.mistakes_analyzer.MistakesAnalyzer",
         rule_agent=rule_agent,
     )
 

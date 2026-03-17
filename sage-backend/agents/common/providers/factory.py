@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import ClassVar, assert_never
 
 from langchain_core.embeddings import Embeddings
@@ -6,22 +8,27 @@ from langchain_core.rate_limiters import InMemoryRateLimiter
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
 from agents.common.providers.google import GoogleChatProvider, GoogleEmbeddingProvider
-from agents.common.providers.ollama import OllamaChatProvider, OllamaEmbeddingProvider
 from agents.common.providers.openai import OpenAIChatProvider, OpenAIEmbeddingProvider
 from models.provider.provider import LLMProvider, ModelInfo, ProviderConfig
+
+
+def _get_ollama_providers() -> (
+    tuple[type[BaseChatProvider], type[BaseEmbeddingProvider]]
+):
+    from agents.common.providers.ollama import OllamaChatProvider, OllamaEmbeddingProvider
+
+    return OllamaChatProvider, OllamaEmbeddingProvider
 
 
 class ModelFactory:
     _chat_providers: ClassVar[dict[LLMProvider, type[BaseChatProvider]]] = {
         LLMProvider.GOOGLE: GoogleChatProvider,
         LLMProvider.OPENAI: OpenAIChatProvider,
-        LLMProvider.OLLAMA: OllamaChatProvider,
     }
 
     _embedding_providers: ClassVar[dict[LLMProvider, type[BaseEmbeddingProvider]]] = {
         LLMProvider.GOOGLE: GoogleEmbeddingProvider,
         LLMProvider.OPENAI: OpenAIEmbeddingProvider,
-        LLMProvider.OLLAMA: OllamaEmbeddingProvider,
     }
 
     _rate_limiters: ClassVar[dict[LLMProvider, InMemoryRateLimiter]] = {
@@ -38,11 +45,25 @@ class ModelFactory:
     }
 
     @classmethod
+    def _get_chat_provider(cls, provider: LLMProvider) -> type[BaseChatProvider] | None:
+        if provider == LLMProvider.OLLAMA:
+            chat, _ = _get_ollama_providers()
+            return chat
+        return cls._chat_providers.get(provider)
+
+    @classmethod
+    def _get_embedding_provider(cls, provider: LLMProvider) -> type[BaseEmbeddingProvider] | None:
+        if provider == LLMProvider.OLLAMA:
+            _, embedding = _get_ollama_providers()
+            return embedding
+        return cls._embedding_providers.get(provider)
+
+    @classmethod
     def create_chat_model(
         cls,
         config: ProviderConfig,
     ) -> BaseChatModel:
-        provider_class = cls._chat_providers.get(config.provider)
+        provider_class = cls._get_chat_provider(config.provider)
 
         if provider_class is None:
             msg = f"Unsupported provider: {config.provider}"
@@ -68,7 +89,7 @@ class ModelFactory:
         cls,
         config: ProviderConfig,
     ) -> Embeddings:
-        provider_class = cls._embedding_providers.get(config.provider)
+        provider_class = cls._get_embedding_provider(config.provider)
 
         if provider_class is None:
             msg = f"Unsupported provider: {config.provider}"
@@ -110,8 +131,8 @@ class ModelFactory:
             if not api_key:
                 msg = "API key required for OpenAI"
                 raise ValueError(msg)
-            chat_provider = cls._chat_providers[LLMProvider.OPENAI]
-            embedding_provider = cls._embedding_providers[LLMProvider.OPENAI]
+            chat_provider = cls._get_chat_provider(LLMProvider.OPENAI)
+            embedding_provider = cls._get_embedding_provider(LLMProvider.OPENAI)
 
             chat_models = await chat_provider.list_models(api_key=api_key)
             embedding_models = await embedding_provider.list_models(api_key=api_key)
@@ -128,8 +149,8 @@ class ModelFactory:
             if not api_key:
                 msg = "API key required for Google"
                 raise ValueError(msg)
-            chat_provider = cls._chat_providers[LLMProvider.GOOGLE]
-            embedding_provider = cls._embedding_providers[LLMProvider.GOOGLE]
+            chat_provider = cls._get_chat_provider(LLMProvider.GOOGLE)
+            embedding_provider = cls._get_embedding_provider(LLMProvider.GOOGLE)
 
             chat_models = await chat_provider.list_models(api_key=api_key)
             embedding_models = await embedding_provider.list_models(api_key=api_key)
@@ -146,8 +167,8 @@ class ModelFactory:
             if not endpoint:
                 msg = "Base URL required for Ollama"
                 raise ValueError(msg)
-            chat_provider = cls._chat_providers[LLMProvider.OLLAMA]
-            embedding_provider = cls._embedding_providers[LLMProvider.OLLAMA]
+            chat_provider = cls._get_chat_provider(LLMProvider.OLLAMA)
+            embedding_provider = cls._get_embedding_provider(LLMProvider.OLLAMA)
 
             chat_models = await chat_provider.list_models(endpoint=endpoint)
             embedding_models = await embedding_provider.list_models(endpoint=endpoint)
