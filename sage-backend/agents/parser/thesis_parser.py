@@ -67,7 +67,7 @@ class ThesisParser:
         self,
         state: SectionParseState,
         runtime: Runtime[ParserContext],
-    ) -> SectionParseState:
+    ) -> dict[str, Any]:
         content = state["content"]
         sections = split_sections(content)
 
