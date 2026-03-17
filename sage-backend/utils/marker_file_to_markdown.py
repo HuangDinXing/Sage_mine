@@ -9,8 +9,7 @@ from marker.converters.pdf import PdfConverter
 from marker.models import create_model_dict
 from marker.output import text_from_rendered
 
-from utils import FileUtil
-from utils.config import Config
+from utils.file_util import FileUtil
 from utils.file_to_markdown import FileToMarkdown
 from utils.logging_config import get_logger
 
@@ -18,9 +17,6 @@ logger = get_logger(__name__)
 
 
 class MarkerFileToMarkdown(FileToMarkdown):
-    def __init__(self, config: Config):
-        self.__config = config
-
     async def convert(
         self,
         file_path: Path,
@@ -101,11 +97,7 @@ class MarkerFileToMarkdown(FileToMarkdown):
                 pil_image.save(img_bytes, format="PNG")
                 img_data = img_bytes.getvalue()
 
-                absolute_path, url = FileUtil.save_image_file(
-                    img_data,
-                    "image.png",
-                    self.__config,
-                )
+                absolute_path, url = FileUtil.save_image_file(img_data, "image.png")
 
                 content = content.replace(f"![]({filename})", f"![{caption}]({url})")
 

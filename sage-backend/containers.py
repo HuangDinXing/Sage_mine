@@ -98,16 +98,10 @@ class ApplicationContainer(containers.DeclarativeContainer):
         thesis_service=thesis_service,
     )
     docling_file_to_markdown: providers.Singleton[DoclingFileToMarkdown] = (
-        providers.Singleton(
-            "utils.docling_file_to_markdown.DoclingFileToMarkdown",
-            config=config,
-        )
+        providers.Singleton("utils.docling_file_to_markdown.DoclingFileToMarkdown")
     )
     marker_file_to_markdown: providers.Singleton[MarkerFileToMarkdown] = (
-        providers.Singleton(
-            "utils.marker_file_to_markdown.MarkerFileToMarkdown",
-            config=config,
-        )
+        providers.Singleton("utils.marker_file_to_markdown.MarkerFileToMarkdown")
     )
 
     # ==========================================================================

@@ -24,28 +24,7 @@ class FileUtil:
     IMAGES_DIR = FILES_DIR / "images"
 
     @staticmethod
-    def get_image_directory(config: "Config | None" = None) -> Path:
-        """Get the image directory path based on environment.
-
-        Args:
-            config: Config object to determine environment
-
-        Returns:
-            Path to image directory (includes /benchmark for testing environment)
-        """
-        base_dir = FileUtil.IMAGES_DIR
-
-        if config and config.environment == "testing":
-            return base_dir / "benchmark"
-
-        return base_dir
-
-    @staticmethod
-    def save_image_file(
-        image_data: bytes,
-        filename: str,
-        config: "Config | None" = None,
-    ) -> tuple[str, str]:
+    def save_image_file(image_data: bytes, filename: str) -> tuple[str, str]:
         """Save image file and return both absolute path and url.
 
         Args:
@@ -64,11 +43,10 @@ class FileUtil:
         )
 
         # Get target directory
-        image_dir = FileUtil.get_image_directory(config)
-        image_dir.mkdir(parents=True, exist_ok=True)
+        FileUtil.IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
         # Save file
-        absolute_path = image_dir / random_filename
+        absolute_path = FileUtil.IMAGES_DIR / random_filename
         absolute_path.write_bytes(image_data)
 
         # Generate URL (relative path from /app)
@@ -144,11 +122,11 @@ class FileUtil:
         """Get the absolute path of a file.
 
         If file_path is relative, it will be resolved relative to the application root (/app).
-        If file_path is already absolute and exists, return it directly (for benchmark PDFs).
+        If file_path is already absolute, return it directly.
         """
         path = Path(file_path)
 
-        # If already absolute and exists, return it directly (benchmark case)
+        # If already absolute, return it directly
         if path.is_absolute():
             if path.exists():
                 return str(path.resolve())
