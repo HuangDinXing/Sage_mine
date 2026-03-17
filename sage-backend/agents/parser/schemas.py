@@ -1,3 +1,5 @@
+from enum import Enum
+
 from pydantic import BaseModel, Field
 
 from models.thesis.author import Author
@@ -59,4 +61,27 @@ class ReferencesExtraction(BaseModel):
     references: list[Reference] = Field(
         default_factory=list,
         description="論文參考文獻列表,根據格式特徵智能判斷文獻類型(article, book, inproceedings 等),從標題生成簡化的 cite_key,處理各種引用格式(APA, IEEE, Chicago 等)。如果沒有參考文獻,可以為空列表",
+    )
+
+
+class SectionTag(str, Enum):
+    METADATA = "metadata"
+    REFERENCES = "references"
+    BODY = "body"
+    ACKNOWLEDGEMENT = "acknowledgement"
+    OTHER = "other"
+
+
+class ClassifiedSection(BaseModel):
+    """Single section classification result from LLM."""
+
+    index: int = Field(description="章節索引（從 0 開始）")
+    tag: SectionTag = Field(description="章節分類標籤")
+
+
+class SectionClassification(BaseModel):
+    """LLM batch classification result for all sections."""
+
+    classifications: list[ClassifiedSection] = Field(
+        description="每個章節的分類結果",
     )

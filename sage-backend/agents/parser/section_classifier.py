@@ -1,15 +1,14 @@
 """Section splitting and LLM-based classification for thesis markdown."""
 
 from dataclasses import dataclass
-from enum import Enum
 from typing import cast
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_text_splitters import MarkdownHeaderTextSplitter
-from pydantic import BaseModel, Field
 
 from agents.common.providers.factory import ModelFactory
 from agents.parser.prompts import CLASSIFICATION_SYSTEM_PROMPT
+from agents.parser.schemas import SectionClassification, SectionTag
 from models.provider.provider import ProviderConfig
 from utils.logging_config import get_logger
 
@@ -21,14 +20,6 @@ HEADERS_TO_SPLIT_ON: list[tuple[str, str]] = [
 ]
 
 CONTENT_PREVIEW_LENGTH = 80
-
-
-class SectionTag(str, Enum):
-    METADATA = "metadata"
-    REFERENCES = "references"
-    BODY = "body"
-    ACKNOWLEDGEMENT = "acknowledgement"
-    OTHER = "other"
 
 
 @dataclass
@@ -48,21 +39,6 @@ class TaggedSection:
     tag: SectionTag
     heading: str
     content: str
-
-
-class ClassifiedSection(BaseModel):
-    """Single section classification result from LLM."""
-
-    index: int = Field(description="章節索引（從 0 開始）")
-    tag: SectionTag = Field(description="章節分類標籤")
-
-
-class SectionClassification(BaseModel):
-    """LLM batch classification result for all sections."""
-
-    classifications: list[ClassifiedSection] = Field(
-        description="每個章節的分類結果",
-    )
 
 
 def split_sections(content: str) -> list[Section]:
@@ -112,31 +88,30 @@ async def classify_sections(
 
     tag_map: dict[int, SectionTag] = {}
 
-    if sections:
-        model = ModelFactory.create_chat_model(config=provider_config)
-        structured_llm = model.with_structured_output(SectionClassification)
+    model = ModelFactory.create_chat_model(config=provider_config)
+    structured_llm = model.with_structured_output(SectionClassification)
 
-        prompt = ChatPromptTemplate.from_messages(
-            [
-                ("system", CLASSIFICATION_SYSTEM_PROMPT),
-                ("human", "以下是論文的章節列表：\n\n{heading_list}"),
-            ],
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", CLASSIFICATION_SYSTEM_PROMPT),
+            ("human", "以下是論文的章節列表：\n\n{heading_list}"),
+        ],
+    )
+
+    chain = (
+        (prompt | structured_llm)
+        .with_retry(
+            stop_after_attempt=3,
+            wait_exponential_jitter=True,
         )
+        .with_config(run_name="classify_sections")
+    )
 
-        chain = (
-            (prompt | structured_llm)
-            .with_retry(
-                stop_after_attempt=3,
-                wait_exponential_jitter=True,
-            )
-            .with_config(run_name="classify_sections")
-        )
+    result = await chain.ainvoke({"heading_list": heading_list})
+    classification = cast("SectionClassification", result)
 
-        result = await chain.ainvoke({"heading_list": heading_list})
-        classification = cast("SectionClassification", result)
-
-        for c in classification.classifications:
-            tag_map[c.index] = c.tag
+    for c in classification.classifications:
+        tag_map[c.index] = c.tag
 
     tagged = [
         TaggedSection(
@@ -168,6 +143,7 @@ async def classify_sections(
 def _build_heading_list(sections: list[Section]) -> str:
     """Build a numbered heading list with content previews for LLM classification."""
     lines: list[str] = []
+
     for s in sections:
         if s.heading:
             header = f"{s.index}. [H{s.level}] {s.heading}"
@@ -179,12 +155,14 @@ def _build_heading_list(sections: list[Section]) -> str:
             header += f"\n   預覽: {preview}"
 
         lines.append(header)
+
     return "\n".join(lines)
 
 
 def _content_preview(section: Section) -> str:
     """Extract a brief content preview, excluding the heading line itself."""
     text = section.content
+
     if section.heading:
         # Skip the heading line
         _, _, rest = text.partition("\n")
@@ -192,6 +170,8 @@ def _content_preview(section: Section) -> str:
 
     # Collapse whitespace and trim
     preview = " ".join(text.split())
+
     if len(preview) > CONTENT_PREVIEW_LENGTH:
         return preview[:CONTENT_PREVIEW_LENGTH] + "..."
+
     return preview

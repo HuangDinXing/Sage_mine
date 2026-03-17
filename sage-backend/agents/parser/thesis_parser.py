@@ -1,6 +1,4 @@
-import operator
-from dataclasses import dataclass
-from typing import Annotated, Any, TypedDict, cast
+from typing import Any, cast
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
@@ -20,43 +18,19 @@ from agents.parser.prompts import (
 from agents.parser.schemas import (
     MetadataExtraction,
     ReferencesExtraction,
+    SectionTag,
     ThesisExtraction,
 )
 from agents.parser.section_classifier import (
-    SectionTag,
-    TaggedSection,
     classify_sections,
     split_sections,
 )
+from agents.parser.state import ParseNodeState, ParserContext, SectionParseState
 from models.provider.provider import ProviderConfig
-from models.thesis.author import Author
-from models.thesis.keyword import Keyword
-from models.thesis.reference import Reference
 from models.thesis.thesis import Thesis
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
-
-
-@dataclass
-class ParserContext:
-    provider_config: ProviderConfig
-
-
-class SectionParseState(TypedDict):
-    content: str
-    sections: list[TaggedSection]
-    title: str
-    abstract: str
-    acknowledgement: str
-    authors: Annotated[list[Author], operator.add]
-    keywords: Annotated[list[Keyword], operator.add]
-    references: Annotated[list[Reference], operator.add]
-
-
-class ParseNodeState(TypedDict):
-    content: str
-    provider_config: ProviderConfig
 
 
 class ThesisParser:
