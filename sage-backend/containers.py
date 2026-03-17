@@ -12,9 +12,6 @@ if TYPE_CHECKING:
     from agents.common.task_manager import TaskManager
     from agents.extractor.thesis_extractor import ThesisExtractor
     from agents.mistakes_analysis import MistakesAnalyzer, RuleAgent
-    from benchmark.evaluator import BenchmarkEvaluator
-    from benchmark.reporter import BenchmarkReporter
-    from benchmark.runner import BenchmarkRunner
     from services.affiliation_service import AffiliationService
     from services.auth_service import AuthService
     from services.conversation_service import ConversationService
@@ -223,25 +220,4 @@ class ApplicationContainer(containers.DeclarativeContainer):
             config=config,
             user_config_service=user_config_service,
         )
-    )
-
-    # ==========================================================================
-    # Benchmark Services
-    # ==========================================================================
-    benchmark_reporter: providers.Factory[BenchmarkReporter] = providers.Factory(
-        "benchmark.reporter.BenchmarkReporter",
-    )
-    benchmark_evaluator: providers.Factory[BenchmarkEvaluator] = providers.Factory(
-        "benchmark.evaluator.BenchmarkEvaluator",
-        mistakes_analyzer=mistakes_analyzer,
-        thesis_service=thesis_service,
-        upload_thesis_service=upload_thesis_service,
-        config=config,
-        database=database,
-    )
-    benchmark_runner: providers.Factory[BenchmarkRunner] = providers.Factory(
-        "benchmark.runner.BenchmarkRunner",
-        evaluator=benchmark_evaluator,
-        database=database,
-        config=config,
     )

@@ -73,7 +73,6 @@ class LifecycleManager:
                 "services",
                 "agents",
                 "utils",
-                "benchmark",
             ],
             modules=[
                 "main",
