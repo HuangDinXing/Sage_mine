@@ -66,6 +66,7 @@ def create_mock_document(pages: list[MagicMock]) -> MagicMock:
     mock_doc.__len__ = Mock(return_value=len(pages))
     mock_doc.__getitem__ = Mock(side_effect=lambda i: pages[i])
     mock_doc.__iter__ = Mock(return_value=iter(pages))
+    mock_doc.load_page = Mock(side_effect=lambda i: pages[i])
     return mock_doc
 
 
