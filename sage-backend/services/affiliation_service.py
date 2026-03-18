@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from exceptions.exceptions import NotFoundError
 from models.user import (
     AffiliationCreateData,
     AffiliationResponse,
@@ -16,11 +17,11 @@ class AffiliationService:
         self,
         session: AsyncSession,
         user_id: UUID,
-    ) -> AffiliationResponse | None:
+    ) -> AffiliationResponse:
         repo = AffiliationRepository(session)
         affiliation = await repo.get_by_user_id(user_id)
         if affiliation is None:
-            return None
+            raise NotFoundError(resource="affiliation")
         return AffiliationResponse.model_validate(affiliation)
 
     async def upsert_affiliation(

@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
@@ -29,12 +29,6 @@ async def get_affiliation(
     ],
 ) -> APIResponse[AffiliationResponse]:
     affiliation = await service.get_affiliation(session, current_user.id)
-
-    if affiliation is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Affiliation not found",
-        )
 
     return APIResponse.success(
         message="Affiliation retrieved successfully",
