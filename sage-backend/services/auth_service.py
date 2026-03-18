@@ -3,12 +3,12 @@ from typing import Any
 from uuid import UUID
 
 import bcrypt
-from fastapi import HTTPException, status
 from jose import JWTError
 from jose.jwt import decode as jwt_decode
 from jose.jwt import encode as jwt_encode
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from exceptions.exceptions import ConflictError, NotFoundError, ValidationError
 from models.db import User
 from models.user import UserCreateData, UserCreateRequest, UserLogin, UserResponse
 from repositories.user_repository import UserRepository
@@ -78,17 +78,11 @@ class AuthService:
                 algorithms=[self.config.jwt_algorithm],
             )
         except JWTError as e:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Could not validate credentials",
-            ) from e
+            raise ValidationError(message="Could not validate credentials") from e
 
         # 檢查 token 類型
         if payload.get("type") != token_type:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid token type",
-            )
+            raise ValidationError(message="Invalid token type")
 
         return payload
 
@@ -105,19 +99,13 @@ class AuthService:
             user_create.email,
         )
         if existing_user:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already registered",
-            )
+            raise ConflictError(message="Email already registered")
 
         existing_username = await user_repository.get_user_by_username(
             user_create.username,
         )
         if existing_username:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Username already taken",
-            )
+            raise ConflictError(message="Username already taken")
 
         hashed_password = self.get_password_hash(user_create.password)
         repo_data = UserCreateData(
@@ -134,26 +122,23 @@ class AuthService:
         self,
         user_login: UserLogin,
         session: AsyncSession,
-    ) -> User | None:
+    ) -> User:
         """驗證用戶登入"""
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_email(user_login.email)
         if not user:
-            return None
+            raise ValidationError(message="Incorrect email or password")
         if not self.verify_password(user_login.password, user.hashed_password):
-            return None
+            raise ValidationError(message="Incorrect email or password")
         return user
 
     async def login_user(
-        self, user_login: UserLogin, session: AsyncSession,
+        self,
+        user_login: UserLogin,
+        session: AsyncSession,
     ) -> dict[str, Any]:
         """用戶登入"""
         user = await self.authenticate_user(user_login, session)
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Incorrect email or password",
-            )
 
         # 創建 tokens
         token_data = {"sub": str(user.id), "email": user.email}
@@ -176,18 +161,12 @@ class AuthService:
         user_id = payload.get("sub")
 
         if user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid refresh token",
-            )
+            raise ValidationError(message="Invalid refresh token")
 
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_id(UUID(user_id))
         if not user:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="User not found",
-            )
+            raise NotFoundError(message="User")
 
         # 創建新的 access token
         token_data = {"sub": str(user.id), "email": user.email}
@@ -201,23 +180,19 @@ class AuthService:
         user_id = payload.get("sub")
 
         if user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Could not validate credentials",
-            )
+            raise ValidationError(message="Could not validate credentials")
 
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_id(UUID(user_id))
         if user is None:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="User not found",
-            )
+            raise NotFoundError(message="User")
 
         return user
 
     async def reset_password_request(
-        self, email: str, session: AsyncSession,
+        self,
+        email: str,
+        session: AsyncSession,
     ) -> dict[str, Any]:
         """密碼重置請求(生成重置 token)"""
         user_repository = UserRepository(session=session)
@@ -261,31 +236,19 @@ class AuthService:
                 algorithms=[self.config.jwt_algorithm],
             )
         except JWTError as e:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid or expired reset token",
-            ) from e
+            raise ValidationError(message="Invalid or expired reset token") from e
 
         if payload.get("type") != "password_reset":
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid reset token",
-            )
+            raise ValidationError(message="Invalid reset token")
 
         user_id = payload.get("sub")
         if user_id is None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid reset token",
-            )
+            raise ValidationError(message="Invalid reset token")
 
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_id(UUID(user_id))
         if not user:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="User not found",
-            )
+            raise NotFoundError(message="User")
 
         # 更新密碼
         hashed_password = self.get_password_hash(new_password)
