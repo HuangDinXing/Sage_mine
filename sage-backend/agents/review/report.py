@@ -1,4 +1,4 @@
-from models.analysis_task import ReviewIssue
+from models.review_task import ReviewIssue
 
 ANALYSIS_REPORT_TEMPLATE = """
 ### **錯誤類型:**

@@ -194,7 +194,7 @@ class Thesis(Base):
         cascade="all, delete-orphan",
         uselist=False,
     )
-    analysis_task: Mapped[Optional["AnalysisTask"]] = relationship(
+    review_task: Mapped[Optional["ReviewTask"]] = relationship(
         back_populates="thesis",
         cascade="all, delete-orphan",
         uselist=False,
@@ -337,8 +337,8 @@ class Image(Base):
         return f"<Image(id={self.id}, alt='{self.alt}', path='{self.path}')>"
 
 
-class AnalysisTask(Base):
-    """Model for thesis analysis tasks."""
+class ReviewTask(Base):
+    """Model for thesis review tasks."""
 
     __tablename__ = "analysis_tasks"
 
@@ -367,10 +367,10 @@ class AnalysisTask(Base):
     )
 
     # Relationships
-    thesis: Mapped["Thesis"] = relationship(back_populates="analysis_task")
+    thesis: Mapped["Thesis"] = relationship(back_populates="review_task")
 
     def __repr__(self) -> str:
-        return f"<AnalysisTask(id={self.id}, status='{self.status}')>"
+        return f"<ReviewTask(id={self.id}, status='{self.status}')>"
 
 
 class ThesisSettings(Base):

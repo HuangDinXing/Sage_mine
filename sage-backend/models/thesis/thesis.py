@@ -13,7 +13,7 @@ from .reference import Reference, ReferenceResponse
 from .settings import ThesisSettingsResponse
 
 if TYPE_CHECKING:
-    from models.analysis_task import AnalysisTaskResult
+    from models.review_task import ReviewTaskResult
 
 
 class Thesis(BaseModel):
@@ -102,7 +102,7 @@ class ThesisResponse(BaseModel):
     references: list[ReferenceResponse] = Field(default_factory=list)
     thesis_settings: ThesisSettingsResponse
     thesis_metadata: ThesisMetadataResponse | None = None
-    analysis_task: "AnalysisTaskResult | None" = None
+    review_task: "ReviewTaskResult | None" = None
 
     @property
     def absolute_pdf_path(self) -> str | None:

@@ -58,7 +58,7 @@ def create_thesis() -> Callable[..., ThesisResponse]:
                 created_at=datetime.datetime.now(datetime.UTC),
                 updated_at=datetime.datetime.now(datetime.UTC),
             ),
-            analysis_task=None,
+            review_task=None,
             created_at=datetime.datetime.now(datetime.UTC),
             updated_at=datetime.datetime.now(datetime.UTC),
         )

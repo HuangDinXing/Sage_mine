@@ -1,4 +1,4 @@
-"""Pydantic models for thesis analysis tasks."""
+"""Pydantic models for thesis review tasks."""
 
 from datetime import datetime
 from enum import Enum
@@ -7,17 +7,17 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from models.analysis_task.review_issue import ReviewIssue
+from models.review_task.review_issue import ReviewIssue
 
 
-class AnalysisTaskStatus(str, Enum):
+class ReviewTaskStatus(str, Enum):
     PENDING = "pending"
     PROCESSING = "processing"
     COMPLETED = "completed"
     FAILED = "failed"
 
 
-class AnalysisTask(BaseModel):
+class ReviewTask(BaseModel):
     model_config = ConfigDict(
         from_attributes=True,
         use_enum_values=True,
@@ -25,7 +25,7 @@ class AnalysisTask(BaseModel):
     )
 
     thesis_id: UUID
-    status: AnalysisTaskStatus = Field(default=AnalysisTaskStatus.PENDING)
+    status: ReviewTaskStatus = Field(default=ReviewTaskStatus.PENDING)
     result: list[ReviewIssue] | None = None
     error_message: str | None = None
 
@@ -49,14 +49,14 @@ class AnalysisTask(BaseModel):
         return None
 
 
-class AnalysisTaskCreateData(BaseModel):
+class ReviewTaskCreateData(BaseModel):
     thesis_id: UUID
 
 
-class AnalysisTaskUpdateData(AnalysisTask):
+class ReviewTaskUpdateData(ReviewTask):
     pass
 
 
-class AnalysisTaskResult(AnalysisTask):
+class ReviewTaskResult(ReviewTask):
     created_at: datetime
     updated_at: datetime

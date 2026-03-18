@@ -6,7 +6,7 @@ from langgraph.errors import GraphRecursionError
 
 from agents.review.i18n import ErrorKey, get_message
 from models import Language, Rule
-from models.analysis_task import ReviewIssue
+from models.review_task import ReviewIssue
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

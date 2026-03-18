@@ -5,28 +5,28 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.analysis_task import (
-    AnalysisTaskCreateData,
-    AnalysisTaskStatus,
-    AnalysisTaskUpdateData,
-)
 from models.db import Thesis
-from repositories.analysis_task_repository import AnalysisTaskRepository
+from models.review_task import (
+    ReviewTaskCreateData,
+    ReviewTaskStatus,
+    ReviewTaskUpdateData,
+)
+from repositories.review_task_repository import ReviewTaskRepository
 
 if TYPE_CHECKING:
-    from models.analysis_task.review_issue import ReviewIssue
+    from models.review_task.review_issue import ReviewIssue
 
 
 @pytest.mark.asyncio
-class TestAnalysisTaskRepository:
-    async def test_create_analysis_task(
+class TestReviewTaskRepository:
+    async def test_create_review_task(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
 
-        task = await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        task = await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
         assert task.id is not None
@@ -41,10 +41,10 @@ class TestAnalysisTaskRepository:
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
 
         created_task = await repo.create(
-            data=AnalysisTaskCreateData(thesis_id=test_thesis.id),
+            data=ReviewTaskCreateData(thesis_id=test_thesis.id),
         )
         await test_session.commit()
 
@@ -58,7 +58,7 @@ class TestAnalysisTaskRepository:
         self,
         test_session: AsyncSession,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
         non_existing_id = uuid4()
 
         task = await repo.get_by_thesis_id(non_existing_id)
@@ -70,10 +70,10 @@ class TestAnalysisTaskRepository:
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
 
         created_task = await repo.create(
-            data=AnalysisTaskCreateData(thesis_id=test_thesis.id),
+            data=ReviewTaskCreateData(thesis_id=test_thesis.id),
         )
         await test_session.commit()
 
@@ -86,7 +86,7 @@ class TestAnalysisTaskRepository:
         self,
         test_session: AsyncSession,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
         non_existing_id = uuid4()
 
         task = await repo.get_by_id(non_existing_id)
@@ -98,44 +98,44 @@ class TestAnalysisTaskRepository:
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
 
-        await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
         updated_task = await repo.update_status(
-            data=AnalysisTaskUpdateData(
+            data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status=AnalysisTaskStatus.PROCESSING,
+                status=ReviewTaskStatus.PROCESSING,
             ),
         )
         await test_session.commit()
 
         assert updated_task is not None
-        assert updated_task.status == AnalysisTaskStatus.PROCESSING.value
+        assert updated_task.status == ReviewTaskStatus.PROCESSING.value
 
     async def test_update_status_to_completed(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
         result_report: list[ReviewIssue] = []
 
-        await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
         updated_task = await repo.update_status(
-            data=AnalysisTaskUpdateData(
+            data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status=AnalysisTaskStatus.COMPLETED,
+                status=ReviewTaskStatus.COMPLETED,
                 result=result_report,
             ),
         )
         await test_session.commit()
 
         assert updated_task is not None
-        assert updated_task.status == AnalysisTaskStatus.COMPLETED.value
+        assert updated_task.status == ReviewTaskStatus.COMPLETED.value
         assert updated_task.result == [m.model_dump() for m in result_report]
 
     async def test_update_status_to_failed(
@@ -143,23 +143,23 @@ class TestAnalysisTaskRepository:
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
         error_msg = "Analysis failed"
 
-        await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
         updated_task = await repo.update_status(
-            data=AnalysisTaskUpdateData(
+            data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status=AnalysisTaskStatus.FAILED,
+                status=ReviewTaskStatus.FAILED,
                 error_message=error_msg,
             ),
         )
         await test_session.commit()
 
         assert updated_task is not None
-        assert updated_task.status == AnalysisTaskStatus.FAILED.value
+        assert updated_task.status == ReviewTaskStatus.FAILED.value
         assert updated_task.error_message == error_msg
 
     async def test_update_status_clears_previous_values(
@@ -167,22 +167,22 @@ class TestAnalysisTaskRepository:
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
 
-        await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await repo.update_status(
-            data=AnalysisTaskUpdateData(
+            data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status=AnalysisTaskStatus.COMPLETED,
+                status=ReviewTaskStatus.COMPLETED,
                 result=[],
             ),
         )
         await test_session.commit()
 
         updated_task = await repo.update_status(
-            data=AnalysisTaskUpdateData(
+            data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
-                status=AnalysisTaskStatus.PROCESSING,
+                status=ReviewTaskStatus.PROCESSING,
                 result=None,
                 error_message=None,
             ),
@@ -190,7 +190,7 @@ class TestAnalysisTaskRepository:
         await test_session.commit()
 
         assert updated_task is not None
-        assert updated_task.status == AnalysisTaskStatus.PROCESSING.value
+        assert updated_task.status == ReviewTaskStatus.PROCESSING.value
         assert updated_task.result is None
         assert updated_task.error_message is None
 
@@ -198,13 +198,13 @@ class TestAnalysisTaskRepository:
         self,
         test_session: AsyncSession,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
         non_existing_id = uuid4()
 
         updated_task = await repo.update_status(
-            data=AnalysisTaskUpdateData(
+            data=ReviewTaskUpdateData(
                 thesis_id=non_existing_id,
-                status=AnalysisTaskStatus.PROCESSING,
+                status=ReviewTaskStatus.PROCESSING,
             ),
         )
 
@@ -215,9 +215,9 @@ class TestAnalysisTaskRepository:
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
 
-        await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
         deleted = await repo.delete_by_thesis_id(test_thesis.id)
@@ -232,7 +232,7 @@ class TestAnalysisTaskRepository:
         self,
         test_session: AsyncSession,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
         non_existing_id = uuid4()
 
         deleted = await repo.delete_by_thesis_id(non_existing_id)
@@ -244,13 +244,13 @@ class TestAnalysisTaskRepository:
         test_session: AsyncSession,
         test_thesis: Thesis,
     ) -> None:
-        repo = AnalysisTaskRepository(test_session)
+        repo = ReviewTaskRepository(test_session)
 
-        await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+        await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
         async def create_duplicate() -> None:
-            await repo.create(data=AnalysisTaskCreateData(thesis_id=test_thesis.id))
+            await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
             await test_session.commit()
 
         with pytest.raises(IntegrityError):

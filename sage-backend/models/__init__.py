@@ -6,15 +6,6 @@ from .agent import (
     ChatRequestData,
 )
 
-# AnalysisTask 相關
-from .analysis_task import (
-    AnalysisTaskCreateData,
-    AnalysisTaskResult,
-    AnalysisTaskStatus,
-    AnalysisTaskUpdateData,
-    ReviewIssue,
-)
-
 # Auth 相關
 from .auth import (
     PasswordReset,
@@ -44,10 +35,16 @@ from .image import (
     ImageUpdateRequest,
 )
 
-# Thesis 相關
-from .thesis import (
-    AnalysisTaskResult as ThesisAnalysisTaskResult,  # Re-export for backward compatibility
+# ReviewTask 相關
+from .review_task import (
+    ReviewIssue,
+    ReviewTaskCreateData,
+    ReviewTaskResult,
+    ReviewTaskStatus,
+    ReviewTaskUpdateData,
 )
+
+# Thesis 相關
 from .thesis import (
     Author,
     AuthorResponse,
@@ -97,11 +94,6 @@ __all__ = [
     "AffiliationResponse",
     "AffiliationUpdateData",
     "AffiliationUpdateRequest",
-    # AnalysisTask
-    "AnalysisTaskCreateData",
-    "AnalysisTaskResult",
-    "AnalysisTaskStatus",
-    "AnalysisTaskUpdateData",
     # Thesis
     "Author",
     "AuthorResponse",
@@ -130,10 +122,14 @@ __all__ = [
     "Reference",
     "ReferenceResponse",
     "ReviewIssue",
+    # ReviewTask
+    "ReviewTaskCreateData",
+    "ReviewTaskResult",
+    "ReviewTaskStatus",
+    "ReviewTaskUpdateData",
     # Rules
     "Rule",
     "Thesis",
-    "ThesisAnalysisTaskResult",
     "ThesisCreateData",
     "ThesisCreateRequest",
     "ThesisMetadata",

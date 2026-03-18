@@ -1,8 +1,8 @@
 """Thesis-related models unified import."""
 
 # Import models in dependency order to resolve circular imports
-# Resolve forward reference for AnalysisTaskResult
-from models.analysis_task import AnalysisTaskResult
+# Resolve forward reference for ReviewTaskResult
+from models.review_task import ReviewTaskResult
 
 from .author import Author, AuthorResponse
 from .keyword import Keyword, KeywordResponse
@@ -33,13 +33,13 @@ from .thesis import (
 ThesisResponse.model_rebuild()
 
 __all__ = [
-    "AnalysisTaskResult",
     "Author",
     "AuthorResponse",
     "Keyword",
     "KeywordResponse",
     "Reference",
     "ReferenceResponse",
+    "ReviewTaskResult",
     "Thesis",
     "ThesisCreateData",
     "ThesisCreateRequest",

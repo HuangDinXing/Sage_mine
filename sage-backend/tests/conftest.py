@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, SessionTransaction
 
 from db.sqlite import SqliteDatabase
 from models.db import Thesis, User
-from services.thesis_analysis_service import ThesisAnalysisService
+from services.review_service import ReviewService
 
 fake = Faker()
 
@@ -116,12 +116,12 @@ def mock_user_config_service() -> AsyncMock:
 
 
 @pytest.fixture
-async def thesis_analysis_service(
+async def review_service(
     test_session: AsyncSession,
     mock_reviewer: AsyncMock,
     mock_user_config_service: AsyncMock,
-) -> ThesisAnalysisService:
-    """Create ThesisAnalysisService with test session and mocked dependencies."""
+) -> ReviewService:
+    """Create ReviewService with test session and mocked dependencies."""
     mock_database = MagicMock()
 
     @asynccontextmanager
@@ -137,7 +137,7 @@ async def thesis_analysis_service(
     mock_config.chroma_host = "localhost"
     mock_config.environment = "testing"
 
-    return ThesisAnalysisService(
+    return ReviewService(
         database=mock_database,
         reviewer=mock_reviewer,
         config=mock_config,

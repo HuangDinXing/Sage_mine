@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from services.conversation_service import ConversationService
     from services.export_service import ExportService
     from services.image_service import ImageService
-    from services.thesis_analysis_service import ThesisAnalysisService
+    from services.review_service import ReviewService
     from services.thesis_service import ThesisService
     from services.upload_thesis_service import UploadThesisService
     from services.user_config_service import UserConfigService
@@ -220,11 +220,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Thesis Analysis Service
+    # Review Service
     # ==========================================================================
-    thesis_analysis_service: providers.Singleton[ThesisAnalysisService] = (
+    review_service: providers.Singleton[ReviewService] = (
         providers.Singleton(
-            "services.thesis_analysis_service.ThesisAnalysisService",
+            "services.review_service.ReviewService",
             database=database,
             reviewer=reviewer,
             config=config,

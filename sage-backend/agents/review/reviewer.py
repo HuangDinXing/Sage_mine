@@ -11,7 +11,7 @@ from agents.review.exceptions import RuleConversionError
 from agents.review.rule_agent import RuleAgent
 from agents.review.rule_parser import parse_rules
 from models import Rule
-from models.analysis_task import ReviewIssue
+from models.review_task import ReviewIssue
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

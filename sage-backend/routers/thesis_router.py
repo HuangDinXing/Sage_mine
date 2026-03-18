@@ -15,8 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
 from dependencies.database import get_db_session_dependency
-from models.analysis_task import AnalysisTaskResult
 from models.base import APIResponse
+from models.review_task import ReviewTaskResult
 from models.thesis import (
     ThesisCreateRequest,
     ThesisMetadataResponse,
@@ -28,7 +28,7 @@ from models.thesis import (
 )
 from services.affiliation_service import AffiliationService
 from services.export_service import ExportService
-from services.thesis_analysis_service import ThesisAnalysisService
+from services.review_service import ReviewService
 from services.thesis_service import ThesisService
 from services.upload_thesis_service import UploadThesisService
 from utils.logging_config import get_logger
@@ -291,58 +291,58 @@ async def upload_thesis_file(
 
 
 # =============================================================================
-# Analysis Endpoints (Thesis-based)
+# Review Endpoints (Thesis-based)
 # =============================================================================
 
-_analysis_tasks: set[asyncio.Task[None]] = set()
+_review_tasks: set[asyncio.Task[None]] = set()
 
 
-def _on_analysis_done(task: asyncio.Task[None]) -> None:
-    _analysis_tasks.discard(task)
+def _on_review_done(task: asyncio.Task[None]) -> None:
+    _review_tasks.discard(task)
     if not task.cancelled() and (exc := task.exception()):
-        logger.exception("analysis_task_unhandled_error", error=str(exc))
+        logger.exception("review_task_unhandled_error", error=str(exc))
 
 
 @router.post(
     "/{thesis_id}/analysis/",
-    response_model=APIResponse[AnalysisTaskResult],
+    response_model=APIResponse[ReviewTaskResult],
     status_code=202,
 )
 @inject
-async def trigger_thesis_analysis(
+async def trigger_thesis_review(
     thesis_id: UUID,
     current_user: CurrentUser,
-    thesis_analysis_service: Annotated[
-        ThesisAnalysisService,
-        Depends(Provide[ApplicationContainer.thesis_analysis_service]),
+    review_service: Annotated[
+        ReviewService,
+        Depends(Provide[ApplicationContainer.review_service]),
     ],
 ) -> APIResponse[None]:
     task = asyncio.create_task(
-        thesis_analysis_service.trigger_analysis(
+        review_service.trigger_review(
             thesis_id=thesis_id,
             user_id=current_user.id,
         ),
     )
-    _analysis_tasks.add(task)
-    task.add_done_callback(_on_analysis_done)
+    _review_tasks.add(task)
+    task.add_done_callback(_on_review_done)
 
     return APIResponse.success(message="分析已觸發,正在背景執行")
 
 
 @router.get(
     "/{thesis_id}/analysis/",
-    response_model=APIResponse[AnalysisTaskResult],
+    response_model=APIResponse[ReviewTaskResult],
 )
 @inject
-async def get_thesis_analysis_result(
+async def get_thesis_review_result(
     thesis_id: UUID,
     current_user: CurrentUser,
-    thesis_analysis_service: Annotated[
-        ThesisAnalysisService,
-        Depends(Provide[ApplicationContainer.thesis_analysis_service]),
+    review_service: Annotated[
+        ReviewService,
+        Depends(Provide[ApplicationContainer.review_service]),
     ],
-) -> APIResponse[AnalysisTaskResult]:
-    result = await thesis_analysis_service.get_thesis_analysis(
+) -> APIResponse[ReviewTaskResult]:
+    result = await review_service.get_review(
         thesis_id,
         current_user.id,
     )
@@ -372,15 +372,15 @@ async def get_thesis_analysis_result(
     status_code=200,
 )
 @inject
-async def delete_thesis_analysis_result(
+async def delete_thesis_review_result(
     thesis_id: UUID,
     current_user: CurrentUser,
-    thesis_analysis_service: Annotated[
-        ThesisAnalysisService,
-        Depends(Provide[ApplicationContainer.thesis_analysis_service]),
+    review_service: Annotated[
+        ReviewService,
+        Depends(Provide[ApplicationContainer.review_service]),
     ],
 ) -> APIResponse[None]:
-    deleted = await thesis_analysis_service.delete_thesis_analysis(
+    deleted = await review_service.delete_review(
         thesis_id,
         current_user.id,
     )

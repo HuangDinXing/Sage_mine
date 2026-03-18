@@ -42,7 +42,7 @@ class ThesisRepository:
             selectinload(DBThesis.thesis_settings),
             selectinload(DBThesis.thesis_metadata),
             selectinload(DBThesis.conversations),
-            selectinload(DBThesis.analysis_task),
+            selectinload(DBThesis.review_task),
         )
 
     def _add_related_items(
@@ -122,7 +122,7 @@ class ThesisRepository:
                 "references",
                 "thesis_settings",
                 "thesis_metadata",
-                "analysis_task",
+                "review_task",
             ],
         )
 
@@ -203,7 +203,7 @@ class ThesisRepository:
                 "thesis_settings",
                 "thesis_metadata",
                 "conversations",
-                "analysis_task",
+                "review_task",
             ],
         )
 
