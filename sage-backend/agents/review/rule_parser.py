@@ -1,3 +1,4 @@
+import functools
 import re
 from pathlib import Path
 
@@ -49,6 +50,7 @@ def parse_rules_from_string(content: str) -> list[Rule]:
     return [_parse_rule(m) for m in matches]
 
 
+@functools.lru_cache(maxsize=1)
 def parse_rules(rules_file_path: str = DEFAULT_RULES_PATH) -> list[Rule]:
     """Parse rules from markdown file containing <rule> blocks."""
     path = Path(rules_file_path)
