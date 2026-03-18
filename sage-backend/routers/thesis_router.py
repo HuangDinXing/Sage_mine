@@ -30,7 +30,7 @@ from services.affiliation_service import AffiliationService
 from services.export_service import ExportService
 from services.review_service import ReviewService
 from services.thesis_service import ThesisService
-from services.upload_thesis_service import UploadThesisService
+from services.upload_service import UploadService
 from utils.logging_config import get_logger
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
@@ -264,10 +264,10 @@ async def upload_thesis_file(
     file: UploadFile,
     current_user: CurrentUser,
     background_tasks: BackgroundTasks,
-    upload_thesis_service: Annotated[
-        UploadThesisService,
+    upload_service: Annotated[
+        UploadService,
         Depends(
-            Provide[ApplicationContainer.upload_thesis_service],
+            Provide[ApplicationContainer.upload_service],
         ),
     ],
 ) -> APIResponse[None]:
@@ -282,7 +282,7 @@ async def upload_thesis_file(
         shutil.copyfileobj(file.file, buffer)
 
     background_tasks.add_task(
-        upload_thesis_service.upload,
+        upload_service.upload,
         file_path,
         current_user.id,
     )

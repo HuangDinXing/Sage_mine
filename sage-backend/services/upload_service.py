@@ -23,7 +23,7 @@ MAX_FILE_SIZE_MB = 50 * 1024 * 1024  # max file size limit of 50MB
 VALID_EXTENSIONS = (".docx", ".pdf")
 
 
-class UploadThesisService:
+class UploadService:
     def __init__(  # noqa: PLR0913
         self,
         thesis_service: ThesisService,

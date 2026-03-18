@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from services.image_service import ImageService
     from services.review_service import ReviewService
     from services.thesis_service import ThesisService
-    from services.upload_thesis_service import UploadThesisService
+    from services.upload_service import UploadService
     from services.user_config_service import UserConfigService
     from utils.config import Config
     from utils.converter import PdfConverter
@@ -205,11 +205,11 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Upload Thesis Service
+    # Upload Service
     # ==========================================================================
-    upload_thesis_service: providers.Singleton[UploadThesisService] = (
+    upload_service: providers.Singleton[UploadService] = (
         providers.Singleton(
-            "services.upload_thesis_service.UploadThesisService",
+            "services.upload_service.UploadService",
             thesis_service=thesis_service,
             thesis_parser=thesis_parser,
             markdown_parser_factory=markdown_parser_factory,
