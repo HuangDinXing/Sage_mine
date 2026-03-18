@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 
 import bcrypt
@@ -39,7 +40,7 @@ class AuthService:
         if existing_username:
             raise ConflictError(message="Username already taken")
 
-        hashed = self._hash_password(user_create.password)
+        hashed = await self._hash_password(user_create.password)
         repo_data = UserCreateData(
             username=user_create.username,
             email=user_create.email,
@@ -139,7 +140,7 @@ class AuthService:
         if not user:
             raise NotFoundError(message="User")
 
-        hashed = self._hash_password(new_password)
+        hashed = await self._hash_password(new_password)
         await user_repository.update_user_password(user.id, hashed)
 
         return PasswordResetConfirmResponse(
@@ -157,16 +158,19 @@ class AuthService:
         if not user:
             raise ValidationError(message="Incorrect email or password")
 
-        if not self._verify_password(user_login.password, user.hashed_password):
+        if not await self._verify_password(user_login.password, user.hashed_password):
             raise ValidationError(message="Incorrect email or password")
 
         return user
 
-    def _hash_password(self, password: str) -> str:
-        return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    async def _hash_password(self, password: str) -> str:
+        return await asyncio.to_thread(
+            lambda: bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8"),
+        )
 
-    def _verify_password(self, plain_password: str, hashed_password: str) -> bool:
-        return bcrypt.checkpw(
+    async def _verify_password(self, plain_password: str, hashed_password: str) -> bool:
+        return await asyncio.to_thread(
+            bcrypt.checkpw,
             plain_password.encode("utf-8"),
             hashed_password.encode("utf-8"),
         )
