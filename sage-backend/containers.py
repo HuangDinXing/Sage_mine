@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from services.user_config_service import UserConfigService
     from utils.config import Config
     from utils.converter import PdfConverter
+    from utils.jwt_util import JWTUtil
     from utils.markdown_parser import (
         DoclingMarkdownParser,
         MarkdownParserFactory,
@@ -52,11 +53,19 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
+    # JWT Util
+    # ==========================================================================
+    jwt_util: providers.Singleton[JWTUtil] = providers.Singleton(
+        "utils.jwt_util.JWTUtil",
+        config=config,
+    )
+
+    # ==========================================================================
     # Auth Service
     # ==========================================================================
     auth_service: providers.Singleton[AuthService] = providers.Singleton(
         "services.auth_service.AuthService",
-        config=config,
+        jwt_util=jwt_util,
     )
 
     # ==========================================================================

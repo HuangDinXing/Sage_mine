@@ -10,8 +10,11 @@ from .agent import (
 from .auth import (
     PasswordReset,
     PasswordResetConfirm,
+    PasswordResetConfirmResponse,
+    PasswordResetRequestResponse,
     Token,
     TokenRefresh,
+    TokenRefreshResponse,
 )
 from .base import APIResponse
 
@@ -119,6 +122,8 @@ __all__ = [
     # Auth
     "PasswordReset",
     "PasswordResetConfirm",
+    "PasswordResetConfirmResponse",
+    "PasswordResetRequestResponse",
     "Reference",
     "ReferenceResponse",
     "ReviewIssue",
@@ -145,6 +150,7 @@ __all__ = [
     "ThesisUpdateRequest",
     "Token",
     "TokenRefresh",
+    "TokenRefreshResponse",
     "UserConfigCreateData",
     "UserConfigResponse",
     "UserConfigUpdateData",

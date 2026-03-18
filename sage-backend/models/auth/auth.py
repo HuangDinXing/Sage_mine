@@ -34,3 +34,23 @@ class PasswordResetConfirm(BaseModel):
 
     token: str
     new_password: str = Field(..., min_length=6)
+
+
+class TokenRefreshResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    access_token: str
+    token_type: str = Field(default="bearer", frozen=True)
+
+
+class PasswordResetRequestResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    message: str
+    reset_token: str | None = None
+
+
+class PasswordResetConfirmResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    message: str

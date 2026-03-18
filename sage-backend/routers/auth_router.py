@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Request, status
@@ -11,8 +11,11 @@ from middleware.rate_limit import limiter
 from models import (
     PasswordReset,
     PasswordResetConfirm,
+    PasswordResetConfirmResponse,
+    PasswordResetRequestResponse,
     Token,
     TokenRefresh,
+    TokenRefreshResponse,
     UserCreateRequest,
     UserLogin,
     UserResponse,
@@ -40,7 +43,7 @@ async def register(
     ],
 ) -> APIResponse[UserResponse]:
     """註冊新用戶"""
-    user = await auth_service.register_user(user_create, session)
+    user = await auth_service.register(user_create, session)
     return APIResponse.success(message="用戶註冊成功", data=user)
 
 
@@ -57,16 +60,11 @@ async def login(
     ],
 ) -> APIResponse[Token]:
     """用戶登入"""
-    result = await auth_service.login_user(user_login, session)
-    token_data = Token(
-        access_token=result["access_token"],
-        refresh_token=result["refresh_token"],
-        user=result["user"],
-    )
-    return APIResponse.success(message="登入成功", data=token_data)
+    token = await auth_service.login(user_login, session)
+    return APIResponse.success(message="登入成功", data=token)
 
 
-@router.post("/refresh/", response_model=APIResponse[dict[str, Any]])
+@router.post("/refresh/", response_model=APIResponse[TokenRefreshResponse])
 @limiter.limit("30/minute")
 @inject
 async def refresh_token(
@@ -77,7 +75,7 @@ async def refresh_token(
         AuthService,
         Depends(Provide[ApplicationContainer.auth_service]),
     ],
-) -> APIResponse[dict[str, Any]]:
+) -> APIResponse[TokenRefreshResponse]:
     """刷新 access token"""
     result = await auth_service.refresh_access_token(
         token_refresh.refresh_token,
@@ -93,7 +91,9 @@ async def get_current_user_info(current_user: CurrentUser) -> APIResponse[UserRe
     return APIResponse.success(message="獲取用戶信息成功", data=user_data)
 
 
-@router.post("/password-reset/", response_model=APIResponse[dict[str, Any]])
+@router.post(
+    "/password-reset/", response_model=APIResponse[PasswordResetRequestResponse],
+)
 @limiter.limit("5/hour")
 @inject
 async def request_password_reset(
@@ -104,13 +104,15 @@ async def request_password_reset(
         AuthService,
         Depends(Provide[ApplicationContainer.auth_service]),
     ],
-) -> APIResponse[dict[str, Any]]:
+) -> APIResponse[PasswordResetRequestResponse]:
     """請求密碼重置"""
     result = await auth_service.reset_password_request(password_reset.email, session)
     return APIResponse.success(message="密碼重置請求已處理", data=result)
 
 
-@router.post("/password-reset/confirm/", response_model=APIResponse[dict[str, Any]])
+@router.post(
+    "/password-reset/confirm/", response_model=APIResponse[PasswordResetConfirmResponse],
+)
 @limiter.limit("5/hour")
 @inject
 async def confirm_password_reset(
@@ -121,7 +123,7 @@ async def confirm_password_reset(
         AuthService,
         Depends(Provide[ApplicationContainer.auth_service]),
     ],
-) -> APIResponse[dict[str, Any]]:
+) -> APIResponse[PasswordResetConfirmResponse]:
     """確認密碼重置"""
     result = await auth_service.reset_password_confirm(
         reset_data.token,
