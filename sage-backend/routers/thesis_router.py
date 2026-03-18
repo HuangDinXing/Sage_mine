@@ -57,22 +57,12 @@ async def create_thesis(
     ],
 ) -> APIResponse[ThesisResponse]:
     """Creates a new thesis."""
-    try:
-        thesis = await thesis_service.create_thesis(
-            session,
-            thesis_data,
-            current_user.id,
-        )
-        return APIResponse.success(message="論文創建成功", data=thesis)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:
-        logger.exception(
-            "thesis_creation_failed",
-            user_id=str(current_user.id),
-            error=str(e),
-        )
-        raise HTTPException(status_code=500, detail=str(e)) from e
+    thesis = await thesis_service.create_thesis(
+        session,
+        thesis_data,
+        current_user.id,
+    )
+    return APIResponse.success(message="論文創建成功", data=thesis)
 
 
 @router.get("/", response_model=APIResponse[list[ThesisResponse]])
@@ -123,18 +113,13 @@ async def update_thesis(
     ],
 ) -> APIResponse[ThesisResponse]:
     """Updates a thesis for the current user."""
-    try:
-        updated_thesis = await thesis_service.update_user_thesis(
-            session=session,
-            thesis_id=thesis_id,
-            thesis_data=thesis_data,
-            user_id=current_user.id,
-        )
-        if updated_thesis is None:
-            raise HTTPException(status_code=404, detail="Thesis not found")
-        return APIResponse.success(message="論文更新成功", data=updated_thesis)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e)) from e
+    updated_thesis = await thesis_service.update_user_thesis(
+        session=session,
+        thesis_id=thesis_id,
+        thesis_data=thesis_data,
+        user_id=current_user.id,
+    )
+    return APIResponse.success(message="論文更新成功", data=updated_thesis)
 
 
 @router.put("/{thesis_id}/settings/", response_model=APIResponse[ThesisSettingsResponse])
@@ -156,8 +141,6 @@ async def update_thesis_settings(
         settings_data=settings_data,
         user_id=current_user.id,
     )
-    if updated is None:
-        raise HTTPException(status_code=404, detail="Thesis not found")
     return APIResponse.success(message="論文設定更新成功", data=updated)
 
 
@@ -183,8 +166,6 @@ async def update_thesis_metadata(
         metadata_data=metadata_data,
         user_id=current_user.id,
     )
-    if updated is None:
-        raise HTTPException(status_code=404, detail="Thesis not found")
     return APIResponse.success(message="論文元資料更新成功", data=updated)
 
 
@@ -200,14 +181,11 @@ async def delete_thesis(
     ],
 ) -> APIResponse[None]:
     """Deletes a thesis for the current user."""
-
-    deleted = await thesis_service.delete_user_thesis(
+    await thesis_service.delete_user_thesis(
         session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
     )
-    if not deleted:
-        raise HTTPException(status_code=404, detail="Thesis not found")
     return APIResponse.success(message="論文刪除成功")
 
 

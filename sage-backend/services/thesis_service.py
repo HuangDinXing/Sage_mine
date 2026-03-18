@@ -1,8 +1,8 @@
 from uuid import UUID
 
-from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from exceptions.exceptions import NotFoundError
 from models import (
     ThesisCreateData,
     ThesisCreateRequest,
@@ -86,7 +86,7 @@ class ThesisService:
         updated_db_thesis = await thesis_repository.update(update_data)
 
         if not updated_db_thesis:
-            raise HTTPException(status_code=500, detail="Failed to update thesis")
+            raise NotFoundError(resource="Thesis")
 
         return ThesisResponse.model_validate(updated_db_thesis)
 
@@ -112,7 +112,7 @@ class ThesisService:
         db_thesis = await thesis_repository.get_by_id_and_user(thesis_id, user_id)
 
         if not db_thesis:
-            raise HTTPException(status_code=404, detail="Thesis not found")
+            raise NotFoundError(resource="Thesis")
 
         return ThesisResponse.model_validate(db_thesis)
 
@@ -122,7 +122,7 @@ class ThesisService:
         thesis_id: UUID,
         thesis_data: ThesisUpdateRequest,
         user_id: UUID,
-    ) -> ThesisResponse | None:
+    ) -> ThesisResponse:
         thesis_repository = ThesisRepository(session=session)
 
         existing_thesis = await thesis_repository.get_by_id_and_user(
@@ -131,7 +131,7 @@ class ThesisService:
         )
 
         if not existing_thesis:
-            return None
+            raise NotFoundError(resource="Thesis")
 
         update_data = ThesisUpdateData.model_validate(
             {**thesis_data.model_dump(), "thesis_id": thesis_id},
@@ -139,7 +139,7 @@ class ThesisService:
 
         updated_db_thesis = await thesis_repository.update(data=update_data)
         if not updated_db_thesis:
-            return None
+            raise NotFoundError(resource="Thesis")
 
         user_config = await self._user_config_service.get_or_create_config(
             session,
@@ -162,7 +162,7 @@ class ThesisService:
         session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-    ) -> bool:
+    ) -> None:
         thesis_repository = ThesisRepository(session=session)
 
         existing_thesis = await thesis_repository.get_by_id_and_user(
@@ -171,14 +171,14 @@ class ThesisService:
         )
 
         if not existing_thesis:
-            return False
+            raise NotFoundError(resource="Thesis")
 
         await self._delete_thesis_files(session, thesis_id, existing_thesis)
 
         thesis_vector = ThesisVector()
         await thesis_vector.delete_thesis(thesis_id)
 
-        return await thesis_repository.delete(thesis_id)
+        await thesis_repository.delete(thesis_id)
 
     async def update_user_thesis_settings(
         self,
@@ -186,7 +186,7 @@ class ThesisService:
         thesis_id: UUID,
         settings_data: ThesisSettingsUpdateRequest,
         user_id: UUID,
-    ) -> ThesisSettingsResponse | None:
+    ) -> ThesisSettingsResponse:
         thesis_repository = ThesisRepository(session=session)
 
         existing_thesis = await thesis_repository.get_by_id_and_user(
@@ -194,7 +194,7 @@ class ThesisService:
             user_id,
         )
         if not existing_thesis:
-            return None
+            raise NotFoundError(resource="Thesis")
 
         update_data = ThesisSettingsUpdateData.model_validate(
             {**settings_data.model_dump(), "thesis_id": thesis_id},
@@ -202,7 +202,7 @@ class ThesisService:
 
         updated = await thesis_repository.update_thesis_settings(update_data)
         if not updated:
-            return None
+            raise NotFoundError(resource="Thesis settings")
 
         return ThesisSettingsResponse.model_validate(updated)
 
@@ -212,7 +212,7 @@ class ThesisService:
         thesis_id: UUID,
         metadata_data: ThesisMetadataUpdateRequest,
         user_id: UUID,
-    ) -> ThesisMetadataResponse | None:
+    ) -> ThesisMetadataResponse:
         thesis_repository = ThesisRepository(session=session)
 
         existing_thesis = await thesis_repository.get_by_id_and_user(
@@ -220,7 +220,7 @@ class ThesisService:
             user_id,
         )
         if not existing_thesis:
-            return None
+            raise NotFoundError(resource="Thesis")
 
         update_data = ThesisMetadataUpdateData.model_validate(
             {**metadata_data.model_dump(), "thesis_id": thesis_id},
@@ -228,6 +228,6 @@ class ThesisService:
 
         updated = await thesis_repository.update_thesis_metadata(update_data)
         if not updated:
-            return None
+            raise NotFoundError(resource="Thesis metadata")
 
         return ThesisMetadataResponse.model_validate(updated)
