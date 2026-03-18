@@ -32,7 +32,7 @@ class UserConfigService:
 
         return UserConfigResponse.model_validate(config)
 
-    async def update_config(
+    async def upsert_config(
         self,
         session: AsyncSession,
         user_id: UUID,
@@ -52,7 +52,7 @@ class UserConfigService:
             # Update existing config
             custom_rules_str: str | None = None
 
-            if request.custom_rules:
+            if request.custom_rules is not None:
                 custom_rules_str = rules_to_string(request.custom_rules)
 
             provider_data = request.provider_config.model_dump()

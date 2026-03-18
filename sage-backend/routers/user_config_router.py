@@ -48,7 +48,7 @@ async def get_user_config(
     status_code=status.HTTP_200_OK,
 )
 @inject
-async def update_user_config(
+async def upsert_user_config(
     config_update: UserConfigUpdateRequest,
     current_user: CurrentUser,
     session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
@@ -57,7 +57,7 @@ async def update_user_config(
         Depends(Provide[ApplicationContainer.user_config_service]),
     ],
 ) -> APIResponse[UserConfigResponse]:
-    config_response = await service.update_config(
+    config_response = await service.upsert_config(
         session,
         current_user.id,
         config_update,
