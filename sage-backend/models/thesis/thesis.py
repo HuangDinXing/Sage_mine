@@ -23,6 +23,7 @@ class Thesis(BaseModel):
     content: str = Field(default="")
     abstract: str = Field(default="")
     acknowledgement: str = Field(default="")
+    pdf_path: str | None = None
     authors: list[Author] = Field(default_factory=list)
     keywords: list[Keyword] = Field(default_factory=list)
     references: list[Reference] = Field(default_factory=list)
@@ -74,18 +75,8 @@ class ThesisUpdateRequest(Thesis):
     pass
 
 
-class ThesisUpdateData(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
+class ThesisUpdateData(ThesisUpdateRequest):
     thesis_id: UUID
-    title: str | None = Field(default=None, min_length=1)
-    content: str | None = None
-    abstract: str | None = None
-    acknowledgement: str | None = None
-    authors: list[Author] | None = None
-    keywords: list[Keyword] | None = None
-    references: list[Reference] | None = None
-    pdf_path: str | None = None
 
 
 class ThesisResponse(BaseModel):

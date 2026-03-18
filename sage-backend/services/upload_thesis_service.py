@@ -203,10 +203,11 @@ class UploadThesisService:
     ) -> ThesisResponse:
         try:
             async with self._database.get_session() as session:
-                update_data = ThesisUpdateData(
-                    thesis_id=thesis.id,
-                    pdf_path=pdf_url,
-                )
+                update_data = ThesisUpdateData.model_validate({
+                    **thesis.model_dump(),
+                    "thesis_id": thesis.id,
+                    "pdf_path": pdf_url,
+                })
                 return await self._thesis_service.update_thesis(
                     session,
                     update_data,
