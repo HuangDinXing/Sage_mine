@@ -17,7 +17,8 @@ from models.base import APIResponse
 async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
     """統一處理 HTTPException,將其包裝成 APIResponse 格式。"""
     error_response: APIResponse[Any] = APIResponse.error(
-        message=str(exc.detail), data=None,
+        message=str(exc.detail),
+        data=None,
     )
 
     return JSONResponse(
@@ -27,10 +28,11 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
 
 
 async def not_found_error_handler(
-    _request: Request, exc: NotFoundError,
+    _request: Request,
+    exc: NotFoundError,
 ) -> JSONResponse:
     """處理 NotFoundError 及其子類別。"""
-    error_response = APIResponse.error(message=exc.message, data=None)
+    error_response: APIResponse[Any] = APIResponse.error(message=exc.message, data=None)
 
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND,
@@ -40,7 +42,7 @@ async def not_found_error_handler(
 
 async def conflict_error_handler(_request: Request, exc: ConflictError) -> JSONResponse:
     """處理 ConflictError。"""
-    error_response = APIResponse.error(message=exc.message, data=None)
+    error_response: APIResponse[Any] = APIResponse.error(message=exc.message, data=None)
 
     return JSONResponse(
         status_code=status.HTTP_409_CONFLICT,
@@ -49,10 +51,11 @@ async def conflict_error_handler(_request: Request, exc: ConflictError) -> JSONR
 
 
 async def validation_error_handler(
-    _request: Request, exc: ValidationError,
+    _request: Request,
+    exc: ValidationError,
 ) -> JSONResponse:
     """處理業務邏輯 ValidationError。"""
-    error_response = APIResponse.error(message=exc.message, data=None)
+    error_response: APIResponse[Any] = APIResponse.error(message=exc.message, data=None)
 
     return JSONResponse(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -61,10 +64,11 @@ async def validation_error_handler(
 
 
 async def permission_denied_error_handler(
-    _request: Request, exc: PermissionDeniedError,
+    _request: Request,
+    exc: PermissionDeniedError,
 ) -> JSONResponse:
     """處理 PermissionDeniedError。"""
-    error_response = APIResponse.error(message=exc.message, data=None)
+    error_response: APIResponse[Any] = APIResponse.error(message=exc.message, data=None)
 
     return JSONResponse(
         status_code=status.HTTP_403_FORBIDDEN,
@@ -74,7 +78,7 @@ async def permission_denied_error_handler(
 
 async def app_exception_handler(_request: Request, exc: AppError) -> JSONResponse:
     """處理所有其他業務邏輯例外。"""
-    error_response = APIResponse.error(message=exc.message, data=None)
+    error_response: APIResponse[Any] = APIResponse.error(message=exc.message, data=None)
 
     return JSONResponse(
         status_code=status.HTTP_400_BAD_REQUEST,

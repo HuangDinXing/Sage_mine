@@ -61,7 +61,7 @@ class UploadService:
             async with _conversion_semaphore:
                 content, images = await parser.parse(file_path)
 
-            thesis = self._build_thesis_request(
+            thesis = await self._build_thesis_request(
                 filename,
                 content,
                 user_config.provider_config,

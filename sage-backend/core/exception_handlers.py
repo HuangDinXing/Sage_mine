@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from collections.abc import Awaitable, Callable
+from typing import Any, cast
 
+from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException, RequestValidationError
+from starlette.responses import Response
 
 from exceptions import (
     app_exception_handler,
@@ -24,13 +27,7 @@ from exceptions.exceptions import (
     ValidationError,
 )
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from fastapi import FastAPI, Request
-    from starlette.responses import Response
-
-    ExceptionHandler = Callable[[Request, Exception], Awaitable[Response]]
+ExceptionHandler = Callable[[Request, Exception], Awaitable[Response]]
 
 
 class ExceptionHandlerRegistry:
@@ -44,14 +41,20 @@ class ExceptionHandlerRegistry:
     def __init__(self) -> None:
         """Initialize the registry with default handlers."""
         self._handlers: list[tuple[type[Exception], ExceptionHandler]] = [
-            (HTTPException, http_exception_handler),  # type: ignore[list-item]
-            (RequestValidationError, validation_exception_handler),
-            (NotFoundError, not_found_error_handler),
-            (PermissionDeniedError, permission_denied_error_handler),
-            (ConflictError, conflict_error_handler),
-            (ValidationError, validation_error_handler),
-            (AppError, app_exception_handler),
-            (Exception, general_exception_handler),
+            (HTTPException, cast("ExceptionHandler", http_exception_handler)),
+            (
+                RequestValidationError,
+                cast("ExceptionHandler", validation_exception_handler),
+            ),
+            (NotFoundError, cast("ExceptionHandler", not_found_error_handler)),
+            (
+                PermissionDeniedError,
+                cast("ExceptionHandler", permission_denied_error_handler),
+            ),
+            (ConflictError, cast("ExceptionHandler", conflict_error_handler)),
+            (ValidationError, cast("ExceptionHandler", validation_error_handler)),
+            (AppError, cast("ExceptionHandler", app_exception_handler)),
+            (Exception, cast("ExceptionHandler", general_exception_handler)),
         ]
 
     def register(

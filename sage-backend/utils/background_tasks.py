@@ -1,6 +1,8 @@
 """Utility for tracking fire-and-forget asyncio tasks to prevent garbage collection."""
 
 import asyncio
+from collections.abc import Coroutine
+from typing import Any
 
 from utils.logging_config import get_logger
 
@@ -19,9 +21,12 @@ class BackgroundTaskSet:
         self._tasks: set[asyncio.Task[None]] = set()
 
     def create(
-        self, coro: asyncio.coroutines, *, name: str | None = None,
+        self,
+        coro: Coroutine[Any, Any, None],
+        *,
+        name: str | None = None,
     ) -> asyncio.Task[None]:
-        task = asyncio.create_task(coro, name=name)
+        task: asyncio.Task[None] = asyncio.create_task(coro, name=name)
 
         self._tasks.add(task)
 

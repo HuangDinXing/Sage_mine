@@ -82,7 +82,7 @@ class AuthService:
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_id(UUID(user_id))
         if not user:
-            raise NotFoundError(message="User")
+            raise NotFoundError(resource="User")
 
         token_data = {"sub": str(user.id), "email": user.email}
         access_token = self.jwt_util.create_access_token(token_data)
@@ -99,7 +99,7 @@ class AuthService:
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_id(UUID(user_id))
         if user is None:
-            raise NotFoundError(message="User")
+            raise NotFoundError(resource="User")
 
         return user
 
@@ -138,7 +138,7 @@ class AuthService:
         user_repository = UserRepository(session=session)
         user = await user_repository.get_user_by_id(UUID(user_id))
         if not user:
-            raise NotFoundError(message="User")
+            raise NotFoundError(resource="User")
 
         hashed = await self._hash_password(new_password)
         await user_repository.update_user_password(user.id, hashed)
@@ -165,7 +165,9 @@ class AuthService:
 
     async def _hash_password(self, password: str) -> str:
         return await asyncio.to_thread(
-            lambda: bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8"),
+            lambda: bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode(
+                "utf-8",
+            ),
         )
 
     async def _verify_password(self, plain_password: str, hashed_password: str) -> bool:
