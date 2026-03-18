@@ -23,8 +23,12 @@ if TYPE_CHECKING:
     from services.upload_thesis_service import UploadThesisService
     from services.user_config_service import UserConfigService
     from utils.config import Config
-    from utils.docling_file_to_markdown import DoclingFileToMarkdown
-    from utils.marker_file_to_markdown import MarkerFileToMarkdown
+    from utils.converter import PdfConverter
+    from utils.markdown_parser import (
+        DoclingMarkdownParser,
+        MarkdownParserFactory,
+        MarkerMarkdownParser,
+    )
     from websocket import ConnectionManager, MethodRegistry
 
 
@@ -96,11 +100,25 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "services.export_service.ExportService",
         thesis_service=thesis_service,
     )
-    docling_file_to_markdown: providers.Singleton[DoclingFileToMarkdown] = (
-        providers.Singleton("utils.docling_file_to_markdown.DoclingFileToMarkdown")
+    docling_markdown_parser: providers.Singleton[DoclingMarkdownParser] = (
+        providers.Singleton(
+            "utils.markdown_parser.docling_markdown_parser.DoclingMarkdownParser",
+        )
     )
-    marker_file_to_markdown: providers.Singleton[MarkerFileToMarkdown] = (
-        providers.Singleton("utils.marker_file_to_markdown.MarkerFileToMarkdown")
+    marker_markdown_parser: providers.Singleton[MarkerMarkdownParser] = (
+        providers.Singleton(
+            "utils.markdown_parser.marker_markdown_parser.MarkerMarkdownParser",
+        )
+    )
+    markdown_parser_factory: providers.Singleton[MarkdownParserFactory] = (
+        providers.Singleton(
+            "utils.markdown_parser.factory.MarkdownParserFactory",
+            docling_parser=docling_markdown_parser,
+            marker_parser=marker_markdown_parser,
+        )
+    )
+    pdf_converter: providers.Singleton[PdfConverter] = providers.Singleton(
+        "utils.converter.pdf_converter.PdfConverter",
     )
 
     # ==========================================================================
@@ -194,8 +212,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
             "services.upload_thesis_service.UploadThesisService",
             thesis_service=thesis_service,
             thesis_parser=thesis_parser,
-            docling_converter=docling_file_to_markdown,
-            marker_converter=marker_file_to_markdown,
+            markdown_parser_factory=markdown_parser_factory,
+            pdf_converter=pdf_converter,
             config=config,
             database=database,
             user_config_service=user_config_service,

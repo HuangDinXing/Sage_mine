@@ -27,15 +27,15 @@ from docling_core.types.doc import (
 )
 from hierarchical.postprocessor import ResultPostprocessor
 
-from utils.file_to_markdown import FileToMarkdown
 from utils.file_util import FileUtil
 from utils.logging_config import get_logger
+from utils.markdown_parser.base import MarkdownParser
 
 logger = get_logger(__name__)
 
 
-class DoclingFileToMarkdown(FileToMarkdown):
-    async def convert(
+class DoclingMarkdownParser(MarkdownParser):
+    async def parse(
         self,
         file_path: Path,
     ) -> tuple[str, list[dict[str, str]]]:

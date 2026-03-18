@@ -1,6 +1,4 @@
 import asyncio
-import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 from uuid import UUID
@@ -11,14 +9,14 @@ from agents.parser.thesis_parser import ThesisParser
 from db.database import Database
 from models import ThesisCreateRequest, ThesisResponse, ThesisUpdateData
 from models.image import ImageCreateData
-from models.user.user_config import ConversionMode, UserConfigResponse
 from repositories.image_repository import ImageRepository
 from services.thesis_service import ThesisService
 from services.user_config_service import UserConfigService
 from utils.config import Config
-from utils.file_to_markdown import FileToMarkdown
+from utils.converter import PdfConverter
 from utils.file_util import FileUtil
 from utils.logging_config import get_logger
+from utils.markdown_parser import MarkdownParserFactory
 
 logger = get_logger(__name__)
 
@@ -37,116 +35,19 @@ class UploadThesisService:
         self,
         thesis_service: ThesisService,
         thesis_parser: ThesisParser,
-        docling_converter: FileToMarkdown,
-        marker_converter: FileToMarkdown,
+        markdown_parser_factory: MarkdownParserFactory,
+        pdf_converter: PdfConverter,
         database: Database,
         config: Config,
         user_config_service: UserConfigService,
     ):
         self._thesis_service = thesis_service
         self._parser = thesis_parser
-        self.__docling_converter = docling_converter
-        self.__marker_converter = marker_converter
+        self._markdown_parser_factory = markdown_parser_factory
+        self._pdf_converter = pdf_converter
         self.__config = config
         self._database = database
         self._user_config_service = user_config_service
-
-    def _get_converter(
-        self,
-        file_path: Path,
-        user_config: UserConfigResponse,
-    ) -> FileToMarkdown:
-        if file_path.suffix.lower() == ".docx":
-            return self.__docling_converter
-        if user_config.conversion_mode == ConversionMode.MARKER:
-            return self.__marker_converter
-        return self.__docling_converter
-
-    async def _convert_docx_to_pdf(self, file_path: Path) -> str | None:
-        if file_path.suffix.lower() != ".docx":
-            return None
-
-        try:
-            pdf_dir = Path("/app/files/pdfs")
-            pdf_dir.mkdir(parents=True, exist_ok=True)
-
-            # LibreOffice outputs to the same directory as the input file,
-            # with the same basename but .pdf extension
-            result = await asyncio.to_thread(
-                subprocess.run,
-                [
-                    "soffice",
-                    "--headless",
-                    "--convert-to",
-                    "pdf",
-                    "--outdir",
-                    str(file_path.parent),
-                    str(file_path),
-                ],
-                capture_output=True,
-                text=True,
-                timeout=300,
-            )
-
-            if result.returncode != 0:
-                logger.warning(
-                    "docx_to_pdf_libreoffice_failed",
-                    filename=file_path.name,
-                    stderr=result.stderr,
-                )
-                return None
-
-            # LibreOffice outputs {basename}.pdf in the outdir
-            lo_output = file_path.with_suffix(".pdf")
-            if not lo_output.exists():
-                logger.warning(
-                    "docx_to_pdf_output_missing",
-                    filename=file_path.name,
-                )
-                return None
-
-            # Move to final destination with a UUID filename
-            filename = FileUtil.generate_random_filename("pdf")
-            output_path = pdf_dir / filename
-            shutil.move(str(lo_output), str(output_path))
-
-            logger.info(
-                "docx_to_pdf_conversion_completed",
-                filename=file_path.name,
-                output=str(output_path),
-            )
-            return FileUtil.absolute_to_url(str(output_path))
-        except Exception:
-            logger.exception(
-                "docx_to_pdf_conversion_failed",
-                filename=file_path.name,
-            )
-            return None
-
-    async def _store_uploaded_pdf(self, file_path: Path) -> str | None:
-        if file_path.suffix.lower() != ".pdf":
-            return None
-
-        try:
-            pdf_dir = Path("/app/files/pdfs")
-            pdf_dir.mkdir(parents=True, exist_ok=True)
-
-            filename = FileUtil.generate_random_filename("pdf")
-            output_path = pdf_dir / filename
-            shutil.copy2(str(file_path), str(output_path))
-
-            logger.info(
-                "uploaded_pdf_stored",
-                filename=file_path.name,
-                output=str(output_path),
-            )
-            return FileUtil.absolute_to_url(str(output_path))
-        except Exception:
-            logger.exception(
-                "uploaded_pdf_store_failed",
-                filename=file_path.name,
-            )
-            return None
 
     async def _validate_file(self, file_path: Path) -> None:
         filename = file_path.name
@@ -176,18 +77,19 @@ class UploadThesisService:
         try:
             await self._validate_file(file_path)
 
-            pdf_url = await self._convert_docx_to_pdf(file_path)
-            if pdf_url is None:
-                pdf_url = await self._store_uploaded_pdf(file_path)
+            pdf_url = await self._pdf_converter.store_as_pdf(file_path)
 
             async with self._database.get_session() as session:
                 user_config = await self._user_config_service.get_or_create_config(
                     session,
                     user_id,
                 )
-            converter = self._get_converter(file_path, user_config)
+            parser = self._markdown_parser_factory.get_parser(
+                file_path.suffix,
+                user_config.conversion_mode,
+            )
             async with _conversion_semaphore:
-                content, images = await converter.convert(file_path)
+                content, images = await parser.parse(file_path)
 
             async with self._database.get_session() as session:
                 thesis = await self.extract_thesis_metadata(

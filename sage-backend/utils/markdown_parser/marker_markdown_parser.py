@@ -9,15 +9,15 @@ from marker.converters.pdf import PdfConverter
 from marker.models import create_model_dict
 from marker.output import text_from_rendered
 
-from utils.file_to_markdown import FileToMarkdown
 from utils.file_util import FileUtil
 from utils.logging_config import get_logger
+from utils.markdown_parser.base import MarkdownParser
 
 logger = get_logger(__name__)
 
 
-class MarkerFileToMarkdown(FileToMarkdown):
-    async def convert(
+class MarkerMarkdownParser(MarkdownParser):
+    async def parse(
         self,
         file_path: Path,
     ) -> tuple[str, list[dict[str, str]]]:
