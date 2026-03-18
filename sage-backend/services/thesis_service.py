@@ -5,9 +5,6 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import (
-    Author,
-    Keyword,
-    Reference,
     ThesisCreateData,
     ThesisCreateRequest,
     ThesisMetadataResponse,
@@ -34,90 +31,6 @@ class ThesisService:
     def __init__(self, config: Config, user_config_service: UserConfigService):
         self.config = config
         self._user_config_service = user_config_service
-
-    def _deduplicate_authors(self, authors: list[Author]) -> None:
-        seen_names = set()
-        unique_authors = []
-
-        for author in authors:
-            name_key = author.name.strip().lower()
-            if name_key not in seen_names and name_key:
-                seen_names.add(name_key)
-                unique_authors.append(author)
-
-        authors[:] = unique_authors
-
-    def _deduplicate_keywords(self, keywords: list[Keyword]) -> None:
-        seen_names = set()
-        unique_keywords = []
-
-        for keyword in keywords:
-            name_key = keyword.name.strip().lower()
-            if name_key not in seen_names and name_key:
-                seen_names.add(name_key)
-                unique_keywords.append(keyword)
-
-        keywords[:] = unique_keywords
-
-    def _deduplicate_references(self, references: list[Reference]) -> None:
-        seen_keys = set()
-        unique_references = []
-
-        for reference in references:
-            # 使用 cite_key 和 title 的組合作為唯一標識
-            ref_key = f"{reference.cite_key}_{reference.title or ''}".strip().lower()
-            if ref_key not in seen_keys and reference.cite_key:
-                seen_keys.add(ref_key)
-                unique_references.append(reference)
-
-        references[:] = unique_references
-
-    def _validate_authors_uniqueness(
-        self,
-        authors: list[Author],
-    ) -> list[str]:
-        errors = []
-        seen_names = set()
-        seen_emails = set()
-
-        for author in authors:
-            name = author.name
-            email = author.email
-
-            if name in seen_names:
-                errors.append(f"Author name '{name}' is duplicated")
-            seen_names.add(name)
-
-            if email and email in seen_emails:
-                errors.append(f"Author email '{email}' is duplicated")
-            if email:
-                seen_emails.add(email)
-
-        return errors
-
-    def _validate_references_uniqueness(
-        self,
-        references: list[Reference],
-    ) -> list[str]:
-        errors = []
-        seen_cite_keys = set()
-
-        for reference in references:
-            cite_key = reference.cite_key
-
-            if cite_key in seen_cite_keys:
-                errors.append(f"Reference cite_key '{cite_key}' is duplicated")
-            seen_cite_keys.add(cite_key)
-
-        return errors
-
-    def _cleanup_thesis_data(self, thesis_data: ThesisCreateRequest) -> None:
-        if not thesis_data.title or not thesis_data.title.strip():
-            thesis_data.title = "學術論文"
-
-        self._deduplicate_authors(thesis_data.authors)
-        self._deduplicate_keywords(thesis_data.keywords)
-        self._deduplicate_references(thesis_data.references)
 
     async def _delete_thesis_files(
         self,
@@ -146,31 +59,13 @@ class ThesisService:
                     pdf_path=thesis.pdf_path,
                 )
 
-    async def _validate_and_prepare_update_data(
+    async def _prepare_update_data(
         self,
         thesis_id: UUID,
         thesis_data: ThesisUpdateRequest,
     ) -> ThesisUpdateData:
-        # Deduplicate and validate in-place
-        self._deduplicate_authors(thesis_data.authors)
-        self._deduplicate_keywords(thesis_data.keywords)
-        self._deduplicate_references(thesis_data.references)
-
-        validation_errors = []
-        author_errors = self._validate_authors_uniqueness(thesis_data.authors)
-        validation_errors.extend(author_errors)
-
-        reference_errors = self._validate_references_uniqueness(thesis_data.references)
-        validation_errors.extend(reference_errors)
-
-        if validation_errors:
-            msg = f"Validation errors: {'; '.join(validation_errors)}"
-            raise ValueError(msg)
-
-        # Use Pydantic native methods for data transformation
         data_dict = thesis_data.model_dump()
         data_dict["thesis_id"] = thesis_id
-
         return ThesisUpdateData.model_validate(data_dict)
 
     async def create_thesis(
@@ -179,23 +74,6 @@ class ThesisService:
         thesis_data: ThesisCreateRequest,
         user_id: UUID,
     ) -> ThesisResponse:
-        # 清理和去重論文數據
-        self._cleanup_thesis_data(thesis_data)
-
-        # Validate uniqueness constraints
-        validation_errors = []
-
-        author_errors = self._validate_authors_uniqueness(thesis_data.authors)
-        validation_errors.extend(author_errors)
-
-        reference_errors = self._validate_references_uniqueness(thesis_data.references)
-        validation_errors.extend(reference_errors)
-
-        if validation_errors:
-            msg = f"Validation errors: {'; '.join(validation_errors)}"
-            raise ValueError(msg)
-
-        # Use Pydantic native methods for data transformation
         data_dict = thesis_data.model_dump()
         data_dict["user_id"] = user_id
 
@@ -300,8 +178,7 @@ class ThesisService:
         if not existing_thesis:
             return None
 
-        # Convert Request to Repository format with validation
-        update_data = await self._validate_and_prepare_update_data(
+        update_data = await self._prepare_update_data(
             thesis_id,
             thesis_data,
         )

@@ -4,7 +4,7 @@ import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from .author import Author, AuthorResponse
 from .keyword import Keyword, KeywordResponse
@@ -26,6 +26,40 @@ class Thesis(BaseModel):
     authors: list[Author] = Field(default_factory=list)
     keywords: list[Keyword] = Field(default_factory=list)
     references: list[Reference] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_no_duplicates(self) -> "Thesis":
+        errors: list[str] = []
+
+        author_names = [a.name.strip().lower() for a in self.authors if a.name.strip()]
+        author_emails = [a.email for a in self.authors if a.email]
+        keyword_names = [
+            k.name.strip().lower() for k in self.keywords if k.name.strip()
+        ]
+        cite_keys = [r.cite_key for r in self.references]
+
+        errors.extend(
+            f"Author name '{n}' is duplicated"
+            for n in {n for n in author_names if author_names.count(n) > 1}
+        )
+        errors.extend(
+            f"Author email '{e}' is duplicated"
+            for e in {e for e in author_emails if author_emails.count(e) > 1}
+        )
+        errors.extend(
+            f"Keyword '{n}' is duplicated"
+            for n in {n for n in keyword_names if keyword_names.count(n) > 1}
+        )
+        errors.extend(
+            f"Reference cite_key '{k}' is duplicated"
+            for k in {k for k in cite_keys if cite_keys.count(k) > 1}
+        )
+
+        if errors:
+            msg = f"Validation errors: {'; '.join(errors)}"
+            raise ValueError(msg)
+
+        return self
 
 
 class ThesisCreateRequest(Thesis):
@@ -68,6 +102,7 @@ class ThesisResponse(BaseModel):
     @classmethod
     def none_to_empty_string(cls, v: str | None) -> str:
         return v if v is not None else ""
+
     created_at: datetime.datetime
     updated_at: datetime.datetime
 
