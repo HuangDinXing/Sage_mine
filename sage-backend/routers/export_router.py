@@ -26,7 +26,7 @@ def _iter_file_and_delete(path: str) -> Generator[bytes]:
 
 @router.post("/{thesis_id}/generate-pdf/", response_model=APIResponse[ThesisResponse])
 @inject
-async def generate_thesis_pdf(
+async def generate_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: DbSession,
@@ -39,14 +39,14 @@ async def generate_thesis_pdf(
     )
 
     return APIResponse.success(
-        message="PDF生成成功",
+        message="PDF generated successfully",
         data=updated_thesis,
     )
 
 
 @router.get("/{thesis_id}/download-docx/")
 @inject
-async def download_thesis_docx(
+async def download_docx(
     thesis_id: UUID,
     current_user: CurrentUser,
     session: DbSession,
