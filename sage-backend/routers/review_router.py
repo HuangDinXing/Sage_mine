@@ -20,7 +20,7 @@ _review_tasks = BackgroundTaskSet()
     status_code=202,
 )
 @inject
-async def trigger_thesis_review(
+async def review(
     thesis_id: UUID,
     current_user: CurrentUser,
     review_service: ReviewServiceDepend,
@@ -32,7 +32,7 @@ async def trigger_thesis_review(
         ),
     )
 
-    return APIResponse.success(message="分析已觸發,正在背景執行")
+    return APIResponse.success(message="Review triggered, running in background")
 
 
 @router.get(
@@ -40,7 +40,7 @@ async def trigger_thesis_review(
     response_model=APIResponse[ReviewTaskResult],
 )
 @inject
-async def get_thesis_review_result(
+async def get_review(
     thesis_id: UUID,
     current_user: CurrentUser,
     review_service: ReviewServiceDepend,
@@ -53,7 +53,7 @@ async def get_thesis_review_result(
     if result is None:
         raise HTTPException(
             status_code=404,
-            detail="論文不存在或尚未進行分析",
+            detail="Thesis not found or not yet reviewed",
         )
 
     return APIResponse.success(
@@ -68,7 +68,7 @@ async def get_thesis_review_result(
     status_code=200,
 )
 @inject
-async def delete_thesis_review_result(
+async def delete_review(
     thesis_id: UUID,
     current_user: CurrentUser,
     review_service: ReviewServiceDepend,
@@ -81,7 +81,7 @@ async def delete_thesis_review_result(
     if not deleted:
         raise HTTPException(
             status_code=404,
-            detail="論文不存在或無分析結果",
+            detail="Thesis not found or no review result",
         )
 
-    return APIResponse.success(message="分析結果已刪除")
+    return APIResponse.success(message="Review result deleted")
