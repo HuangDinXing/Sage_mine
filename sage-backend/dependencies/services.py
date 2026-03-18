@@ -1,0 +1,32 @@
+"""Service dependency type aliases for FastAPI DI."""
+
+from typing import Annotated
+
+from dependency_injector.wiring import Provide
+from fastapi import Depends
+
+from containers import ApplicationContainer
+from services.export_service import ExportService
+from services.review_service import ReviewService
+from services.thesis_service import ThesisService
+from services.upload_service import UploadService
+
+ThesisServiceDepend = Annotated[
+    ThesisService,
+    Depends(Provide[ApplicationContainer.thesis_service]),
+]
+
+ExportServiceDepend = Annotated[
+    ExportService,
+    Depends(Provide[ApplicationContainer.export_service]),
+]
+
+ReviewServiceDepend = Annotated[
+    ReviewService,
+    Depends(Provide[ApplicationContainer.review_service]),
+]
+
+UploadServiceDepend = Annotated[
+    UploadService,
+    Depends(Provide[ApplicationContainer.upload_service]),
+]
