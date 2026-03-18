@@ -31,13 +31,13 @@ async def create_thesis(
     session: DbSession,
     thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisResponse]:
-    """Creates a new thesis."""
     thesis = await thesis_service.create_thesis(
         session=session,
         thesis_data=thesis_data,
         user_id=current_user.id,
     )
-    return APIResponse.success(message="論文創建成功", data=thesis)
+
+    return APIResponse.success(message="Thesis created successfully", data=thesis)
 
 
 @router.get("/", response_model=APIResponse[list[ThesisResponse]])
@@ -47,9 +47,9 @@ async def get_theses(
     session: DbSession,
     thesis_service: ThesisServiceDepend,
 ) -> APIResponse[list[ThesisResponse]]:
-    """Retrieves all theses for the current user."""
     theses = await thesis_service.get_user_theses(session, current_user.id)
-    return APIResponse.success(message="論文列表獲取成功", data=theses)
+
+    return APIResponse.success(message="Theses retrieved successfully", data=theses)
 
 
 @router.get("/{thesis_id}/", response_model=APIResponse[ThesisResponse])
@@ -60,13 +60,13 @@ async def get_thesis(
     session: DbSession,
     thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisResponse]:
-    """Retrieves a specific thesis by ID for the current user."""
     thesis = await thesis_service.get_user_thesis_by_id(
         session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
     )
-    return APIResponse.success(message="論文獲取成功", data=thesis)
+
+    return APIResponse.success(message="Thesis retrieved successfully", data=thesis)
 
 
 @router.put("/{thesis_id}/", response_model=APIResponse[ThesisResponse])
@@ -78,17 +78,22 @@ async def update_thesis(
     session: DbSession,
     thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisResponse]:
-    """Updates a thesis for the current user."""
     updated_thesis = await thesis_service.update_user_thesis(
         session=session,
         thesis_id=thesis_id,
         thesis_data=thesis_data,
         user_id=current_user.id,
     )
-    return APIResponse.success(message="論文更新成功", data=updated_thesis)
+
+    return APIResponse.success(
+        message="Thesis updated successfully", data=updated_thesis,
+    )
 
 
-@router.put("/{thesis_id}/settings/", response_model=APIResponse[ThesisSettingsResponse])
+@router.put(
+    "/{thesis_id}/settings/",
+    response_model=APIResponse[ThesisSettingsResponse],
+)
 @inject
 async def update_thesis_settings(
     thesis_id: UUID,
@@ -97,14 +102,16 @@ async def update_thesis_settings(
     session: DbSession,
     thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisSettingsResponse]:
-    """Updates settings for a thesis."""
     updated = await thesis_service.update_user_thesis_settings(
         session=session,
         thesis_id=thesis_id,
         settings_data=settings_data,
         user_id=current_user.id,
     )
-    return APIResponse.success(message="論文設定更新成功", data=updated)
+
+    return APIResponse.success(
+        message="Thesis settings updated successfully", data=updated,
+    )
 
 
 @router.put(
@@ -119,14 +126,16 @@ async def update_thesis_metadata(
     session: DbSession,
     thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisMetadataResponse]:
-    """Updates metadata for a thesis."""
     updated = await thesis_service.update_user_thesis_metadata(
         session=session,
         thesis_id=thesis_id,
         metadata_data=metadata_data,
         user_id=current_user.id,
     )
-    return APIResponse.success(message="論文元資料更新成功", data=updated)
+
+    return APIResponse.success(
+        message="Thesis metadata updated successfully", data=updated,
+    )
 
 
 @router.delete("/{thesis_id}/", response_model=APIResponse[None], status_code=200)
@@ -137,13 +146,13 @@ async def delete_thesis(
     session: DbSession,
     thesis_service: ThesisServiceDepend,
 ) -> APIResponse[None]:
-    """Deletes a thesis for the current user."""
     await thesis_service.delete_user_thesis(
         session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
     )
-    return APIResponse.success(message="論文刪除成功")
+
+    return APIResponse.success(message="Thesis deleted successfully")
 
 
 @router.post("/upload/", response_model=APIResponse[ThesisResponse], status_code=201)
@@ -155,7 +164,8 @@ async def upload_thesis_file(
     upload_service: UploadServiceDepend,
 ) -> APIResponse[None]:
     if not file.filename:
-        raise HTTPException(status_code=400, detail="檔案名稱不能為空")
+        raise HTTPException(status_code=400, detail="File name must not be empty")
+
     sys_temp = Path(tempfile.gettempdir())
     upload_dir = sys_temp / str(uuid4())
     upload_dir.mkdir()
@@ -169,4 +179,6 @@ async def upload_thesis_file(
         current_user.id,
     )
 
-    return APIResponse.success(message="論文檔案上傳成功,正在背景處理內容提取")
+    return APIResponse.success(
+        message="Thesis file uploaded successfully, content extraction is being processed in the background",
+    )
