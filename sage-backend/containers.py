@@ -108,6 +108,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     export_service: providers.Singleton[ExportService] = providers.Singleton(
         "services.export_service.ExportService",
         thesis_service=thesis_service,
+        affiliation_service=affiliation_service,
     )
     docling_markdown_parser: providers.Singleton[DoclingMarkdownParser] = (
         providers.Singleton(

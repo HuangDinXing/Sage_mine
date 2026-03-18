@@ -26,7 +26,6 @@ from models.thesis import (
     ThesisSettingsUpdateRequest,
     ThesisUpdateRequest,
 )
-from services.affiliation_service import AffiliationService
 from services.export_service import ExportService
 from services.review_service import ReviewService
 from services.thesis_service import ThesisService
@@ -199,19 +198,11 @@ async def generate_thesis_pdf(
         ExportService,
         Depends(Provide[ApplicationContainer.export_service]),
     ],
-    affiliation_service: Annotated[
-        AffiliationService,
-        Depends(Provide[ApplicationContainer.affiliation_service]),
-    ],
 ) -> APIResponse[ThesisResponse]:
-    affiliation = await affiliation_service.get_affiliation(session, current_user.id)
-    if affiliation is None:
-        raise HTTPException(status_code=422, detail="請先設定所屬單位資訊")
     updated_thesis = await export_service.export_pdf(
         session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
-        affiliation=affiliation,
     )
 
     return APIResponse.success(
@@ -230,19 +221,11 @@ async def download_thesis_docx(
         ExportService,
         Depends(Provide[ApplicationContainer.export_service]),
     ],
-    affiliation_service: Annotated[
-        AffiliationService,
-        Depends(Provide[ApplicationContainer.affiliation_service]),
-    ],
 ) -> StreamingResponse:
-    affiliation = await affiliation_service.get_affiliation(session, current_user.id)
-    if affiliation is None:
-        raise HTTPException(status_code=422, detail="請先設定所屬單位資訊")
     path, thesis = await export_service.export_docx(
         session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
-        affiliation=affiliation,
     )
 
     filename = f"{thesis.title or thesis_id}.docx"

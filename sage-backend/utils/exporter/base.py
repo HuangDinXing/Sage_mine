@@ -3,11 +3,13 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+from exceptions.exceptions import ValidationError
+
 if TYPE_CHECKING:
     from models import ThesisResponse
 
 
-class ExportError(Exception):
+class ExportError(ValidationError):
     """Base class for export failures."""
 
 
