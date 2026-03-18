@@ -13,6 +13,7 @@ from .handlers import (
     general_exception_handler,
     http_exception_handler,
     not_found_error_handler,
+    permission_denied_error_handler,
     validation_error_handler,
     validation_exception_handler,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "general_exception_handler",
     "http_exception_handler",
     "not_found_error_handler",
+    "permission_denied_error_handler",
     "validation_error_handler",
     "validation_exception_handler",
 ]

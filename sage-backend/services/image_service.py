@@ -4,6 +4,7 @@ from fastapi import UploadFile
 from pydantic import TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from exceptions.exceptions import NotFoundError, PermissionDeniedError
 from models.db import Image as DBImage
 from models.image import (
     ImageCreateData,
@@ -27,16 +28,11 @@ class ImageService:
         file: UploadFile,
         user_id: UUID,
     ) -> ImageResponse:
-        thesis_repo = ThesisRepository(db_session)
-        thesis = await thesis_repo.get_by_id_and_user(image_data.thesis_id, user_id)
-        if not thesis:
-            msg = "Thesis not found or access denied"
-            raise ValueError(msg)
+        await self._verify_thesis_ownership(db_session, image_data.thesis_id, user_id)
 
         url = await FileUtil.save_uploaded_image(file)
 
         try:
-            # 轉換為 Repository 層格式
             repo_data = ImageCreateData(
                 alt=image_data.alt,
                 path=url,
@@ -48,7 +44,6 @@ class ImageService:
 
             return ImageResponse.model_validate(db_image)
         except Exception:
-            # Cleanup on failure
             FileUtil.delete_file(url)
             raise
 
@@ -58,9 +53,7 @@ class ImageService:
         thesis_id: UUID,
         user_id: UUID,
     ) -> list[ImageResponse]:
-        if not await self._verify_thesis_ownership(db_session, thesis_id, user_id):
-            msg = "Thesis not found or access denied"
-            raise ValueError(msg)
+        await self._verify_thesis_ownership(db_session, thesis_id, user_id)
 
         image_repo = ImageRepository(db_session)
         db_images = await image_repo.get_by_thesis_id(thesis_id)
@@ -72,15 +65,12 @@ class ImageService:
         image_id: UUID,
         user_id: UUID,
         db_session: AsyncSession,
-    ) -> ImageResponse | None:
+    ) -> ImageResponse:
         db_image = await self._get_image_with_ownership_check(
             db_session,
             image_id,
             user_id,
         )
-
-        if not db_image:
-            return None
 
         return ImageResponse.model_validate(db_image)
 
@@ -90,16 +80,13 @@ class ImageService:
         image_data: ImageUpdateRequest,
         user_id: UUID,
         db_session: AsyncSession,
-    ) -> ImageResponse | None:
-        db_image = await self._get_image_with_ownership_check(
+    ) -> ImageResponse:
+        await self._get_image_with_ownership_check(
             db_session,
             image_id,
             user_id,
         )
-        if not db_image:
-            return None
 
-        # 轉換為 Repository 層格式
         repo_data = ImageUpdateData(
             image_id=image_id,
             alt=image_data.alt,
@@ -109,7 +96,7 @@ class ImageService:
         updated_db_image = await image_repo.update(repo_data)
 
         if not updated_db_image:
-            return None
+            raise NotFoundError(resource="Image")
 
         return ImageResponse.model_validate(updated_db_image)
 
@@ -118,51 +105,46 @@ class ImageService:
         image_id: UUID,
         user_id: UUID,
         db_session: AsyncSession,
-    ) -> bool:
+    ) -> None:
         db_image = await self._get_image_with_ownership_check(
             db_session,
             image_id,
             user_id,
         )
-        if not db_image:
-            return False
 
-        # Delete file first
         FileUtil.delete_file(db_image.path)
 
-        # Delete database record
         image_repo = ImageRepository(db_session)
-        return await image_repo.delete(image_id)
+        await image_repo.delete(image_id)
 
     async def _verify_thesis_ownership(
         self,
         db_session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
-    ) -> bool:
-        """Verify that the thesis belongs to the user."""
+    ) -> None:
         thesis_repo = ThesisRepository(db_session)
         thesis = await thesis_repo.get_by_id_and_user(thesis_id, user_id)
-        return thesis is not None
+
+        if not thesis:
+            raise PermissionDeniedError(message="Thesis not found or access denied")
 
     async def _get_image_with_ownership_check(
         self,
         db_session: AsyncSession,
         image_id: UUID,
         user_id: UUID,
-    ) -> DBImage | None:
-        """Get image and verify thesis ownership."""
+    ) -> DBImage:
         image_repo = ImageRepository(db_session)
         db_image = await image_repo.get_by_id(image_id)
 
         if not db_image:
-            return None
+            raise NotFoundError(resource="Image")
 
-        if not await self._verify_thesis_ownership(
+        await self._verify_thesis_ownership(
             db_session,
             db_image.thesis_id,
             user_id,
-        ):
-            return None
+        )
 
         return db_image

@@ -8,6 +8,7 @@ from exceptions.exceptions import (
     AppError,
     ConflictError,
     NotFoundError,
+    PermissionDeniedError,
     ValidationError,
 )
 from models.base import APIResponse
@@ -55,6 +56,18 @@ async def validation_error_handler(
 
     return JSONResponse(
         status_code=status.HTTP_401_UNAUTHORIZED,
+        content=error_response.model_dump(),
+    )
+
+
+async def permission_denied_error_handler(
+    _request: Request, exc: PermissionDeniedError,
+) -> JSONResponse:
+    """處理 PermissionDeniedError。"""
+    error_response = APIResponse.error(message=exc.message, data=None)
+
+    return JSONResponse(
+        status_code=status.HTTP_403_FORBIDDEN,
         content=error_response.model_dump(),
     )
 

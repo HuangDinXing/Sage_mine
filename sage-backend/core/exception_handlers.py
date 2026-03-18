@@ -12,6 +12,7 @@ from exceptions import (
     general_exception_handler,
     http_exception_handler,
     not_found_error_handler,
+    permission_denied_error_handler,
     validation_error_handler,
     validation_exception_handler,
 )
@@ -19,6 +20,7 @@ from exceptions.exceptions import (
     AppError,
     ConflictError,
     NotFoundError,
+    PermissionDeniedError,
     ValidationError,
 )
 
@@ -45,6 +47,7 @@ class ExceptionHandlerRegistry:
             (HTTPException, http_exception_handler),  # type: ignore[list-item]
             (RequestValidationError, validation_exception_handler),
             (NotFoundError, not_found_error_handler),
+            (PermissionDeniedError, permission_denied_error_handler),
             (ConflictError, conflict_error_handler),
             (ValidationError, validation_error_handler),
             (AppError, app_exception_handler),
