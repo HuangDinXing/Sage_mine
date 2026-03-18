@@ -1,22 +1,15 @@
-import asyncio
 import shutil
 import tempfile
-from collections.abc import Generator
 from pathlib import Path
-from typing import Annotated
-from urllib.parse import quote
 from uuid import UUID, uuid4
 
-from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
-from sqlalchemy.ext.asyncio import AsyncSession
+from dependency_injector.wiring import inject
+from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
 
-from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
-from dependencies.database import get_db_session_dependency
+from dependencies.database import DbSession
+from dependencies.services import ThesisServiceDepend, UploadServiceDepend
 from models.base import APIResponse
-from models.review_task import ReviewTaskResult
 from models.thesis import (
     ThesisCreateRequest,
     ThesisMetadataResponse,
@@ -26,22 +19,8 @@ from models.thesis import (
     ThesisSettingsUpdateRequest,
     ThesisUpdateRequest,
 )
-from services.export_service import ExportService
-from services.review_service import ReviewService
-from services.thesis_service import ThesisService
-from services.upload_service import UploadService
-from utils.logging_config import get_logger
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
-logger = get_logger(__name__)
-
-
-def _iter_file_and_delete(path: str) -> Generator[bytes]:
-    try:
-        with Path(path).open("rb") as f:
-            yield from f
-    finally:
-        Path(path).unlink(missing_ok=True)
 
 
 @router.post("/", response_model=APIResponse[ThesisResponse], status_code=201)
@@ -49,17 +28,14 @@ def _iter_file_and_delete(path: str) -> Generator[bytes]:
 async def create_thesis(
     thesis_data: ThesisCreateRequest,
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
-    ],
+    session: DbSession,
+    thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisResponse]:
     """Creates a new thesis."""
     thesis = await thesis_service.create_thesis(
-        session,
-        thesis_data,
-        current_user.id,
+        session=session,
+        thesis_data=thesis_data,
+        user_id=current_user.id,
     )
     return APIResponse.success(message="論文創建成功", data=thesis)
 
@@ -68,11 +44,8 @@ async def create_thesis(
 @inject
 async def get_theses(
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
-    ],
+    session: DbSession,
+    thesis_service: ThesisServiceDepend,
 ) -> APIResponse[list[ThesisResponse]]:
     """Retrieves all theses for the current user."""
     theses = await thesis_service.get_user_theses(session, current_user.id)
@@ -84,17 +57,14 @@ async def get_theses(
 async def get_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
-    ],
+    session: DbSession,
+    thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisResponse]:
     """Retrieves a specific thesis by ID for the current user."""
     thesis = await thesis_service.get_user_thesis_by_id(
-        session,
-        thesis_id,
-        current_user.id,
+        session=session,
+        thesis_id=thesis_id,
+        user_id=current_user.id,
     )
     return APIResponse.success(message="論文獲取成功", data=thesis)
 
@@ -105,11 +75,8 @@ async def update_thesis(
     thesis_id: UUID,
     thesis_data: ThesisUpdateRequest,
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
-    ],
+    session: DbSession,
+    thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisResponse]:
     """Updates a thesis for the current user."""
     updated_thesis = await thesis_service.update_user_thesis(
@@ -127,11 +94,8 @@ async def update_thesis_settings(
     thesis_id: UUID,
     settings_data: ThesisSettingsUpdateRequest,
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
-    ],
+    session: DbSession,
+    thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisSettingsResponse]:
     """Updates settings for a thesis."""
     updated = await thesis_service.update_user_thesis_settings(
@@ -152,11 +116,8 @@ async def update_thesis_metadata(
     thesis_id: UUID,
     metadata_data: ThesisMetadataUpdateRequest,
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
-    ],
+    session: DbSession,
+    thesis_service: ThesisServiceDepend,
 ) -> APIResponse[ThesisMetadataResponse]:
     """Updates metadata for a thesis."""
     updated = await thesis_service.update_user_thesis_metadata(
@@ -173,11 +134,8 @@ async def update_thesis_metadata(
 async def delete_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    thesis_service: Annotated[
-        ThesisService,
-        Depends(Provide[ApplicationContainer.thesis_service]),
-    ],
+    session: DbSession,
+    thesis_service: ThesisServiceDepend,
 ) -> APIResponse[None]:
     """Deletes a thesis for the current user."""
     await thesis_service.delete_user_thesis(
@@ -188,73 +146,14 @@ async def delete_thesis(
     return APIResponse.success(message="論文刪除成功")
 
 
-@router.post("/{thesis_id}/generate-pdf/", response_model=APIResponse[ThesisResponse])
-@inject
-async def generate_thesis_pdf(
-    thesis_id: UUID,
-    current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    export_service: Annotated[
-        ExportService,
-        Depends(Provide[ApplicationContainer.export_service]),
-    ],
-) -> APIResponse[ThesisResponse]:
-    updated_thesis = await export_service.export_pdf(
-        session=session,
-        thesis_id=thesis_id,
-        user_id=current_user.id,
-    )
-
-    return APIResponse.success(
-        message="PDF生成成功",
-        data=updated_thesis,
-    )
-
-
-@router.get("/{thesis_id}/download-docx/")
-@inject
-async def download_thesis_docx(
-    thesis_id: UUID,
-    current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    export_service: Annotated[
-        ExportService,
-        Depends(Provide[ApplicationContainer.export_service]),
-    ],
-) -> StreamingResponse:
-    path, thesis = await export_service.export_docx(
-        session=session,
-        thesis_id=thesis_id,
-        user_id=current_user.id,
-    )
-
-    filename = f"{thesis.title or thesis_id}.docx"
-
-    encoded_filename = quote(filename)
-
-    return StreamingResponse(
-        _iter_file_and_delete(path),
-        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        headers={
-            "Content-Disposition": f"attachment; filename*=UTF-8''{encoded_filename}",
-        },
-    )
-
-
 @router.post("/upload/", response_model=APIResponse[ThesisResponse], status_code=201)
 @inject
 async def upload_thesis_file(
     file: UploadFile,
     current_user: CurrentUser,
     background_tasks: BackgroundTasks,
-    upload_service: Annotated[
-        UploadService,
-        Depends(
-            Provide[ApplicationContainer.upload_service],
-        ),
-    ],
+    upload_service: UploadServiceDepend,
 ) -> APIResponse[None]:
-    # Save the uploaded file to a unique temporary directory to avoid filename collisions
     if not file.filename:
         raise HTTPException(status_code=400, detail="檔案名稱不能為空")
     sys_temp = Path(tempfile.gettempdir())
@@ -271,107 +170,3 @@ async def upload_thesis_file(
     )
 
     return APIResponse.success(message="論文檔案上傳成功,正在背景處理內容提取")
-
-
-# =============================================================================
-# Review Endpoints (Thesis-based)
-# =============================================================================
-
-_review_tasks: set[asyncio.Task[None]] = set()
-
-
-def _on_review_done(task: asyncio.Task[None]) -> None:
-    _review_tasks.discard(task)
-    if not task.cancelled() and (exc := task.exception()):
-        logger.exception("review_task_unhandled_error", error=str(exc))
-
-
-@router.post(
-    "/{thesis_id}/analysis/",
-    response_model=APIResponse[ReviewTaskResult],
-    status_code=202,
-)
-@inject
-async def trigger_thesis_review(
-    thesis_id: UUID,
-    current_user: CurrentUser,
-    review_service: Annotated[
-        ReviewService,
-        Depends(Provide[ApplicationContainer.review_service]),
-    ],
-) -> APIResponse[None]:
-    task = asyncio.create_task(
-        review_service.trigger_review(
-            thesis_id=thesis_id,
-            user_id=current_user.id,
-        ),
-    )
-    _review_tasks.add(task)
-    task.add_done_callback(_on_review_done)
-
-    return APIResponse.success(message="分析已觸發,正在背景執行")
-
-
-@router.get(
-    "/{thesis_id}/analysis/",
-    response_model=APIResponse[ReviewTaskResult],
-)
-@inject
-async def get_thesis_review_result(
-    thesis_id: UUID,
-    current_user: CurrentUser,
-    review_service: Annotated[
-        ReviewService,
-        Depends(Provide[ApplicationContainer.review_service]),
-    ],
-) -> APIResponse[ReviewTaskResult]:
-    result = await review_service.get_review(
-        thesis_id,
-        current_user.id,
-    )
-
-    if result is None:
-        raise HTTPException(
-            status_code=404,
-            detail="論文不存在或尚未進行分析",
-        )
-
-    status_messages = {
-        "pending": "分析待執行",
-        "processing": "分析進行中",
-        "completed": "分析完成",
-        "failed": "分析失敗",
-    }
-
-    return APIResponse.success(
-        message=status_messages.get(result.status, "未知狀態"),
-        data=result,
-    )
-
-
-@router.delete(
-    "/{thesis_id}/analysis/",
-    response_model=APIResponse[None],
-    status_code=200,
-)
-@inject
-async def delete_thesis_review_result(
-    thesis_id: UUID,
-    current_user: CurrentUser,
-    review_service: Annotated[
-        ReviewService,
-        Depends(Provide[ApplicationContainer.review_service]),
-    ],
-) -> APIResponse[None]:
-    deleted = await review_service.delete_review(
-        thesis_id,
-        current_user.id,
-    )
-
-    if not deleted:
-        raise HTTPException(
-            status_code=404,
-            detail="論文不存在或無分析結果",
-        )
-
-    return APIResponse.success(message="分析結果已刪除")
