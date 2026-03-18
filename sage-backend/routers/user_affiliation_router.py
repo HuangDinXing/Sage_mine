@@ -1,12 +1,11 @@
 from typing import Annotated
 
 from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends
 
 from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
-from dependencies.database import get_db_session_dependency
+from dependencies.database import DbSession
 from models import AffiliationResponse, AffiliationUpdateRequest
 from models.base import APIResponse
 from services.affiliation_service import AffiliationService
@@ -17,12 +16,11 @@ router = APIRouter(prefix="/users/me/affiliation", tags=["User Affiliation"])
 @router.get(
     "/",
     response_model=APIResponse[AffiliationResponse],
-    status_code=status.HTTP_200_OK,
 )
 @inject
 async def get_affiliation(
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    session: DbSession,
     service: Annotated[
         AffiliationService,
         Depends(Provide[ApplicationContainer.affiliation_service]),
@@ -39,13 +37,12 @@ async def get_affiliation(
 @router.put(
     "/",
     response_model=APIResponse[AffiliationResponse],
-    status_code=status.HTTP_200_OK,
 )
 @inject
 async def upsert_affiliation(
     affiliation_update: AffiliationUpdateRequest,
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    session: DbSession,
     service: Annotated[
         AffiliationService,
         Depends(Provide[ApplicationContainer.affiliation_service]),
