@@ -1,4 +1,3 @@
-
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
@@ -28,3 +27,6 @@ async def get_db_session_dependency(
     """
     async with database.get_session() as session:
         yield session
+
+
+DbSession = Annotated[AsyncSession, Depends(get_db_session_dependency)]
