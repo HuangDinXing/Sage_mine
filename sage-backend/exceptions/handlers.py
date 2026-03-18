@@ -4,7 +4,12 @@ from fastapi import Request, status
 from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse
 
-from exceptions.exceptions import AppError, NotFoundError
+from exceptions.exceptions import (
+    AppError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from models.base import APIResponse
 
 
@@ -28,6 +33,28 @@ async def not_found_error_handler(
 
     return JSONResponse(
         status_code=status.HTTP_404_NOT_FOUND,
+        content=error_response.model_dump(),
+    )
+
+
+async def conflict_error_handler(_request: Request, exc: ConflictError) -> JSONResponse:
+    """處理 ConflictError。"""
+    error_response = APIResponse.error(message=exc.message, data=None)
+
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content=error_response.model_dump(),
+    )
+
+
+async def validation_error_handler(
+    _request: Request, exc: ValidationError,
+) -> JSONResponse:
+    """處理業務邏輯 ValidationError。"""
+    error_response = APIResponse.error(message=exc.message, data=None)
+
+    return JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
         content=error_response.model_dump(),
     )
 

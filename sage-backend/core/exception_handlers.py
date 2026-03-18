@@ -8,12 +8,19 @@ from fastapi.exceptions import HTTPException, RequestValidationError
 
 from exceptions import (
     app_exception_handler,
+    conflict_error_handler,
     general_exception_handler,
     http_exception_handler,
     not_found_error_handler,
+    validation_error_handler,
     validation_exception_handler,
 )
-from exceptions.exceptions import AppError, NotFoundError
+from exceptions.exceptions import (
+    AppError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -38,6 +45,8 @@ class ExceptionHandlerRegistry:
             (HTTPException, http_exception_handler),  # type: ignore[list-item]
             (RequestValidationError, validation_exception_handler),
             (NotFoundError, not_found_error_handler),
+            (ConflictError, conflict_error_handler),
+            (ValidationError, validation_error_handler),
             (AppError, app_exception_handler),
             (Exception, general_exception_handler),
         ]
