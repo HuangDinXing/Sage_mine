@@ -214,7 +214,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
             thesis_parser=thesis_parser,
             markdown_parser_factory=markdown_parser_factory,
             pdf_converter=pdf_converter,
-            config=config,
             database=database,
             user_config_service=user_config_service,
         )
