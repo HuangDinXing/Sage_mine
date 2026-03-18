@@ -36,7 +36,7 @@ async def register(
 ) -> APIResponse[UserResponse]:
     user = await auth_service.register(user_create, session)
 
-    return APIResponse.success(message="用戶註冊成功", data=user)
+    return APIResponse.success(message="User registered successfully", data=user)
 
 
 @router.post("/login/", response_model=APIResponse[Token])
@@ -50,7 +50,7 @@ async def login(
 ) -> APIResponse[Token]:
     token = await auth_service.login(user_login, session)
 
-    return APIResponse.success(message="登入成功", data=token)
+    return APIResponse.success(message="Login successful", data=token)
 
 
 @router.post("/refresh/", response_model=APIResponse[TokenRefreshResponse])
@@ -67,14 +67,17 @@ async def refresh_token(
         session,
     )
 
-    return APIResponse.success(message="Token 刷新成功", data=result)
+    return APIResponse.success(message="Token refreshed successfully", data=result)
 
 
 @router.get("/me/", response_model=APIResponse[UserResponse])
 async def get_current_user_info(current_user: CurrentUser) -> APIResponse[UserResponse]:
     user_data = UserResponse.model_validate(current_user)
 
-    return APIResponse.success(message="獲取用戶信息成功", data=user_data)
+    return APIResponse.success(
+        message="User info retrieved successfully",
+        data=user_data,
+    )
 
 
 @router.post(
@@ -91,7 +94,7 @@ async def request_password_reset(
 ) -> APIResponse[PasswordResetRequestResponse]:
     result = await auth_service.reset_password_request(password_reset.email, session)
 
-    return APIResponse.success(message="密碼重置請求已處理", data=result)
+    return APIResponse.success(message="Password reset request processed", data=result)
 
 
 @router.post(
@@ -112,4 +115,4 @@ async def confirm_password_reset(
         session,
     )
 
-    return APIResponse.success(message="密碼重置成功", data=result)
+    return APIResponse.success(message="Password reset successful", data=result)
