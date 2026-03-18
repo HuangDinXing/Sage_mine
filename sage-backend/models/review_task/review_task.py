@@ -16,6 +16,18 @@ class ReviewTaskStatus(str, Enum):
     COMPLETED = "completed"
     FAILED = "failed"
 
+    @property
+    def display_message(self) -> str:
+        return _STATUS_MESSAGES.get(self, "未知狀態")
+
+
+_STATUS_MESSAGES: dict[ReviewTaskStatus, str] = {
+    ReviewTaskStatus.PENDING: "分析待執行",
+    ReviewTaskStatus.PROCESSING: "分析進行中",
+    ReviewTaskStatus.COMPLETED: "分析完成",
+    ReviewTaskStatus.FAILED: "分析失敗",
+}
+
 
 class ReviewTask(BaseModel):
     model_config = ConfigDict(
