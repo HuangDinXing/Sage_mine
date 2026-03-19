@@ -62,9 +62,9 @@ class ImageService:
 
     async def get_image_by_id(
         self,
+        db_session: AsyncSession,
         image_id: UUID,
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> ImageResponse:
         db_image = await self._get_image_with_ownership_check(
             db_session,
@@ -76,10 +76,10 @@ class ImageService:
 
     async def update_image(
         self,
+        db_session: AsyncSession,
         image_id: UUID,
         image_data: ImageUpdateRequest,
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> ImageResponse:
         await self._get_image_with_ownership_check(
             db_session,
@@ -102,9 +102,9 @@ class ImageService:
 
     async def delete_image(
         self,
+        db_session: AsyncSession,
         image_id: UUID,
         user_id: UUID,
-        db_session: AsyncSession,
     ) -> None:
         db_image = await self._get_image_with_ownership_check(
             db_session,
@@ -124,9 +124,9 @@ class ImageService:
         user_id: UUID,
     ) -> None:
         thesis_repo = ThesisRepository(db_session)
-        thesis = await thesis_repo.get_by_id_and_user(thesis_id, user_id)
+        exists = await thesis_repo.exists_by_id_and_user(thesis_id, user_id)
 
-        if not thesis:
+        if not exists:
             raise PermissionDeniedError(message="Thesis not found or access denied")
 
     async def _get_image_with_ownership_check(

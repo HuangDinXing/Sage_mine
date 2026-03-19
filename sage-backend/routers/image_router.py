@@ -2,7 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from dependency_injector.wiring import inject
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, File, Form, UploadFile, status
 
 from dependencies.auth import CurrentUser
 from dependencies.database import DbSession
@@ -13,7 +13,7 @@ from models.base import APIResponse
 router = APIRouter(prefix="/images", tags=["image"])
 
 
-@router.post("/", response_model=APIResponse[ImageResponse], status_code=201)
+@router.post("/", response_model=APIResponse[ImageResponse], status_code=status.HTTP_201_CREATED)
 @inject
 async def upload_image(  # noqa: PLR0913
     file: Annotated[UploadFile, File(...)],
@@ -60,9 +60,9 @@ async def get_image(
     db_session: DbSession,
 ) -> APIResponse[ImageResponse]:
     image = await image_service.get_image_by_id(
+        db_session,
         image_id,
         current_user.id,
-        db_session,
     )
 
     return APIResponse.success(message="圖片獲取成功", data=image)
@@ -78,16 +78,16 @@ async def update_image(
     db_session: DbSession,
 ) -> APIResponse[ImageResponse]:
     updated_image = await image_service.update_image(
+        db_session,
         image_id,
         image_data,
         current_user.id,
-        db_session,
     )
 
     return APIResponse.success(message="圖片更新成功", data=updated_image)
 
 
-@router.delete("/{image_id}/", response_model=APIResponse[None], status_code=200)
+@router.delete("/{image_id}/", response_model=APIResponse[None])
 @inject
 async def delete_image(
     image_id: UUID,
@@ -96,9 +96,9 @@ async def delete_image(
     db_session: DbSession,
 ) -> APIResponse[None]:
     await image_service.delete_image(
+        db_session,
         image_id,
         current_user.id,
-        db_session,
     )
 
     return APIResponse.success(message="圖片刪除成功")

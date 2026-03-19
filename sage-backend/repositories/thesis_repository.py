@@ -161,6 +161,19 @@ class ThesisRepository:
         )
         return result.scalar_one_or_none()
 
+    async def exists_by_id_and_user(
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
+    ) -> bool:
+        result = await self.session.execute(
+            select(DBThesis.id).where(
+                DBThesis.id == thesis_id,
+                DBThesis.user_id == user_id,
+            ),
+        )
+        return result.scalar_one_or_none() is not None
+
     async def update(self, data: ThesisUpdateData) -> DBThesis | None:
         update_data = data.model_dump(
             exclude={"thesis_id", "authors", "keywords", "references"},
