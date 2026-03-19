@@ -30,14 +30,14 @@ PydanticModelType = TypeVar("PydanticModelType", bound=BaseModel)
 
 
 class ThesisRepository:
-    _RELATION_OPTIONS: ClassVar[dict[str, object]] = {
-        "authors": lambda: selectinload(DBThesis.authors),
-        "keywords": lambda: selectinload(DBThesis.keywords),
-        "references": lambda: selectinload(DBThesis.references),
-        "thesis_settings": lambda: selectinload(DBThesis.thesis_settings),
-        "thesis_metadata": lambda: selectinload(DBThesis.thesis_metadata),
-        "conversations": lambda: selectinload(DBThesis.conversations),
-        "review_task": lambda: selectinload(DBThesis.review_task),
+    _RELATION_LOADERS: ClassVar[dict[str, object]] = {
+        "authors": selectinload(DBThesis.authors),
+        "keywords": selectinload(DBThesis.keywords),
+        "references": selectinload(DBThesis.references),
+        "thesis_settings": selectinload(DBThesis.thesis_settings),
+        "thesis_metadata": selectinload(DBThesis.thesis_metadata),
+        "conversations": selectinload(DBThesis.conversations),
+        "review_task": selectinload(DBThesis.review_task),
     }
 
     DEFAULT_RELATIONS: ClassVar[set[str]] = {
@@ -56,17 +56,13 @@ class ThesisRepository:
         self,
         load_relations: set[str] | None = None,
     ) -> Select[tuple[DBThesis]]:
-        """Build a select query with relationships eagerly loaded.
-
-        Args:
-            load_relations: Set of relation names to load.
-                If None, loads DEFAULT_RELATIONS.
-        """
         query = select(DBThesis)
         relations = load_relations if load_relations is not None else self.DEFAULT_RELATIONS
+
         for name in relations:
-            if name in self._RELATION_OPTIONS:
-                query = query.options(self._RELATION_OPTIONS[name]())
+            if name in self._RELATION_LOADERS:
+                query = query.options(self._RELATION_LOADERS[name])
+
         return query
 
     def _add_related_items(
@@ -75,16 +71,6 @@ class ThesisRepository:
         items_data: list[PydanticModelType],
         thesis_id: UUID,
     ) -> list[DBModelType]:
-        """Generic method to create related items for a thesis.
-
-        Args:
-            db_model_class: The SQLAlchemy model class (e.g., DBAuthor, DBKeyword)
-            items_data: List of Pydantic models containing the data
-            thesis_id: The thesis ID to associate with
-
-        Returns:
-            List of created DB model instances
-        """
         items = [
             db_model_class(thesis_id=thesis_id, **item.model_dump())  # type: ignore[call-arg]
             for item in items_data
@@ -98,21 +84,11 @@ class ThesisRepository:
         items_data: list[PydanticModelType],
         thesis_id: UUID,
     ) -> None:
-        """Generic method to replace related items for a thesis.
-
-        Args:
-            db_model_class: The SQLAlchemy model class (e.g., DBAuthor, DBKeyword)
-            items_data: List of Pydantic models containing the new data
-            thesis_id: The thesis ID to associate with
-        """
-        # Delete existing items
         await self.session.execute(
             sqlalchemy_delete(db_model_class).where(
                 db_model_class.thesis_id == thesis_id,  # type: ignore[attr-defined]
             ),
         )
-
-        # Add new items
         self._add_related_items(db_model_class, items_data, thesis_id)
 
     async def create(self, data: ThesisCreateData) -> DBThesis:
@@ -135,7 +111,6 @@ class ThesisRepository:
             **ThesisSettings().model_dump(),
         )
         self.session.add(thesis_settings)
-
         await self.session.flush()
 
         await self.session.refresh(
@@ -232,16 +207,10 @@ class ThesisRepository:
 
         if data.authors is not None:
             await self._replace_related_items(DBAuthor, data.authors, data.thesis_id)
-
         if data.keywords is not None:
             await self._replace_related_items(DBKeyword, data.keywords, data.thesis_id)
-
         if data.references is not None:
-            await self._replace_related_items(
-                DBReference,
-                data.references,
-                data.thesis_id,
-            )
+            await self._replace_related_items(DBReference, data.references, data.thesis_id)
 
         await self.session.flush()
 
@@ -263,7 +232,7 @@ class ThesisRepository:
     async def delete(self, thesis_id: UUID) -> bool:
         stmt = sqlalchemy_delete(DBThesis).where(DBThesis.id == thesis_id)
         result: CursorResult[tuple[()]] = await self.session.execute(stmt)  # type: ignore[assignment]
-        return bool(result.rowcount and result.rowcount > 0)
+        return (result.rowcount or 0) > 0
 
     async def update_thesis_settings(
         self,
@@ -275,7 +244,6 @@ class ThesisRepository:
             ),
         )
         existing = result.scalar_one_or_none()
-
         values = data.model_dump(exclude={"thesis_id"})
 
         if existing:
@@ -303,7 +271,6 @@ class ThesisRepository:
             ),
         )
         existing = result.scalar_one_or_none()
-
         values = data.model_dump(exclude={"thesis_id"})
 
         if existing:
