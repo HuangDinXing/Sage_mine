@@ -11,6 +11,7 @@ from services.image_service import ImageService
 from services.review_service import ReviewService
 from services.thesis_service import ThesisService
 from services.upload_service import UploadService
+from services.user_config_service import UserConfigService
 
 ThesisServiceDepend = Annotated[
     ThesisService,
@@ -35,4 +36,9 @@ ImageServiceDepend = Annotated[
 UploadServiceDepend = Annotated[
     UploadService,
     Depends(Provide[ApplicationContainer.upload_service]),
+]
+
+UserConfigServiceDepend = Annotated[
+    UserConfigService,
+    Depends(Provide[ApplicationContainer.user_config_service]),
 ]
