@@ -4,7 +4,6 @@ from uuid import UUID
 from fastapi import HTTPException
 from langchain_core.messages import SystemMessage
 from langchain_core.output_parsers import StrOutputParser
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.agent import Agent
 from agents.common.agent_utils import is_tool_call_message
@@ -13,8 +12,7 @@ from models import Message
 from models.agent import ChatRequestData
 from models.conversation import ConversationCreateData, ConversationResponse
 from models.thesis.thesis import ThesisResponse
-from repositories.conversation_repository import ConversationRepository
-from repositories.thesis_repository import ThesisRepository
+from uow import UnitOfWork
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -23,16 +21,17 @@ logger = get_logger(__name__)
 class ConversationService:
     def __init__(
         self,
+        uow: UnitOfWork,
         checkpoint_manager: CheckpointManager,
         agent: Agent,
     ) -> None:
+        self._uow = uow
         self.__checkpoint_manager = checkpoint_manager
         self.__agent = agent
 
     async def create_conversation(
         self,
         thesis_id: UUID,
-        session: AsyncSession,
         name: str | None = None,
     ) -> ConversationResponse:
         repo_data = ConversationCreateData(
@@ -40,17 +39,14 @@ class ConversationService:
             name=name,
         )
 
-        conversation_repository = ConversationRepository(session=session)
-        conversation = await conversation_repository.create(repo_data)
+        conversation = await self._uow.conversations.create(repo_data)
         return ConversationResponse.model_validate(conversation)
 
     async def get_conversations_by_thesis_id(
         self,
         thesis_id: UUID,
-        session: AsyncSession,
     ) -> list[ConversationResponse]:
-        conversation_repository = ConversationRepository(session=session)
-        conversations = await conversation_repository.get_by_thesis_id(thesis_id)
+        conversations = await self._uow.conversations.get_by_thesis_id(thesis_id)
 
         return [
             ConversationResponse.model_validate(conversation)
@@ -60,10 +56,8 @@ class ConversationService:
     async def __get_conversation_by_id(
         self,
         conversation_id: UUID,
-        session: AsyncSession,
     ) -> ConversationResponse | None:
-        conversation_repository = ConversationRepository(session=session)
-        conversation = await conversation_repository.get_by_id(conversation_id)
+        conversation = await self._uow.conversations.get_by_id(conversation_id)
 
         return (
             ConversationResponse.model_validate(conversation) if conversation else None
@@ -72,10 +66,8 @@ class ConversationService:
     async def chat(
         self,
         request: ChatRequestData,
-        session: AsyncSession,
     ) -> None:
-        thesis_repository = ThesisRepository(session=session)
-        db_thesis = await thesis_repository.get_by_id(request.thesis_id)
+        db_thesis = await self._uow.theses.get_by_id(request.thesis_id)
 
         if not db_thesis:
             logger.warning(
@@ -89,12 +81,11 @@ class ConversationService:
         thesis = ThesisResponse.model_validate(db_thesis)
 
         conversation = await self.__get_conversation_by_id(
-            request.conversation_id, session,
+            request.conversation_id,
         )
         if not conversation:
             conversation = await self.create_conversation(
                 thesis_id=request.thesis_id,
-                session=session,
                 name=thesis.title,
             )
 
@@ -119,9 +110,8 @@ class ConversationService:
     async def get_conversation_history(
         self,
         conversation_id: UUID,
-        session: AsyncSession,
     ) -> list[Message]:
-        conversation = await self.__get_conversation_by_id(conversation_id, session)
+        conversation = await self.__get_conversation_by_id(conversation_id)
         if not conversation:
             raise HTTPException(status_code=404, detail="Conversation not found")
 
@@ -152,13 +142,11 @@ class ConversationService:
     async def delete_conversation(
         self,
         conversation_id: UUID,
-        session: AsyncSession,
     ) -> bool:
-        conversation = await self.__get_conversation_by_id(conversation_id, session)
+        conversation = await self.__get_conversation_by_id(conversation_id)
         if not conversation:
             raise HTTPException(status_code=404, detail="Conversation not found")
 
         await self.__checkpoint_manager.delete_checkpoint(conversation_id)
 
-        conversation_repository = ConversationRepository(session=session)
-        return await conversation_repository.delete(conversation_id)
+        return await self._uow.conversations.delete(conversation_id)

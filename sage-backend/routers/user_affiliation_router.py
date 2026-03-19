@@ -1,14 +1,9 @@
-from typing import Annotated
+from fastapi import APIRouter
 
-from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends
-
-from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
-from dependencies.database import DbSession
+from dependencies.services import AffiliationServiceDep
 from models import AffiliationResponse, AffiliationUpdateRequest
 from models.base import APIResponse
-from services.affiliation_service import AffiliationService
 
 router = APIRouter(prefix="/users/me/affiliation", tags=["User Affiliation"])
 
@@ -17,16 +12,11 @@ router = APIRouter(prefix="/users/me/affiliation", tags=["User Affiliation"])
     "/",
     response_model=APIResponse[AffiliationResponse],
 )
-@inject
 async def get_affiliation(
     current_user: CurrentUser,
-    session: DbSession,
-    service: Annotated[
-        AffiliationService,
-        Depends(Provide[ApplicationContainer.affiliation_service]),
-    ],
+    service: AffiliationServiceDep,
 ) -> APIResponse[AffiliationResponse]:
-    affiliation = await service.get_affiliation(session, current_user.id)
+    affiliation = await service.get_affiliation(current_user.id)
 
     return APIResponse.success(
         message="Affiliation retrieved successfully",
@@ -38,18 +28,12 @@ async def get_affiliation(
     "/",
     response_model=APIResponse[AffiliationResponse],
 )
-@inject
 async def upsert_affiliation(
     affiliation_update: AffiliationUpdateRequest,
     current_user: CurrentUser,
-    session: DbSession,
-    service: Annotated[
-        AffiliationService,
-        Depends(Provide[ApplicationContainer.affiliation_service]),
-    ],
+    service: AffiliationServiceDep,
 ) -> APIResponse[AffiliationResponse]:
     affiliation = await service.upsert_affiliation(
-        session,
         current_user.id,
         affiliation_update,
     )

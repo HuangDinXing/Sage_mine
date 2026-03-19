@@ -3,13 +3,11 @@ from pathlib import Path
 from urllib.parse import quote
 from uuid import UUID
 
-from dependency_injector.wiring import inject
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from dependencies.auth import CurrentUser
-from dependencies.database import DbSession
-from dependencies.services import ExportServiceDepend
+from dependencies.services import ExportServiceDep
 from models.base import APIResponse
 from models.thesis import ThesisResponse
 
@@ -25,15 +23,12 @@ def _iter_file_and_delete(path: str) -> Generator[bytes]:
 
 
 @router.post("/{thesis_id}/generate-pdf/", response_model=APIResponse[ThesisResponse])
-@inject
 async def generate_pdf(
     thesis_id: UUID,
     current_user: CurrentUser,
-    session: DbSession,
-    export_service: ExportServiceDepend,
+    export_service: ExportServiceDep,
 ) -> APIResponse[ThesisResponse]:
     updated_thesis = await export_service.export_pdf(
-        session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
     )
@@ -45,15 +40,12 @@ async def generate_pdf(
 
 
 @router.get("/{thesis_id}/download-docx/")
-@inject
 async def download_docx(
     thesis_id: UUID,
     current_user: CurrentUser,
-    session: DbSession,
-    export_service: ExportServiceDepend,
+    export_service: ExportServiceDep,
 ) -> StreamingResponse:
     path, thesis = await export_service.export_docx(
-        session=session,
         thesis_id=thesis_id,
         user_id=current_user.id,
     )

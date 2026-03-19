@@ -1,7 +1,5 @@
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from exceptions.exceptions import NotFoundError
 from models import (
     ThesisCreateData,
@@ -16,10 +14,9 @@ from models import (
     ThesisUpdateData,
     ThesisUpdateRequest,
 )
-from models.db import Thesis as DBThesis
-from repositories.image_repository import ImageRepository
-from repositories.thesis_repository import ThesisRepository
+from models.db import Thesis
 from services.user_config_service import UserConfigService
+from uow import UnitOfWork
 from utils import Config, FileUtil
 from utils.logging_config import get_logger
 from utils.thesis_vector import ThesisVector
@@ -28,19 +25,22 @@ logger = get_logger(__name__)
 
 
 class ThesisService:
-    def __init__(self, config: Config, user_config_service: UserConfigService):
-        self.config = config
+    def __init__(
+        self,
+        uow: UnitOfWork,
+        config: Config,
+        user_config_service: UserConfigService,
+    ):
+        self._uow = uow
+        self._config = config
         self._user_config_service = user_config_service
 
     async def _delete_thesis_files(
         self,
-        session: AsyncSession,
         thesis_id: UUID,
-        thesis: DBThesis,
+        thesis: Thesis,
     ) -> None:
-        image_repository = ImageRepository(session=session)
-
-        images = await image_repository.get_by_thesis_id(thesis_id)
+        images = await self._uow.images.get_by_thesis_id(thesis_id)
 
         for image in images:
             try:
@@ -62,13 +62,10 @@ class ThesisService:
 
     async def create_thesis(
         self,
-        session: AsyncSession,
         thesis_data: ThesisCreateRequest,
         user_id: UUID,
     ) -> ThesisResponse:
-        thesis_repository = ThesisRepository(session=session)
-
-        db_thesis = await thesis_repository.create(
+        db_thesis = await self._uow.theses.create(
             data=ThesisCreateData.model_validate(
                 {**thesis_data.model_dump(), "user_id": user_id},
             ),
@@ -78,12 +75,9 @@ class ThesisService:
 
     async def update_thesis(
         self,
-        session: AsyncSession,
         update_data: ThesisUpdateData,
     ) -> ThesisResponse:
-        thesis_repository = ThesisRepository(session=session)
-
-        updated_db_thesis = await thesis_repository.update(update_data)
+        updated_db_thesis = await self._uow.theses.update(update_data)
 
         if not updated_db_thesis:
             raise NotFoundError(resource="Thesis")
@@ -92,24 +86,18 @@ class ThesisService:
 
     async def get_user_theses(
         self,
-        session: AsyncSession,
         user_id: UUID,
     ) -> list[ThesisResponse]:
-        thesis_repository = ThesisRepository(session=session)
-
-        db_theses = await thesis_repository.get_by_user_id(user_id)
+        db_theses = await self._uow.theses.get_by_user_id(user_id)
 
         return [ThesisResponse.model_validate(db_thesis) for db_thesis in db_theses]
 
     async def get_user_thesis_by_id(
         self,
-        session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
     ) -> ThesisResponse:
-        thesis_repository = ThesisRepository(session=session)
-
-        db_thesis = await thesis_repository.get_by_id_and_user(thesis_id, user_id)
+        db_thesis = await self._uow.theses.get_by_id_and_user(thesis_id, user_id)
 
         if not db_thesis:
             raise NotFoundError(resource="Thesis")
@@ -118,14 +106,11 @@ class ThesisService:
 
     async def update_user_thesis(
         self,
-        session: AsyncSession,
         thesis_id: UUID,
         thesis_data: ThesisUpdateRequest,
         user_id: UUID,
     ) -> ThesisResponse:
-        thesis_repository = ThesisRepository(session=session)
-
-        existing_thesis = await thesis_repository.get_by_id_and_user(
+        existing_thesis = await self._uow.theses.get_by_id_and_user(
             thesis_id,
             user_id,
         )
@@ -137,12 +122,11 @@ class ThesisService:
             {**thesis_data.model_dump(), "thesis_id": thesis_id},
         )
 
-        updated_db_thesis = await thesis_repository.update(data=update_data)
+        updated_db_thesis = await self._uow.theses.update(data=update_data)
         if not updated_db_thesis:
             raise NotFoundError(resource="Thesis")
 
         user_config = await self._user_config_service.get_or_create_config(
-            session,
             user_id,
         )
 
@@ -159,13 +143,10 @@ class ThesisService:
 
     async def delete_user_thesis(
         self,
-        session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
     ) -> None:
-        thesis_repository = ThesisRepository(session=session)
-
-        existing_thesis = await thesis_repository.get_by_id_and_user(
+        existing_thesis = await self._uow.theses.get_by_id_and_user(
             thesis_id,
             user_id,
         )
@@ -173,23 +154,20 @@ class ThesisService:
         if not existing_thesis:
             raise NotFoundError(resource="Thesis")
 
-        await self._delete_thesis_files(session, thesis_id, existing_thesis)
+        await self._delete_thesis_files(thesis_id, existing_thesis)
 
         thesis_vector = ThesisVector()
         await thesis_vector.delete_thesis(thesis_id)
 
-        await thesis_repository.delete(thesis_id)
+        await self._uow.theses.delete(thesis_id)
 
     async def update_user_thesis_settings(
         self,
-        session: AsyncSession,
         thesis_id: UUID,
         settings_data: ThesisSettingsUpdateRequest,
         user_id: UUID,
     ) -> ThesisSettingsResponse:
-        thesis_repository = ThesisRepository(session=session)
-
-        existing_thesis = await thesis_repository.get_by_id_and_user(
+        existing_thesis = await self._uow.theses.get_by_id_and_user(
             thesis_id,
             user_id,
         )
@@ -200,7 +178,7 @@ class ThesisService:
             {**settings_data.model_dump(), "thesis_id": thesis_id},
         )
 
-        updated = await thesis_repository.update_thesis_settings(update_data)
+        updated = await self._uow.theses.update_thesis_settings(update_data)
         if not updated:
             raise NotFoundError(resource="Thesis settings")
 
@@ -208,14 +186,11 @@ class ThesisService:
 
     async def update_user_thesis_metadata(
         self,
-        session: AsyncSession,
         thesis_id: UUID,
         metadata_data: ThesisMetadataUpdateRequest,
         user_id: UUID,
     ) -> ThesisMetadataResponse:
-        thesis_repository = ThesisRepository(session=session)
-
-        existing_thesis = await thesis_repository.get_by_id_and_user(
+        existing_thesis = await self._uow.theses.get_by_id_and_user(
             thesis_id,
             user_id,
         )
@@ -226,7 +201,7 @@ class ThesisService:
             {**metadata_data.model_dump(), "thesis_id": thesis_id},
         )
 
-        updated = await thesis_repository.update_thesis_metadata(update_data)
+        updated = await self._uow.theses.update_thesis_metadata(update_data)
         if not updated:
             raise NotFoundError(resource="Thesis metadata")
 

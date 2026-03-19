@@ -3,12 +3,15 @@ from uuid import UUID
 from dependency_injector.wiring import Provide, inject
 from pydantic import BaseModel
 
+from agents.agent import Agent
+from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.task_manager import TaskManager, TaskStatus
 from containers import ApplicationContainer
 from db.database import Database
 from exceptions.exceptions import TaskNotFoundError
 from models.agent import ChatRequestData
 from services.conversation_service import ConversationService
+from uow import UnitOfWork
 from utils.background_tasks import BackgroundTaskSet
 from websocket.context import RPCContext
 from websocket.method_registry import MethodRegistry
@@ -24,19 +27,23 @@ class Response(BaseModel):
 @inject
 async def _execute_chat_task(
     request: ChatRequestData,
-    conversation_service: ConversationService = Provide[
-        ApplicationContainer.conversation_service
-    ],
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
     database: Database = Provide[ApplicationContainer.database],
+    checkpoint_manager: CheckpointManager = Provide[ApplicationContainer.checkpoint_manager],
+    agent: Agent = Provide[ApplicationContainer.agent],
 ) -> None:
     async with (
         task_manager.track_task(request.client_id),
         database.get_session() as session,
     ):
+        uow = UnitOfWork(session)
+        conversation_service = ConversationService(
+            uow=uow,
+            checkpoint_manager=checkpoint_manager,
+            agent=agent,
+        )
         await conversation_service.chat(
             request=request,
-            session=session,
         )
 
 

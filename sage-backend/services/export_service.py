@@ -2,8 +2,6 @@ import asyncio
 from typing import Literal
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from exceptions.exceptions import NotFoundError, ValidationError
 from models import ThesisResponse
 from models.thesis import ThesisUpdateData
@@ -29,7 +27,6 @@ class ExportService:
 
     async def export_pdf(
         self,
-        session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
     ) -> ThesisResponse:
@@ -39,10 +36,9 @@ class ExportService:
             user_id=str(user_id),
         )
 
-        affiliation = await self._get_affiliation(session, user_id)
+        affiliation = await self._get_affiliation(user_id)
 
         thesis = await self._thesis_service.get_user_thesis_by_id(
-            session,
             thesis_id,
             user_id,
         )
@@ -61,7 +57,6 @@ class ExportService:
             )
 
             updated_thesis = await self._thesis_service.update_thesis(
-                session,
                 update_data,
             )
         except Exception:
@@ -77,7 +72,6 @@ class ExportService:
 
     async def export_docx(
         self,
-        session: AsyncSession,
         thesis_id: UUID,
         user_id: UUID,
     ) -> tuple[str, ThesisResponse]:
@@ -87,10 +81,9 @@ class ExportService:
             user_id=str(user_id),
         )
 
-        affiliation = await self._get_affiliation(session, user_id)
+        affiliation = await self._get_affiliation(user_id)
 
         thesis = await self._thesis_service.get_user_thesis_by_id(
-            session,
             thesis_id,
             user_id,
         )
@@ -103,11 +96,10 @@ class ExportService:
 
     async def _get_affiliation(
         self,
-        session: AsyncSession,
         user_id: UUID,
     ) -> AffiliationResponse:
         try:
-            return await self._affiliation_service.get_affiliation(session, user_id)
+            return await self._affiliation_service.get_affiliation(user_id)
         except NotFoundError:
             raise ValidationError(message="請先設定所屬單位資訊") from None
 

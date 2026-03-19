@@ -1,20 +1,14 @@
-
-from typing import Annotated
-
-from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
 from agents.review.rule_parser import parse_rules
-from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
-from dependencies.database import DbSession
+from dependencies.services import UserConfigServiceDep
 from models import (
     Rule,
     UserConfigResponse,
     UserConfigUpdateRequest,
 )
 from models.base import APIResponse
-from services.user_config_service import UserConfigService
 
 router = APIRouter(prefix="/user-config", tags=["User Config"])
 
@@ -23,16 +17,11 @@ router = APIRouter(prefix="/user-config", tags=["User Config"])
     "/",
     response_model=APIResponse[UserConfigResponse],
 )
-@inject
 async def get_user_config(
     current_user: CurrentUser,
-    session: DbSession,
-    service: Annotated[
-        UserConfigService,
-        Depends(Provide[ApplicationContainer.user_config_service]),
-    ],
+    service: UserConfigServiceDep,
 ) -> APIResponse[UserConfigResponse]:
-    config_response = await service.get_or_create_config(session, current_user.id)
+    config_response = await service.get_or_create_config(current_user.id)
 
     return APIResponse.success(
         message="User config retrieved successfully",
@@ -44,18 +33,12 @@ async def get_user_config(
     "/",
     response_model=APIResponse[UserConfigResponse],
 )
-@inject
 async def upsert_user_config(
     config_update: UserConfigUpdateRequest,
     current_user: CurrentUser,
-    session: DbSession,
-    service: Annotated[
-        UserConfigService,
-        Depends(Provide[ApplicationContainer.user_config_service]),
-    ],
+    service: UserConfigServiceDep,
 ) -> APIResponse[UserConfigResponse]:
     config_response = await service.upsert_config(
-        session,
         current_user.id,
         config_update,
     )

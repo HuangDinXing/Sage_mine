@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from agents.common.notification import Notification
     from db.database import Database
     from models.thesis.thesis import ThesisResponse
-    from services.user_config_service import UserConfigService
     from utils import Config
 
 _LANGUAGE_LABEL_MAP = {
@@ -33,21 +32,19 @@ _LANGUAGE_LABEL_MAP = {
 
 
 class Agent:
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
         model_name: str,
         checkpoint_manager: CheckpointManager,
         config: Config,
         notification: Notification,
         database: Database,
-        user_config_service: UserConfigService,
     ) -> None:
         self.__notification = notification
         self._model_name = model_name
         self._checkpoint_manager = checkpoint_manager
         self._config = config
         self._database = database
-        self._user_config_service = user_config_service
 
     async def chat(
         self,
@@ -58,9 +55,13 @@ class Agent:
         thesis: ThesisResponse,
     ) -> None:
         try:
+            from services.user_config_service import UserConfigService  # noqa: PLC0415
+            from uow import UnitOfWork  # noqa: PLC0415
+
             async with self._database.get_session() as session:
-                user_config = await self._user_config_service.get_or_create_config(
-                    session=session,
+                uow = UnitOfWork(session)
+                user_config_service = UserConfigService(uow)
+                user_config = await user_config_service.get_or_create_config(
                     user_id=user_id,
                 )
 

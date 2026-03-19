@@ -8,9 +8,10 @@ from db.database import Database
 from exceptions.exceptions import DocumentUploadError, ValidationError
 from models import ThesisCreateRequest, ThesisResponse, ThesisUpdateData
 from models.image import ImageCreateData
-from repositories.image_repository import ImageRepository
 from services.thesis_service import ThesisService
 from services.user_config_service import UserConfigService
+from uow import UnitOfWork
+from utils import Config
 from utils.converter import PdfConverter
 from utils.file_util import FileUtil
 from utils.logging_config import get_logger
@@ -25,21 +26,19 @@ VALID_EXTENSIONS = (".docx", ".pdf")
 
 
 class UploadService:
-    def __init__(  # noqa: PLR0913
+    def __init__(
         self,
-        thesis_service: ThesisService,
         thesis_parser: ThesisParser,
         markdown_parser_factory: MarkdownParserFactory,
         pdf_converter: PdfConverter,
         database: Database,
-        user_config_service: UserConfigService,
+        config: Config,
     ):
-        self._thesis_service = thesis_service
         self._parser = thesis_parser
         self._markdown_parser_factory = markdown_parser_factory
         self._pdf_converter = pdf_converter
         self._database = database
-        self._user_config_service = user_config_service
+        self._config = config
 
     async def upload(self, file_path: Path, user_id: UUID) -> ThesisResponse:
         filename = file_path.name
@@ -49,8 +48,9 @@ class UploadService:
 
             pdf_url = await self._pdf_converter.store_as_pdf(file_path)
             async with self._database.get_session() as session:
-                user_config = await self._user_config_service.get_or_create_config(
-                    session,
+                uow = UnitOfWork(session)
+                user_config_service = UserConfigService(uow)
+                user_config = await user_config_service.get_or_create_config(
                     user_id,
                 )
 
@@ -119,6 +119,7 @@ class UploadService:
     ) -> ThesisResponse:
         try:
             async with self._database.get_session() as session:
+                uow = UnitOfWork(session)
                 update_data = ThesisUpdateData.model_validate(
                     {
                         **result.model_dump(),
@@ -126,8 +127,12 @@ class UploadService:
                         "pdf_path": pdf_url,
                     },
                 )
-                return await self._thesis_service.update_thesis(
-                    session,
+                thesis_service = ThesisService(
+                    uow=uow,
+                    config=self._config,
+                    user_config_service=UserConfigService(uow),
+                )
+                return await thesis_service.update_thesis(
                     update_data,
                 )
         except Exception:
@@ -179,14 +184,18 @@ class UploadService:
     ) -> ThesisResponse:
         try:
             async with self._database.get_session() as session:
-                result = await self._thesis_service.create_thesis(
-                    session,
+                uow = UnitOfWork(session)
+                thesis_service = ThesisService(
+                    uow=uow,
+                    config=self._config,
+                    user_config_service=UserConfigService(uow),
+                )
+                result = await thesis_service.create_thesis(
                     thesis,
                     user_id,
                 )
-                image_repo = ImageRepository(session)
                 for image_data in images:
-                    await image_repo.create(
+                    await uow.images.create(
                         ImageCreateData(
                             alt=image_data["alt"],
                             path=image_data["url"],

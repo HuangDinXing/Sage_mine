@@ -1,8 +1,7 @@
-from dependency_injector.wiring import inject
 from fastapi import APIRouter, Request, status
 
-from dependencies.auth import AuthServiceDepend, CurrentUser
-from dependencies.database import DbSession
+from dependencies.auth import CurrentUser
+from dependencies.services import AuthServiceDep
 from middleware.rate_limit import limiter
 from models import (
     PasswordReset,
@@ -27,44 +26,37 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     status_code=status.HTTP_201_CREATED,
 )
 @limiter.limit("10/minute")
-@inject
 async def register(
     request: Request,  # noqa: ARG001
     user_create: UserCreateRequest,
-    session: DbSession,
-    auth_service: AuthServiceDepend,
+    auth_service: AuthServiceDep,
 ) -> APIResponse[UserResponse]:
-    user = await auth_service.register(user_create, session)
+    user = await auth_service.register(user_create)
 
     return APIResponse.success(message="User registered successfully", data=user)
 
 
 @router.post("/login/", response_model=APIResponse[Token])
 @limiter.limit("10/minute")
-@inject
 async def login(
     request: Request,  # noqa: ARG001
     user_login: UserLogin,
-    session: DbSession,
-    auth_service: AuthServiceDepend,
+    auth_service: AuthServiceDep,
 ) -> APIResponse[Token]:
-    token = await auth_service.login(user_login, session)
+    token = await auth_service.login(user_login)
 
     return APIResponse.success(message="Login successful", data=token)
 
 
 @router.post("/refresh/", response_model=APIResponse[TokenRefreshResponse])
 @limiter.limit("30/minute")
-@inject
 async def refresh_token(
     request: Request,  # noqa: ARG001
     token_refresh: TokenRefresh,
-    session: DbSession,
-    auth_service: AuthServiceDepend,
+    auth_service: AuthServiceDep,
 ) -> APIResponse[TokenRefreshResponse]:
     result = await auth_service.refresh_access_token(
         token_refresh.refresh_token,
-        session,
     )
 
     return APIResponse.success(message="Token refreshed successfully", data=result)
@@ -85,14 +77,12 @@ async def get_current_user_info(current_user: CurrentUser) -> APIResponse[UserRe
     response_model=APIResponse[PasswordResetRequestResponse],
 )
 @limiter.limit("5/hour")
-@inject
 async def request_password_reset(
     request: Request,  # noqa: ARG001
     password_reset: PasswordReset,
-    session: DbSession,
-    auth_service: AuthServiceDepend,
+    auth_service: AuthServiceDep,
 ) -> APIResponse[PasswordResetRequestResponse]:
-    result = await auth_service.reset_password_request(password_reset.email, session)
+    result = await auth_service.reset_password_request(password_reset.email)
 
     return APIResponse.success(message="Password reset request processed", data=result)
 
@@ -102,17 +92,14 @@ async def request_password_reset(
     response_model=APIResponse[PasswordResetConfirmResponse],
 )
 @limiter.limit("5/hour")
-@inject
 async def confirm_password_reset(
     request: Request,  # noqa: ARG001
     reset_data: PasswordResetConfirm,
-    session: DbSession,
-    auth_service: AuthServiceDepend,
+    auth_service: AuthServiceDep,
 ) -> APIResponse[PasswordResetConfirmResponse]:
     result = await auth_service.reset_password_confirm(
         reset_data.token,
         reset_data.new_password,
-        session,
     )
 
     return APIResponse.success(message="Password reset successful", data=result)

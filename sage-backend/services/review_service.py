@@ -10,9 +10,8 @@ from models.review_task import (
     ReviewTaskStatus,
     ReviewTaskUpdateData,
 )
-from repositories.review_task_repository import ReviewTaskRepository
-from repositories.thesis_repository import ThesisRepository
 from services.user_config_service import UserConfigService
+from uow import UnitOfWork
 from utils import Config
 from utils.logging_config import get_logger
 
@@ -25,37 +24,10 @@ class ReviewService:
         database: Database,
         reviewer: Reviewer,
         config: Config,
-        user_config_service: UserConfigService,
     ):
         self._database = database
         self._reviewer = reviewer
         self._config = config
-        self._user_config_service = user_config_service
-
-    async def _verify_thesis_ownership(
-        self,
-        thesis_id: UUID,
-        user_id: UUID,
-    ) -> None:
-        async with self._database.get_session() as session:
-            thesis_repo = ThesisRepository(session)
-            thesis = await thesis_repo.get_by_id_and_user(thesis_id, user_id)
-            if thesis is None:
-                msg = (
-                    f"Thesis {thesis_id} not found or does not belong to user {user_id}"
-                )
-                raise ValueError(msg)
-
-    async def _thesis_belongs_to_user(
-        self,
-        thesis_id: UUID,
-        user_id: UUID,
-    ) -> bool:
-        async with self._database.get_session() as session:
-            thesis_repo = ThesisRepository(session)
-            thesis = await thesis_repo.get_by_id_and_user(thesis_id, user_id)
-
-        return thesis is not None
 
     async def trigger_review(
         self,
@@ -66,12 +38,12 @@ class ReviewService:
             await self._verify_thesis_ownership(thesis_id, user_id)
 
             async with self._database.get_session() as session:
-                review_repo = ReviewTaskRepository(session)
-                task = await review_repo.get_by_thesis_id(thesis_id)
+                uow = UnitOfWork(session)
+                task = await uow.review_tasks.get_by_thesis_id(thesis_id)
 
                 if task is None:
                     create_data = ReviewTaskCreateData(thesis_id=thesis_id)
-                    task = await review_repo.create(create_data)
+                    task = await uow.review_tasks.create(create_data)
 
                 if task.status == ReviewTaskStatus.PROCESSING:
                     logger.warning(
@@ -87,7 +59,7 @@ class ReviewService:
                     result=None,
                     error_message=None,
                 )
-                await review_repo.update_status(update_data)
+                await uow.review_tasks.update_status(update_data)
 
             await self._run_review(thesis_id, user_id)
         except Exception as e:
@@ -98,13 +70,13 @@ class ReviewService:
                 error=str(e),
             )
             async with self._database.get_session() as session:
-                review_repo = ReviewTaskRepository(session)
+                uow = UnitOfWork(session)
                 update_data = ReviewTaskUpdateData(
                     thesis_id=thesis_id,
                     status=ReviewTaskStatus.FAILED,
                     error_message=str(e),
                 )
-                await review_repo.update_status(update_data)
+                await uow.review_tasks.update_status(update_data)
 
     async def get_review(
         self,
@@ -115,11 +87,9 @@ class ReviewService:
         if not thesis_exists:
             return None
 
-        task = None
-
         async with self._database.get_session() as session:
-            review_repo = ReviewTaskRepository(session)
-            task = await review_repo.get_by_thesis_id(thesis_id)
+            uow = UnitOfWork(session)
+            task = await uow.review_tasks.get_by_thesis_id(thesis_id)
 
         if task is None:
             return None
@@ -136,8 +106,33 @@ class ReviewService:
             return False
 
         async with self._database.get_session() as session:
-            review_repo = ReviewTaskRepository(session)
-            return await review_repo.delete_by_thesis_id(thesis_id)
+            uow = UnitOfWork(session)
+            return await uow.review_tasks.delete_by_thesis_id(thesis_id)
+
+    async def _verify_thesis_ownership(
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
+    ) -> None:
+        async with self._database.get_session() as session:
+            uow = UnitOfWork(session)
+            thesis = await uow.theses.get_by_id_and_user(thesis_id, user_id)
+            if thesis is None:
+                msg = (
+                    f"Thesis {thesis_id} not found or does not belong to user {user_id}"
+                )
+                raise ValueError(msg)
+
+    async def _thesis_belongs_to_user(
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
+    ) -> bool:
+        async with self._database.get_session() as session:
+            uow = UnitOfWork(session)
+            thesis = await uow.theses.get_by_id_and_user(thesis_id, user_id)
+
+        return thesis is not None
 
     async def _run_review(self, thesis_id: UUID, user_id: UUID) -> None:
         try:
@@ -164,8 +159,8 @@ class ReviewService:
 
     async def _execute_review(self, thesis_id: UUID, user_id: UUID) -> None:
         async with self._database.get_session() as session:
-            thesis_repo = ThesisRepository(session)
-            db_thesis = await thesis_repo.get_by_id(thesis_id)
+            uow = UnitOfWork(session)
+            db_thesis = await uow.theses.get_by_id(thesis_id)
 
             if db_thesis is None:
                 msg = f"Thesis {thesis_id} not found"
@@ -176,10 +171,8 @@ class ReviewService:
                 from_attributes=True,
             )
 
-            user_config = await self._user_config_service.get_or_create_config(
-                session=session,
-                user_id=user_id,
-            )
+            user_config_service = UserConfigService(uow)
+            user_config = await user_config_service.get_or_create_config(user_id)
 
         issues = await self._reviewer.ainvoke(
             context=AgentContext(
@@ -201,5 +194,5 @@ class ReviewService:
         data: ReviewTaskUpdateData,
     ) -> None:
         async with self._database.get_session() as session:
-            repo = ReviewTaskRepository(session)
-            await repo.update_status(data)
+            uow = UnitOfWork(session)
+            await uow.review_tasks.update_status(data)

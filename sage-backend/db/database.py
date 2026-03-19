@@ -31,9 +31,9 @@ class Database(ABC):
     @abstractmethod
     async def migrate(self) -> bool: ...
 
-    @asynccontextmanager
-    async def get_session(self) -> AsyncGenerator[AsyncSession]:
-        session_factory = async_sessionmaker(
+    @cached_property
+    def session_factory(self) -> async_sessionmaker[AsyncSession]:
+        return async_sessionmaker(
             bind=self.async_engine,
             class_=AsyncSession,
             expire_on_commit=False,
@@ -41,7 +41,9 @@ class Database(ABC):
             autocommit=False,
         )
 
-        session: AsyncSession = session_factory()
+    @asynccontextmanager
+    async def get_session(self) -> AsyncGenerator[AsyncSession]:
+        session: AsyncSession = self.session_factory()
         try:
             yield session
             await session.commit()

@@ -4,13 +4,11 @@ from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
-from dependencies.database import get_db_session_dependency
+from dependencies.services import AuthServiceDep
 from exceptions.exceptions import AppError
 from models.db import User
-from services.auth_service import AuthService
 from utils.logging_config import get_logger
 from websocket.connection_manager import ConnectionManager
 
@@ -19,13 +17,8 @@ logger = get_logger(__name__)
 router = APIRouter(tags=["system"])
 
 
-@inject
 async def get_user(
-    auth_service: Annotated[
-        AuthService,
-        Depends(Provide[ApplicationContainer.auth_service]),
-    ],
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    auth_service: AuthServiceDep,
     token: str | None = Query(None),
 ) -> User | None:
     if not token:
@@ -33,7 +26,7 @@ async def get_user(
         return None
 
     try:
-        return await auth_service.get_current_user(token, session)
+        return await auth_service.get_current_user(token)
     except AppError as e:
         logger.warning(
             "websocket_auth_invalid_token",

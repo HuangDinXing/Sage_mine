@@ -13,15 +13,8 @@ if TYPE_CHECKING:
     from agents.parser.thesis_parser import ThesisParser
     from agents.review.reviewer import Reviewer
     from agents.review.rule_agent import RuleAgent
-    from services.affiliation_service import AffiliationService
-    from services.auth_service import AuthService
-    from services.conversation_service import ConversationService
-    from services.export_service import ExportService
-    from services.image_service import ImageService
     from services.review_service import ReviewService
-    from services.thesis_service import ThesisService
     from services.upload_service import UploadService
-    from services.user_config_service import UserConfigService
     from utils.config import Config
     from utils.converter import PdfConverter
     from utils.jwt_util import JWTUtil
@@ -35,7 +28,7 @@ if TYPE_CHECKING:
 
 class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
-    # Core Services
+    # Core Services (Singletons)
     # ==========================================================================
     config: providers.Singleton[Config] = providers.Singleton("utils.config.Config")
 
@@ -61,28 +54,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Auth Service
-    # ==========================================================================
-    auth_service: providers.Singleton[AuthService] = providers.Singleton(
-        "services.auth_service.AuthService",
-        jwt_util=jwt_util,
-    )
-
-    # ==========================================================================
-    # User Config Service
-    # ==========================================================================
-    user_config_service: providers.Singleton[UserConfigService] = providers.Singleton(
-        "services.user_config_service.UserConfigService",
-    )
-
-    # ==========================================================================
-    # Affiliation Service
-    # ==========================================================================
-    affiliation_service: providers.Singleton[AffiliationService] = providers.Singleton(
-        "services.affiliation_service.AffiliationService",
-    )
-
-    # ==========================================================================
     # Checkpoint Manager
     # ==========================================================================
     checkpoint_manager: providers.Singleton[CheckpointManager] = providers.Singleton(
@@ -91,25 +62,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Thesis & Image Services
+    # Markdown Parsers & PDF Converter
     # ==========================================================================
-    thesis_service: providers.Singleton[ThesisService] = providers.Singleton(
-        "services.thesis_service.ThesisService",
-        config=config,
-        user_config_service=user_config_service,
-    )
-    image_service: providers.Singleton[ImageService] = providers.Singleton(
-        "services.image_service.ImageService",
-    )
-
-    # ==========================================================================
-    # Exporters
-    # ==========================================================================
-    export_service: providers.Singleton[ExportService] = providers.Singleton(
-        "services.export_service.ExportService",
-        thesis_service=thesis_service,
-        affiliation_service=affiliation_service,
-    )
     docling_markdown_parser: providers.Singleton[DoclingMarkdownParser] = (
         providers.Singleton(
             "utils.markdown_parser.docling_markdown_parser.DoclingMarkdownParser",
@@ -181,18 +135,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         notification=notification,
         config=config,
         database=database,
-        user_config_service=user_config_service,
-    )
-
-    # ==========================================================================
-    # Conversation Service
-    # ==========================================================================
-    conversation_service: providers.Singleton[ConversationService] = (
-        providers.Singleton(
-            "services.conversation_service.ConversationService",
-            checkpoint_manager=checkpoint_manager,
-            agent=agent,
-        )
     )
 
     # ==========================================================================
@@ -215,29 +157,24 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Upload Service
+    # Background Services (manage their own sessions)
     # ==========================================================================
     upload_service: providers.Singleton[UploadService] = (
         providers.Singleton(
             "services.upload_service.UploadService",
-            thesis_service=thesis_service,
             thesis_parser=thesis_parser,
             markdown_parser_factory=markdown_parser_factory,
             pdf_converter=pdf_converter,
             database=database,
-            user_config_service=user_config_service,
+            config=config,
         )
     )
 
-    # ==========================================================================
-    # Review Service
-    # ==========================================================================
     review_service: providers.Singleton[ReviewService] = (
         providers.Singleton(
             "services.review_service.ReviewService",
             database=database,
             reviewer=reviewer,
             config=config,
-            user_config_service=user_config_service,
         )
     )

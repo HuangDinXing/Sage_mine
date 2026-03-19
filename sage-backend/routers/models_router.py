@@ -1,14 +1,11 @@
 from uuid import UUID
 
-from dependency_injector.wiring import inject
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.common.providers.factory import ModelFactory
 from dependencies.auth import CurrentUser
-from dependencies.database import DbSession
-from dependencies.services import UserConfigServiceDepend
+from dependencies.services import UserConfigServiceDep
 from exceptions.exceptions import AppError
 from models.base import APIResponse
 from models.provider.provider import (
@@ -38,7 +35,6 @@ class ListModelsRequest(BaseModel):
 async def _resolve_credentials(
     request: ListModelsRequest,
     user_id: UUID,
-    session: AsyncSession,
     service: UserConfigService,
 ) -> tuple[str | None, str | None]:
     api_key = request.api_key
@@ -46,7 +42,7 @@ async def _resolve_credentials(
 
     # If not provided in request, try to get from user config
     if not api_key and not endpoint:
-        user_config = await service.get_or_create_config(session, user_id)
+        user_config = await service.get_or_create_config(user_id)
 
         if user_config.provider_config is None:
             raise AppError(
@@ -81,12 +77,10 @@ async def _resolve_credentials(
     "/list/",
     response_model=APIResponse[list[ModelInfo]],
 )
-@inject
 async def list_models(
     request: ListModelsRequest,
     current_user: CurrentUser,
-    session: DbSession,
-    service: UserConfigServiceDepend,
+    service: UserConfigServiceDep,
 ) -> APIResponse[list[ModelInfo]]:
     """
     List available models for the specified provider.
@@ -116,7 +110,6 @@ async def list_models(
     api_key, endpoint = await _resolve_credentials(
         request,
         current_user.id,
-        session,
         service,
     )
 
