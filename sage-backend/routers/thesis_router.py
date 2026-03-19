@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, status
 
 from dependencies.auth import CurrentUser
-from dependencies.services import ThesisServiceDep, UploadServiceDepend
+from dependencies.services import ThesisServiceDep, UploadServiceDep
 from models.base import APIResponse
 from models.thesis import (
     ThesisCreateRequest,
@@ -21,7 +21,9 @@ from models.thesis import (
 router = APIRouter(prefix="/theses", tags=["thesis"])
 
 
-@router.post("/", response_model=APIResponse[ThesisResponse], status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=APIResponse[ThesisResponse], status_code=status.HTTP_201_CREATED,
+)
 async def create_thesis(
     thesis_data: ThesisCreateRequest,
     current_user: CurrentUser,
@@ -73,7 +75,8 @@ async def update_thesis(
     )
 
     return APIResponse.success(
-        message="Thesis updated successfully", data=updated_thesis,
+        message="Thesis updated successfully",
+        data=updated_thesis,
     )
 
 
@@ -94,7 +97,8 @@ async def update_thesis_settings(
     )
 
     return APIResponse.success(
-        message="Thesis settings updated successfully", data=updated,
+        message="Thesis settings updated successfully",
+        data=updated,
     )
 
 
@@ -115,7 +119,8 @@ async def update_thesis_metadata(
     )
 
     return APIResponse.success(
-        message="Thesis metadata updated successfully", data=updated,
+        message="Thesis metadata updated successfully",
+        data=updated,
     )
 
 
@@ -133,15 +138,22 @@ async def delete_thesis(
     return APIResponse.success(message="Thesis deleted successfully")
 
 
-@router.post("/upload/", response_model=APIResponse[ThesisResponse], status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/upload/",
+    response_model=APIResponse[ThesisResponse],
+    status_code=status.HTTP_201_CREATED,
+)
 async def upload_thesis_file(
     file: UploadFile,
     current_user: CurrentUser,
     background_tasks: BackgroundTasks,
-    upload_service: UploadServiceDepend,
+    upload_service: UploadServiceDep,
 ) -> APIResponse[None]:
     if not file.filename:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File name must not be empty")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File name must not be empty",
+        )
 
     sys_temp = Path(tempfile.gettempdir())
     upload_dir = sys_temp / str(uuid4())

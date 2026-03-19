@@ -4,7 +4,7 @@ from dependency_injector.wiring import inject
 from fastapi import APIRouter, HTTPException, status
 
 from dependencies.auth import CurrentUser
-from dependencies.services import ReviewServiceDepend
+from dependencies.services import ReviewServiceDep
 from models.base import APIResponse
 from models.review_task import ReviewTaskResult, ReviewTaskStatus
 from utils.background_tasks import BackgroundTaskSet
@@ -23,7 +23,7 @@ _review_tasks = BackgroundTaskSet()
 async def review(
     thesis_id: UUID,
     current_user: CurrentUser,
-    review_service: ReviewServiceDepend,
+    review_service: ReviewServiceDep,
 ) -> APIResponse[None]:
     _review_tasks.create(
         review_service.trigger_review(
@@ -43,7 +43,7 @@ async def review(
 async def get_review(
     thesis_id: UUID,
     current_user: CurrentUser,
-    review_service: ReviewServiceDepend,
+    review_service: ReviewServiceDep,
 ) -> APIResponse[ReviewTaskResult]:
     result = await review_service.get_review(
         thesis_id,
@@ -70,7 +70,7 @@ async def get_review(
 async def delete_review(
     thesis_id: UUID,
     current_user: CurrentUser,
-    review_service: ReviewServiceDepend,
+    review_service: ReviewServiceDep,
 ) -> APIResponse[None]:
     deleted = await review_service.delete_review(
         thesis_id,

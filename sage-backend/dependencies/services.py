@@ -54,7 +54,9 @@ def get_thesis_service(
     user_config_service: Annotated[UserConfigService, Depends(get_user_config_service)],
 ) -> ThesisService:
     return ThesisService(
-        uow=uow, config=config, user_config_service=user_config_service,
+        uow=uow,
+        config=config,
+        user_config_service=user_config_service,
     )
 
 
@@ -68,7 +70,9 @@ def get_conversation_service(
     agent: Annotated[Agent, Depends(Provide[ApplicationContainer.agent])],
 ) -> ConversationService:
     return ConversationService(
-        uow=uow, checkpoint_manager=checkpoint_manager, agent=agent,
+        uow=uow,
+        checkpoint_manager=checkpoint_manager,
+        agent=agent,
     )
 
 
@@ -78,7 +82,8 @@ def get_conversation_service(
 def get_export_service(
     thesis_service: Annotated[ThesisService, Depends(get_thesis_service)],
     affiliation_service: Annotated[
-        AffiliationService, Depends(get_affiliation_service),
+        AffiliationService,
+        Depends(get_affiliation_service),
     ],
 ) -> ExportService:
     return ExportService(
@@ -95,18 +100,19 @@ UserConfigServiceDep = Annotated[UserConfigService, Depends(get_user_config_serv
 ThesisServiceDep = Annotated[ThesisService, Depends(get_thesis_service)]
 ImageServiceDep = Annotated[ImageService, Depends(get_image_service)]
 ConversationServiceDep = Annotated[
-    ConversationService, Depends(get_conversation_service),
+    ConversationService,
+    Depends(get_conversation_service),
 ]
 ExportServiceDep = Annotated[ExportService, Depends(get_export_service)]
 
 # --- Background services (remain in container as Singletons) ---
 
-ReviewServiceDepend = Annotated[
+ReviewServiceDep = Annotated[
     ReviewService,
     Depends(Provide[ApplicationContainer.review_service]),
 ]
 
-UploadServiceDepend = Annotated[
+UploadServiceDep = Annotated[
     UploadService,
     Depends(Provide[ApplicationContainer.upload_service]),
 ]
