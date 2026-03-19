@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from dependency_injector.wiring import inject
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 
 from dependencies.auth import CurrentUser
 from dependencies.services import ReviewServiceDepend
@@ -17,7 +17,7 @@ _review_tasks = BackgroundTaskSet()
 @router.post(
     "/{thesis_id}/analysis/",
     response_model=APIResponse[ReviewTaskResult],
-    status_code=202,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 @inject
 async def review(
@@ -52,7 +52,7 @@ async def get_review(
 
     if result is None:
         raise HTTPException(
-            status_code=404,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="Thesis not found or not yet reviewed",
         )
 
@@ -65,7 +65,6 @@ async def get_review(
 @router.delete(
     "/{thesis_id}/analysis/",
     response_model=APIResponse[None],
-    status_code=200,
 )
 @inject
 async def delete_review(
@@ -80,7 +79,7 @@ async def delete_review(
 
     if not deleted:
         raise HTTPException(
-            status_code=404,
+            status_code=status.HTTP_404_NOT_FOUND,
             detail="Thesis not found or no review result",
         )
 

@@ -4,7 +4,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 from dependency_injector.wiring import inject
-from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, status
 
 from dependencies.auth import CurrentUser
 from dependencies.database import DbSession
@@ -23,7 +23,7 @@ from models.thesis import (
 router = APIRouter(prefix="/theses", tags=["thesis"])
 
 
-@router.post("/", response_model=APIResponse[ThesisResponse], status_code=201)
+@router.post("/", response_model=APIResponse[ThesisResponse], status_code=status.HTTP_201_CREATED)
 @inject
 async def create_thesis(
     thesis_data: ThesisCreateRequest,
@@ -138,7 +138,7 @@ async def update_thesis_metadata(
     )
 
 
-@router.delete("/{thesis_id}/", response_model=APIResponse[None], status_code=200)
+@router.delete("/{thesis_id}/", response_model=APIResponse[None])
 @inject
 async def delete_thesis(
     thesis_id: UUID,
@@ -155,7 +155,7 @@ async def delete_thesis(
     return APIResponse.success(message="Thesis deleted successfully")
 
 
-@router.post("/upload/", response_model=APIResponse[ThesisResponse], status_code=201)
+@router.post("/upload/", response_model=APIResponse[ThesisResponse], status_code=status.HTTP_201_CREATED)
 @inject
 async def upload_thesis_file(
     file: UploadFile,
@@ -164,7 +164,7 @@ async def upload_thesis_file(
     upload_service: UploadServiceDepend,
 ) -> APIResponse[None]:
     if not file.filename:
-        raise HTTPException(status_code=400, detail="File name must not be empty")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File name must not be empty")
 
     sys_temp = Path(tempfile.gettempdir())
     upload_dir = sys_temp / str(uuid4())
