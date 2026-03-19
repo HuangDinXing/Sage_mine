@@ -110,12 +110,7 @@ class ThesisService:
         thesis_data: ThesisUpdateRequest,
         user_id: UUID,
     ) -> ThesisResponse:
-        existing_thesis = await self._uow.theses.get_by_id_and_user(
-            thesis_id,
-            user_id,
-        )
-
-        if not existing_thesis:
+        if not await self._uow.theses.exists_by_id_and_user(thesis_id, user_id):
             raise NotFoundError(resource="Thesis")
 
         update_data = ThesisUpdateData.model_validate(
@@ -146,7 +141,7 @@ class ThesisService:
         thesis_id: UUID,
         user_id: UUID,
     ) -> None:
-        existing_thesis = await self._uow.theses.get_by_id_and_user(
+        existing_thesis = await self._uow.theses.get_by_id_and_user_lightweight(
             thesis_id,
             user_id,
         )
@@ -167,11 +162,7 @@ class ThesisService:
         settings_data: ThesisSettingsUpdateRequest,
         user_id: UUID,
     ) -> ThesisSettingsResponse:
-        existing_thesis = await self._uow.theses.get_by_id_and_user(
-            thesis_id,
-            user_id,
-        )
-        if not existing_thesis:
+        if not await self._uow.theses.exists_by_id_and_user(thesis_id, user_id):
             raise NotFoundError(resource="Thesis")
 
         update_data = ThesisSettingsUpdateData.model_validate(
@@ -190,11 +181,7 @@ class ThesisService:
         metadata_data: ThesisMetadataUpdateRequest,
         user_id: UUID,
     ) -> ThesisMetadataResponse:
-        existing_thesis = await self._uow.theses.get_by_id_and_user(
-            thesis_id,
-            user_id,
-        )
-        if not existing_thesis:
+        if not await self._uow.theses.exists_by_id_and_user(thesis_id, user_id):
             raise NotFoundError(resource="Thesis")
 
         update_data = ThesisMetadataUpdateData.model_validate(

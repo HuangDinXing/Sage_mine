@@ -116,8 +116,7 @@ class ReviewService:
     ) -> None:
         async with self._database.get_session() as session:
             uow = UnitOfWork(session)
-            thesis = await uow.theses.get_by_id_and_user(thesis_id, user_id)
-            if thesis is None:
+            if not await uow.theses.exists_by_id_and_user(thesis_id, user_id):
                 msg = (
                     f"Thesis {thesis_id} not found or does not belong to user {user_id}"
                 )
@@ -130,9 +129,7 @@ class ReviewService:
     ) -> bool:
         async with self._database.get_session() as session:
             uow = UnitOfWork(session)
-            thesis = await uow.theses.get_by_id_and_user(thesis_id, user_id)
-
-        return thesis is not None
+            return await uow.theses.exists_by_id_and_user(thesis_id, user_id)
 
     async def _run_review(self, thesis_id: UUID, user_id: UUID) -> None:
         try:
