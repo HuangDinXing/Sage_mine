@@ -172,36 +172,74 @@ class FileUtil:
         allowed_extensions = {".png", ".jpg", ".jpeg"}
         max_file_size = 10 * 1024 * 1024  # 10MB
 
-        # Extract image data and filename
+        # Handle bytes input
         if isinstance(file, bytes):
             if not filename:
                 msg = "處理 bytes 資料時必須提供檔案名稱"
                 raise ImageValidationError(msg)
 
-            image_data = file
             image_filename = filename
-        else:
-            # Handle UploadFile
-            if not file.filename:
-                msg = "檔案名稱不能為空"
-                raise ImageValidationError(msg)
 
-            image_filename = file.filename
-            image_data = await file.read()
+            if not skip_validation:
+                FileUtil._validate_extension(image_filename, allowed_extensions)
+                if len(file) > max_file_size:
+                    msg = f"檔案大小超過限制 ({max_file_size // (1024 * 1024)}MB)"
+                    raise ImageValidationError(msg)
 
-        # Validation
+            _, url = FileUtil.save_image_file(file, image_filename)
+            return url
+
+        # Handle UploadFile - stream to disk to avoid loading entire file into memory
+        if not file.filename:
+            msg = "檔案名稱不能為空"
+            raise ImageValidationError(msg)
+
+        image_filename = file.filename
+
         if not skip_validation:
-            # Check file extension
-            file_extension = Path(image_filename).suffix.lower()
-            if file_extension not in allowed_extensions:
-                msg = f"不支援的檔案格式。僅支援: {', '.join(allowed_extensions)}"
-                raise ImageValidationError(msg)
+            FileUtil._validate_extension(image_filename, allowed_extensions)
 
-            # Check file size
-            if len(image_data) > max_file_size:
-                msg = f"檔案大小超過限制 ({max_file_size // (1024 * 1024)}MB)"
-                raise ImageValidationError(msg)
+        return await FileUtil._stream_upload_to_disk(
+            file, image_filename, max_file_size, skip_validation=skip_validation,
+        )
 
-        # Save and return URL
-        _, url = FileUtil.save_image_file(image_data, image_filename)
-        return url
+    @staticmethod
+    def _validate_extension(
+        image_filename: str, allowed_extensions: set[str],
+    ) -> None:
+        file_extension = Path(image_filename).suffix.lower()
+        if file_extension not in allowed_extensions:
+            msg = f"不支援的檔案格式。僅支援: {', '.join(allowed_extensions)}"
+            raise ImageValidationError(msg)
+
+    @staticmethod
+    async def _stream_upload_to_disk(
+        file: UploadFile,
+        image_filename: str,
+        max_file_size: int,
+        *,
+        skip_validation: bool = False,
+    ) -> str:
+        random_filename = FileUtil.generate_random_filename(
+            Path(image_filename).suffix.lstrip("."),
+        )
+        FileUtil.IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+        absolute_path = FileUtil.IMAGES_DIR / random_filename
+
+        chunk_size = 64 * 1024  # 64KB
+        total_size = 0
+        size_exceeded = False
+        with absolute_path.open("wb") as f:
+            while chunk := await file.read(chunk_size):
+                total_size += len(chunk)
+                if not skip_validation and total_size > max_file_size:
+                    size_exceeded = True
+                    break
+                f.write(chunk)
+
+        if size_exceeded:
+            absolute_path.unlink(missing_ok=True)
+            msg = f"檔案大小超過限制 ({max_file_size // (1024 * 1024)}MB)"
+            raise ImageValidationError(msg)
+
+        return FileUtil.absolute_to_url(str(absolute_path))
