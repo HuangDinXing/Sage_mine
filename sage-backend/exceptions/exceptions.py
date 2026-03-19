@@ -1,5 +1,10 @@
+from starlette import status
+
+
 class AppError(Exception):
     """Base exception for all business logic errors."""
+
+    status_code: int = status.HTTP_400_BAD_REQUEST
 
     def __init__(self, message: str = "An unexpected error occurred"):
         self.message = message
@@ -9,12 +14,16 @@ class AppError(Exception):
 class NotFoundError(AppError):
     """Raised when a requested resource does not exist."""
 
+    status_code = status.HTTP_404_NOT_FOUND
+
     def __init__(self, resource: str = "Resource"):
         super().__init__(f"{resource} not found")
 
 
 class PermissionDeniedError(AppError):
     """Raised when a user lacks permission to access a resource."""
+
+    status_code = status.HTTP_403_FORBIDDEN
 
     def __init__(self, message: str = "Permission denied"):
         super().__init__(message)
@@ -23,12 +32,16 @@ class PermissionDeniedError(AppError):
 class ConflictError(AppError):
     """Raised when an operation conflicts with current state."""
 
+    status_code = status.HTTP_409_CONFLICT
+
     def __init__(self, message: str = "Resource conflict"):
         super().__init__(message)
 
 
 class ValidationError(AppError):
     """Raised when business-level validation fails."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
 
     def __init__(self, message: str = "Validation failed"):
         super().__init__(message)
