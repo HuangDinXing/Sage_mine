@@ -7,6 +7,7 @@ from sqlalchemy import delete as sqlalchemy_delete
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.sql.base import ExecutableOption
 
 from models.db import Author as DBAuthor
 from models.db import Keyword as DBKeyword
@@ -30,7 +31,7 @@ PydanticModelType = TypeVar("PydanticModelType", bound=BaseModel)
 
 
 class ThesisRepository:
-    _RELATION_LOADERS: ClassVar[dict[str, object]] = {
+    _RELATION_LOADERS: ClassVar[dict[str, ExecutableOption]] = {
         "authors": selectinload(DBThesis.authors),
         "keywords": selectinload(DBThesis.keywords),
         "references": selectinload(DBThesis.references),
