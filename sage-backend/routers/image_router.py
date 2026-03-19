@@ -1,16 +1,14 @@
 from typing import Annotated
 from uuid import UUID
 
-from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, File, Form, UploadFile
-from sqlalchemy.ext.asyncio import AsyncSession
+from dependency_injector.wiring import inject
+from fastapi import APIRouter, File, Form, UploadFile
 
-from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
-from dependencies.database import get_db_session_dependency
+from dependencies.database import DbSession
+from dependencies.services import ImageServiceDepend
 from models import ImageCreateRequest, ImageResponse, ImageUpdateRequest
 from models.base import APIResponse
-from services.image_service import ImageService
 
 router = APIRouter(prefix="/images", tags=["image"])
 
@@ -22,13 +20,9 @@ async def upload_image(  # noqa: PLR0913
     thesis_id: Annotated[UUID, Form(...)],
     alt: Annotated[str, Form(...)],
     current_user: CurrentUser,
-    image_service: Annotated[
-        ImageService,
-        Depends(Provide[ApplicationContainer.image_service]),
-    ],
-    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    image_service: ImageServiceDepend,
+    db_session: DbSession,
 ) -> APIResponse[ImageResponse]:
-    """Upload a new image for a thesis."""
     image_data = ImageCreateRequest(thesis_id=thesis_id, alt=alt)
     image = await image_service.create_image(
         db_session,
@@ -36,6 +30,7 @@ async def upload_image(  # noqa: PLR0913
         file,
         current_user.id,
     )
+
     return APIResponse.success(message="圖片上傳成功", data=image)
 
 
@@ -44,18 +39,15 @@ async def upload_image(  # noqa: PLR0913
 async def get_images_by_thesis(
     thesis_id: UUID,
     current_user: CurrentUser,
-    image_service: Annotated[
-        ImageService,
-        Depends(Provide[ApplicationContainer.image_service]),
-    ],
-    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    image_service: ImageServiceDepend,
+    db_session: DbSession,
 ) -> APIResponse[list[ImageResponse]]:
-    """Get all images for a specific thesis."""
     images = await image_service.get_images_by_thesis(
         db_session,
         thesis_id,
         current_user.id,
     )
+
     return APIResponse.success(message="圖片列表獲取成功", data=images)
 
 
@@ -64,18 +56,15 @@ async def get_images_by_thesis(
 async def get_image(
     image_id: UUID,
     current_user: CurrentUser,
-    image_service: Annotated[
-        ImageService,
-        Depends(Provide[ApplicationContainer.image_service]),
-    ],
-    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    image_service: ImageServiceDepend,
+    db_session: DbSession,
 ) -> APIResponse[ImageResponse]:
-    """Get a specific image by ID."""
     image = await image_service.get_image_by_id(
         image_id,
         current_user.id,
         db_session,
     )
+
     return APIResponse.success(message="圖片獲取成功", data=image)
 
 
@@ -85,19 +74,16 @@ async def update_image(
     image_id: UUID,
     image_data: ImageUpdateRequest,
     current_user: CurrentUser,
-    image_service: Annotated[
-        ImageService,
-        Depends(Provide[ApplicationContainer.image_service]),
-    ],
-    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    image_service: ImageServiceDepend,
+    db_session: DbSession,
 ) -> APIResponse[ImageResponse]:
-    """Update an image's metadata."""
     updated_image = await image_service.update_image(
         image_id,
         image_data,
         current_user.id,
         db_session,
     )
+
     return APIResponse.success(message="圖片更新成功", data=updated_image)
 
 
@@ -106,16 +92,13 @@ async def update_image(
 async def delete_image(
     image_id: UUID,
     current_user: CurrentUser,
-    image_service: Annotated[
-        ImageService,
-        Depends(Provide[ApplicationContainer.image_service]),
-    ],
-    db_session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
+    image_service: ImageServiceDepend,
+    db_session: DbSession,
 ) -> APIResponse[None]:
-    """Delete an image."""
     await image_service.delete_image(
         image_id,
         current_user.id,
         db_session,
     )
+
     return APIResponse.success(message="圖片刪除成功")

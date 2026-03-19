@@ -7,6 +7,7 @@ from fastapi import Depends
 
 from containers import ApplicationContainer
 from services.export_service import ExportService
+from services.image_service import ImageService
 from services.review_service import ReviewService
 from services.thesis_service import ThesisService
 from services.upload_service import UploadService
@@ -24,6 +25,11 @@ ExportServiceDepend = Annotated[
 ReviewServiceDepend = Annotated[
     ReviewService,
     Depends(Provide[ApplicationContainer.review_service]),
+]
+
+ImageServiceDepend = Annotated[
+    ImageService,
+    Depends(Provide[ApplicationContainer.image_service]),
 ]
 
 UploadServiceDepend = Annotated[
