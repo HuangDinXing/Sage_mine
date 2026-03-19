@@ -31,7 +31,7 @@ async def upload_image(  # noqa: PLR0913
         current_user.id,
     )
 
-    return APIResponse.success(message="圖片上傳成功", data=image)
+    return APIResponse.success(message="Image uploaded successfully", data=image)
 
 
 @router.get("/thesis/{thesis_id}/", response_model=APIResponse[list[ImageResponse]])
@@ -48,7 +48,7 @@ async def get_images_by_thesis(
         current_user.id,
     )
 
-    return APIResponse.success(message="圖片列表獲取成功", data=images)
+    return APIResponse.success(message="Images retrieved successfully", data=images)
 
 
 @router.get("/{image_id}/", response_model=APIResponse[ImageResponse])
@@ -65,7 +65,7 @@ async def get_image(
         current_user.id,
     )
 
-    return APIResponse.success(message="圖片獲取成功", data=image)
+    return APIResponse.success(message="Image retrieved successfully", data=image)
 
 
 @router.put("/{image_id}/", response_model=APIResponse[ImageResponse])
@@ -84,7 +84,7 @@ async def update_image(
         current_user.id,
     )
 
-    return APIResponse.success(message="圖片更新成功", data=updated_image)
+    return APIResponse.success(message="Image updated successfully", data=updated_image)
 
 
 @router.delete("/{image_id}/", response_model=APIResponse[None])
@@ -101,4 +101,4 @@ async def delete_image(
         current_user.id,
     )
 
-    return APIResponse.success(message="圖片刪除成功")
+    return APIResponse.success(message="Image deleted successfully")
