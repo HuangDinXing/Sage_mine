@@ -1,8 +1,8 @@
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, ClassVar, TypeVar
 from uuid import UUID
 
 from pydantic import BaseModel
-from sqlalchemy import Select, select
+from sqlalchemy import Select, exists, select
 from sqlalchemy import delete as sqlalchemy_delete
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,20 +30,44 @@ PydanticModelType = TypeVar("PydanticModelType", bound=BaseModel)
 
 
 class ThesisRepository:
+    _RELATION_OPTIONS: ClassVar[dict[str, object]] = {
+        "authors": lambda: selectinload(DBThesis.authors),
+        "keywords": lambda: selectinload(DBThesis.keywords),
+        "references": lambda: selectinload(DBThesis.references),
+        "thesis_settings": lambda: selectinload(DBThesis.thesis_settings),
+        "thesis_metadata": lambda: selectinload(DBThesis.thesis_metadata),
+        "conversations": lambda: selectinload(DBThesis.conversations),
+        "review_task": lambda: selectinload(DBThesis.review_task),
+    }
+
+    DEFAULT_RELATIONS: ClassVar[set[str]] = {
+        "authors",
+        "keywords",
+        "references",
+        "thesis_settings",
+        "thesis_metadata",
+        "review_task",
+    }
+
     def __init__(self, session: AsyncSession):
         self.session = session
 
-    def _build_thesis_query(self) -> Select[tuple[DBThesis]]:
-        """Build a select query with all required relationships eagerly loaded."""
-        return select(DBThesis).options(
-            selectinload(DBThesis.authors),
-            selectinload(DBThesis.keywords),
-            selectinload(DBThesis.references),
-            selectinload(DBThesis.thesis_settings),
-            selectinload(DBThesis.thesis_metadata),
-            selectinload(DBThesis.conversations),
-            selectinload(DBThesis.review_task),
-        )
+    def _build_thesis_query(
+        self,
+        load_relations: set[str] | None = None,
+    ) -> Select[tuple[DBThesis]]:
+        """Build a select query with relationships eagerly loaded.
+
+        Args:
+            load_relations: Set of relation names to load.
+                If None, loads DEFAULT_RELATIONS.
+        """
+        query = select(DBThesis)
+        relations = load_relations if load_relations is not None else self.DEFAULT_RELATIONS
+        for name in relations:
+            if name in self._RELATION_OPTIONS:
+                query = query.options(self._RELATION_OPTIONS[name]())
+        return query
 
     def _add_related_items(
         self,
@@ -161,18 +185,33 @@ class ThesisRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_by_id_and_user_lightweight(
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
+    ) -> DBThesis | None:
+        result = await self.session.execute(
+            select(DBThesis).where(
+                DBThesis.id == thesis_id,
+                DBThesis.user_id == user_id,
+            ),
+        )
+        return result.scalar_one_or_none()
+
     async def exists_by_id_and_user(
         self,
         thesis_id: UUID,
         user_id: UUID,
     ) -> bool:
         result = await self.session.execute(
-            select(DBThesis.id).where(
-                DBThesis.id == thesis_id,
-                DBThesis.user_id == user_id,
+            select(
+                exists().where(
+                    DBThesis.id == thesis_id,
+                    DBThesis.user_id == user_id,
+                ),
             ),
         )
-        return result.scalar_one_or_none() is not None
+        return bool(result.scalar())
 
     async def update(self, data: ThesisUpdateData) -> DBThesis | None:
         update_data = data.model_dump(
@@ -189,7 +228,6 @@ class ThesisRepository:
         result = await self.session.execute(stmt)
         thesis = result.scalar_one_or_none()
         if not thesis:
-            await self.session.rollback()
             return None
 
         if data.authors is not None:
