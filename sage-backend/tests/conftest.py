@@ -119,7 +119,6 @@ def mock_user_config_service() -> AsyncMock:
 async def review_service(
     test_session: AsyncSession,
     mock_reviewer: AsyncMock,
-    mock_user_config_service: AsyncMock,
 ) -> ReviewService:
     """Create ReviewService with test session and mocked dependencies."""
     mock_database = MagicMock()
@@ -141,5 +140,4 @@ async def review_service(
         database=mock_database,
         reviewer=mock_reviewer,
         config=mock_config,
-        user_config_service=mock_user_config_service,
     )
