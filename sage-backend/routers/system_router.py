@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from containers import ApplicationContainer
 from dependencies.database import get_db_session_dependency
+from exceptions.exceptions import AppError
 from models.db import User
 from services.auth_service import AuthService
 from utils.logging_config import get_logger
@@ -31,18 +32,14 @@ async def get_user(
         logger.warning("websocket_auth_missing_token")
         return None
 
-    user = None
-
     try:
-        user = await auth_service.get_current_user(token, session)
-    except Exception as e:
+        return await auth_service.get_current_user(token, session)
+    except AppError as e:
         logger.warning(
             "websocket_auth_invalid_token",
             error=str(e),
         )
         return None
-
-    return user
 
 
 @inject
@@ -72,6 +69,7 @@ async def handle_websocket_messages(
         client_ip=client_ip,
     )
 
+    disconnected_normally = False
     try:
         while True:
             data = await websocket.receive_text()
@@ -85,20 +83,20 @@ async def handle_websocket_messages(
             if response:
                 await websocket.send_text(response)
     except WebSocketDisconnect:
-        duration = time.perf_counter() - start_time
-        logger.info(
-            "websocket_disconnected",
-            client_id=str(client_id),
-            duration_seconds=round(duration, 2),
-        )
+        disconnected_normally = True
     except Exception:
-        duration = time.perf_counter() - start_time
         logger.exception(
             "websocket_error",
             client_id=str(client_id),
-            duration_seconds=round(duration, 2),
         )
     finally:
+        duration = time.perf_counter() - start_time
+        if disconnected_normally:
+            logger.info(
+                "websocket_disconnected",
+                client_id=str(client_id),
+                duration_seconds=round(duration, 2),
+            )
         await connection_manager.disconnect(client_id)
 
 

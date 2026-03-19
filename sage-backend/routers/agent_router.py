@@ -1,4 +1,3 @@
-import asyncio
 from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
@@ -10,11 +9,11 @@ from db.database import Database
 from exceptions.exceptions import TaskNotFoundError
 from models.agent import ChatRequestData
 from services.conversation_service import ConversationService
+from utils.background_tasks import BackgroundTaskSet
 from websocket.context import RPCContext
 from websocket.method_registry import MethodRegistry
 
-# hold references to background tasks to prevent them being garbage collected
-_background_tasks: set[asyncio.Task[None]] = set()
+_background_tasks = BackgroundTaskSet()
 
 
 class Response(BaseModel):
@@ -48,7 +47,7 @@ async def chat(
     thesis_id: UUID,
     context: RPCContext,
 ) -> Response:
-    _task = asyncio.create_task(
+    _background_tasks.create(
         _execute_chat_task(
             ChatRequestData(
                 message=message,
@@ -59,8 +58,6 @@ async def chat(
             ),
         ),
     )
-    _background_tasks.add(_task)
-    _task.add_done_callback(lambda t: _background_tasks.discard(t))
 
     return Response(
         success=True,
