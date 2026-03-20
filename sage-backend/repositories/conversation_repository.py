@@ -28,10 +28,7 @@ class ConversationRepository:
         return new_convo
 
     async def get_by_id(self, conversation_id: UUID) -> DBConversation | None:
-        result = await self.session.execute(
-            select(DBConversation).where(DBConversation.id == conversation_id),
-        )
-        return result.scalar_one_or_none()
+        return await self.session.get(DBConversation, conversation_id)
 
     async def get_by_thesis_id(self, thesis_id: UUID) -> list[DBConversation]:
         result = await self.session.execute(
@@ -60,4 +57,4 @@ class ConversationRepository:
             DBConversation.id == conversation_id,
         )
         result: CursorResult[tuple[()]] = await self.session.execute(stmt)  # type: ignore[assignment]
-        return bool(result.rowcount and result.rowcount > 0)
+        return (result.rowcount or 0) > 0

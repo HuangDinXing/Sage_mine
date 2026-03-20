@@ -1,6 +1,7 @@
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import select
+from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import Affiliation
@@ -31,14 +32,12 @@ class AffiliationRepository:
         return affiliation
 
     async def update(self, data: AffiliationUpdateData) -> Affiliation:
-        await self.session.execute(
-            update(Affiliation)
+        stmt = (
+            sqlalchemy_update(Affiliation)
             .where(Affiliation.id == data.affiliation_id)
-            .values(**data.model_dump(exclude={"affiliation_id"})),
+            .values(**data.model_dump(exclude={"affiliation_id"}))
+            .returning(Affiliation)
         )
+        result = await self.session.execute(stmt)
         await self.session.flush()
-
-        result = await self.session.execute(
-            select(Affiliation).where(Affiliation.id == data.affiliation_id),
-        )
         return result.scalar_one()

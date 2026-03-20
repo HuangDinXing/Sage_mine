@@ -29,13 +29,16 @@ class ReviewTaskRepository:
             .values(thesis_id=data.thesis_id, status=ReviewTaskStatus.PENDING)
             .returning(DBReviewTask)
         )
+
         result = await self.session.execute(stmt)
+
         return result.scalar_one()
 
     async def get_by_thesis_id(self, thesis_id: UUID) -> DBReviewTask | None:
         result = await self.session.execute(
             select(DBReviewTask).where(DBReviewTask.thesis_id == thesis_id),
         )
+
         return result.scalar_one_or_none()
 
     async def get_by_id(self, task_id: UUID) -> DBReviewTask | None:
@@ -53,7 +56,9 @@ class ReviewTaskRepository:
             .values(**update_values)
             .returning(DBReviewTask)
         )
+
         result = await self.session.execute(stmt)
+
         await self.session.flush()
 
         return result.scalar_one_or_none()
@@ -62,5 +67,7 @@ class ReviewTaskRepository:
         stmt = sqlalchemy_delete(DBReviewTask).where(
             DBReviewTask.thesis_id == thesis_id,
         )
+
         result: CursorResult[tuple[()]] = await self.session.execute(stmt)  # type: ignore[assignment]
+
         return (result.rowcount or 0) > 0

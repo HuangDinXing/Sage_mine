@@ -1,7 +1,8 @@
 from uuid import UUID
 
 from sqlalchemy import delete as sqlalchemy_delete
-from sqlalchemy import select, update
+from sqlalchemy import select
+from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import UserConfig
@@ -16,6 +17,7 @@ class UserConfigRepository:
         result = await self.session.execute(
             select(UserConfig).where(UserConfig.user_id == user_id),
         )
+
         return result.scalar_one_or_none()
 
     async def create(self, data: UserConfigCreateData) -> UserConfig:
@@ -24,26 +26,30 @@ class UserConfigRepository:
             language=data.language.value,
             custom_rules=None,
         )
+
         self.session.add(config)
         await self.session.flush()
         await self.session.refresh(config)
+
         return config
 
     async def update(self, data: UserConfigUpdateData) -> UserConfig:
-        await self.session.execute(
-            update(UserConfig)
+        stmt = (
+            sqlalchemy_update(UserConfig)
             .where(UserConfig.id == data.config_id)
-            .values(**data.model_dump(exclude={"config_id"})),
+            .values(**data.model_dump(exclude={"config_id"}))
+            .returning(UserConfig)
         )
+
+        result = await self.session.execute(stmt)
+
         await self.session.flush()
 
-        result = await self.session.execute(
-            select(UserConfig).where(UserConfig.id == data.config_id),
-        )
         return result.scalar_one()
 
     async def delete(self, config_id: UUID) -> None:
         await self.session.execute(
             sqlalchemy_delete(UserConfig).where(UserConfig.id == config_id),
         )
+
         await self.session.flush()
