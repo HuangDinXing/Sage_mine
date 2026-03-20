@@ -3,16 +3,16 @@ from uuid import UUID
 
 import bcrypt
 
+from core.uow import UnitOfWork
 from exceptions.exceptions import ConflictError, NotFoundError, ValidationError
-from models.auth import (
+from models import User
+from schemas.auth import (
     PasswordResetConfirmResponse,
     PasswordResetRequestResponse,
     Token,
     TokenRefreshResponse,
 )
-from models.db import User
-from models.user import UserCreateData, UserCreateRequest, UserLogin, UserResponse
-from uow import UnitOfWork
+from schemas.user import UserCreateData, UserCreateRequest, UserLogin, UserResponse
 from utils.jwt_util import JWTUtil
 
 

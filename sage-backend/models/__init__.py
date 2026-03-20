@@ -1,165 +1,36 @@
-"""Models 統一導出."""
+"""SQLAlchemy ORM models."""
 
-# 通用型別
-# Agent 相關
-from .agent import (
-    ChatRequestData,
-)
+from models.affiliation import Affiliation
+from models.author import Author
+from models.base import Base
+from models.conversation import Conversation
+from models.image import Image
+from models.keyword import Keyword
+from models.reference import Reference
+from models.review_task import ReviewTask
+from models.thesis import Thesis
+from models.thesis_metadata import ThesisMetadata
+from models.thesis_settings import ThesisSettings
+from models.user import User, _register_user_init_listener
+from models.user_config import DEFAULT_LANGUAGE, LANGUAGE_CHOICES, UserConfig
 
-# Auth 相關
-from .auth import (
-    PasswordReset,
-    PasswordResetConfirm,
-    PasswordResetConfirmResponse,
-    PasswordResetRequestResponse,
-    Token,
-    TokenRefresh,
-    TokenRefreshResponse,
-)
-from .base import APIResponse
-
-# Conversation 相關
-from .conversation import (
-    ConversationCreateData,
-    ConversationCreateRequest,
-    ConversationResponse,
-    ConversationUpdateData,
-    ConversationUpdateRequest,
-    Message,
-)
-
-# Image 相關
-from .image import (
-    Image,
-    ImageCreateData,
-    ImageCreateRequest,
-    ImageResponse,
-    ImageUpdateData,
-    ImageUpdateRequest,
-)
-
-# ReviewTask 相關
-from .review_task import (
-    ReviewIssue,
-    ReviewTaskCreateData,
-    ReviewTaskResult,
-    ReviewTaskStatus,
-    ReviewTaskUpdateData,
-)
-
-# Thesis 相關
-from .thesis import (
-    Author,
-    AuthorResponse,
-    Keyword,
-    KeywordResponse,
-    Reference,
-    ReferenceResponse,
-    Thesis,
-    ThesisCreateData,
-    ThesisCreateRequest,
-    ThesisMetadata,
-    ThesisMetadataResponse,
-    ThesisMetadataUpdateData,
-    ThesisMetadataUpdateRequest,
-    ThesisResponse,
-    ThesisSettings,
-    ThesisSettingsResponse,
-    ThesisSettingsUpdateData,
-    ThesisSettingsUpdateRequest,
-    ThesisUpdateData,
-    ThesisUpdateRequest,
-)
-
-# User 相關
-from .user import (
-    AffiliationCreateData,
-    AffiliationResponse,
-    AffiliationUpdateData,
-    AffiliationUpdateRequest,
-    Language,
-    Rule,
-    UserConfigCreateData,
-    UserConfigResponse,
-    UserConfigUpdateData,
-    UserConfigUpdateRequest,
-    UserCreateData,
-    UserCreateRequest,
-    UserLogin,
-    UserResponse,
-)
+# Register the User init event listener (depends on UserConfig being imported)
+_register_user_init_listener()
 
 __all__ = [
-    # 通用型別
-    "APIResponse",
-    # Affiliation
-    "AffiliationCreateData",
-    "AffiliationResponse",
-    "AffiliationUpdateData",
-    "AffiliationUpdateRequest",
-    # Thesis
+    "DEFAULT_LANGUAGE",
+    "LANGUAGE_CHOICES",
+    "Affiliation",
     "Author",
-    "AuthorResponse",
-    # Agent
-    "ChatRequestData",
-    # Conversation
-    "ConversationCreateData",
-    "ConversationCreateRequest",
-    "ConversationResponse",
-    "ConversationUpdateData",
-    "ConversationUpdateRequest",
-    # Image
+    "Base",
+    "Conversation",
     "Image",
-    "ImageCreateData",
-    "ImageCreateRequest",
-    "ImageResponse",
-    "ImageUpdateData",
-    "ImageUpdateRequest",
     "Keyword",
-    "KeywordResponse",
-    "Language",
-    "Message",
-    # Auth
-    "PasswordReset",
-    "PasswordResetConfirm",
-    "PasswordResetConfirmResponse",
-    "PasswordResetRequestResponse",
     "Reference",
-    "ReferenceResponse",
-    "ReviewIssue",
-    # ReviewTask
-    "ReviewTaskCreateData",
-    "ReviewTaskResult",
-    "ReviewTaskStatus",
-    "ReviewTaskUpdateData",
-    # Rules
-    "Rule",
+    "ReviewTask",
     "Thesis",
-    "ThesisCreateData",
-    "ThesisCreateRequest",
     "ThesisMetadata",
-    "ThesisMetadataResponse",
-    "ThesisMetadataUpdateData",
-    "ThesisMetadataUpdateRequest",
-    "ThesisResponse",
     "ThesisSettings",
-    "ThesisSettingsResponse",
-    "ThesisSettingsUpdateData",
-    "ThesisSettingsUpdateRequest",
-    "ThesisUpdateData",
-    "ThesisUpdateRequest",
-    "Token",
-    "TokenRefresh",
-    "TokenRefreshResponse",
-    "UserConfigCreateData",
-    "UserConfigResponse",
-    "UserConfigUpdateData",
-    "UserConfigUpdateRequest",
-    "UserCreateData",
-    "UserCreateRequest",
-    "UserLogin",
-    "UserResponse",
+    "User",
+    "UserConfig",
 ]
-
-# 重建包含前向引用的模型
-Token.model_rebuild()

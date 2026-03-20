@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import User
-from models.user import UserCreateData
+from models import User
+from schemas.user import UserCreateData
 
 
 class UserRepository:

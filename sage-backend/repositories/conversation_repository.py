@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.conversation import ConversationCreateData, ConversationUpdateData
-from models.db import Conversation as DBConversation
+from models import Conversation as DBConversation
+from schemas.conversation import ConversationCreateData, ConversationUpdateData
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import CursorResult

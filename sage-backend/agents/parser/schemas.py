@@ -2,9 +2,9 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
-from models.thesis.author import Author
-from models.thesis.keyword import Keyword
-from models.thesis.reference import Reference
+from schemas.thesis.author import Author
+from schemas.thesis.keyword import Keyword
+from schemas.thesis.reference import Reference
 
 
 class ThesisExtraction(BaseModel):

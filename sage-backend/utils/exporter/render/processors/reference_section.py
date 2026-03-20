@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Any
 
-from models.thesis import Reference
+from schemas.thesis import Reference
 from utils.exporter.render.base import (
     MetadataDict,
     RenderContext,

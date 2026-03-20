@@ -8,11 +8,11 @@ from langchain_core.output_parsers import StrOutputParser
 from agents.agent import Agent
 from agents.common.agent_utils import is_tool_call_message
 from agents.common.checkpoint_manager import CheckpointManager
-from models import Message
-from models.agent import ChatRequestData
-from models.conversation import ConversationCreateData, ConversationResponse
-from models.thesis.thesis import ThesisResponse
-from uow import UnitOfWork
+from core.uow import UnitOfWork
+from schemas import Message
+from schemas.agent import ChatRequestData
+from schemas.conversation import ConversationCreateData, ConversationResponse
+from schemas.thesis.thesis import ThesisResponse
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

@@ -7,8 +7,8 @@ from agents.common.providers.factory import ModelFactory
 from dependencies.auth import CurrentUser
 from dependencies.services import UserConfigServiceDep
 from exceptions.exceptions import AppError
-from models.base import APIResponse
-from models.provider.provider import (
+from schemas.base import APIResponse
+from schemas.provider.provider import (
     GoogleProviderConfig,
     LLMProvider,
     ModelInfo,

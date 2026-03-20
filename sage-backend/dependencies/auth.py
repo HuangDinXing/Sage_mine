@@ -4,7 +4,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from dependencies.services import AuthServiceDep
-from models.db import User
+from models import User
 
 # HTTP Bearer token scheme
 security = HTTPBearer()

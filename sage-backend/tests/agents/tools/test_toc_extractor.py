@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 
 from agents.tools.retrieval.thesis_toc_tool import extract_toc
-from models import ThesisResponse, ThesisSettingsResponse
+from schemas import ThesisResponse, ThesisSettingsResponse
 
 # =============================================================================
 # Test Constants

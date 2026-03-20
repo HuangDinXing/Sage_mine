@@ -9,19 +9,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.sql.base import ExecutableOption
 
-from models.db import Author as DBAuthor
-from models.db import Keyword as DBKeyword
-from models.db import Reference as DBReference
-from models.db import Thesis as DBThesis
-from models.db import ThesisMetadata as DBThesisMetadata
-from models.db import ThesisSettings as DBThesisSettings
-from models.thesis import (
+from models import Author as DBAuthor
+from models import Keyword as DBKeyword
+from models import Reference as DBReference
+from models import Thesis as DBThesis
+from models import ThesisMetadata as DBThesisMetadata
+from models import ThesisSettings as DBThesisSettings
+from schemas.thesis import (
     ThesisCreateData,
     ThesisMetadataUpdateData,
     ThesisSettingsUpdateData,
     ThesisUpdateData,
 )
-from models.thesis.settings import ThesisSettings
+from schemas.thesis.settings import ThesisSettings
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import CursorResult

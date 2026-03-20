@@ -5,16 +5,16 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import Thesis
-from models.review_task import (
+from models import Thesis
+from repositories.review_task_repository import ReviewTaskRepository
+from schemas.review_task import (
     ReviewTaskCreateData,
     ReviewTaskStatus,
     ReviewTaskUpdateData,
 )
-from repositories.review_task_repository import ReviewTaskRepository
 
 if TYPE_CHECKING:
-    from models.review_task.review_issue import ReviewIssue
+    from schemas.review_task.review_issue import ReviewIssue
 
 
 @pytest.mark.asyncio

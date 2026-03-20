@@ -7,7 +7,7 @@ from fastapi import Depends
 
 from agents.agent import Agent
 from agents.common.checkpoint_manager import CheckpointManager
-from containers import ApplicationContainer
+from core.containers import ApplicationContainer
 from dependencies.uow import UoW
 from services.affiliation_service import AffiliationService
 from services.auth_service import AuthService

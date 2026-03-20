@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from models.provider import (
+from schemas.provider import (
     GoogleProviderConfig,
     LLMProvider,
     OllamaProviderConfig,

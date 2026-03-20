@@ -1,5 +1,5 @@
 """Agent domain models."""
 
-from models.agent.agent import ChatRequestData
+from schemas.agent.agent import ChatRequestData
 
 __all__ = ["ChatRequestData"]

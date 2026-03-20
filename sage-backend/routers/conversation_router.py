@@ -4,14 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from dependencies.auth import get_current_user
 from dependencies.services import ConversationServiceDep
-from models import (
+from schemas import (
     ConversationCreateRequest,
     ConversationResponse,
 )
-from models import (
+from schemas import (
     Message as PydanticMessage,
 )
-from models.base import APIResponse
+from schemas.base import APIResponse
 
 router = APIRouter(
     prefix="/conversations",

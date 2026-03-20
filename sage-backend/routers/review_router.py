@@ -5,8 +5,8 @@ from fastapi import APIRouter, HTTPException, status
 
 from dependencies.auth import CurrentUser
 from dependencies.services import ReviewServiceDep
-from models.base import APIResponse
-from models.review_task import ReviewTaskResult, ReviewTaskStatus
+from schemas.base import APIResponse
+from schemas.review_task import ReviewTaskResult, ReviewTaskStatus
 from utils.background_tasks import BackgroundTaskSet
 
 router = APIRouter(prefix="/theses", tags=["thesis-analysis"])

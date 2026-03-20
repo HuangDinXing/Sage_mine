@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import ReviewTask as DBReviewTask
-from models.review_task import (
+from models import ReviewTask as DBReviewTask
+from schemas.review_task import (
     ReviewTaskCreateData,
     ReviewTaskStatus,
     ReviewTaskUpdateData,

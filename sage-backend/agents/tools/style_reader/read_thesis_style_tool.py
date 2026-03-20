@@ -12,7 +12,7 @@ from pdfplumber.page import Page
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from models.thesis.thesis import ThesisResponse
+from schemas.thesis.thesis import ThesisResponse
 
 # =============================================================================
 # Constants

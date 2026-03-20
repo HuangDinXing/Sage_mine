@@ -1,4 +1,4 @@
-from models.user.user_config import ConversionMode
+from schemas.user.user_config import ConversionMode
 from utils.markdown_parser.base import MarkdownParser, ParsingError
 
 

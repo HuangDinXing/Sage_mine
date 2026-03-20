@@ -6,7 +6,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from models.thesis.thesis import ThesisResponse
+from schemas.thesis.thesis import ThesisResponse
 
 THESIS_TOC_DESC = """\
 Extract the complete table of contents (TOC) from the thesis.

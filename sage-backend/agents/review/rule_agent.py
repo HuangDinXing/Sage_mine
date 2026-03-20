@@ -26,9 +26,9 @@ from agents.tools.style_reader import (
     detect_cross_page_tables_tool,
     read_thesis_style_tool,
 )
-from models import Language, Rule
-from models.review_task import ReviewIssue, ReviewIssueLLM
-from models.user.user_config import UserConfigResponse
+from schemas import Language, Rule
+from schemas.review_task import ReviewIssue, ReviewIssueLLM
+from schemas.user.user_config import UserConfigResponse
 from utils import Config
 from utils.logging_config import get_logger
 

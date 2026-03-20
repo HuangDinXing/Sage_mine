@@ -1,8 +1,8 @@
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
-from containers import ApplicationContainer
-from models.db import Base
+from core.containers import ApplicationContainer
+from models import Base
 
 
 # this is the Alembic Config object, which provides

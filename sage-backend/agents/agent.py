@@ -11,7 +11,7 @@ from agents.common.providers.factory import ModelFactory
 from agents.prompts import DEEP_AGENT_SYSTEM_PROMPT
 from agents.review.tool import review_tool
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
-from models import Language
+from schemas import Language
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
     from db.database import Database
-    from models.thesis.thesis import ThesisResponse
+    from schemas.thesis.thesis import ThesisResponse
     from utils import Config
 
 _LANGUAGE_LABEL_MAP = {
@@ -55,8 +55,8 @@ class Agent:
         thesis: ThesisResponse,
     ) -> None:
         try:
+            from core.uow import UnitOfWork  # noqa: PLC0415
             from services.user_config_service import UserConfigService  # noqa: PLC0415
-            from uow import UnitOfWork  # noqa: PLC0415
 
             async with self._database.get_session() as session:
                 uow = UnitOfWork(session)

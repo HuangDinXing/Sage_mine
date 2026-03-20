@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from typing import Annotated, TypedDict
 
 from agents.parser.section_classifier import TaggedSection
-from models.provider.provider import ProviderConfig
-from models.thesis.author import Author
-from models.thesis.keyword import Keyword
-from models.thesis.reference import Reference
+from schemas.provider.provider import ProviderConfig
+from schemas.thesis.author import Author
+from schemas.thesis.keyword import Keyword
+from schemas.thesis.reference import Reference
 
 
 @dataclass

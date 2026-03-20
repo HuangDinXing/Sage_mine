@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import Session, SessionTransaction
 
 from db.sqlite import SqliteDatabase
-from models.db import Thesis, User
+from models import Thesis, User
 from services.review_service import ReviewService
 
 fake = Faker()

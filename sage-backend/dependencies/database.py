@@ -5,7 +5,7 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from containers import ApplicationContainer
+from core.containers import ApplicationContainer
 from db.database import Database
 
 

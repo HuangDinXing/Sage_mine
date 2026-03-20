@@ -2,7 +2,7 @@ import functools
 import re
 from pathlib import Path
 
-from models import Rule
+from schemas import Rule
 
 DEFAULT_RULES_PATH = "/app/agents/review/default-rules.md"
 

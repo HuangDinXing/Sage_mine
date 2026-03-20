@@ -5,17 +5,17 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import Thesis as DBThesis
-from models.db import User
-from models.review_task import (
+from models import Thesis as DBThesis
+from models import User
+from repositories.review_task_repository import ReviewTaskRepository
+from repositories.thesis_repository import ThesisRepository
+from schemas.review_task import (
     ReviewIssue,
     ReviewTaskCreateData,
     ReviewTaskStatus,
     ReviewTaskUpdateData,
 )
-from models.thesis import ThesisCreateData
-from repositories.review_task_repository import ReviewTaskRepository
-from repositories.thesis_repository import ThesisRepository
+from schemas.thesis import ThesisCreateData
 from services.review_service import ReviewService
 
 

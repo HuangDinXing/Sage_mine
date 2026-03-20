@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request, status
 from dependencies.auth import CurrentUser
 from dependencies.services import AuthServiceDep
 from middleware.rate_limit import limiter
-from models import (
+from schemas import (
     PasswordReset,
     PasswordResetConfirm,
     PasswordResetConfirmResponse,
@@ -15,7 +15,7 @@ from models import (
     UserLogin,
     UserResponse,
 )
-from models.base import APIResponse
+from schemas.base import APIResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 

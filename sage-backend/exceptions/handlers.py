@@ -5,7 +5,7 @@ from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse
 
 from exceptions.exceptions import AppError
-from models.base import APIResponse
+from schemas.base import APIResponse
 
 
 async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:

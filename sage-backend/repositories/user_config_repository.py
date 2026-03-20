@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import UserConfig
-from models.user import UserConfigCreateData, UserConfigUpdateData
+from models import UserConfig
+from schemas.user import UserConfigCreateData, UserConfigUpdateData
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import CursorResult

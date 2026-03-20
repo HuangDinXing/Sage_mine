@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from exceptions.exceptions import ValidationError
 
 if TYPE_CHECKING:
-    from models import ThesisResponse
+    from schemas import ThesisResponse
 
 
 class ExportError(ValidationError):

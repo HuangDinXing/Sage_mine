@@ -1,15 +1,15 @@
 from uuid import UUID
 
 from agents.review.rule_parser import rules_to_string
-from models import Language
-from models.provider import MASKED_CREDENTIAL
-from models.user import (
+from core.uow import UnitOfWork
+from schemas import Language
+from schemas.provider import MASKED_CREDENTIAL
+from schemas.user import (
     UserConfigCreateData,
     UserConfigResponse,
     UserConfigUpdateData,
     UserConfigUpdateRequest,
 )
-from uow import UnitOfWork
 
 
 class UserConfigService:

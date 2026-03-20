@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from models.review_task.review_issue import ReviewIssue
+from schemas.review_task.review_issue import ReviewIssue
 
 
 class ReviewTaskStatus(str, Enum):

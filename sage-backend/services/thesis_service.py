@@ -1,7 +1,9 @@
 from uuid import UUID
 
+from core.uow import UnitOfWork
 from exceptions.exceptions import NotFoundError
-from models import (
+from models import Thesis
+from schemas import (
     ThesisCreateData,
     ThesisCreateRequest,
     ThesisMetadataResponse,
@@ -14,9 +16,7 @@ from models import (
     ThesisUpdateData,
     ThesisUpdateRequest,
 )
-from models.db import Thesis
 from services.user_config_service import UserConfigService
-from uow import UnitOfWork
 from utils import Config, FileUtil
 from utils.logging_config import get_logger
 from utils.thesis_vector import ThesisVector

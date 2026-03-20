@@ -9,7 +9,7 @@ import numpy as np
 from dependency_injector.wiring import Provide, inject
 from numpy.typing import NDArray
 
-from containers import ApplicationContainer
+from core.containers import ApplicationContainer
 from utils.error_handler import handle_errors
 from utils.file_util import FileUtil, PathOutsideAppRootError
 

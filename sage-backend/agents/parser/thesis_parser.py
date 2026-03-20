@@ -26,8 +26,8 @@ from agents.parser.section_classifier import (
     split_sections,
 )
 from agents.parser.state import ParseNodeState, ParserContext, SectionParseState
-from models.provider.provider import ProviderConfig
-from models.thesis.thesis import Thesis
+from schemas.provider.provider import ProviderConfig
+from schemas.thesis.thesis import Thesis
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

@@ -1,6 +1,6 @@
 """FastAPI application entry point."""
 
-from core import create_app
+from core.app_factory import create_app
 from utils.logging_config import setup_logging
 
 setup_logging()

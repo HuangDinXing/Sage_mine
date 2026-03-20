@@ -2,8 +2,8 @@ from typing import Annotated
 
 from fastapi import Depends
 
+from core.uow import UnitOfWork
 from dependencies.database import DbSession
-from uow import UnitOfWork
 
 
 def get_uow(session: DbSession) -> UnitOfWork:

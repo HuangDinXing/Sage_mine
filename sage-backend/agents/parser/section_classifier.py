@@ -9,7 +9,7 @@ from langchain_text_splitters import MarkdownHeaderTextSplitter
 from agents.common.providers.factory import ModelFactory
 from agents.parser.prompts import CLASSIFICATION_SYSTEM_PROMPT
 from agents.parser.schemas import SectionClassification, SectionTag
-from models.provider.provider import ProviderConfig
+from schemas.provider.provider import ProviderConfig
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

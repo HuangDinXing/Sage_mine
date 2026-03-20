@@ -3,9 +3,9 @@ from typing import Literal
 from uuid import UUID
 
 from exceptions.exceptions import NotFoundError, ValidationError
-from models import ThesisResponse
-from models.thesis import ThesisUpdateData
-from models.user import AffiliationResponse
+from schemas import ThesisResponse
+from schemas.thesis import ThesisUpdateData
+from schemas.user import AffiliationResponse
 from services.affiliation_service import AffiliationService
 from services.thesis_service import ThesisService
 from utils.exporter.factory import ExporterFactory

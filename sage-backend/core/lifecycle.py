@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
-from containers import ApplicationContainer
+from core.containers import ApplicationContainer
 from exceptions.exceptions import DatabaseMigrationError
 from routers.agent_router import register_agent_routes
 from utils.logging_config import get_logger

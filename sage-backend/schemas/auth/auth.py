@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 if TYPE_CHECKING:
-    from models.user import UserResponse
+    from schemas.user import UserResponse
 
 
 class Token(BaseModel):

@@ -5,8 +5,8 @@ from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from langgraph.errors import GraphRecursionError
 
 from agents.review.i18n import ErrorKey, get_message
-from models import Language, Rule
-from models.review_task import ReviewIssue
+from schemas import Language, Rule
+from schemas.review_task import ReviewIssue
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

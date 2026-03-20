@@ -6,12 +6,12 @@ from pydantic import BaseModel
 from agents.agent import Agent
 from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.task_manager import TaskManager, TaskStatus
-from containers import ApplicationContainer
+from core.containers import ApplicationContainer
+from core.uow import UnitOfWork
 from db.database import Database
 from exceptions.exceptions import TaskNotFoundError
-from models.agent import ChatRequestData
+from schemas.agent import ChatRequestData
 from services.conversation_service import ConversationService
-from uow import UnitOfWork
 from utils.background_tasks import BackgroundTaskSet
 from websocket.context import RPCContext
 from websocket.method_registry import MethodRegistry

@@ -10,8 +10,8 @@ from agents.common.context import AgentContext
 from agents.review.exceptions import RuleConversionError
 from agents.review.rule_agent import RuleAgent
 from agents.review.rule_parser import parse_rules
-from models import Rule
-from models.review_task import ReviewIssue
+from schemas import Rule
+from schemas.review_task import ReviewIssue
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

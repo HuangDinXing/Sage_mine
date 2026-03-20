@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import Image
-from models.image import ImageCreateData, ImageUpdateData
+from models import Image
+from schemas.image import ImageCreateData, ImageUpdateData
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import CursorResult

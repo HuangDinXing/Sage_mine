@@ -1,6 +1,6 @@
 """Auth domain models."""
 
-from models.auth.auth import (
+from schemas.auth.auth import (
     PasswordReset,
     PasswordResetConfirm,
     PasswordResetConfirmResponse,

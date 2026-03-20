@@ -1,6 +1,6 @@
 from enum import StrEnum
 
-from models import Language
+from schemas import Language
 
 
 class ErrorKey(StrEnum):

@@ -3,16 +3,16 @@ from uuid import UUID
 from fastapi import UploadFile
 from pydantic import TypeAdapter
 
+from core.uow import UnitOfWork
 from exceptions.exceptions import NotFoundError, PermissionDeniedError
-from models.db import Image as DBImage
-from models.image import (
+from models import Image as DBImage
+from schemas.image import (
     ImageCreateData,
     ImageCreateRequest,
     ImageResponse,
     ImageUpdateData,
     ImageUpdateRequest,
 )
-from uow import UnitOfWork
 from utils.file_util import FileUtil
 
 image_list_adapter = TypeAdapter(list[ImageResponse])

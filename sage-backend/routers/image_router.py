@@ -5,8 +5,8 @@ from fastapi import APIRouter, File, Form, UploadFile, status
 
 from dependencies.auth import CurrentUser
 from dependencies.services import ImageServiceDep
-from models import ImageCreateRequest, ImageResponse, ImageUpdateRequest
-from models.base import APIResponse
+from schemas import ImageCreateRequest, ImageResponse, ImageUpdateRequest
+from schemas.base import APIResponse
 
 router = APIRouter(prefix="/images", tags=["image"])
 

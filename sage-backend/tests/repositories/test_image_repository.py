@@ -7,9 +7,9 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import Thesis
-from models.image import ImageCreateData, ImageUpdateData
+from models import Thesis
 from repositories.image_repository import ImageRepository
+from schemas.image import ImageCreateData, ImageUpdateData
 
 # Constants for test assertions
 EXPECTED_IMAGES_TWO = 2
@@ -138,7 +138,7 @@ class TestImageRepository:
         # Mock datetime to ensure distinct timestamps
         base_time = datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC)
 
-        with patch("models.db.datetime") as mock_datetime:
+        with patch("models.image.datetime") as mock_datetime:
             # First image - 12:00:00
             mock_datetime.now.return_value = base_time
             img1 = await repo.create(

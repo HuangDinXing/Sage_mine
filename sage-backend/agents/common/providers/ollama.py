@@ -5,8 +5,8 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_ollama import ChatOllama, OllamaEmbeddings
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
-from containers import ApplicationContainer
-from models.provider.provider import ModelInfo, ModelType
+from core.containers import ApplicationContainer
+from schemas.provider.provider import ModelInfo, ModelType
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

@@ -13,7 +13,7 @@ from .reference import Reference, ReferenceResponse
 from .settings import ThesisSettingsResponse
 
 if TYPE_CHECKING:
-    from models.review_task import ReviewTaskResult
+    from schemas.review_task import ReviewTaskResult
 
 
 class Thesis(BaseModel):

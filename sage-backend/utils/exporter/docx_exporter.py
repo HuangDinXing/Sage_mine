@@ -2,7 +2,7 @@ from pathlib import Path
 
 from pypandoc import convert_text  # type: ignore[import-untyped]
 
-from models import ThesisResponse
+from schemas import ThesisResponse
 from utils.exporter.base import Exporter, ExportError
 from utils.file_util import FileUtil
 from utils.logging_config import get_logger

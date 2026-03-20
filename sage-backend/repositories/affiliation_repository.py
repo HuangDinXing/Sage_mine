@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import Affiliation
-from models.user import AffiliationCreateData, AffiliationUpdateData
+from models import Affiliation
+from schemas.user import AffiliationCreateData, AffiliationUpdateData
 
 
 class AffiliationRepository:

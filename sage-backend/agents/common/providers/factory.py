@@ -6,7 +6,7 @@ from langchain_core.rate_limiters import InMemoryRateLimiter
 
 from agents.common.providers.google import GoogleChatProvider, GoogleEmbeddingProvider
 from agents.common.providers.openai import OpenAIChatProvider, OpenAIEmbeddingProvider
-from models.provider.provider import LLMProvider, ModelInfo, ProviderConfig
+from schemas.provider.provider import LLMProvider, ModelInfo, ProviderConfig
 
 if TYPE_CHECKING:
     from langchain_core.embeddings import Embeddings

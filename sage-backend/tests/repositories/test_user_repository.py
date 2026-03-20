@@ -7,9 +7,9 @@ from faker import Faker
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import User, UserConfig
-from models.user import UserCreateData
+from models import User, UserConfig
 from repositories.user_repository import UserRepository
+from schemas.user import UserCreateData
 
 # Constants for test assertions
 EXPECTED_USER_COUNT_ONE = 1

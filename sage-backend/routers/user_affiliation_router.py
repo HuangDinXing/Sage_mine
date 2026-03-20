@@ -2,8 +2,8 @@ from fastapi import APIRouter
 
 from dependencies.auth import CurrentUser
 from dependencies.services import AffiliationServiceDep
-from models import AffiliationResponse, AffiliationUpdateRequest
-from models.base import APIResponse
+from schemas import AffiliationResponse, AffiliationUpdateRequest
+from schemas.base import APIResponse
 
 router = APIRouter(prefix="/users/me/affiliation", tags=["User Affiliation"])
 

@@ -5,10 +5,10 @@ from uuid import UUID
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
 
-from containers import ApplicationContainer
+from core.containers import ApplicationContainer
 from dependencies.services import AuthServiceDep
 from exceptions.exceptions import AppError
-from models.db import User
+from models import User
 from utils.logging_config import get_logger
 from websocket.connection_manager import ConnectionManager
 

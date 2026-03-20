@@ -2,7 +2,7 @@
 
 # Import models in dependency order to resolve circular imports
 # Resolve forward reference for ReviewTaskResult
-from models.review_task import ReviewTaskResult
+from schemas.review_task import ReviewTaskResult
 
 from .author import Author, AuthorResponse
 from .keyword import Keyword, KeywordResponse

@@ -2,16 +2,16 @@ from uuid import UUID
 
 from agents.common.context import AgentContext
 from agents.review.reviewer import Reviewer
+from core.uow import UnitOfWork
 from db.database import Database
-from models import ThesisResponse
-from models.review_task import (
+from schemas import ThesisResponse
+from schemas.review_task import (
     ReviewTaskCreateData,
     ReviewTaskResult,
     ReviewTaskStatus,
     ReviewTaskUpdateData,
 )
 from services.user_config_service import UserConfigService
-from uow import UnitOfWork
 from utils import Config
 from utils.logging_config import get_logger
 

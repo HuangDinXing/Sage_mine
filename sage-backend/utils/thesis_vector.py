@@ -11,8 +11,8 @@ from langchain_core.documents import Document
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
 from agents.common.providers.factory import ModelFactory
-from models.provider.provider import ProviderConfig
-from models.thesis.thesis import ThesisResponse
+from schemas.provider.provider import ProviderConfig
+from schemas.thesis.thesis import ThesisResponse
 from utils.config import Config
 from utils.logging_config import get_logger
 

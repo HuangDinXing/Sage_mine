@@ -1,13 +1,13 @@
 from uuid import UUID
 
+from core.uow import UnitOfWork
 from exceptions.exceptions import NotFoundError
-from models.user import (
+from schemas.user import (
     AffiliationCreateData,
     AffiliationResponse,
     AffiliationUpdateData,
     AffiliationUpdateRequest,
 )
-from uow import UnitOfWork
 
 
 class AffiliationService:

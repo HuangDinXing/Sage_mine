@@ -4,13 +4,13 @@ from pathlib import Path
 from uuid import UUID
 
 from agents.parser.thesis_parser import ThesisParser
+from core.uow import UnitOfWork
 from db.database import Database
 from exceptions.exceptions import DocumentUploadError, ValidationError
-from models import ThesisCreateRequest, ThesisResponse, ThesisUpdateData
-from models.image import ImageCreateData
+from schemas import ThesisCreateRequest, ThesisResponse, ThesisUpdateData
+from schemas.image import ImageCreateData
 from services.thesis_service import ThesisService
 from services.user_config_service import UserConfigService
-from uow import UnitOfWork
 from utils import Config
 from utils.converter import PdfConverter
 from utils.file_util import FileUtil

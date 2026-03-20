@@ -5,7 +5,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from pydantic import SecretStr
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
-from models.provider.provider import ModelInfo, ModelType
+from schemas.provider.provider import ModelInfo, ModelType
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

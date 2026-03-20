@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import StaticPool
 
 from db.database import Database
-from models.db import Base
+from models import Base
 from utils.logging_config import get_logger
 
 logger = get_logger(__name__)

@@ -8,8 +8,8 @@ from fastapi.responses import StreamingResponse
 
 from dependencies.auth import CurrentUser
 from dependencies.services import ExportServiceDep
-from models.base import APIResponse
-from models.thesis import ThesisResponse
+from schemas.base import APIResponse
+from schemas.thesis import ThesisResponse
 
 router = APIRouter(prefix="/theses", tags=["thesis-export"])
 

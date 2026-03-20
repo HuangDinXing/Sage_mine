@@ -7,8 +7,8 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, UploadFile, statu
 
 from dependencies.auth import CurrentUser
 from dependencies.services import ThesisServiceDep, UploadServiceDep
-from models.base import APIResponse
-from models.thesis import (
+from schemas.base import APIResponse
+from schemas.thesis import (
     ThesisCreateRequest,
     ThesisMetadataResponse,
     ThesisMetadataUpdateRequest,

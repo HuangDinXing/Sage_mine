@@ -3,12 +3,12 @@ from fastapi import APIRouter
 from agents.review.rule_parser import parse_rules
 from dependencies.auth import CurrentUser
 from dependencies.services import UserConfigServiceDep
-from models import (
+from schemas import (
     Rule,
     UserConfigResponse,
     UserConfigUpdateRequest,
 )
-from models.base import APIResponse
+from schemas.base import APIResponse
 
 router = APIRouter(prefix="/user-config", tags=["User Config"])
 
