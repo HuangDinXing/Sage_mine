@@ -94,7 +94,7 @@ class TestReviewService:
 
         repo = ReviewTaskRepository(test_session)
         await repo.create(data=ReviewTaskCreateData(thesis_id=thesis.id))
-        await repo.update_status(
+        await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=thesis.id,
                 status=ReviewTaskStatus.PROCESSING,
@@ -120,7 +120,7 @@ class TestReviewService:
 
         repo = ReviewTaskRepository(test_session)
         await repo.create(data=ReviewTaskCreateData(thesis_id=thesis.id))
-        await repo.update_status(
+        await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=thesis.id,
                 status=ReviewTaskStatus.COMPLETED,
@@ -149,7 +149,7 @@ class TestReviewService:
 
         repo = ReviewTaskRepository(test_session)
         await repo.create(data=ReviewTaskCreateData(thesis_id=thesis.id))
-        await repo.update_status(
+        await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=thesis.id,
                 status=ReviewTaskStatus.FAILED,
@@ -209,7 +209,7 @@ class TestReviewService:
 
         repo = ReviewTaskRepository(test_session)
         await repo.create(data=ReviewTaskCreateData(thesis_id=thesis.id))
-        await repo.update_status(
+        await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=thesis.id,
                 status=ReviewTaskStatus.COMPLETED,
@@ -248,7 +248,7 @@ class TestReviewService:
 
         repo = ReviewTaskRepository(test_session)
         await repo.create(data=ReviewTaskCreateData(thesis_id=thesis.id))
-        await repo.update_status(
+        await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=thesis.id,
                 status=ReviewTaskStatus.COMPLETED,

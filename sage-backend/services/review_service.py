@@ -59,7 +59,7 @@ class ReviewService:
                     result=None,
                     error_message=None,
                 )
-                await uow.review_tasks.update_status(update_data)
+                await uow.review_tasks.update(update_data)
 
             await self._run_review(thesis_id, user_id)
         except Exception as e:
@@ -76,7 +76,7 @@ class ReviewService:
                     status=ReviewTaskStatus.FAILED,
                     error_message=str(e),
                 )
-                await uow.review_tasks.update_status(update_data)
+                await uow.review_tasks.update(update_data)
 
     async def get_review(
         self,
@@ -192,4 +192,4 @@ class ReviewService:
     ) -> None:
         async with self._database.get_session() as session:
             uow = UnitOfWork(session)
-            await uow.review_tasks.update_status(data)
+            await uow.review_tasks.update(data)

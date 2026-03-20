@@ -2,15 +2,21 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import delete as sqlalchemy_delete
+from sqlalchemy import insert as sqlalchemy_insert
 from sqlalchemy import select
 from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import ReviewTask as DBReviewTask
-from models.review_task import ReviewTaskCreateData, ReviewTaskUpdateData
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import CursorResult
+
+from models.review_task import (
+    ReviewTaskCreateData,
+    ReviewTaskStatus,
+    ReviewTaskUpdateData,
+)
 
 
 class ReviewTaskRepository:
@@ -18,14 +24,13 @@ class ReviewTaskRepository:
         self.session = session
 
     async def create(self, data: ReviewTaskCreateData) -> DBReviewTask:
-        new_task = DBReviewTask(
-            thesis_id=data.thesis_id,
-            status="pending",
+        stmt = (
+            sqlalchemy_insert(DBReviewTask)
+            .values(thesis_id=data.thesis_id, status=ReviewTaskStatus.PENDING)
+            .returning(DBReviewTask)
         )
-        self.session.add(new_task)
-        await self.session.flush()
-        await self.session.refresh(new_task)
-        return new_task
+        result = await self.session.execute(stmt)
+        return result.scalar_one()
 
     async def get_by_thesis_id(self, thesis_id: UUID) -> DBReviewTask | None:
         result = await self.session.execute(
@@ -34,12 +39,9 @@ class ReviewTaskRepository:
         return result.scalar_one_or_none()
 
     async def get_by_id(self, task_id: UUID) -> DBReviewTask | None:
-        result = await self.session.execute(
-            select(DBReviewTask).where(DBReviewTask.id == task_id),
-        )
-        return result.scalar_one_or_none()
+        return await self.session.get(DBReviewTask, task_id)
 
-    async def update_status(
+    async def update(
         self,
         data: ReviewTaskUpdateData,
     ) -> DBReviewTask | None:
@@ -61,4 +63,4 @@ class ReviewTaskRepository:
             DBReviewTask.thesis_id == thesis_id,
         )
         result: CursorResult[tuple[()]] = await self.session.execute(stmt)  # type: ignore[assignment]
-        return bool(result.rowcount and result.rowcount > 0)
+        return (result.rowcount or 0) > 0

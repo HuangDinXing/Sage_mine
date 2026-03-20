@@ -93,7 +93,7 @@ class TestReviewTaskRepository:
 
         assert task is None
 
-    async def test_update_status_to_processing(
+    async def test_update_to_processing(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
@@ -103,7 +103,7 @@ class TestReviewTaskRepository:
         await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
-        updated_task = await repo.update_status(
+        updated_task = await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
                 status=ReviewTaskStatus.PROCESSING,
@@ -114,7 +114,7 @@ class TestReviewTaskRepository:
         assert updated_task is not None
         assert updated_task.status == ReviewTaskStatus.PROCESSING.value
 
-    async def test_update_status_to_completed(
+    async def test_update_to_completed(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
@@ -125,7 +125,7 @@ class TestReviewTaskRepository:
         await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
-        updated_task = await repo.update_status(
+        updated_task = await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
                 status=ReviewTaskStatus.COMPLETED,
@@ -138,7 +138,7 @@ class TestReviewTaskRepository:
         assert updated_task.status == ReviewTaskStatus.COMPLETED.value
         assert updated_task.result == [m.model_dump() for m in result_report]
 
-    async def test_update_status_to_failed(
+    async def test_update_to_failed(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
@@ -149,7 +149,7 @@ class TestReviewTaskRepository:
         await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
         await test_session.commit()
 
-        updated_task = await repo.update_status(
+        updated_task = await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
                 status=ReviewTaskStatus.FAILED,
@@ -162,7 +162,7 @@ class TestReviewTaskRepository:
         assert updated_task.status == ReviewTaskStatus.FAILED.value
         assert updated_task.error_message == error_msg
 
-    async def test_update_status_clears_previous_values(
+    async def test_update_clears_previous_values(
         self,
         test_session: AsyncSession,
         test_thesis: Thesis,
@@ -170,7 +170,7 @@ class TestReviewTaskRepository:
         repo = ReviewTaskRepository(test_session)
 
         await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
-        await repo.update_status(
+        await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
                 status=ReviewTaskStatus.COMPLETED,
@@ -179,7 +179,7 @@ class TestReviewTaskRepository:
         )
         await test_session.commit()
 
-        updated_task = await repo.update_status(
+        updated_task = await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=test_thesis.id,
                 status=ReviewTaskStatus.PROCESSING,
@@ -194,14 +194,14 @@ class TestReviewTaskRepository:
         assert updated_task.result is None
         assert updated_task.error_message is None
 
-    async def test_update_status_non_existing(
+    async def test_update_non_existing(
         self,
         test_session: AsyncSession,
     ) -> None:
         repo = ReviewTaskRepository(test_session)
         non_existing_id = uuid4()
 
-        updated_task = await repo.update_status(
+        updated_task = await repo.update(
             data=ReviewTaskUpdateData(
                 thesis_id=non_existing_id,
                 status=ReviewTaskStatus.PROCESSING,
