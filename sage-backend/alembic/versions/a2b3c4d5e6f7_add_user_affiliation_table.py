@@ -8,9 +8,8 @@ Create Date: 2026-03-08 00:00:00.000000
 from typing import Sequence, Union
 
 import sqlalchemy as sa
-
-import models.db
 from alembic import op
+from models.base import GUID
 
 # revision identifiers, used by Alembic.
 revision: str = 'a2b3c4d5e6f7'
@@ -23,8 +22,8 @@ def upgrade() -> None:
     """Upgrade schema."""
     op.create_table(
         'affiliations',
-        sa.Column('id', models.db.GUID(length=36), nullable=False),
-        sa.Column('user_id', models.db.GUID(length=36), nullable=False),
+        sa.Column('id', GUID(length=36), nullable=False),
+        sa.Column('user_id', GUID(length=36), nullable=False),
         sa.Column('institution', sa.String(), nullable=False),
         sa.Column('college', sa.String(), nullable=False),
         sa.Column('department', sa.String(), nullable=False),
