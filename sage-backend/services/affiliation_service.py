@@ -47,6 +47,12 @@ class AffiliationService:
                 department=request.department,
                 student_id=request.student_id,
             )
-            affiliation = await self._uow.affiliations.update(update_data)
+
+            updated = await self._uow.affiliations.update(update_data)
+
+            if updated is None:
+                raise NotFoundError(resource="Affiliation")
+
+            affiliation = updated
 
         return AffiliationResponse.model_validate(affiliation)
