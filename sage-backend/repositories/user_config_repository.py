@@ -1,3 +1,4 @@
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import delete as sqlalchemy_delete
@@ -7,6 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import UserConfig
 from models.user import UserConfigCreateData, UserConfigUpdateData
+
+if TYPE_CHECKING:
+    from sqlalchemy.engine import CursorResult
 
 
 class UserConfigRepository:
@@ -33,7 +37,7 @@ class UserConfigRepository:
 
         return config
 
-    async def update(self, data: UserConfigUpdateData) -> UserConfig:
+    async def update(self, data: UserConfigUpdateData) -> UserConfig | None:
         stmt = (
             sqlalchemy_update(UserConfig)
             .where(UserConfig.id == data.config_id)
@@ -45,11 +49,13 @@ class UserConfigRepository:
 
         await self.session.flush()
 
-        return result.scalar_one()
+        return result.scalar_one_or_none()
 
-    async def delete(self, config_id: UUID) -> None:
-        await self.session.execute(
+    async def delete(self, config_id: UUID) -> bool:
+        result: CursorResult[tuple[()]] = await self.session.execute(  # type: ignore[assignment]
             sqlalchemy_delete(UserConfig).where(UserConfig.id == config_id),
         )
 
         await self.session.flush()
+
+        return (result.rowcount or 0) > 0

@@ -8,15 +8,14 @@ from sqlalchemy import update as sqlalchemy_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models.db import ReviewTask as DBReviewTask
-
-if TYPE_CHECKING:
-    from sqlalchemy.engine import CursorResult
-
 from models.review_task import (
     ReviewTaskCreateData,
     ReviewTaskStatus,
     ReviewTaskUpdateData,
 )
+
+if TYPE_CHECKING:
+    from sqlalchemy.engine import CursorResult
 
 
 class ReviewTaskRepository:

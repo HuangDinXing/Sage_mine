@@ -22,7 +22,7 @@ LONG_PASSWORD_LENGTH = 1000
 class TestUserRepository:
     """Test suite for UserRepository."""
 
-    async def test_get_user_by_id_existing(
+    async def test_get_by_id_existing(
         self,
         test_session: AsyncSession,
         test_user: User,
@@ -30,14 +30,14 @@ class TestUserRepository:
         """Test retrieving an existing user by ID."""
         repo = UserRepository(session=test_session)
 
-        retrieved_user = await repo.get_user_by_id(test_user.id)
+        retrieved_user = await repo.get_by_id(test_user.id)
 
         assert retrieved_user is not None
         assert retrieved_user.id == test_user.id
         assert retrieved_user.email == test_user.email
         assert retrieved_user.username == test_user.username
 
-    async def test_get_user_by_id_non_existing(
+    async def test_get_by_id_non_existing(
         self,
         test_session: AsyncSession,
     ) -> None:
@@ -45,11 +45,11 @@ class TestUserRepository:
         repo = UserRepository(session=test_session)
         non_existing_id = uuid4()
 
-        user = await repo.get_user_by_id(non_existing_id)
+        user = await repo.get_by_id(non_existing_id)
 
         assert user is None
 
-    async def test_get_user_by_email_existing(
+    async def test_get_by_email_existing(
         self,
         test_session: AsyncSession,
         test_user: User,
@@ -57,14 +57,14 @@ class TestUserRepository:
         """Test retrieving an existing user by email."""
         repo = UserRepository(session=test_session)
 
-        retrieved_user = await repo.get_user_by_email(test_user.email)
+        retrieved_user = await repo.get_by_email(test_user.email)
 
         assert retrieved_user is not None
         assert retrieved_user.id == test_user.id
         assert retrieved_user.email == test_user.email
         assert retrieved_user.username == test_user.username
 
-    async def test_get_user_by_email_non_existing(
+    async def test_get_by_email_non_existing(
         self,
         test_session: AsyncSession,
     ) -> None:
@@ -72,11 +72,11 @@ class TestUserRepository:
         repo = UserRepository(session=test_session)
         non_existing_email = "nonexistent@example.com"
 
-        user = await repo.get_user_by_email(non_existing_email)
+        user = await repo.get_by_email(non_existing_email)
 
         assert user is None
 
-    async def test_get_user_by_email_case_sensitivity(
+    async def test_get_by_email_case_sensitivity(
         self,
         test_session: AsyncSession,
         test_user: User,
@@ -86,14 +86,14 @@ class TestUserRepository:
 
         # Try with different case
         uppercase_email = test_user.email.upper()
-        user = await repo.get_user_by_email(uppercase_email)
+        user = await repo.get_by_email(uppercase_email)
 
         # This test documents the actual behavior - adjust based on requirements
         # SQLite by default is case-sensitive for LIKE but not for =
         # Depending on your schema, this might return None or the user
         assert user is None or user.email == test_user.email
 
-    async def test_get_user_by_username_existing(
+    async def test_get_by_username_existing(
         self,
         test_session: AsyncSession,
         test_user: User,
@@ -101,7 +101,7 @@ class TestUserRepository:
         """Test retrieving an existing user by username."""
         repo = UserRepository(session=test_session)
 
-        retrieved_user = await repo.get_user_by_username(
+        retrieved_user = await repo.get_by_username(
             test_user.username,
         )
 
@@ -110,7 +110,7 @@ class TestUserRepository:
         assert retrieved_user.email == test_user.email
         assert retrieved_user.username == test_user.username
 
-    async def test_get_user_by_username_non_existing(
+    async def test_get_by_username_non_existing(
         self,
         test_session: AsyncSession,
     ) -> None:
@@ -118,11 +118,11 @@ class TestUserRepository:
         repo = UserRepository(session=test_session)
         non_existing_username = "nonexistentuser123"
 
-        user = await repo.get_user_by_username(non_existing_username)
+        user = await repo.get_by_username(non_existing_username)
 
         assert user is None
 
-    async def test_create_user(
+    async def test_create(
         self,
         test_session: AsyncSession,
         faker: Faker,
@@ -135,7 +135,7 @@ class TestUserRepository:
             hashed_password=faker.password(),
         )
 
-        created_user = await repo.create_user(user_data)
+        created_user = await repo.create(user_data)
 
         assert created_user is not None
         assert created_user.email == user_data.email
@@ -143,7 +143,7 @@ class TestUserRepository:
         assert created_user.hashed_password == user_data.hashed_password
 
         # Verify user exists in database
-        retrieved_user = await repo.get_user_by_id(created_user.id)
+        retrieved_user = await repo.get_by_id(created_user.id)
         assert retrieved_user is not None
         assert retrieved_user.email == user_data.email
 
@@ -155,7 +155,7 @@ class TestUserRepository:
         assert config is not None
         assert config.language == "zh-TW"
 
-    async def test_create_user_minimal_fields(
+    async def test_create_minimal_fields(
         self,
         test_session: AsyncSession,
         faker: Faker,
@@ -168,12 +168,12 @@ class TestUserRepository:
             hashed_password=faker.password(),
         )
 
-        created_user = await repo.create_user(user_data)
+        created_user = await repo.create(user_data)
 
         assert created_user is not None
         assert created_user.email == user_data.email
 
-    async def test_create_user_with_special_characters(
+    async def test_create_with_special_characters(
         self,
         test_session: AsyncSession,
         faker: Faker,
@@ -186,13 +186,13 @@ class TestUserRepository:
             hashed_password=faker.password(length=12, special_chars=True),
         )
 
-        created_user = await repo.create_user(user_data)
+        created_user = await repo.create(user_data)
 
         assert created_user is not None
         assert created_user.email == user_data.email
         assert created_user.username == user_data.username
 
-    async def test_update_user_password(
+    async def test_update_password(
         self,
         test_session: AsyncSession,
         test_user: User,
@@ -203,7 +203,7 @@ class TestUserRepository:
         old_password = test_user.hashed_password
         new_hashed_password = faker.password()
 
-        await repo.update_user_password(
+        await repo.update_password(
             test_user.id,
             new_hashed_password,
         )
@@ -212,12 +212,12 @@ class TestUserRepository:
         await test_session.refresh(test_user)
 
         # Retrieve user and verify password was updated
-        updated_user = await repo.get_user_by_id(test_user.id)
+        updated_user = await repo.get_by_id(test_user.id)
         assert updated_user is not None
         assert updated_user.hashed_password == new_hashed_password
         assert updated_user.hashed_password != old_password
 
-    async def test_update_user_password_non_existing(
+    async def test_update_password_non_existing(
         self,
         test_session: AsyncSession,
         faker: Faker,
@@ -228,18 +228,18 @@ class TestUserRepository:
         new_password = faker.password()
 
         # This should not raise an error, but won't update anything
-        await repo.update_user_password(
+        await repo.update_password(
             non_existing_id,
             new_password,
         )
 
         # Verify user doesn't exist
-        user = await repo.get_user_by_id(non_existing_id)
+        user = await repo.get_by_id(non_existing_id)
         assert user is None
 
     # ==================== Edge Case Tests ====================
 
-    async def test_create_user_with_empty_password(
+    async def test_create_with_empty_password(
         self,
         test_session: AsyncSession,
     ) -> None:
@@ -251,12 +251,12 @@ class TestUserRepository:
             hashed_password="",
         )
 
-        created_user = await repo.create_user(user_data)
+        created_user = await repo.create(user_data)
 
         assert created_user is not None
         assert created_user.hashed_password == ""
 
-    async def test_create_user_with_very_long_email(
+    async def test_create_with_very_long_email(
         self,
         test_session: AsyncSession,
         faker: Faker,
@@ -270,12 +270,12 @@ class TestUserRepository:
             hashed_password=faker.password(),
         )
 
-        created_user = await repo.create_user(user_data)
+        created_user = await repo.create(user_data)
 
         assert created_user is not None
         assert len(created_user.email) > LONG_EMAIL_LOCAL_PART_LENGTH
 
-    async def test_create_user_with_unicode_username(
+    async def test_create_with_unicode_username(
         self,
         test_session: AsyncSession,
         faker: Faker,
@@ -288,7 +288,7 @@ class TestUserRepository:
             hashed_password=faker.password(),
         )
 
-        created_user = await repo.create_user(user_data)
+        created_user = await repo.create(user_data)
 
         assert created_user is not None
         assert created_user.username == "用戶名123"
@@ -308,12 +308,12 @@ class TestUserRepository:
             lower_case=True,
         )
 
-        await repo.update_user_password(
+        await repo.update_password(
             test_user.id,
             special_password,
         )
 
-        updated_user = await repo.get_user_by_id(test_user.id)
+        updated_user = await repo.get_by_id(test_user.id)
         assert updated_user is not None
         assert updated_user.hashed_password == special_password
 
@@ -326,12 +326,12 @@ class TestUserRepository:
         repo = UserRepository(session=test_session)
         long_hash = "x" * LONG_PASSWORD_LENGTH
 
-        await repo.update_user_password(
+        await repo.update_password(
             test_user.id,
             long_hash,
         )
 
-        updated_user = await repo.get_user_by_id(test_user.id)
+        updated_user = await repo.get_by_id(test_user.id)
         assert updated_user is not None
         assert updated_user.hashed_password == long_hash
         assert len(updated_user.hashed_password) == LONG_PASSWORD_LENGTH
@@ -352,17 +352,17 @@ class TestUserRepository:
             username="transactionuser",
             hashed_password=faker.password(),
         )
-        created_user = await repo.create_user(user_data)
+        created_user = await repo.create(user_data)
 
         # Update password
         new_password = faker.password()
-        await repo.update_user_password(
+        await repo.update_password(
             created_user.id,
             new_password,
         )
 
         # Verify all operations succeeded
-        final_user = await repo.get_user_by_id(created_user.id)
+        final_user = await repo.get_by_id(created_user.id)
         assert final_user is not None
         assert final_user.email == user_data.email
         assert final_user.hashed_password == new_password
@@ -382,16 +382,16 @@ class TestUserRepository:
                 username=f"bulkuser{i}",
                 hashed_password=f"password{i}",
             )
-            created_user = await repo.create_user(user_data)
+            created_user = await repo.create(user_data)
             users_data.append(
                 (created_user.id, created_user.email, created_user.username),
             )
 
         # Retrieve all users by different methods
         for user_id, email, username in users_data:
-            user_by_id = await repo.get_user_by_id(user_id)
-            user_by_email = await repo.get_user_by_email(email)
-            user_by_username = await repo.get_user_by_username(username)
+            user_by_id = await repo.get_by_id(user_id)
+            user_by_email = await repo.get_by_email(email)
+            user_by_username = await repo.get_by_username(username)
 
             assert user_by_id is not None
             assert user_by_email is not None

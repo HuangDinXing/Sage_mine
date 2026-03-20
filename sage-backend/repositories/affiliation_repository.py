@@ -31,7 +31,7 @@ class AffiliationRepository:
         await self.session.refresh(affiliation)
         return affiliation
 
-    async def update(self, data: AffiliationUpdateData) -> Affiliation:
+    async def update(self, data: AffiliationUpdateData) -> Affiliation | None:
         stmt = (
             sqlalchemy_update(Affiliation)
             .where(Affiliation.id == data.affiliation_id)
@@ -40,4 +40,4 @@ class AffiliationRepository:
         )
         result = await self.session.execute(stmt)
         await self.session.flush()
-        return result.scalar_one()
+        return result.scalar_one_or_none()

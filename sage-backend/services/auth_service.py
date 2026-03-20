@@ -25,13 +25,13 @@ class AuthService:
         self,
         user_create: UserCreateRequest,
     ) -> UserResponse:
-        existing_user = await self._uow.users.get_user_by_email(
+        existing_user = await self._uow.users.get_by_email(
             user_create.email,
         )
         if existing_user:
             raise ConflictError(message="Email already registered")
 
-        existing_username = await self._uow.users.get_user_by_username(
+        existing_username = await self._uow.users.get_by_username(
             user_create.username,
         )
         if existing_username:
@@ -44,7 +44,7 @@ class AuthService:
             hashed_password=hashed,
         )
 
-        user = await self._uow.users.create_user(repo_data)
+        user = await self._uow.users.create(repo_data)
 
         return UserResponse.model_validate(user)
 
@@ -74,7 +74,7 @@ class AuthService:
         if user_id is None:
             raise ValidationError(message="Invalid refresh token")
 
-        user = await self._uow.users.get_user_by_id(UUID(user_id))
+        user = await self._uow.users.get_by_id(UUID(user_id))
         if not user:
             raise NotFoundError(resource="User")
 
@@ -90,7 +90,7 @@ class AuthService:
         if user_id is None:
             raise ValidationError(message="Could not validate credentials")
 
-        user = await self._uow.users.get_user_by_id(UUID(user_id))
+        user = await self._uow.users.get_by_id(UUID(user_id))
         if user is None:
             raise NotFoundError(resource="User")
 
@@ -100,7 +100,7 @@ class AuthService:
         self,
         email: str,
     ) -> PasswordResetRequestResponse:
-        user = await self._uow.users.get_user_by_email(email)
+        user = await self._uow.users.get_by_email(email)
         if not user:
             return PasswordResetRequestResponse(
                 message="If the email exists, a password reset link has been sent",
@@ -125,12 +125,12 @@ class AuthService:
         if user_id is None:
             raise ValidationError(message="Invalid reset token")
 
-        user = await self._uow.users.get_user_by_id(UUID(user_id))
+        user = await self._uow.users.get_by_id(UUID(user_id))
         if not user:
             raise NotFoundError(resource="User")
 
         hashed = await self._hash_password(new_password)
-        await self._uow.users.update_user_password(user.id, hashed)
+        await self._uow.users.update_password(user.id, hashed)
 
         return PasswordResetConfirmResponse(
             message="Password has been reset successfully",
@@ -140,7 +140,7 @@ class AuthService:
         self,
         user_login: UserLogin,
     ) -> User:
-        user = await self._uow.users.get_user_by_email(user_login.email)
+        user = await self._uow.users.get_by_email(user_login.email)
 
         if not user:
             raise ValidationError(message="Incorrect email or password")
