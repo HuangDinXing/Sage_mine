@@ -91,10 +91,12 @@ class RouterRegistry:
         """
         # Include root routers (no prefix)
         for router in self._root_routers:
+            router.redirect_slashes = True
             app.include_router(router)
 
         # Include API routers (with prefix)
         for router in self._api_routers:
+            router.redirect_slashes = True
             app.include_router(router, prefix=self.app_config.api_prefix)
 
     def get_routers(self) -> dict[str, list[APIRouter]]:
