@@ -3,10 +3,11 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from utils.file_util import FileUtil
-from utils.logging_config import get_logger
+import structlog
 
-logger = get_logger(__name__)
+from utils.file_util import FileUtil
+
+logger = structlog.get_logger()
 
 PDF_DIR = Path("/app/files/pdfs")
 

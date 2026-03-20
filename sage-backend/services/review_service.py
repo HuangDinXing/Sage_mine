@@ -1,5 +1,7 @@
 from uuid import UUID
 
+import structlog
+
 from agents.common.context import AgentContext
 from agents.review.reviewer import Reviewer
 from core.uow import UnitOfWork
@@ -13,9 +15,8 @@ from schemas.review_task import (
 )
 from services.user_config_service import UserConfigService
 from utils import Config
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class ReviewService:

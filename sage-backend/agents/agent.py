@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import structlog
 from deepagents import create_deep_agent
 from langchain_core.messages import HumanMessage
 
@@ -12,9 +13,8 @@ from agents.prompts import DEEP_AGENT_SYSTEM_PROMPT
 from agents.review.tool import review_tool
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from schemas import Language
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 if TYPE_CHECKING:
     from uuid import UUID

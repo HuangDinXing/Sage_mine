@@ -5,12 +5,13 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
+import structlog
+
 from core.containers import ApplicationContainer
 from exceptions.exceptions import DatabaseMigrationError
 from routers.agent_router import register_agent_routes
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable

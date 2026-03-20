@@ -1,6 +1,7 @@
 import asyncio
 from typing import Any
 
+import structlog
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 
@@ -30,9 +31,8 @@ from schemas import Language, Rule
 from schemas.review_task import ReviewIssue, ReviewIssueLLM
 from schemas.user.user_config import UserConfigResponse
 from utils import Config
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 _LANGUAGE_LABEL_MAP = {
     Language.EN: "English (en)",

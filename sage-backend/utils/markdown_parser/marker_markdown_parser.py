@@ -4,16 +4,16 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
+import structlog
 from marker.config.parser import ConfigParser
 from marker.converters.pdf import PdfConverter
 from marker.models import create_model_dict
 from marker.output import text_from_rendered
 
 from utils.file_util import FileUtil
-from utils.logging_config import get_logger
 from utils.markdown_parser.base import MarkdownParser
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class MarkerMarkdownParser(MarkdownParser):

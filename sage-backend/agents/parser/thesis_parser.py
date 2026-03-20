@@ -1,5 +1,6 @@
 from typing import Any, cast
 
+import structlog
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables.config import RunnableConfig
 from langgraph.graph import END, START, StateGraph
@@ -28,9 +29,8 @@ from agents.parser.section_classifier import (
 from agents.parser.state import ParseNodeState, ParserContext, SectionParseState
 from schemas.provider.provider import ProviderConfig
 from schemas.thesis.thesis import Thesis
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class ThesisParser:

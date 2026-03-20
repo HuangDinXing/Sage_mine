@@ -1,6 +1,7 @@
 import operator
 from typing import Annotated, TypedDict
 
+import structlog
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
@@ -12,9 +13,8 @@ from agents.review.rule_agent import RuleAgent
 from agents.review.rule_parser import parse_rules
 from schemas import Rule
 from schemas.review_task import ReviewIssue
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class ReviewState(TypedDict):

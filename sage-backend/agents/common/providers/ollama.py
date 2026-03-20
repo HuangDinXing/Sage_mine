@@ -1,4 +1,5 @@
 import httpx
+import structlog
 from dependency_injector.wiring import Provide, inject
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -7,9 +8,8 @@ from langchain_ollama import ChatOllama, OllamaEmbeddings
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
 from core.containers import ApplicationContainer
 from schemas.provider.provider import ModelInfo, ModelType
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 @inject

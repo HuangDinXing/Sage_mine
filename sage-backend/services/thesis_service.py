@@ -1,5 +1,7 @@
 from uuid import UUID
 
+import structlog
+
 from core.uow import UnitOfWork
 from exceptions.exceptions import NotFoundError
 from models import Thesis
@@ -18,10 +20,9 @@ from schemas import (
 )
 from services.user_config_service import UserConfigService
 from utils import Config, FileUtil
-from utils.logging_config import get_logger
 from utils.thesis_vector import ThesisVector
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class ThesisService:

@@ -1,6 +1,7 @@
 import asyncio
 from uuid import UUID
 
+import structlog
 from fastapi import HTTPException
 from langchain_core.messages import SystemMessage
 from langchain_core.output_parsers import StrOutputParser
@@ -13,9 +14,8 @@ from schemas import Message
 from schemas.agent import ChatRequestData
 from schemas.conversation import ConversationCreateData, ConversationResponse
 from schemas.thesis.thesis import ThesisResponse
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class ConversationService:

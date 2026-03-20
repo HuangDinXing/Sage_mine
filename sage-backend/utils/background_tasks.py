@@ -4,9 +4,9 @@ import asyncio
 from collections.abc import Coroutine
 from typing import Any
 
-from utils.logging_config import get_logger
+import structlog
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class BackgroundTaskSet:

@@ -2,6 +2,8 @@ import asyncio
 from typing import Literal
 from uuid import UUID
 
+import structlog
+
 from exceptions.exceptions import NotFoundError, ValidationError
 from schemas import ThesisResponse
 from schemas.thesis import ThesisUpdateData
@@ -11,9 +13,8 @@ from services.thesis_service import ThesisService
 from utils.exporter.factory import ExporterFactory
 from utils.exporter.render import RendererFactory
 from utils.file_util import FileUtil
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class ExportService:

@@ -2,6 +2,7 @@ import asyncio
 from typing import ClassVar
 from uuid import UUID
 
+import structlog
 from chromadb import HttpClient
 from chromadb.config import Settings
 from dependency_injector.wiring import Provide, inject
@@ -14,9 +15,8 @@ from agents.common.providers.factory import ModelFactory
 from schemas.provider.provider import ProviderConfig
 from schemas.thesis.thesis import ThesisResponse
 from utils.config import Config
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class ThesisVector:

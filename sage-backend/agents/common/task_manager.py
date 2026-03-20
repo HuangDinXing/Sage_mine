@@ -6,13 +6,12 @@ from enum import Enum
 from typing import Any
 from uuid import UUID
 
+import structlog
 from pydantic import BaseModel, Field
-
-from utils.logging_config import get_logger
 
 _COMPLETED_TASK_TTL = timedelta(minutes=10)
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class TaskStatus(str, Enum):

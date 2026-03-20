@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 from uuid import UUID
 
+import structlog
 from langchain_core.messages import AnyMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
@@ -11,9 +12,8 @@ from psycopg_pool import AsyncConnectionPool
 
 from agents.common.agent_utils import build_workflow_config
 from utils.config import Config
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 if TYPE_CHECKING:
     from psycopg import AsyncConnection

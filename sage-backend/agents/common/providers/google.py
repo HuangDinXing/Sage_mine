@@ -1,3 +1,4 @@
+import structlog
 from google import genai
 from google.genai import errors as genai_errors
 from langchain_core.embeddings import Embeddings
@@ -7,9 +8,8 @@ from pydantic import SecretStr
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
 from schemas.provider.provider import ModelInfo, ModelType
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class GoogleChatProvider(BaseChatProvider):

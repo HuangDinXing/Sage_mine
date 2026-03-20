@@ -1,13 +1,13 @@
 from pathlib import Path
 
+import structlog
 from pypandoc import convert_text  # type: ignore[import-untyped]
 
 from schemas import ThesisResponse
 from utils.exporter.base import Exporter, ExportError
 from utils.file_util import FileUtil
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 _TEMPLATES_DIR = Path(__file__).parent / "docx_templates"
 _TEMPLATE_FILES = {

@@ -1,5 +1,6 @@
 from uuid import UUID
 
+import structlog
 from google.genai.errors import ClientError
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from langgraph.errors import GraphRecursionError
@@ -7,9 +8,8 @@ from langgraph.errors import GraphRecursionError
 from agents.review.i18n import ErrorKey, get_message
 from schemas import Language, Rule
 from schemas.review_task import ReviewIssue
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 _HTTP_RATE_LIMIT_EXCEEDED = 429
 

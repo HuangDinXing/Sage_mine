@@ -4,16 +4,17 @@ Provides structured logging with context variables, environment-based
 configuration, and ELK Stack compatible JSON output.
 
 Usage:
-    from utils.logging_config import get_logger, setup_logging
+    from utils.logging_config import setup_logging
 
     setup_logging()
-    logger = get_logger(__name__)
+
+    import structlog
+    logger = structlog.get_logger(__name__)
     logger.info("user_logged_in", user_id=str(user_id))
 """
 
 import logging
 import os
-from typing import cast
 
 import structlog
 from structlog.typing import EventDict, WrappedLogger
@@ -158,23 +159,3 @@ def setup_logging(level: int = logging.DEBUG) -> None:
     )
 
 
-def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:
-    """Get a structlog logger instance.
-
-    Args:
-        name: The name of the logger. If None, uses the caller's module name.
-
-    Returns:
-        A configured structlog BoundLogger instance.
-
-    Example:
-        logger = get_logger(__name__)
-        logger.info("user_logged_in", user_id=str(user_id))
-        logger.error("operation_failed", error=str(e))
-
-        # Using bind for context
-        log = logger.bind(thesis_id=str(thesis_id), user_id=str(user_id))
-        log.info("processing_started")
-        log.info("processing_completed", duration_ms=elapsed)
-    """
-    return cast("structlog.stdlib.BoundLogger", structlog.get_logger(name or __name__))

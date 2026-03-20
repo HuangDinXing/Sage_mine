@@ -3,6 +3,8 @@ import tempfile
 from pathlib import Path
 from uuid import UUID
 
+import structlog
+
 from agents.parser.thesis_parser import ThesisParser
 from core.uow import UnitOfWork
 from db.database import Database
@@ -14,10 +16,9 @@ from services.user_config_service import UserConfigService
 from utils import Config
 from utils.converter import PdfConverter
 from utils.file_util import FileUtil
-from utils.logging_config import get_logger
 from utils.markdown_parser import MarkdownParserFactory
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 _conversion_semaphore = asyncio.Semaphore(1)
 

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import cast
 
+import structlog
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
@@ -10,9 +11,8 @@ from agents.common.providers.factory import ModelFactory
 from agents.parser.prompts import CLASSIFICATION_SYSTEM_PROMPT
 from agents.parser.schemas import SectionClassification, SectionTag
 from schemas.provider.provider import ProviderConfig
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 HEADERS_TO_SPLIT_ON: list[tuple[str, str]] = [
     ("#", "Header 1"),

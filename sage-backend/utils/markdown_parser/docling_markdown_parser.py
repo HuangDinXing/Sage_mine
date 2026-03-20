@@ -3,6 +3,7 @@ import time
 from io import BytesIO
 from pathlib import Path
 
+import structlog
 from docling.backend.docling_parse_backend import DoclingParseDocumentBackend
 from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
 from docling.datamodel.base_models import DocumentStream, InputFormat
@@ -28,10 +29,9 @@ from docling_core.types.doc import (
 from hierarchical.postprocessor import ResultPostprocessor
 
 from utils.file_util import FileUtil
-from utils.logging_config import get_logger
 from utils.markdown_parser.base import MarkdownParser
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class DoclingMarkdownParser(MarkdownParser):
