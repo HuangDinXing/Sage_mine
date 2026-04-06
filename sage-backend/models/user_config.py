@@ -60,6 +60,3 @@ class UserConfig(Base):
     )
 
     user: Mapped[User] = relationship(back_populates="config")
-
-    def __repr__(self) -> str:
-        return f"<UserConfig(id={self.id}, user_id={self.user_id}, language={self.language})>"

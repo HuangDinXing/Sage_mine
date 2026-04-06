@@ -38,9 +38,3 @@ class Conversation(Base):
 
     # Relationships
     thesis: Mapped[Thesis] = relationship(back_populates="conversations")
-
-    def __repr__(self) -> str:
-        return (
-            f"<Conversation(id={self.id}, "
-            f"name='{self.name}', thesis_id={self.thesis_id})>"
-        )

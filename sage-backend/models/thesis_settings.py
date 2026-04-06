@@ -51,9 +51,3 @@ class ThesisSettings(Base):
 
     # Relationships
     thesis: Mapped[Thesis] = relationship(back_populates="thesis_settings")
-
-    def __repr__(self) -> str:
-        return (
-            f"<ThesisSettings(id={self.id}, thesis_id={self.thesis_id}, "
-            f"template='{self.template_name}')>"
-        )

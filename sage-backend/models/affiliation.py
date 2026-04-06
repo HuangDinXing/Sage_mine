@@ -40,9 +40,3 @@ class Affiliation(Base):
     )
 
     user: Mapped[User] = relationship(back_populates="affiliation")
-
-    def __repr__(self) -> str:
-        return (
-            f"<Affiliation(id={self.id}, user_id={self.user_id}, "
-            f"institution='{self.institution}')>"
-        )

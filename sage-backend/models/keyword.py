@@ -34,6 +34,3 @@ class Keyword(Base):
 
     # Relationships
     thesis: Mapped[Thesis] = relationship(back_populates="keywords")
-
-    def __repr__(self) -> str:
-        return f"<Keyword(id={self.id}, name='{self.name}')>"

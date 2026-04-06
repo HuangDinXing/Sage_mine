@@ -58,9 +58,3 @@ class Reference(Base):
 
     # Relationships
     thesis: Mapped[Thesis] = relationship(back_populates="references")
-
-    def __repr__(self) -> str:
-        return (
-            f"<Reference(id={self.id}, cite_key='{self.cite_key}', "
-            f"entry_type='{self.entry_type}')>"
-        )

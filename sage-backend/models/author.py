@@ -35,6 +35,3 @@ class Author(Base):
 
     # Relationships
     thesis: Mapped[Thesis] = relationship(back_populates="authors")
-
-    def __repr__(self) -> str:
-        return f"<Author(id={self.id}, name='{self.name}', email='{self.email}')>"

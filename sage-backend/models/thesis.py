@@ -78,6 +78,3 @@ class Thesis(Base):
         cascade="all, delete-orphan",
         uselist=False,
     )
-
-    def __repr__(self) -> str:
-        return f"<Thesis(id={self.id}, title='{self.title}', user_id={self.user_id})>"

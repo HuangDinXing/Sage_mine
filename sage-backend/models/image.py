@@ -35,6 +35,3 @@ class Image(Base):
 
     # Relationships
     thesis: Mapped[Thesis] = relationship(back_populates="images")
-
-    def __repr__(self) -> str:
-        return f"<Image(id={self.id}, alt='{self.alt}', path='{self.path}')>"

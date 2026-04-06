@@ -53,9 +53,6 @@ class User(Base):
         uselist=False,
     )
 
-    def __repr__(self) -> str:
-        return f"<User(id={self.id}, email='{self.email}', username='{self.username}')>"
-
 
 def _register_user_init_listener() -> None:
     """Register the User init event listener.
