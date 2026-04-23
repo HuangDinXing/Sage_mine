@@ -45,7 +45,7 @@ export const ThesisCardActions = ({
     <DropdownMenuContent align="end">
       <DropdownMenuLabel>Actions</DropdownMenuLabel>
       <DropdownMenuSeparator />
-      {thesis.analysis_task?.status === "completed" ? (
+      {thesis.review_task?.status === "completed" ? (
         <DropdownMenuItem onClick={() => onViewAnalysis(thesis.id)}>
           <FileSearch className="mr-2 h-4 w-4" />
           View Analysis Results
@@ -53,13 +53,13 @@ export const ThesisCardActions = ({
       ) : null}
       <DropdownMenuItem
         disabled={
-          thesis.analysis_task?.status === "processing" ||
-          thesis.analysis_task?.status === "pending"
+          thesis.review_task?.status === "processing" ||
+          thesis.review_task?.status === "pending"
         }
         onClick={() => onTriggerAnalysis(thesis.id)}
       >
         <TrendingUp className="mr-2 h-4 w-4" />
-        {thesis.analysis_task ? "Re-analyze" : "Start Analysis"}
+        {thesis.review_task ? "Re-analyze" : "Start Analysis"}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
       <DropdownMenuItem

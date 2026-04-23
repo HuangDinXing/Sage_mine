@@ -1,6 +1,6 @@
 // Domain model types for thesis management
 
-import type { AnalysisTaskResult } from "./analysis"
+import type { ReviewTaskResult } from "./analysis"
 
 // Author related interfaces
 export interface AuthorBase {
@@ -128,7 +128,7 @@ export interface Thesis extends ThesisBase {
   thesis_settings: ThesisSettings
   thesis_metadata?: ThesisMetadata
   conversations: Conversation[]
-  analysis_task?: AnalysisTaskResult
+  review_task?: ReviewTaskResult
 }
 
 export interface Image {

@@ -1,4 +1,4 @@
-export type AnalysisTaskStatus = "pending" | "processing" | "completed" | "failed"
+export type ReviewTaskStatus = "pending" | "processing" | "completed" | "failed"
 
 export interface ThesisMistake {
   rule_type: string
@@ -7,9 +7,9 @@ export interface ThesisMistake {
   suggestion: string
 }
 
-export interface AnalysisTaskResult {
+export interface ReviewTaskResult {
   thesis_id: string
-  status: AnalysisTaskStatus
+  status: ReviewTaskStatus
   result: ThesisMistake[] | null
   error_message: string | null
   created_at: string

@@ -151,7 +151,7 @@ export const ThesisCard = ({
         </div>
         <div className="flex-shrink-0">
           <AnalysisStatusBadge
-            analysisTask={thesis.analysis_task}
+            reviewTask={thesis.review_task}
             thesisId={thesis.id}
             triggeringThesisId={triggeringThesisId}
             onTriggerAnalysis={onTriggerAnalysis}
