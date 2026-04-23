@@ -47,7 +47,7 @@ class GrepThesisArgs(BaseModel):
 async def grep_thesis_tool(
     pattern: str,
     runtime: ToolRuntime[AgentContext],
-    case_sensitive: bool = True,
+    case_sensitive: bool = True,  # noqa: FBT001, FBT002
 ) -> dict[str, Any]:
     content = runtime.context.thesis.content or ""
     lines = content.splitlines()
@@ -62,10 +62,12 @@ async def grep_thesis_tool(
         total_matches += 1
         if len(matches) >= _MAX_RESULTS:
             continue
-        matches.append({
-            "line_number": idx + 1,
-            "line": line,
-        })
+        matches.append(
+            {
+                "line_number": idx + 1,
+                "line": line,
+            },
+        )
 
     return {
         "matches": matches,
