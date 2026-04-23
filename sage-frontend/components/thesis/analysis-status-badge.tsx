@@ -3,10 +3,10 @@
 import { AlertCircle, CheckCircle2, Loader2, TrendingUp } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import type { AnalysisTaskResult } from "@/types/analysis"
+import type { ReviewTaskResult } from "@/types/analysis"
 
 export interface AnalysisStatusBadgeProps {
-  analysisTask?: AnalysisTaskResult
+  reviewTask?: ReviewTaskResult
   onTriggerAnalysis: (id: string) => void
   onViewAnalysis: (id: string) => void
   thesisId: string
@@ -14,7 +14,7 @@ export interface AnalysisStatusBadgeProps {
 }
 
 export function AnalysisStatusBadge({
-  analysisTask,
+  reviewTask,
   onTriggerAnalysis,
   onViewAnalysis,
   thesisId,
@@ -29,8 +29,8 @@ export function AnalysisStatusBadge({
     if (cb) cb(thesisId)
   }
 
-  // If there's no analysis task yet, allow starting analysis.
-  if (!analysisTask) {
+  // If there's no review task yet, allow starting analysis.
+  if (!reviewTask) {
     const isTriggering = triggeringThesisId === thesisId
 
     return (
@@ -57,7 +57,7 @@ export function AnalysisStatusBadge({
     )
   }
 
-  const { status } = analysisTask
+  const { status } = reviewTask
 
   // Use a single Button style for all statuses; vary only the icon and text.
   if (status === "processing") {

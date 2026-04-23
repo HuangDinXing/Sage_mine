@@ -1,6 +1,5 @@
 from uuid import UUID
 
-from dependency_injector.wiring import inject
 from fastapi import APIRouter, HTTPException, status
 
 from dependencies.auth import CurrentUser
@@ -19,7 +18,6 @@ _review_tasks = BackgroundTaskSet()
     response_model=APIResponse[ReviewTaskResult],
     status_code=status.HTTP_202_ACCEPTED,
 )
-@inject
 async def review(
     thesis_id: UUID,
     current_user: CurrentUser,
@@ -39,7 +37,6 @@ async def review(
     "/{thesis_id}/analysis/",
     response_model=APIResponse[ReviewTaskResult],
 )
-@inject
 async def get_review(
     thesis_id: UUID,
     current_user: CurrentUser,
@@ -66,7 +63,6 @@ async def get_review(
     "/{thesis_id}/analysis/",
     response_model=APIResponse[None],
 )
-@inject
 async def delete_review(
     thesis_id: UUID,
     current_user: CurrentUser,

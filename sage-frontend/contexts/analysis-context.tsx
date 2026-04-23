@@ -5,14 +5,14 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 import type {
   AnalysisActions,
   AnalysisStatus,
-  AnalysisTaskResult,
+  ReviewTaskResult,
   FilterState,
 } from "@/types/analysis"
 import type { Thesis } from "@/types/models"
 
 interface AnalysisDataContextValue {
   thesis?: Thesis | null
-  analysisResult?: AnalysisTaskResult | null
+  analysisResult?: ReviewTaskResult | null
   isLoading: boolean
 }
 
@@ -38,7 +38,7 @@ const AnalysisUIStateContext = createContext<AnalysisUIStateContextValue | null>
 interface AnalysisProviderProps {
   children: ReactNode
   thesis?: Thesis | null
-  analysisResult?: AnalysisTaskResult | null
+  analysisResult?: ReviewTaskResult | null
   isLoading?: boolean
   actions: AnalysisActions
   status: AnalysisStatus

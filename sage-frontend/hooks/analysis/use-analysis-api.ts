@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { sendApiRequest } from "@/lib/api/client"
-import type { AnalysisTaskResult } from "@/types"
+import type { ReviewTaskResult } from "@/types"
 
 export function useAnalysisApi() {
   const queryClient = useQueryClient()
@@ -13,7 +13,7 @@ export function useAnalysisApi() {
     useQuery({
       queryKey: ["analysis", thesisId],
       queryFn: async () =>
-        await sendApiRequest<AnalysisTaskResult>(`/theses/${thesisId}/analysis`, {
+        await sendApiRequest<ReviewTaskResult>(`/theses/${thesisId}/analysis`, {
           method: "GET",
         }),
       enabled: Boolean(thesisId),
@@ -23,7 +23,7 @@ export function useAnalysisApi() {
   // Trigger analysis mutation
   const triggerAnalysisMutation = useMutation({
     mutationFn: async (thesisId: string) =>
-      await sendApiRequest<AnalysisTaskResult>(
+      await sendApiRequest<ReviewTaskResult>(
         `/theses/${thesisId}/analysis`,
         {
           method: "POST",
@@ -31,7 +31,7 @@ export function useAnalysisApi() {
         false
       ),
     onSuccess: (_, thesisId) => {
-      // Invalidate thesis list to update analysis_task field
+      // Invalidate thesis list to update review_task field
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
       queryClient.invalidateQueries({ queryKey: ["analysis", thesisId] })
     },
@@ -49,7 +49,7 @@ export function useAnalysisApi() {
         false
       ),
     onSuccess: (_, thesisId) => {
-      // Invalidate thesis list to update analysis_task field
+      // Invalidate thesis list to update review_task field
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
       queryClient.invalidateQueries({ queryKey: ["analysis", thesisId] })
     },

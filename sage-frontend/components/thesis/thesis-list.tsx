@@ -40,6 +40,8 @@ export function ThesisList() {
     const thesisCreate = {
       title: newThesis.title,
       content: newThesis.content,
+      abstract: newThesis.abstract,
+      acknowledgement: newThesis.acknowledgement,
       authors: newThesis.authors.map(author => ({ name: author.name, email: author.email })),
       keywords: newThesis.keywords.map(keyword => ({ name: keyword.name })),
       references: newThesis.references.map(ref => ({

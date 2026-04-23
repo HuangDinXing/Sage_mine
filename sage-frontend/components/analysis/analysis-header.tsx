@@ -1,12 +1,12 @@
 import { ArrowLeft, Loader2, RefreshCw, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import type { AnalysisTaskStatus } from "@/types/analysis"
+import type { ReviewTaskStatus } from "@/types/analysis"
 
 export const FALLBACK_TITLE = "Loading..."
 
 export interface HeaderActionsProps {
-  status?: AnalysisTaskStatus | null
+  status?: ReviewTaskStatus | null
   isTriggering: boolean
   isDeleting: boolean
   onTrigger: () => void
@@ -14,7 +14,7 @@ export interface HeaderActionsProps {
   onBack: () => void
 }
 
-const getTriggerButtonText = (status?: AnalysisTaskStatus | null, isTriggering?: boolean): string => {
+const getTriggerButtonText = (status?: ReviewTaskStatus | null, isTriggering?: boolean): string => {
   if (isTriggering) return "Analyzing..."
   return status ? "Re-analyze" : "Start Analysis"
 }

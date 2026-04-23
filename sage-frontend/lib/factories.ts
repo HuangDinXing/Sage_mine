@@ -6,7 +6,6 @@ import type {
   KeywordCreate,
   Reference,
   ReferenceCreate,
-  Thesis,
   ThesisCreate,
 } from "@/types/models"
 
@@ -57,21 +56,9 @@ export const createFullReference = (
 export const createEmptyThesis = (): ThesisCreate => ({
   title: "Untitled Document",
   content: "",
+  abstract: "",
+  acknowledgement: "",
   authors: [],
   keywords: [],
   references: [],
 })
-
-export const createFullThesis = (title = "Untitled Document", content = ""): Thesis => {
-  const thesisId = crypto.randomUUID()
-  return {
-    id: thesisId,
-    title,
-    content,
-    created_at: new Date(),
-    updated_at: new Date(),
-    authors: [createFullAuthor("", "", thesisId)],
-    keywords: [createFullKeyword("", thesisId)],
-    references: [createFullReference("article", "", thesisId)],
-  }
-}
