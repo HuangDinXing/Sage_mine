@@ -7,14 +7,13 @@ from dataclasses import dataclass, field
 from functools import wraps
 from typing import Any
 
+import structlog
 from pydantic import ValidationError
-
-from utils.logging_config import get_logger
 
 from .context import RPCContext
 from .exceptions import InvalidJSONRPCError, JSONRPCError, MethodNotFoundError
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 @dataclass

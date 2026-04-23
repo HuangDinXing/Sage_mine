@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
-from models.thesis.thesis import ThesisResponse
-from models.user.user_config import UserConfigResponse
+from schemas.thesis.thesis import ThesisResponse
+from schemas.user.user_config import UserConfigResponse
 
 
 @dataclass

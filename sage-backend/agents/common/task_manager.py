@@ -1,16 +1,17 @@
 import asyncio
 from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
 from uuid import UUID
 
+import structlog
 from pydantic import BaseModel, Field
 
-from utils.logging_config import get_logger
+_COMPLETED_TASK_TTL = timedelta(minutes=10)
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class TaskStatus(str, Enum):
@@ -46,6 +47,8 @@ class TaskManager:
 
     async def _create_task(self, client_id: UUID) -> TaskInfo:
         async with self._lock:
+            self._purge_stale_tasks()
+
             current_task = self._tasks.get(client_id)
             if current_task and current_task.status in [
                 TaskStatus.PENDING,
@@ -57,6 +60,19 @@ class TaskManager:
             task = TaskInfo()
             self._tasks[client_id] = task
             return task
+
+    def _purge_stale_tasks(self) -> None:
+        cutoff = datetime.now(UTC) - _COMPLETED_TASK_TTL
+        terminal = {TaskStatus.COMPLETED, TaskStatus.FAILED}
+
+        stale_ids = [
+            cid
+            for cid, task in self._tasks.items()
+            if task.status in terminal and task.created_at < cutoff
+        ]
+
+        for cid in stale_ids:
+            del self._tasks[cid]
 
     async def _update_task_status(
         self,

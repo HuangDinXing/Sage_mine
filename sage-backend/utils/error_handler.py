@@ -10,9 +10,9 @@ import functools
 from collections.abc import Callable, Coroutine
 from typing import Any, ParamSpec, TypeVar, cast
 
-from utils.logging_config import get_logger
+import structlog
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 P = ParamSpec("P")
 T = TypeVar("T")

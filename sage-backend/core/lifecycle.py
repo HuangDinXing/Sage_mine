@@ -5,12 +5,13 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
-from containers import ApplicationContainer
+import structlog
+
+from core.containers import ApplicationContainer
 from exceptions.exceptions import DatabaseMigrationError
 from routers.agent_router import register_agent_routes
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator, Callable
@@ -73,7 +74,6 @@ class LifecycleManager:
                 "services",
                 "agents",
                 "utils",
-                "benchmark",
             ],
             modules=[
                 "main",
@@ -103,6 +103,16 @@ class LifecycleManager:
         except Exception as e:
             error_msg = f"CheckpointManager cleanup error: {e}"
             logger.exception("app_shutdown_checkpoint_cleanup_failed", error=str(e))
+            errors.append(error_msg)
+
+        # Cleanup shared HTTP client
+        try:
+            http_client = self.container.http_client()
+            await http_client.aclose()
+            logger.info("app_shutdown_http_client_closed")
+        except Exception as e:
+            error_msg = f"HTTP client cleanup error: {e}"
+            logger.exception("app_shutdown_http_client_close_failed", error=str(e))
             errors.append(error_msg)
 
         # Cleanup Database connections

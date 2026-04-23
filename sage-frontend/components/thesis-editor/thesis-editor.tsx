@@ -20,6 +20,7 @@ import { ThesisPreview } from "@/components/thesis-editor/preview"
 import { ThesisEditorProvider, useThesisDataContext } from "@/components/thesis-editor/providers"
 import { ErrorState, LoadingState } from "@/components/thesis-editor/shared"
 import { ResizablePanel } from "@/components/ui/resizable"
+import { useGlobalSave } from "@/hooks/use-global-save"
 import { useWebSocket, WebSocketProvider } from "@/hooks/websocket/use-unified-websocket"
 import { useEditorStore } from "@/store"
 
@@ -32,8 +33,12 @@ export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
 )
 
 function ThesisEditorContent() {
-  const { thesis, isLoading, error } = useThesisDataContext()
+  const { thesis, isLoading, error, handleSave } = useThesisDataContext()
   const { leftSideTab, rightSideTab } = useEditorStore()
+
+  useGlobalSave(() => {
+    handleSave()
+  }, !isLoading && !!thesis)
   const leftSideItem = useMemo(() => {
     if (!thesis) {
       return null

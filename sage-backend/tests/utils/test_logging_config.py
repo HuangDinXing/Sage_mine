@@ -16,7 +16,6 @@ from utils.logging_config import (
     add_logger_name,
     configure_structlog,
     configure_third_party_loggers,
-    get_logger,
     get_processors,
     setup_logging,
 )
@@ -98,7 +97,7 @@ class TestConfigureStructlog:
         root_logger.addHandler(handler)
 
         # Log a message
-        logger = get_logger("test.json")
+        logger = structlog.get_logger("test.json")
         logger.info("test_message", key="value", count=42)
 
         # Get output and verify it's valid JSON
@@ -124,7 +123,7 @@ class TestConfigureStructlog:
         handler.setFormatter(formatter)
         root_logger.addHandler(handler)
 
-        logger = get_logger("test.console")
+        logger = structlog.get_logger("test.console")
         logger.info("test_message", key="value")
 
         log_output = log_stream.getvalue()
@@ -148,7 +147,7 @@ class TestConfigureStructlog:
         handler.setFormatter(formatter)
         root_logger.addHandler(handler)
 
-        logger = get_logger("test.level")
+        logger = structlog.get_logger("test.level")
 
         # These should be filtered out
         logger.debug("debug_message")
@@ -203,7 +202,7 @@ class TestSetupLogging:
             handler.setFormatter(formatter)
             root_logger.addHandler(handler)
 
-            logger = get_logger("test.env.json")
+            logger = structlog.get_logger("test.env.json")
             logger.info("test_message", key="value")
 
             log_output = log_stream.getvalue().strip()
@@ -227,7 +226,7 @@ class TestSetupLogging:
             handler.setFormatter(formatter)
             root_logger.addHandler(handler)
 
-            logger = get_logger("test.env.level")
+            logger = structlog.get_logger("test.env.level")
 
             # These should be filtered
             logger.info("info_message")
@@ -251,25 +250,6 @@ class TestSetupLogging:
             # Should be INFO or lower
             assert root_logger.level <= logging.INFO
 
-
-class TestGetLogger:
-    """Test get_logger function."""
-
-    def test_get_logger_returns_bound_logger(self) -> None:
-        """Test that get_logger returns a BoundLogger with expected methods."""
-        logger = get_logger("my.module")
-
-        # Logger can be BoundLogger or BoundLoggerLazyProxy depending on configuration state
-        assert hasattr(logger, "info")
-        assert hasattr(logger, "debug")
-        assert hasattr(logger, "warning")
-        assert hasattr(logger, "error")
-        assert hasattr(logger, "bind")
-        assert callable(logger.info)
-        assert callable(logger.debug)
-        assert callable(logger.warning)
-        assert callable(logger.error)
-        assert callable(logger.bind)
 
 
 class TestContextBinding:
@@ -295,7 +275,7 @@ class TestContextBinding:
                 user_id="user-456",
             )
 
-            logger = get_logger("test.context")
+            logger = structlog.get_logger("test.context")
             logger.info("test_message")
 
             log_output = log_stream.getvalue().strip()
@@ -322,7 +302,7 @@ class TestContextBinding:
         handler.setFormatter(formatter)
         root_logger.addHandler(handler)
 
-        logger = get_logger("test.bind")
+        logger = structlog.get_logger("test.bind")
         bound_logger = logger.bind(thesis_id="thesis-789", status="processing")
         bound_logger.info("processing_started")
 
@@ -350,7 +330,7 @@ class TestContextBinding:
             # Bind context
             structlog.contextvars.bind_contextvars(request_id="req-123")
 
-            logger = get_logger("test.clear")
+            logger = structlog.get_logger("test.clear")
             logger.info("with_context")
 
             # Clear context
@@ -387,7 +367,7 @@ class TestExceptionLogging:
         handler = logging.StreamHandler(log_stream)
         root_logger.addHandler(handler)
 
-        logger = get_logger("test.exception")
+        logger = structlog.get_logger("test.exception")
 
         try:
             msg = "Test error"
@@ -426,7 +406,7 @@ class TestIntegration:
                     user_id="user-456",
                 )
 
-                logger = get_logger("test.integration")
+                logger = structlog.get_logger("test.integration")
                 bound_logger = logger.bind(thesis_id="thesis-789")
 
                 bound_logger.info("processing_started", operation="test", count=10)

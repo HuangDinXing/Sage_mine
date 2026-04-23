@@ -1,3 +1,1 @@
-from .agent import Agent
-
-__all__ = ["Agent"]
+"""Agents package."""

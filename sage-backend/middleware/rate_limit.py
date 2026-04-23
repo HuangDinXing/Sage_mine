@@ -10,7 +10,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 from starlette.responses import JSONResponse
 
-from models.base import APIResponse
+from schemas.base import APIResponse
 
 if TYPE_CHECKING:
     from fastapi import FastAPI

@@ -7,9 +7,11 @@ from typing import TYPE_CHECKING
 from routers import (
     auth_router,
     conversation_router,
+    export_router,
     health_router,
     image_router,
     models_router,
+    review_router,
     system_router,
     thesis_router,
     user_affiliation_router,
@@ -51,6 +53,8 @@ class RouterRegistry:
                 health_router.router,
                 conversation_router.router,
                 thesis_router.router,
+                export_router.router,
+                review_router.router,
                 auth_router.router,
                 image_router.router,
                 system_router.router,
@@ -87,10 +91,12 @@ class RouterRegistry:
         """
         # Include root routers (no prefix)
         for router in self._root_routers:
+            router.redirect_slashes = True
             app.include_router(router)
 
         # Include API routers (with prefix)
         for router in self._api_routers:
+            router.redirect_slashes = True
             app.include_router(router, prefix=self.app_config.api_prefix)
 
     def get_routers(self) -> dict[str, list[APIRouter]]:

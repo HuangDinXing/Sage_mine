@@ -1,3 +1,4 @@
+import structlog
 from google import genai
 from google.genai import errors as genai_errors
 from langchain_core.embeddings import Embeddings
@@ -6,10 +7,9 @@ from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmb
 from pydantic import SecretStr
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
-from models.provider.provider import ModelInfo, ModelType
-from utils.logging_config import get_logger
+from schemas.provider.provider import ModelInfo, ModelType
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class GoogleChatProvider(BaseChatProvider):
@@ -62,6 +62,8 @@ class GoogleChatProvider(BaseChatProvider):
             logger.exception("google_model_list_failed", error=str(e))
             msg = "Failed to retrieve models from Google API. Please check your configuration and try again."
             raise ValueError(msg) from e
+        finally:
+            client.close()
 
 
 class GoogleEmbeddingProvider(BaseEmbeddingProvider):

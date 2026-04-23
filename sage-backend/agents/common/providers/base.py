@@ -4,7 +4,7 @@ from typing import Any
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
 
-from models.provider.provider import ModelInfo
+from schemas.provider.provider import ModelInfo
 
 
 class BaseChatProvider(ABC):

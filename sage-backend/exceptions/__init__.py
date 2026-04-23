@@ -1,13 +1,28 @@
-from .exceptions import DocumentNotFoundError, DocumentUploadError
+from .exceptions import (
+    AppError,
+    ConflictError,
+    DocumentNotFoundError,
+    DocumentUploadError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
 from .handlers import (
+    app_exception_handler,
     general_exception_handler,
     http_exception_handler,
     validation_exception_handler,
 )
 
 __all__ = [
+    "AppError",
+    "ConflictError",
     "DocumentNotFoundError",
     "DocumentUploadError",
+    "NotFoundError",
+    "PermissionDeniedError",
+    "ValidationError",
+    "app_exception_handler",
     "general_exception_handler",
     "http_exception_handler",
     "validation_exception_handler",

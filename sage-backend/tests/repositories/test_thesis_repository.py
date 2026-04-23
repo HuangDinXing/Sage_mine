@@ -6,8 +6,9 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.db import User
-from models.thesis import (
+from models import User
+from repositories.thesis_repository import ThesisRepository
+from schemas.thesis import (
     Author,
     Keyword,
     Reference,
@@ -15,8 +16,7 @@ from models.thesis import (
     ThesisSettingsUpdateData,
     ThesisUpdateData,
 )
-from models.thesis import ThesisResponse as PydanticThesis
-from repositories.thesis_repository import ThesisRepository
+from schemas.thesis import ThesisResponse as PydanticThesis
 
 # Constants for test assertions
 EXPECTED_AUTHORS_COUNT = 2

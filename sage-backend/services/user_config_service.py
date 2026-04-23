@@ -1,45 +1,42 @@
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from agents.mistakes_analysis.rule_parser import rules_to_string
-from models import Language
-from models.provider import MASKED_CREDENTIAL
-from models.user import (
+from agents.review.rule_parser import rules_to_string
+from core.uow import UnitOfWork
+from schemas import Language
+from schemas.provider import MASKED_CREDENTIAL
+from schemas.user import (
     UserConfigCreateData,
     UserConfigResponse,
     UserConfigUpdateData,
     UserConfigUpdateRequest,
 )
-from repositories.user_config_repository import UserConfigRepository
 
 
 class UserConfigService:
+    def __init__(self, uow: UnitOfWork):
+        self._uow = uow
+
     async def get_or_create_config(
         self,
-        session: AsyncSession,
         user_id: UUID,
     ) -> UserConfigResponse:
-        repo = UserConfigRepository(session)
-        config = await repo.get_by_user_id(user_id)
+        config = await self._uow.user_configs.get_by_user_id(user_id)
 
         if config is None:
             repo_data = UserConfigCreateData(
                 user_id=user_id,
                 language=Language.ZH_TW,
             )
-            config = await repo.create(repo_data)
+            config = await self._uow.user_configs.create(repo_data)
 
         return UserConfigResponse.model_validate(config)
 
-    async def update_config(
+    async def upsert_config(
         self,
-        session: AsyncSession,
         user_id: UUID,
         request: UserConfigUpdateRequest,
     ) -> UserConfigResponse:
-        repo = UserConfigRepository(session)
-        existing_config = await repo.get_by_user_id(user_id)
+        existing_config = await self._uow.user_configs.get_by_user_id(user_id)
 
         if existing_config is None:
             # Create new config if not exists
@@ -47,12 +44,12 @@ class UserConfigService:
                 user_id=user_id,
                 language=request.language,
             )
-            existing_config = await repo.create(create_data)
+            existing_config = await self._uow.user_configs.create(create_data)
         else:
             # Update existing config
             custom_rules_str: str | None = None
 
-            if request.custom_rules:
+            if request.custom_rules is not None:
                 custom_rules_str = rules_to_string(request.custom_rules)
 
             provider_data = request.provider_config.model_dump()
@@ -76,6 +73,6 @@ class UserConfigService:
                 conversion_mode=request.conversion_mode,
             )
 
-            existing_config = await repo.update(repo_data)
+            existing_config = await self._uow.user_configs.update(repo_data)
 
         return UserConfigResponse.model_validate(existing_config)

@@ -15,8 +15,8 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.orm import Session, SessionTransaction
 
 from db.sqlite import SqliteDatabase
-from models.db import Thesis, User
-from services.thesis_analysis_service import ThesisAnalysisService
+from models import Thesis, User
+from services.review_service import ReviewService
 
 fake = Faker()
 
@@ -100,8 +100,8 @@ async def test_thesis(test_session: AsyncSession, test_user: User) -> Thesis:
 
 
 @pytest.fixture
-def mock_mistakes_analyzer() -> AsyncMock:
-    """Mock mistakes analyzer."""
+def mock_reviewer() -> AsyncMock:
+    """Mock reviewer."""
     analyzer = AsyncMock()
     analyzer.ainvoke = AsyncMock(return_value=[])
     return analyzer
@@ -116,12 +116,11 @@ def mock_user_config_service() -> AsyncMock:
 
 
 @pytest.fixture
-async def thesis_analysis_service(
+async def review_service(
     test_session: AsyncSession,
-    mock_mistakes_analyzer: AsyncMock,
-    mock_user_config_service: AsyncMock,
-) -> ThesisAnalysisService:
-    """Create ThesisAnalysisService with test session and mocked dependencies."""
+    mock_reviewer: AsyncMock,
+) -> ReviewService:
+    """Create ReviewService with test session and mocked dependencies."""
     mock_database = MagicMock()
 
     @asynccontextmanager
@@ -137,9 +136,8 @@ async def thesis_analysis_service(
     mock_config.chroma_host = "localhost"
     mock_config.environment = "testing"
 
-    return ThesisAnalysisService(
+    return ReviewService(
         database=mock_database,
-        mistakes_analyzer=mock_mistakes_analyzer,
+        reviewer=mock_reviewer,
         config=mock_config,
-        user_config_service=mock_user_config_service,
     )

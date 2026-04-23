@@ -1,28 +1,33 @@
 import httpx
+import structlog
+from dependency_injector.wiring import Provide, inject
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_ollama import ChatOllama, OllamaEmbeddings
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
-from models.provider.provider import ModelInfo, ModelType
-from utils.logging_config import get_logger
+from core.containers import ApplicationContainer
+from schemas.provider.provider import ModelInfo, ModelType
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
-async def _list_ollama_models(endpoint: str) -> list[ModelInfo]:
+@inject
+async def _list_ollama_models(
+    endpoint: str,
+    http_client: httpx.AsyncClient = Provide[ApplicationContainer.http_client],
+) -> list[ModelInfo]:
     try:
-        async with httpx.AsyncClient() as client:
-            response = await client.get(f"{endpoint}/api/tags")
-            response.raise_for_status()
-            data = response.json()
-            return [
-                ModelInfo(
-                    name=model["name"],
-                    type=ModelType.CHAT,
-                )
-                for model in data.get("models", [])
-            ]
+        response = await http_client.get(f"{endpoint}/api/tags")
+        response.raise_for_status()
+        data = response.json()
+        return [
+            ModelInfo(
+                name=model["name"],
+                type=ModelType.CHAT,
+            )
+            for model in data.get("models", [])
+        ]
     except httpx.ConnectError as e:
         logger.exception(
             "ollama_model_list_failed",

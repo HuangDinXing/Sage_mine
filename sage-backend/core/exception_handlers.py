@@ -2,23 +2,22 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from collections.abc import Awaitable, Callable
+from typing import cast
 
+from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException, RequestValidationError
+from starlette.responses import Response
 
 from exceptions import (
+    app_exception_handler,
     general_exception_handler,
     http_exception_handler,
     validation_exception_handler,
 )
+from exceptions.exceptions import AppError
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from fastapi import FastAPI, Request
-    from starlette.responses import Response
-
-    ExceptionHandler = Callable[[Request, Exception], Awaitable[Response]]
+ExceptionHandler = Callable[[Request, Exception], Awaitable[Response]]
 
 
 class ExceptionHandlerRegistry:
@@ -32,9 +31,13 @@ class ExceptionHandlerRegistry:
     def __init__(self) -> None:
         """Initialize the registry with default handlers."""
         self._handlers: list[tuple[type[Exception], ExceptionHandler]] = [
-            (HTTPException, http_exception_handler),  # type: ignore[list-item]
-            (RequestValidationError, validation_exception_handler),
-            (Exception, general_exception_handler),
+            (HTTPException, cast("ExceptionHandler", http_exception_handler)),
+            (
+                RequestValidationError,
+                cast("ExceptionHandler", validation_exception_handler),
+            ),
+            (AppError, cast("ExceptionHandler", app_exception_handler)),
+            (Exception, cast("ExceptionHandler", general_exception_handler)),
         ]
 
     def register(
@@ -60,15 +63,6 @@ class ExceptionHandlerRegistry:
         """
         for exception_type, handler in self._handlers:
             app.add_exception_handler(exception_type, handler)
-
-    def get_handlers(self) -> list[tuple[type[Exception], Any]]:
-        """
-        Get all registered handlers.
-
-        Returns:
-            List of (exception_type, handler) tuples
-        """
-        return self._handlers.copy()
 
 
 def setup_exception_handlers(app: FastAPI) -> None:

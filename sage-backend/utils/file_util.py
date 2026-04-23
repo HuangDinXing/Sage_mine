@@ -1,11 +1,7 @@
 import uuid
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from fastapi import UploadFile
-
-    from utils.config import Config
+from fastapi import UploadFile
 
 
 class PathOutsideAppRootError(ValueError):
@@ -24,28 +20,7 @@ class FileUtil:
     IMAGES_DIR = FILES_DIR / "images"
 
     @staticmethod
-    def get_image_directory(config: "Config | None" = None) -> Path:
-        """Get the image directory path based on environment.
-
-        Args:
-            config: Config object to determine environment
-
-        Returns:
-            Path to image directory (includes /benchmark for testing environment)
-        """
-        base_dir = FileUtil.IMAGES_DIR
-
-        if config and config.environment == "testing":
-            return base_dir / "benchmark"
-
-        return base_dir
-
-    @staticmethod
-    def save_image_file(
-        image_data: bytes,
-        filename: str,
-        config: "Config | None" = None,
-    ) -> tuple[str, str]:
+    def save_image_file(image_data: bytes, filename: str) -> tuple[str, str]:
         """Save image file and return both absolute path and url.
 
         Args:
@@ -64,11 +39,10 @@ class FileUtil:
         )
 
         # Get target directory
-        image_dir = FileUtil.get_image_directory(config)
-        image_dir.mkdir(parents=True, exist_ok=True)
+        FileUtil.IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
         # Save file
-        absolute_path = image_dir / random_filename
+        absolute_path = FileUtil.IMAGES_DIR / random_filename
         absolute_path.write_bytes(image_data)
 
         # Generate URL (relative path from /app)
@@ -144,11 +118,11 @@ class FileUtil:
         """Get the absolute path of a file.
 
         If file_path is relative, it will be resolved relative to the application root (/app).
-        If file_path is already absolute and exists, return it directly (for benchmark PDFs).
+        If file_path is already absolute, return it directly.
         """
         path = Path(file_path)
 
-        # If already absolute and exists, return it directly (benchmark case)
+        # If already absolute, return it directly
         if path.is_absolute():
             if path.exists():
                 return str(path.resolve())
@@ -176,8 +150,7 @@ class FileUtil:
 
     @staticmethod
     async def save_uploaded_image(
-        file: "UploadFile | bytes",
-        config: "Config | None" = None,
+        file: UploadFile | bytes,
         *,
         filename: str | None = None,
         skip_validation: bool = False,
@@ -199,36 +172,74 @@ class FileUtil:
         allowed_extensions = {".png", ".jpg", ".jpeg"}
         max_file_size = 10 * 1024 * 1024  # 10MB
 
-        # Extract image data and filename
+        # Handle bytes input
         if isinstance(file, bytes):
             if not filename:
                 msg = "處理 bytes 資料時必須提供檔案名稱"
                 raise ImageValidationError(msg)
 
-            image_data = file
             image_filename = filename
-        else:
-            # Handle UploadFile
-            if not file.filename:
-                msg = "檔案名稱不能為空"
-                raise ImageValidationError(msg)
 
-            image_filename = file.filename
-            image_data = await file.read()
+            if not skip_validation:
+                FileUtil._validate_extension(image_filename, allowed_extensions)
+                if len(file) > max_file_size:
+                    msg = f"檔案大小超過限制 ({max_file_size // (1024 * 1024)}MB)"
+                    raise ImageValidationError(msg)
 
-        # Validation
+            _, url = FileUtil.save_image_file(file, image_filename)
+            return url
+
+        # Handle UploadFile - stream to disk to avoid loading entire file into memory
+        if not file.filename:
+            msg = "檔案名稱不能為空"
+            raise ImageValidationError(msg)
+
+        image_filename = file.filename
+
         if not skip_validation:
-            # Check file extension
-            file_extension = Path(image_filename).suffix.lower()
-            if file_extension not in allowed_extensions:
-                msg = f"不支援的檔案格式。僅支援: {', '.join(allowed_extensions)}"
-                raise ImageValidationError(msg)
+            FileUtil._validate_extension(image_filename, allowed_extensions)
 
-            # Check file size
-            if len(image_data) > max_file_size:
-                msg = f"檔案大小超過限制 ({max_file_size // (1024 * 1024)}MB)"
-                raise ImageValidationError(msg)
+        return await FileUtil._stream_upload_to_disk(
+            file, image_filename, max_file_size, skip_validation=skip_validation,
+        )
 
-        # Save and return URL
-        _, url = FileUtil.save_image_file(image_data, image_filename, config)
-        return url
+    @staticmethod
+    def _validate_extension(
+        image_filename: str, allowed_extensions: set[str],
+    ) -> None:
+        file_extension = Path(image_filename).suffix.lower()
+        if file_extension not in allowed_extensions:
+            msg = f"不支援的檔案格式。僅支援: {', '.join(allowed_extensions)}"
+            raise ImageValidationError(msg)
+
+    @staticmethod
+    async def _stream_upload_to_disk(
+        file: UploadFile,
+        image_filename: str,
+        max_file_size: int,
+        *,
+        skip_validation: bool = False,
+    ) -> str:
+        random_filename = FileUtil.generate_random_filename(
+            Path(image_filename).suffix.lstrip("."),
+        )
+        FileUtil.IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+        absolute_path = FileUtil.IMAGES_DIR / random_filename
+
+        chunk_size = 64 * 1024  # 64KB
+        total_size = 0
+        size_exceeded = False
+        with absolute_path.open("wb") as f:
+            while chunk := await file.read(chunk_size):
+                total_size += len(chunk)
+                if not skip_validation and total_size > max_file_size:
+                    size_exceeded = True
+                    break
+                f.write(chunk)
+
+        if size_exceeded:
+            absolute_path.unlink(missing_ok=True)
+            msg = f"檔案大小超過限制 ({max_file_size // (1024 * 1024)}MB)"
+            raise ImageValidationError(msg)
+
+        return FileUtil.absolute_to_url(str(absolute_path))

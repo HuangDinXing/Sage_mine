@@ -3,6 +3,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any
 
+import structlog
 from alembic.config import Config
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
@@ -10,9 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from alembic import command
 from db.database import Database
 from utils.config import Config as AppConfig
-from utils.logging_config import get_logger
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class PostgresDataBase(Database):

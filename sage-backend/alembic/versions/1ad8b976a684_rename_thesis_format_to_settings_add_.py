@@ -9,7 +9,7 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-import models.db
+from models.base import GUID
 
 # revision identifiers, used by Alembic.
 revision: str = '1ad8b976a684'
@@ -22,8 +22,8 @@ def upgrade() -> None:
     """Upgrade schema."""
     # 1. Create thesis_metadata table
     op.create_table('thesis_metadata',
-        sa.Column('id', models.db.GUID(length=36), nullable=False),
-        sa.Column('thesis_id', models.db.GUID(length=36), nullable=False),
+        sa.Column('id', GUID(length=36), nullable=False),
+        sa.Column('thesis_id', GUID(length=36), nullable=False),
         sa.Column('advisor', sa.String(), nullable=True),
         sa.Column('doi', sa.String(), nullable=True),
         sa.Column('defense_year', sa.String(), nullable=True),

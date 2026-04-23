@@ -7,9 +7,9 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.conversation import ConversationCreateData
-from models.db import Thesis
+from models import Thesis
 from repositories.conversation_repository import ConversationRepository
+from schemas.conversation import ConversationCreateData
 
 # Constants for test assertions
 EXPECTED_CONVERSATIONS_MIN = 2
@@ -130,7 +130,7 @@ class TestConversationRepository:
         # Mock datetime to ensure distinct timestamps
         base_time = datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC)
 
-        with patch("models.db.datetime") as mock_datetime:
+        with patch("models.conversation.datetime") as mock_datetime:
             # First conversation - 12:00:00
             mock_datetime.now.return_value = base_time
             conv1 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="First"))

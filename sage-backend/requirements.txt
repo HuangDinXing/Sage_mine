@@ -104,9 +104,6 @@ pytest-asyncio==0.24.0
 pytest-cov==6.0.0
 faker==37.11.0
 
-# Benchmarking
-scikit-learn==1.7.2
-
 # Image Quality Assessment
 pypiqe==1.2
 cpbd-py312==1.0.3

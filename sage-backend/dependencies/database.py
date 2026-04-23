@@ -1,4 +1,3 @@
-
 from collections.abc import AsyncGenerator
 from typing import Annotated
 
@@ -6,8 +5,8 @@ from dependency_injector.wiring import Provide, inject
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from containers import ApplicationContainer
-from db import Database
+from core.containers import ApplicationContainer
+from db.database import Database
 
 
 @inject
@@ -28,3 +27,6 @@ async def get_db_session_dependency(
     """
     async with database.get_session() as session:
         yield session
+
+
+DbSession = Annotated[AsyncSession, Depends(get_db_session_dependency)]

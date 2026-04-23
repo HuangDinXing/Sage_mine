@@ -1,15 +1,14 @@
 from uuid import UUID, uuid4
 
+import structlog
 from fastapi import WebSocket
 from fastapi.websockets import WebSocketState
-
-from utils.logging_config import get_logger
 
 from .context import RPCContext
 from .jsonrpc import JSONRPCHandler, JSONRPCRequest, JSONRPCResponse
 from .method_registry import MethodRegistry
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 class ConnectionManager:

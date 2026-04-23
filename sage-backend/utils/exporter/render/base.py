@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import yaml
 
 if TYPE_CHECKING:
-    from models import ThesisResponse
-    from models.user import AffiliationResponse
+    from schemas import ThesisResponse
+    from schemas.user import AffiliationResponse
 
 type MetadataDict = dict[str, str | int | bool | list[str] | list[dict[Any, Any]]]
 

@@ -1,19 +1,19 @@
 import openai
+import structlog
 from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from pydantic import SecretStr
 
 from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
-from models.provider.provider import ModelInfo, ModelType
-from utils.logging_config import get_logger
+from schemas.provider.provider import ModelInfo, ModelType
 
-logger = get_logger(__name__)
+logger = structlog.get_logger()
 
 
 async def _list_openai_models(api_key: str) -> list[ModelInfo]:
+    client = openai.AsyncOpenAI(api_key=api_key)
     try:
-        client = openai.AsyncOpenAI(api_key=api_key)
         models = await client.models.list()
         return [ModelInfo(name=model.id, type=ModelType.CHAT) for model in models.data]
     except openai.AuthenticationError as e:
@@ -41,6 +41,8 @@ async def _list_openai_models(api_key: str) -> list[ModelInfo]:
         # For any other unexpected errors, return generic message
         msg = "Failed to retrieve models from OpenAI API. Please check your configuration and try again."
         raise ValueError(msg) from e
+    finally:
+        await client.close()
 
 
 class OpenAIChatProvider(BaseChatProvider):

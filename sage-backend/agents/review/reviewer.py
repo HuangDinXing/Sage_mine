@@ -1,0 +1,158 @@
+import operator
+from typing import Annotated, TypedDict
+
+import structlog
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
+from langgraph.types import Send
+
+from agents.common.context import AgentContext
+from agents.review.exceptions import RuleConversionError
+from agents.review.rule_agent import RuleAgent
+from agents.review.rule_parser import parse_rules
+from schemas import Rule
+from schemas.review_task import ReviewIssue
+
+logger = structlog.get_logger()
+
+
+class ReviewState(TypedDict):
+    rules: list[Rule]
+    result: Annotated[list[ReviewIssue], operator.add]
+
+
+class CheckRulePayload(TypedDict):
+    rule: Rule
+    context: AgentContext
+
+
+class Reviewer:
+    def __init__(
+        self,
+        rule_agent: RuleAgent,
+    ) -> None:
+        self.__rule_agent = rule_agent
+        self.__workflow = self.__create_workflow()
+
+    def __create_workflow(
+        self,
+    ) -> CompiledStateGraph[
+        ReviewState,
+        AgentContext,
+        ReviewState,
+        ReviewState,
+    ]:
+        workflow_builder = StateGraph(
+            ReviewState,
+            context_schema=AgentContext,
+        )
+
+        workflow_builder.add_node("transform_rules", self.__transform_rules)  # type: ignore[arg-type]
+        workflow_builder.add_node("check_rule", self.__check_rule)
+
+        workflow_builder.add_edge(START, "transform_rules")
+
+        workflow_builder.add_conditional_edges(
+            "transform_rules",
+            self.__map_rules,
+        )
+
+        workflow_builder.add_edge("check_rule", END)
+
+        return workflow_builder.compile()  # type: ignore[return-value]
+
+    def __transform_rules(
+        self,
+        _: ReviewState,
+        runtime: Runtime[AgentContext],
+    ) -> ReviewState:
+        custom = runtime.context.user_config.custom_rules
+
+        try:
+            rules = custom if custom else parse_rules()
+            logger.debug(
+                "rules_parsed",
+                rules_count=len(rules),
+                custom_rules_used=bool(custom),
+                user_id=str(runtime.context.user_config.user_id),
+            )
+        except Exception as exc:
+            logger.exception(
+                "rule_conversion_failed",
+                user_id=str(runtime.context.user_config.user_id),
+                error=str(exc),
+            )
+            msg = "Unable to convert rules"
+            raise RuleConversionError(msg) from exc
+
+        return {
+            "rules": rules,
+            "result": [],
+        }
+
+    def __map_rules(
+        self,
+        state: ReviewState,
+        runtime: Runtime[AgentContext],
+    ) -> list[Send]:
+        rules = state.get("rules", [])
+
+        return [
+            Send(
+                "check_rule",
+                {
+                    "rule": rule,
+                    "context": runtime.context,
+                },
+            )
+            for rule in rules
+        ]
+
+    async def __check_rule(
+        self,
+        state: CheckRulePayload,
+    ) -> dict[str, list[ReviewIssue]]:
+        result = await self.__rule_agent.ainvoke(
+            rule=state["rule"],
+            context=state["context"],
+        )
+
+        return {"result": result}
+
+    async def ainvoke(self, context: AgentContext) -> list[ReviewIssue]:
+        logger.info(
+            "review_started",
+            thesis_id=str(context.thesis.id),
+            user_id=str(context.user_config.user_id),
+            custom_rules_provided=bool(context.user_config.custom_rules),
+        )
+
+        response = await self.__workflow.ainvoke(
+            input={
+                "result": [],
+                "rules": [],
+            },
+            context=context,
+            config={
+                "max_concurrency": 1,
+            },
+        )
+
+        result = response.get("result")
+        if not isinstance(result, list):
+            logger.warning(
+                "invalid_result_type",
+                result_type=type(result).__name__,
+                thesis_id=str(context.thesis.id),
+            )
+            return []
+
+        logger.info(
+            "review_completed",
+            thesis_id=str(context.thesis.id),
+            user_id=str(context.user_config.user_id),
+            issues_found=len(result),
+        )
+
+        return result

@@ -1,17 +1,14 @@
-from typing import Annotated
 from uuid import UUID
 
-from dependency_injector.wiring import Provide, inject
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from agents.common.providers.factory import ModelFactory
-from containers import ApplicationContainer
 from dependencies.auth import CurrentUser
-from dependencies.database import get_db_session_dependency
-from models.base import APIResponse
-from models.provider.provider import (
+from dependencies.services import UserConfigServiceDep
+from exceptions.exceptions import AppError
+from schemas.base import APIResponse
+from schemas.provider.provider import (
     GoogleProviderConfig,
     LLMProvider,
     ModelInfo,
@@ -19,9 +16,6 @@ from models.provider.provider import (
     OpenAIProviderConfig,
 )
 from services.user_config_service import UserConfigService
-from utils.logging_config import get_logger
-
-logger = get_logger(__name__)
 
 router = APIRouter(prefix="/models", tags=["models"])
 
@@ -41,27 +35,23 @@ class ListModelsRequest(BaseModel):
 async def _resolve_credentials(
     request: ListModelsRequest,
     user_id: UUID,
-    session: AsyncSession,
     service: UserConfigService,
 ) -> tuple[str | None, str | None]:
-    """Resolve API key and endpoint from request or user config."""
     api_key = request.api_key
     endpoint = request.endpoint
 
     # If not provided in request, try to get from user config
     if not api_key and not endpoint:
-        user_config = await service.get_or_create_config(session, user_id)
+        user_config = await service.get_or_create_config(user_id)
 
         if user_config.provider_config is None:
-            raise HTTPException(
-                status_code=400,
-                detail="No provider configuration found. Please provide credentials or configure your provider settings first.",
+            raise AppError(
+                message="No provider configuration found. Please provide credentials or configure your provider settings first.",
             )
 
         if user_config.provider_config.provider != request.provider:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Your saved provider is {user_config.provider_config.provider.value}, but you requested {request.provider.value}. Please provide credentials or update your configuration.",
+            raise AppError(
+                message=f"Your saved provider is {user_config.provider_config.provider.value}, but you requested {request.provider.value}. Please provide credentials or update your configuration.",
             )
 
         # Extract credentials from config
@@ -75,16 +65,10 @@ async def _resolve_credentials(
 
     # Validate we have required credentials
     if request.provider in (LLMProvider.OPENAI, LLMProvider.GOOGLE) and not api_key:
-        raise HTTPException(
-            status_code=400,
-            detail=f"api_key is required for {request.provider.value}",
-        )
+        raise AppError(message=f"api_key is required for {request.provider.value}")
 
     if request.provider == LLMProvider.OLLAMA and not endpoint:
-        raise HTTPException(
-            status_code=400,
-            detail=f"endpoint is required for {request.provider.value}",
-        )
+        raise AppError(message=f"endpoint is required for {request.provider.value}")
 
     return api_key, endpoint
 
@@ -92,17 +76,11 @@ async def _resolve_credentials(
 @router.post(
     "/list/",
     response_model=APIResponse[list[ModelInfo]],
-    status_code=status.HTTP_200_OK,
 )
-@inject
 async def list_models(
     request: ListModelsRequest,
     current_user: CurrentUser,
-    session: Annotated[AsyncSession, Depends(get_db_session_dependency)],
-    service: Annotated[
-        UserConfigService,
-        Depends(Provide[ApplicationContainer.user_config_service]),
-    ],
+    service: UserConfigServiceDep,
 ) -> APIResponse[list[ModelInfo]]:
     """
     List available models for the specified provider.
@@ -129,35 +107,19 @@ async def list_models(
     {"provider": "ollama", "endpoint": "http://localhost:11434"}
     ```
     """
-    try:
-        api_key, endpoint = await _resolve_credentials(
-            request,
-            current_user.id,
-            session,
-            service,
-        )
+    api_key, endpoint = await _resolve_credentials(
+        request,
+        current_user.id,
+        service,
+    )
 
-        model_names = await ModelFactory.list_models(
-            provider=request.provider,
-            api_key=api_key,
-            endpoint=endpoint,
-        )
+    model_names = await ModelFactory.list_models(
+        provider=request.provider,
+        api_key=api_key,
+        endpoint=endpoint,
+    )
 
-        return APIResponse.success(
-            message="Models retrieved successfully",
-            data=model_names,
-        )
-
-    except HTTPException:
-        # Re-raise HTTP exceptions (from _resolve_credentials)
-        raise
-    except ValueError as e:
-        # Provider-specific errors (from provider classes)
-        raise HTTPException(status_code=400, detail=str(e)) from e
-    except Exception as e:
-        # Unexpected errors - log but return generic message
-        logger.exception("unexpected_error_listing_models", error=str(e))
-        raise HTTPException(
-            status_code=500,
-            detail="An unexpected error occurred while listing models. Please try again later.",
-        ) from e
+    return APIResponse.success(
+        message="Models retrieved successfully",
+        data=model_names,
+    )

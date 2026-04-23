@@ -4,29 +4,37 @@ from fastapi import Request, status
 from fastapi.exceptions import HTTPException
 from fastapi.responses import JSONResponse
 
-from models.base import APIResponse
+from exceptions.exceptions import AppError
+from schemas.base import APIResponse
 
 
 async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
-    """
-    統一處理 HTTPException,將其包裝成 APIResponse 格式
-    """
-    # 創建 APIResponse 格式的錯誤響應
-    error_response: APIResponse[Any] = APIResponse.error(message=str(exc.detail), data=None)
+    error_response: APIResponse[Any] = APIResponse.error(
+        message=str(exc.detail),
+        data=None,
+    )
 
     return JSONResponse(
-        status_code=exc.status_code, content=error_response.model_dump(),
+        status_code=exc.status_code,
+        content=error_response.model_dump(),
+    )
+
+
+async def app_exception_handler(_request: Request, exc: AppError) -> JSONResponse:
+    error_response: APIResponse[Any] = APIResponse.error(message=exc.message, data=None)
+
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=error_response.model_dump(),
     )
 
 
 async def validation_exception_handler(
-    _request: Request, exc: Exception,
+    _request: Request,
+    exc: Exception,
 ) -> JSONResponse:
-    """
-    處理驗證異常
-    """
     error_response = APIResponse.error(
-        message="驗證錯誤",
+        message="Request validation failed",
         data={"errors": exc.errors() if hasattr(exc, "errors") else str(exc)},
     )
 
@@ -37,12 +45,9 @@ async def validation_exception_handler(
 
 
 async def general_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
-    """
-    處理所有其他未捕獲的異常
-    """
     error_response = APIResponse.error(
-        message="伺服器內部錯誤",
-        data={"error": str(exc)} if hasattr(exc, "__str__") else None,
+        message="Internal server error",
+        data={"error": str(exc)},
     )
 
     return JSONResponse(
