@@ -56,7 +56,7 @@ _MODEL_DIR = Path(__file__).parent
 _BRISQUE_MODEL_PATH = _MODEL_DIR / "brisque_model_live.yml"
 _BRISQUE_RANGE_PATH = _MODEL_DIR / "brisque_range_live.yml"
 
-_brisque = cv2.quality.QualityBRISQUE_create(
+_brisque = cv2.quality.QualityBRISQUE_create(  # type: ignore[attr-defined]
     str(_BRISQUE_MODEL_PATH),
     str(_BRISQUE_RANGE_PATH),
 )
