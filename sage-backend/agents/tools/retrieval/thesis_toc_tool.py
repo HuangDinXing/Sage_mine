@@ -51,27 +51,30 @@ def extract_toc(thesis: ThesisResponse) -> list[TocItem]:
     tokens, _ = markdown.parse(content)
     if isinstance(tokens, str):
         return []
-    return list(_iter_headings(tokens, content))
+    cursor = [0]
+    return list(_iter_headings(tokens, content, cursor))
 
 
 def _iter_headings(
     tokens: list[dict[str, Any]],
     content: str,
+    cursor: list[int],
 ) -> Iterator[TocItem]:
     """Recursively iterate through tokens and yield heading items."""
     for token in tokens:
-        heading = _extract_heading_info(token, content)
+        heading = _extract_heading_info(token, content, cursor)
         if heading:
             yield heading
 
         children = token.get("children")
         if children:
-            yield from _iter_headings(children, content)
+            yield from _iter_headings(children, content, cursor)
 
 
 def _extract_heading_info(
     token: dict[str, Any],
     content: str,
+    cursor: list[int],
 ) -> TocItem | None:
     if token.get("type") != "heading":
         return None
@@ -83,14 +86,14 @@ def _extract_heading_info(
     if not text_stripped:
         return None
 
-    # Construct heading markdown to find in content
     heading_marker = "#" * level
     heading_line = f"{heading_marker} {text_stripped}"
 
-    pos = content.find(heading_line)
+    pos = content.find(heading_line, cursor[0])
     if pos == -1:
         return None
 
+    cursor[0] = pos + len(heading_line)
     line_number = content.count("\n", 0, pos) + 1
     return TocItem(
         level=level,
