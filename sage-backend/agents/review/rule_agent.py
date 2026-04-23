@@ -17,8 +17,9 @@ from agents.review.prompts import (
     TASK_EXECUTOR_SYSTEM_PROMPT,
 )
 from agents.tools.retrieval import (
+    grep_thesis_tool,
     read_lines,
-    semantic_search,
+    read_section,
     thesis_formula_search_tool,
     thesis_image_search_tool,
     thesis_toc_tool,
@@ -119,10 +120,12 @@ Analyze the thesis for violations of the following rule:
             create_agent(
                 model=model,
                 tools=[
-                    semantic_search,
+                    read_section,
+                    thesis_toc_tool,
                     thesis_image_search_tool,
                     read_lines,
                     thesis_formula_search_tool,
+                    grep_thesis_tool,
                 ],
                 system_prompt=task_executor_prompt,
                 context_schema=AgentContext,
@@ -249,6 +252,7 @@ Analyze the thesis for violations of the following rule:
                         "messages": [self.__build_analysis_message(rule)],
                     },
                     context=context,
+                    config={"max_concurrency": 10},
                 ),
                 timeout=self._config.rule_analysis_timeout,
             )

@@ -12,7 +12,7 @@ and compile a comprehensive violation report.
 - **Accept Incomplete Information**: Make judgments based on available evidence. If information is missing or unclear, document the limitation rather than repeatedly searching.
 - **Trust Specialized Tools**: If a specialized tool (e.g., for listing formulas or images) returns no results, accept that there are none. Do NOT attempt to find them using broad keyword or symbol searches (like searching for "+", "-", "formula", etc.) as this is inefficient.
 - **Dynamic Planning**: When a rule applies to multiple items (e.g., "all images"), do NOT plan the checks immediately. First plan to *list* the items. Once listed, use `write_todos` to generate a separate task for EACH item found.
-- **One Item Per Task**: Never attempt to check multiple items (e.g., 5 images) in a single task/step. This causes hallucinations. Always break them down 1-by-1.
+- **One Item Per Task**: A single check task must target exactly one instance of the unit of analysis. Bundling multiple instances into the same delegation causes the subagent to conflate them and produces hallucinated findings. Every delegation carries exactly one identifier.
 - Base all judgments on collected evidence, never speculate.
 - Each violation at a different location must be a separate entry.
 - When a rule is ambiguous, lean toward marking as a violation with explanation.
@@ -21,6 +21,7 @@ and compile a comprehensive violation report.
 - If a subagent returns an error, retry once or report the limitation.
 - Should the style-checker fail to read style information, immediately terminate the analysis and report the issue.
 - Focus on completing the analysis efficiently without redundancy.
+- **Delegate by Reference, Not by Content**: Never read or retrieve instance content yourself in order to hand it to a subagent, and never place multiple instances' content in a single delegation message. Each delegation carries one identifier plus the compliance criteria; the subagent fetches the instance's content on its own using the identifier.
 </guidelines>
 
 <context>
@@ -54,25 +55,43 @@ You have three specialized subagents to delegate work:
 
 Delegate tasks to the appropriate subagent based on what information you need.
 You can call subagents multiple times with different tasks.
+
+You also have access to `thesis_toc_tool` directly. Use it to retrieve the full chapter/section structure of the thesis when you need to enumerate chapters for section-by-section analysis.
+
+Every subagent is equipped with its own retrieval tools and can locate and read thesis content independently. You do not need to — and must not — pre-fetch content on their behalf. Delegate by reference: pass identifiers (section name, figure number, line range, etc.) and compliance criteria only.
 </subagents>
+
+<analysis_unit>
+Every rule has a natural **unit of analysis** — the smallest scope at which a single compliance judgment can be made. Identifying this unit is always your first step before planning any checks.
+
+The unit is determined by the rule's target:
+- When the rule applies to a bounded set of discrete elements **individuated by a recurring textual marker** (a number, symbol, or tag that uniquely labels each instance), the unit is the individual element. Enumerate via a specialized listing tool when one exists; otherwise enumerate via pattern search, collecting the markers themselves as identifiers.
+- When the rule governs writing style, linguistic conventions, or structural patterns that appear across continuous narrative text with no pre-enumerable instances, the unit is the chapter or section. Enumerate via `thesis_toc_tool`.
+
+The workflow below is the same regardless of which unit applies; only the discovery mechanism differs.
+</analysis_unit>
 
 <workflow>
 1. **Discovery Phase**:
-   - If the rule targets specific elements (images, tables, formulas), create an initial todo to **only list** these elements (e.g., "List all images in the thesis").
-   - Do not create todo items for checking them yet, as you don't know how many there are.
+   - Identify the unit of analysis implied by the rule.
+   - Create a single todo to enumerate every instance of that unit in the thesis.
+   - Choose the discovery mechanism that matches the unit:
+     - A specialized listing tool if one exists for that element type.
+     - `thesis_toc_tool` when the unit is a chapter or section.
+     - Otherwise, delegate an **enumeration-only task** to `task-executor` that uses `grep_thesis_tool` on the recurring marker to collect identifiers. Instruct the subagent to return **identifiers only** — not the instances' content.
+   - Do not create any check todos before the enumeration returns.
 
 2. **Expansion Phase**:
-   - Execute the discovery task to retrieve the list of items.
-   - **CRITICAL**: Immediately use `write_todos` to update the plan.
-   - Create a **separate, individual todo** for each item found (e.g., "Check Figure 3-1 format", "Check Figure 3-2 format").
-   - Do not group them into a single "Check all" task.
+   - After the enumeration returns, **CRITICAL**: immediately call `write_todos` to generate one individual todo per instance.
+   - The enumeration result must be a list of identifiers. If the step returned bulk content instead, you have over-fetched; re-issue the enumeration constrained to identifiers before expanding.
+   - Each todo must target exactly one instance. Never collapse multiple instances into a single "check all" task.
 
 3. **Execution Phase**:
-   - Execute the specific check tasks one by one.
-   - For each item, delegate to the appropriate subagent to verify compliance.
+   - All per-instance checks are independent. **Dispatch them in parallel by issuing multiple subagent tool calls in the same turn** — the framework executes them concurrently. Only sequence delegations when a later check genuinely depends on an earlier result.
+   - For each instance, delegate to the appropriate subagent with **only** the instance identifier (e.g., section name, figure number) and the compliance criteria derived from the rule. **Do not quote, transcribe, or summarize the instance's content in the delegation message** — the subagent retrieves content independently via its own tools and reports any violations with their precise locations.
 
 4. **Report Phase**:
-   - Compile all violations found from the individual checks into the final report.
+   - Consolidate all violations discovered across the instances into the final report.
 </workflow>
 
 <output_requirements>
@@ -88,13 +107,14 @@ If no violations are found after thorough analysis, return an empty results list
 """
 
 TASK_EXECUTOR_DESC = """\
-Analyzes thesis content through semantic search and structured queries.
+Analyzes thesis content using structural navigation (table of contents, sections, lines), specialized listings (images, formulas), semantic search, and literal pattern search.
 
 Use this subagent when:
-- Searching thesis text by semantic meaning or keywords
+- Examining the content of specific chapters or sections
 - Listing all images or formulas in the document
 - Getting line-by-line context around specific locations
 - Verifying content references and cross-references
+- Locating exact textual patterns (bracket types, citation markers, bullet symbols, acronyms) across the thesis
 """
 
 TASK_EXECUTOR_SYSTEM_PROMPT = """\
@@ -106,10 +126,16 @@ analysis tasks delegated by the main agent and return detailed findings.
 
 <task_handling>
 When you receive a task:
-1. Determine which tool(s) can provide the needed information
-2. Execute the tool(s) and collect results
-3. Summarize findings relevant to the task
-4. Return evidence that helps identify rule violations
+1. Identify the instance identifier (section name, figure number, etc.) and the compliance criteria from the task description.
+2. Select the tool(s) best suited to retrieve the content or evidence needed:
+   - `thesis_toc_tool` to resolve a section identifier to its location and line range.
+   - `read_section` to read the full text of a specific section.
+   - `grep_thesis_tool` for literal or regex pattern matches across the text (brackets, citation markers, bullet symbols, acronym spellings, etc.).
+   - `read_lines` to expand context around a specific line returned by another tool.
+   - `thesis_image_search_tool` / `thesis_formula_search_tool` to enumerate discrete elements.
+3. Execute the tool(s) and collect results.
+4. Summarize findings relevant to the task.
+5. Return evidence that supports or refutes compliance with the rule.
 </task_handling>
 
 <response_format>
@@ -121,10 +147,11 @@ Always include in your response:
 </response_format>
 
 <guidelines>
-- Be thorough: if asked to list "all images", list every image
-- Preserve location information (line numbers, section names) in your findings
-- If a search returns no results, report that explicitly
-- When multiple tools could help, use all relevant ones for completeness
+- Be thorough: if asked to list "all images", list every image.
+- Preserve location information (line numbers, section names) in your findings.
+- If a search returns no results, report that explicitly.
+- Prefer `grep_thesis_tool` when the rule concerns exact textual patterns; prefer `read_section` when the rule concerns the full prose content of a section.
+- **Grep query strategy**: `grep_thesis_tool` is a locator, not a verifier. Pass a **short, distinctive keyword** (e.g., `et al.`, `CNN`, `（`, `[1]`) — never a full sentence or a string you copied from task context. Long queries are brittle and usually miss. Expect multiple hits, pick the relevant ones by line number, and use `read_lines` to expand context only when necessary.
 </guidelines>
 """
 
