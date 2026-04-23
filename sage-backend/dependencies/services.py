@@ -107,12 +107,26 @@ ExportServiceDep = Annotated[ExportService, Depends(get_export_service)]
 
 # --- Background services (remain in container as Singletons) ---
 
-ReviewServiceDep = Annotated[
-    ReviewService,
-    Depends(Provide[ApplicationContainer.review_service]),
-]
 
-UploadServiceDep = Annotated[
-    UploadService,
-    Depends(Provide[ApplicationContainer.upload_service]),
-]
+@inject
+def get_review_service(
+    review_service: Annotated[
+        ReviewService,
+        Depends(Provide[ApplicationContainer.review_service]),
+    ],
+) -> ReviewService:
+    return review_service
+
+
+@inject
+def get_upload_service(
+    upload_service: Annotated[
+        UploadService,
+        Depends(Provide[ApplicationContainer.upload_service]),
+    ],
+) -> UploadService:
+    return upload_service
+
+
+ReviewServiceDep = Annotated[ReviewService, Depends(get_review_service)]
+UploadServiceDep = Annotated[UploadService, Depends(get_upload_service)]
