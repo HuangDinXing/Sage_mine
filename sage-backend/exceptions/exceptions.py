@@ -47,6 +47,15 @@ class ValidationError(AppError):
         super().__init__(message)
 
 
+class AuthenticationError(AppError):
+    """Raised when credential or token verification fails."""
+
+    status_code = status.HTTP_401_UNAUTHORIZED
+
+    def __init__(self, message: str = "Could not validate credentials"):
+        super().__init__(message)
+
+
 class DocumentNotFoundError(NotFoundError):
     def __init__(self) -> None:
         super().__init__("Document")
