@@ -8,22 +8,10 @@ from agents.common.context import AgentContext
 from .helpers import build_line_starts, get_line_number
 
 THESIS_IMAGE_SEARCH_DESC = """\
-Search for all images referenced in the thesis Markdown content.
+Lists every Markdown image (`![title](path)`) in the thesis with its line number.
 
-Use this tool when:
-- Listing all figures/images in the document
-- Checking image alt text (title) for accessibility or captions
-- Verifying image paths exist or follow naming conventions
-- Counting total images in the thesis
-
-Returns a list of {title: str, image_path: str, line_number: int} where:
-- `title`: Alt text from ![title](...), may be empty
-- `image_path`: File path or URL from ![]( image_path )
-- `line_number`: 1-based line position in the source
-
-Limitations:
-- Only detects Markdown syntax ![...](...); HTML <img> tags are NOT included
-- Does not verify if the image file actually exists"""
+HTML `<img>` tags are not included.\
+"""
 
 
 @tool(description=THESIS_IMAGE_SEARCH_DESC)

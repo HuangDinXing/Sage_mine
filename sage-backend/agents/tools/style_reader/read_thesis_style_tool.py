@@ -10,24 +10,8 @@ from agents.common.context import AgentContext
 from schemas.thesis.thesis import ThesisResponse
 
 READ_THESIS_STYLE_DESC = """\
-Extract paragraph and font style information from the thesis PDF.
-
-Use this tool when:
-- Checking font sizes used in the document
-- Identifying font families used in paragraphs
-- Understanding the paragraph structure of the document
-
-Returns structured style metadata including:
-- Paragraph text preview (first 20 characters)
-- Font summary (font name and size in pt) for each paragraph
-- Page number where each paragraph is located
-
-Requirements:
-- Thesis must have a valid `pdf_path` set
-- The PDF file must exist at the specified path
-
-Note: This tool extracts basic paragraph and font information. \
-For detailed layout analysis (margins, spacing), use other specialized tools."""
+Extracts per-paragraph font name, font size, and page number from the thesis PDF.\
+"""
 
 TEXT_BLOCK_TYPE = 0
 

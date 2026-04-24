@@ -9,21 +9,10 @@ from agents.common.context import AgentContext
 from schemas.thesis.thesis import ThesisResponse
 
 THESIS_TOC_DESC = """\
-Extract the complete table of contents (TOC) from the thesis.
+Extracts the thesis table of contents.
 
-Use this tool when:
-- Understanding the overall document structure
-- Navigating to specific chapters or sections
-- Checking heading hierarchy and numbering
-- Verifying required sections exist (e.g., Abstract, Conclusion)
-
-Returns a list of TocItem with {level: int, text: str, line_number: int} where:
-- `level`: Heading depth (1=H1/Chapter, 2=H2/Section, etc.)
-- `text`: The heading text content
-- `line_number`: 1-based line position in source
-
-Example output:
-  [{level: 1, text: 'Introduction', line_number: 15}, {level: 2, text: 'Background', line_number: 23}, ...]"""
+Each item's `end_line` covers the section's full subtree — it stops at the line before the next heading of equal or higher level, so `(line_number, end_line)` bounds the whole section including all its subsections.\
+"""
 
 
 class TocItem(BaseModel):

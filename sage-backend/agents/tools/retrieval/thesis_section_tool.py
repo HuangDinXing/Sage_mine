@@ -5,30 +5,10 @@ from agents.common.context import AgentContext
 from agents.tools.retrieval.thesis_toc_tool import TocItem, extract_toc
 
 READ_SECTION_DESC = """\
-Read the full content of a specific thesis section by its heading name.
+Reads a thesis section by heading text (case-insensitive exact match).
 
-Use this tool when:
-- You know the target section's heading (typically obtained from thesis_toc_tool)
-- You need the complete text of that section
-
-IMPORTANT usage rules:
-- Always prefer the DEEPEST (most specific) matching heading.
-  Example: to inspect "Data Preprocessing", use "3.2.1 Data Preprocessing" (H3), NOT "Chapter 3 Methodology" (H1).
-- One heading per call. This tool does NOT accept a list of headings.
-- If the result's `error` says the section is too large, pick one subsection from the suggested list and call this tool again.
-- If the result's `error` says the section was not found, call `thesis_toc_tool` to verify the correct heading name, then retry.
-
-Parameters:
-- `heading` (required): The heading text of the section to read. Matching is case-insensitive and ignores leading/trailing whitespace.
-
-Returns ReadSectionResult with:
-- `sections`: list of matched sections, each with heading, start_line, content.
-  - Multiple entries may appear when the same heading text is duplicated in the thesis.
-- `error`: error message when not found, or when a non-leaf section exceeds 30 lines.
-
-Size rule:
-- Leaf sections (no subsections): always returned regardless of size.
-- Non-leaf sections: returned only if <=30 lines; otherwise an error suggesting subsections is returned."""
+Prefer the deepest matching heading: pass "3.2.1 Data Preprocessing" rather than "Chapter 3 Methodology". Duplicate headings across chapters all come back as separate entries. Non-leaf sections over 30 lines return an error naming the subsections to read instead.\
+"""
 
 MAX_NON_LEAF_LINES = 30
 

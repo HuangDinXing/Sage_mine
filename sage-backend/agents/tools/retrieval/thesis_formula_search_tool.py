@@ -8,20 +8,10 @@ from agents.common.context import AgentContext
 from .helpers import build_line_starts, get_line_number
 
 THESIS_FORMULA_SEARCH_DESC = """\
-Search for all LaTeX block math formulas ($$...$$) in the thesis.
+Lists every LaTeX block formula (`$$...$$`) in the thesis with its line number.
 
-Use this tool when:
-- Checking formula formatting or numbering conventions
-- Locating specific equations for content review
-- Verifying formula count or distribution across the document
-
-Returns a list of {formula: str, line_number: int} where:
-- `formula`: The LaTeX content between $$ delimiters (trimmed)
-- `line_number`: 1-based line position for locating in source
-
-Limitations:
-- Only detects $$...$$ block formulas; inline $...$ math is NOT included
-- May miss formulas with nested $$ or unusual escaping"""
+Inline `$...$` math is not included.\
+"""
 
 
 @tool(description=THESIS_FORMULA_SEARCH_DESC)

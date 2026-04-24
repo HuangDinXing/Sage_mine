@@ -53,23 +53,8 @@ DEFAULT_X_TOLERANCE: float = 10.0
 DEFAULT_COL_WIDTH_TOLERANCE: float = 5.0
 
 DETECT_CROSS_PAGE_TABLES_DESC = """\
-Detect tables that are split across page boundaries in the PDF.
-
-Use this tool when:
-- Checking for layout issues where tables are cut between pages
-- Validating PDF formatting quality before submission
-- Identifying tables that need repositioning or splitting with proper headers
-
-Returns {cross_page_tables: list, total_tables: int, cross_page_table_count: int} where:
-- `cross_page_tables`: Details of each problematic table (location, pages spanned)
-- `total_tables`: Total number of tables detected in the PDF
-- `cross_page_table_count`: Number of tables spanning multiple pages
-
-Requirements:
-- Thesis must have a valid `pdf_path` set
-- The PDF file must exist at the specified path
-
-Cross-page tables may be acceptable if properly formatted with repeated headers."""
+Detects tables that span page boundaries in the thesis PDF.\
+"""
 
 
 def _get_thesis_pdf_path(thesis: ThesisResponse) -> str:
