@@ -159,7 +159,8 @@ def setup_logging(level: int = logging.DEBUG) -> None:
     # with our AgentContext dataclass instance.
     warnings.filterwarnings(
         "ignore",
-        message=r".*Expected `none` - serialized value may not be as expected.*",
+        message=r"(?s)Pydantic serializer warnings:.*Expected `none` - serialized value may not be as expected.*",
+        category=UserWarning,
     )
 
     mode = "JSON" if use_json else "console"
@@ -168,5 +169,3 @@ def setup_logging(level: int = logging.DEBUG) -> None:
         mode,
         log_level_str,
     )
-
-
