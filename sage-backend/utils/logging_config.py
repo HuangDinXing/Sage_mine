@@ -15,6 +15,7 @@ Usage:
 
 import logging
 import os
+import warnings
 
 import structlog
 from structlog.typing import EventDict, WrappedLogger
@@ -119,6 +120,8 @@ def configure_third_party_loggers() -> None:
     logging.getLogger("urllib3").setLevel(logging.WARNING)
     logging.getLogger("chromadb").setLevel(logging.WARNING)
     logging.getLogger("langsmith").setLevel(logging.WARNING)
+    logging.getLogger("google_genai.models").setLevel(logging.WARNING)
+    logging.getLogger("google_genai._api_client").setLevel(logging.WARNING)
 
     # Called before alembic is imported, so it will inherit our structlog configuration
     alembic_logger = logging.getLogger("alembic")
@@ -150,6 +153,14 @@ def setup_logging(level: int = logging.DEBUG) -> None:
 
     configure_structlog(log_level=log_level, use_json=use_json)
     configure_third_party_loggers()
+
+    # Suppress Pydantic serialization warning emitted when LangSmith serializes
+    # LangGraph's Runtime.context (declared as generic ContextT defaulting to None)
+    # with our AgentContext dataclass instance.
+    warnings.filterwarnings(
+        "ignore",
+        message=r".*Expected `none` - serialized value may not be as expected.*",
+    )
 
     mode = "JSON" if use_json else "console"
     logging.getLogger(__name__).info(
