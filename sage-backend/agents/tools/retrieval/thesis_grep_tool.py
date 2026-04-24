@@ -20,6 +20,10 @@ class GrepThesisArgs(BaseModel):
         default=True,
         description="Set False to match variants of the same token regardless of case",
     )
+    identifiers_only: bool = Field(
+        default=False,
+        description="Return line numbers only; omit the matching line text. Use for pure enumeration.",
+    )
 
 
 @tool(
@@ -30,6 +34,7 @@ async def grep_thesis_tool(
     pattern: str,
     runtime: ToolRuntime[AgentContext],
     case_sensitive: bool = True,  # noqa: FBT001, FBT002
+    identifiers_only: bool = False,  # noqa: FBT001, FBT002
 ) -> dict[str, Any]:
     content = runtime.context.thesis.content or ""
     lines = content.splitlines()
@@ -44,12 +49,10 @@ async def grep_thesis_tool(
         total_matches += 1
         if len(matches) >= _MAX_RESULTS:
             continue
-        matches.append(
-            {
-                "line_number": idx + 1,
-                "line": line,
-            },
-        )
+        entry: dict[str, Any] = {"line_number": idx + 1}
+        if not identifiers_only:
+            entry["line"] = line
+        matches.append(entry)
 
     return {
         "matches": matches,

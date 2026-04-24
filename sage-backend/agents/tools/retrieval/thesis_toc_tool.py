@@ -30,7 +30,12 @@ class TocItem(BaseModel):
     line_number: int = Field(
         ...,
         ge=1,
-        description="Line number in the document (1-based)",
+        description="1-based start line of the heading",
+    )
+    end_line: int = Field(
+        ...,
+        ge=1,
+        description="1-based inclusive end line of the section's full subtree",
     )
 
 
@@ -41,7 +46,21 @@ def extract_toc(thesis: ThesisResponse) -> list[TocItem]:
     if isinstance(tokens, str):
         return []
     cursor = [0]
-    return list(_iter_headings(tokens, content, cursor))
+    raw_items = list(_iter_headings(tokens, content, cursor))
+    total_lines = content.count("\n") + 1 if content else 0
+    return _attach_end_lines(raw_items, total_lines)
+
+
+def _attach_end_lines(items: list[TocItem], total_lines: int) -> list[TocItem]:
+    """Fill each item's end_line based on the next same-or-higher-level heading."""
+    for idx, item in enumerate(items):
+        end_line = total_lines
+        for nxt in items[idx + 1 :]:
+            if nxt.level <= item.level:
+                end_line = nxt.line_number - 1
+                break
+        item.end_line = max(item.line_number, end_line)
+    return items
 
 
 def _iter_headings(
@@ -88,6 +107,7 @@ def _extract_heading_info(
         level=level,
         text=text_stripped,
         line_number=line_number,
+        end_line=line_number,
     )
 
 

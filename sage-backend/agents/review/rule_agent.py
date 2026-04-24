@@ -19,7 +19,6 @@ from agents.review.prompts import (
 from agents.tools.retrieval import (
     grep_thesis_tool,
     read_lines,
-    read_section,
     thesis_formula_search_tool,
     thesis_image_search_tool,
     thesis_toc_tool,
@@ -30,7 +29,6 @@ from agents.tools.style_reader import (
 )
 from schemas import Language, Rule
 from schemas.review_task import ReviewIssue, ReviewIssueLLM
-from schemas.user.user_config import UserConfigResponse
 from utils import Config
 
 logger = structlog.get_logger()
@@ -70,8 +68,9 @@ Analyze the thesis for violations of the following rule:
 
     def __create_agent(
         self,
-        user_config: UserConfigResponse,
+        context: AgentContext,
     ) -> Any:
+        user_config = context.user_config
         provider_config = user_config.provider_config
         assert provider_config is not None, "Provider config must not be None"
 
@@ -86,9 +85,6 @@ Analyze the thesis for violations of the following rule:
         from langchain.agents.middleware import TodoListMiddleware  # noqa: PLC0415
         from langchain.agents.middleware.summarization import (  # noqa: PLC0415
             SummarizationMiddleware,
-        )
-        from langchain_anthropic.middleware import (  # noqa: PLC0415
-            AnthropicPromptCachingMiddleware,
         )
 
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
@@ -120,7 +116,6 @@ Analyze the thesis for violations of the following rule:
             create_agent(
                 model=model,
                 tools=[
-                    read_section,
                     thesis_toc_tool,
                     thesis_image_search_tool,
                     read_lines,
@@ -190,16 +185,6 @@ Analyze the thesis for violations of the following rule:
                             ),
                         ],
                         default_middleware=[
-                            TodoListMiddleware(),
-                            SummarizationMiddleware(
-                                model=model,
-                                trigger=("tokens", 170000),
-                                keep=("messages", 6),
-                                trim_tokens_to_summarize=None,
-                            ),
-                            AnthropicPromptCachingMiddleware(
-                                unsupported_model_behavior="ignore",
-                            ),
                             PatchToolCallsMiddleware(),
                         ],
                         default_interrupt_on=None,
@@ -210,9 +195,6 @@ Analyze the thesis for violations of the following rule:
                         trigger=("tokens", 170000),
                         keep=("messages", 6),
                         trim_tokens_to_summarize=None,
-                    ),
-                    AnthropicPromptCachingMiddleware(
-                        unsupported_model_behavior="ignore",
                     ),
                     PatchToolCallsMiddleware(),
                 ],
@@ -244,7 +226,7 @@ Analyze the thesis for violations of the following rule:
                 thesis_id=str(thesis_id),
             )
 
-            agent = self.__create_agent(user_config=context.user_config)
+            agent = self.__create_agent(context=context)
 
             result = await asyncio.wait_for(
                 agent.ainvoke(
