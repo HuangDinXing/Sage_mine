@@ -29,6 +29,8 @@ class GoogleChatProvider(BaseChatProvider):
             model=self._model,
             api_key=api_key,
             temperature=temperature,
+            timeout=300,
+            max_retries=6,
         )
 
     @staticmethod
