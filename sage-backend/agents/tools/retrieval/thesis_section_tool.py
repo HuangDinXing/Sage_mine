@@ -84,7 +84,10 @@ async def read_section(
     matches = _find_matches(toc, heading)
     if not matches:
         return ReadSectionResult(
-            error=f"Section '{heading}' not found. Check thesis_toc_tool and retry.",
+            error=(
+                f"Section '{heading}' does not exist in the thesis "
+                "(matched against the complete heading enumeration)."
+            ),
         )
 
     sections: list[SectionContent] = []

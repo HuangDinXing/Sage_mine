@@ -10,6 +10,8 @@ _MAX_RESULTS = 100
 GREP_THESIS_DESC = """\
 Locates lines in the thesis matching a literal keyword. Use it as a locator — not for reading whole sections (combine `thesis_toc_tool` with `read_lines` for that).
 
+An empty result only means the pattern did not match; it is not evidence that the content is absent.
+
 Query strategy: pass a short, distinctive anchor (`et al.`, `CNN`, `[1]`). Long patterns with spaces or punctuation are fragile and silently miss even when the content is present — prefer a one-or-two-token anchor.\
 """
 
@@ -35,7 +37,7 @@ async def grep_thesis_tool(
     runtime: ToolRuntime[AgentContext],
     case_sensitive: bool = True,  # noqa: FBT001, FBT002
     identifiers_only: bool = False,  # noqa: FBT001, FBT002
-) -> dict[str, Any]:
+) -> dict[str, Any] | str:
     content = runtime.context.thesis.content or ""
     lines = content.splitlines()
 
@@ -53,6 +55,12 @@ async def grep_thesis_tool(
         if not identifiers_only:
             entry["line"] = line
         matches.append(entry)
+
+    if total_matches == 0:
+        return (
+            f"No lines matched pattern {pattern!r}. "
+            "A grep miss does not prove the content is absent from the thesis."
+        )
 
     return {
         "matches": matches,

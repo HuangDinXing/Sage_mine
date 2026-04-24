@@ -8,19 +8,25 @@ from agents.common.context import AgentContext
 from .helpers import build_line_starts, get_line_number
 
 THESIS_IMAGE_SEARCH_DESC = """\
-Lists every Markdown image (`![title](path)`) in the thesis with its line number.
+Returns every Markdown image (`![title](path)`) in the thesis as the complete, final enumeration. HTML `<img>` tags are not included.
 
-HTML `<img>` tags are not included.\
+If the response reports no images, the thesis contains no Markdown images. Do not use `grep_thesis_tool` to re-verify the absence.\
 """
 
 
 @tool(description=THESIS_IMAGE_SEARCH_DESC)
 async def thesis_image_search_tool(
     runtime: ToolRuntime[AgentContext],
-) -> list[dict[str, Any]]:
+) -> list[dict[str, Any]] | str:
     pattern = r"!\[(.*?)\]\((.*?)\)"
     content = runtime.context.thesis.content or ""
     matches = list(re.finditer(pattern, content))
+
+    if not matches:
+        return (
+            "The thesis contains no Markdown images (`![...](...)`). "
+            "This is the complete enumeration; do not grep for `![` to re-check."
+        )
 
     # Pre-compute line boundaries for efficient line number lookup
     line_starts = build_line_starts(content)

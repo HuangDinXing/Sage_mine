@@ -53,7 +53,9 @@ DEFAULT_X_TOLERANCE: float = 10.0
 DEFAULT_COL_WIDTH_TOLERANCE: float = 5.0
 
 DETECT_CROSS_PAGE_TABLES_DESC = """\
-Detects tables that span page boundaries in the thesis PDF.\
+Returns every table in the thesis PDF that spans a page boundary, as the complete, final enumeration.
+
+If the response reports no cross-page tables, the PDF has none. Do not attempt to re-verify the absence with other tools.\
 """
 
 
@@ -321,11 +323,17 @@ async def detect_cross_page_tables_tool(
         pdf_path = _get_thesis_pdf_path(runtime.context.thesis)
 
         cross_page_tables, total_tables = await asyncio.to_thread(detect_cross_page_tables, pdf_path)
-
-        return {
-            "cross_page_tables": cross_page_tables,
-            "total_tables": total_tables,
-            "cross_page_table_count": len(cross_page_tables),
-        }
     except Exception as e:
         return f"Failed to detect cross-page tables: {e!s}"
+
+    if not cross_page_tables:
+        return (
+            f"The thesis PDF contains no cross-page tables "
+            f"(scanned {total_tables} table(s) total). This is the complete enumeration."
+        )
+
+    return {
+        "cross_page_tables": cross_page_tables,
+        "total_tables": total_tables,
+        "cross_page_table_count": len(cross_page_tables),
+    }

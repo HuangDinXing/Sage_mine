@@ -9,9 +9,11 @@ from agents.common.context import AgentContext
 from schemas.thesis.thesis import ThesisResponse
 
 THESIS_TOC_DESC = """\
-Extracts the thesis table of contents.
+Returns every heading in the thesis as the complete, final enumeration.
 
-Each item's `end_line` covers the section's full subtree — it stops at the line before the next heading of equal or higher level, so `(line_number, end_line)` bounds the whole section including all its subsections.\
+Each item's `end_line` covers the section's full subtree — it stops at the line before the next heading of equal or higher level, so `(line_number, end_line)` bounds the whole section including all its subsections.
+
+If the response reports no headings, the thesis contains no sections. Do not use `grep_thesis_tool` to re-verify the absence.\
 """
 
 
@@ -124,5 +126,13 @@ def _extract_text_from_children(children: list[Any]) -> str:
 
 
 @tool(description=THESIS_TOC_DESC)
-async def thesis_toc_tool(runtime: ToolRuntime[AgentContext]) -> list[TocItem]:
-    return extract_toc(runtime.context.thesis)
+async def thesis_toc_tool(
+    runtime: ToolRuntime[AgentContext],
+) -> list[TocItem] | str:
+    items = extract_toc(runtime.context.thesis)
+    if not items:
+        return (
+            "The thesis contains no headings. This is the complete enumeration; "
+            "do not grep for heading text to re-check."
+        )
+    return items

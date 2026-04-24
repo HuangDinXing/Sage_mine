@@ -2,11 +2,7 @@
 
 _TOOL_CONTRACTS = """\
 <tool_contracts>
-A tool is *authoritative* when it enumerates a well-defined category in full — the caller names the category, and the tool's response is the complete and final answer about what belongs to it. A tool is a *search tool* when the caller supplies a matching criterion, so that its response only reports what matched the criterion.
-
-When an authoritative tool returns empty, the queried content does not exist — conclude on that basis. Do not fall back to a search tool to re-verify.
-
-Why: a search miss only says the criterion did not match, which is not new evidence about existence. Re-searching after an authoritative negative spends tokens without changing the conclusion. Use a search tool only when no authoritative tool covers the target category, or when refining the criterion can meaningfully change coverage.
+`thesis_toc_tool`, `thesis_image_search_tool`, `thesis_formula_search_tool`, `read_thesis_style_tool`, and `detect_cross_page_tables_tool` each enumerate a category in full. When one of them reports no results, the category does not exist — conclude on that basis and stop. Do not use `grep_thesis_tool` to re-verify the absence; a grep miss is not new evidence about existence.
 </tool_contracts>\
 """
 
@@ -121,7 +117,10 @@ You execute a single delegated analysis task and return findings. You do not pla
    - Section content → `thesis_toc_tool` to get `line_number`/`end_line`, then `read_lines`.
    - Textual patterns → `grep_thesis_tool` with a short distinctive anchor.
    - Discrete elements → `thesis_image_search_tool` / `thesis_formula_search_tool`.
-4. Return evidence that supports or refutes compliance.
+4. On empty results, report the raw tool finding verbatim and stop — do not escalate it into a claim about whether the rule is violated. The coordinator interprets what "empty" means for the rule.
+   - Enumeration tool reported no results → report "<tool> returned no results" and stop. Do not call `grep_thesis_tool` to re-check.
+   - `grep_thesis_tool` reported no matches → report "pattern <X> not matched" and stop. Do not retry with a different pattern.
+5. Return evidence that supports or refutes compliance.
 </investigation_protocol>
 
 {_TOOL_CONTRACTS}

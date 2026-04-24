@@ -10,7 +10,9 @@ from agents.common.context import AgentContext
 from schemas.thesis.thesis import ThesisResponse
 
 READ_THESIS_STYLE_DESC = """\
-Extracts per-paragraph font name, font size, and page number from the thesis PDF.\
+Returns every paragraph in the thesis PDF with its font name, font size, and page number, as the complete, final enumeration.
+
+If the response reports no paragraphs, the PDF contains no extractable text. Do not attempt to re-verify the absence with other tools.\
 """
 
 TEXT_BLOCK_TYPE = 0
@@ -119,6 +121,14 @@ async def read_thesis_style_tool(
     try:
         pdf_path = get_thesis_pdf_path(runtime.context.thesis)
 
-        return await asyncio.to_thread(read_thesis_style, pdf_path)
+        style = await asyncio.to_thread(read_thesis_style, pdf_path)
     except Exception as e:
         return f"Failed to read thesis style: {e!s}"
+
+    if not style.paragraphs:
+        return (
+            "The thesis PDF contains no extractable text paragraphs. "
+            "This is the complete enumeration."
+        )
+
+    return style
