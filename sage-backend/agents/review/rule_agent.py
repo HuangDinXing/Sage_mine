@@ -117,9 +117,7 @@ Audit the thesis for violations of this rule.
                 model=model,
                 tools=[
                     thesis_toc_tool,
-                    thesis_image_search_tool,
                     read_lines,
-                    thesis_formula_search_tool,
                     grep_thesis_tool,
                 ],
                 system_prompt=task_executor_prompt,
@@ -164,7 +162,11 @@ Audit the thesis for violations of this rule.
             create_agent(  # type: ignore[misc]
                 model,
                 system_prompt=rule_agent_prompt,
-                tools=[thesis_toc_tool],
+                tools=[
+                    thesis_toc_tool,
+                    thesis_image_search_tool,
+                    thesis_formula_search_tool,
+                ],
                 middleware=[
                     TodoListMiddleware(),
                     SubAgentMiddleware(  # type: ignore[call-arg]
