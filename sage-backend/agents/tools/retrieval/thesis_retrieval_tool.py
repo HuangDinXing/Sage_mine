@@ -50,6 +50,6 @@ async def semantic_search(
 
     return await thesis_vector.search(
         queries=queries,
-        thesis_id=str(runtime.context.thesis.id),
+        thesis_id=str(runtime.context.thesis_id),
         k=k,
     )

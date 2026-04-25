@@ -4,6 +4,7 @@ from typing import Any
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 
 from .helpers import build_line_starts, get_line_number
 
@@ -19,7 +20,9 @@ async def thesis_image_search_tool(
     runtime: ToolRuntime[AgentContext],
 ) -> list[dict[str, Any]] | str:
     pattern = r"!\[(.*?)\]\((.*?)\)"
-    content = runtime.context.thesis.content or ""
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    content = thesis.content or ""
     matches = list(re.finditer(pattern, content))
 
     if not matches:

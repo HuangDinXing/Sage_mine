@@ -4,6 +4,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 
 READ_LINES_DESC = """\
 Reads a range of lines from the thesis by line number.
@@ -29,7 +30,9 @@ async def read_lines(
     runtime: ToolRuntime[AgentContext],
     context_lines: int = 0,
 ) -> dict[str, Any]:
-    content = runtime.context.thesis.content or ""
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    content = thesis.content or ""
     lines = content.splitlines()
     total_lines = len(lines)
     idx = max(0, line_number - 1)

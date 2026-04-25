@@ -9,6 +9,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 from schemas.thesis.thesis import ThesisResponse
 
 
@@ -320,7 +321,9 @@ async def detect_cross_page_tables_tool(
     runtime: ToolRuntime[AgentContext],
 ) -> dict[str, Any] | str:
     try:
-        pdf_path = _get_thesis_pdf_path(runtime.context.thesis)
+        assert runtime.store is not None
+        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+        pdf_path = _get_thesis_pdf_path(thesis)
 
         cross_page_tables, total_tables = await asyncio.to_thread(detect_cross_page_tables, pdf_path)
     except Exception as e:

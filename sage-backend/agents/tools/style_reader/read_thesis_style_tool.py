@@ -7,6 +7,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 from schemas.thesis.thesis import ThesisResponse
 
 READ_THESIS_STYLE_DESC = """\
@@ -119,7 +120,9 @@ async def read_thesis_style_tool(
     runtime: ToolRuntime[AgentContext],
 ) -> ThesisStyle | str:
     try:
-        pdf_path = get_thesis_pdf_path(runtime.context.thesis)
+        assert runtime.store is not None
+        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+        pdf_path = get_thesis_pdf_path(thesis)
 
         style = await asyncio.to_thread(read_thesis_style, pdf_path)
     except Exception as e:

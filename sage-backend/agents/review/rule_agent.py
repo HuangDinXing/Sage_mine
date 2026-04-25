@@ -3,6 +3,7 @@ from typing import Any
 
 import structlog
 from langchain_core.messages import HumanMessage
+from langgraph.store.base import BaseStore
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
@@ -49,8 +50,10 @@ class RuleAgent:
     def __init__(
         self,
         config: Config,
+        store: BaseStore,
     ) -> None:
         self._config = config
+        self._store = store
 
     def __build_analysis_message(self, rule: Rule) -> HumanMessage:
         body = f"""\
@@ -121,6 +124,7 @@ Audit the thesis for violations of this rule.
                 ],
                 system_prompt=task_executor_prompt,
                 context_schema=AgentContext,
+                store=self._store,
             )
             .with_config({"recursion_limit": 30})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
@@ -135,6 +139,7 @@ Audit the thesis for violations of this rule.
                 ],
                 system_prompt=style_checker_prompt,
                 context_schema=AgentContext,
+                store=self._store,
             )
             .with_config({"recursion_limit": 30})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
@@ -149,6 +154,7 @@ Audit the thesis for violations of this rule.
                 ],
                 system_prompt=image_checker_prompt,
                 context_schema=AgentContext,
+                store=self._store,
             )
             .with_config({"recursion_limit": 30})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
@@ -197,6 +203,7 @@ Audit the thesis for violations of this rule.
                 ],
                 response_format=RuleAnalysisResponse,
                 context_schema=AgentContext,
+                store=self._store,
             )
             .with_config({"recursion_limit": 100})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
@@ -212,7 +219,7 @@ Audit the thesis for violations of this rule.
             raise ValueError(msg)
 
         user_id = context.user_config.user_id
-        thesis_id = context.thesis.id
+        thesis_id = context.thesis_id
         language = context.user_config.language
 
         try:

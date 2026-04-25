@@ -4,6 +4,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 
 _MAX_RESULTS = 100
 
@@ -38,7 +39,9 @@ async def grep_thesis_tool(
     case_sensitive: bool = True,  # noqa: FBT001, FBT002
     identifiers_only: bool = False,  # noqa: FBT001, FBT002
 ) -> dict[str, Any] | str:
-    content = runtime.context.thesis.content or ""
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    content = thesis.content or ""
     lines = content.splitlines()
 
     needle = pattern if case_sensitive else pattern.lower()

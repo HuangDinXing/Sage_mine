@@ -2,6 +2,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 from agents.tools.retrieval.thesis_toc_tool import TocItem, extract_toc
 
 READ_SECTION_DESC = """\
@@ -75,7 +76,8 @@ async def read_section(
     heading: str,
     runtime: ToolRuntime[AgentContext],
 ) -> ReadSectionResult:
-    thesis = runtime.context.thesis
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
     content = thesis.content or ""
     lines = content.splitlines()
     total_lines = len(lines)

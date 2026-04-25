@@ -5,14 +5,18 @@ import structlog
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
+from langgraph.store.base import BaseStore
 from langgraph.types import Send
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import thesis_scope
 from agents.review.exceptions import RuleConversionError
 from agents.review.rule_agent import RuleAgent
 from agents.review.rule_parser import parse_rules
 from schemas import Rule
 from schemas.review_task import ReviewIssue
+from schemas.thesis.thesis import ThesisResponse
+from schemas.user.user_config import UserConfigResponse
 
 logger = structlog.get_logger()
 
@@ -31,8 +35,10 @@ class Reviewer:
     def __init__(
         self,
         rule_agent: RuleAgent,
+        store: BaseStore,
     ) -> None:
         self.__rule_agent = rule_agent
+        self.__store = store
         self.__workflow = self.__create_workflow()
 
     def __create_workflow(
@@ -60,7 +66,7 @@ class Reviewer:
 
         workflow_builder.add_edge("check_rule", END)
 
-        return workflow_builder.compile()  # type: ignore[return-value]
+        return workflow_builder.compile(store=self.__store)  # type: ignore[return-value]
 
     def __transform_rules(
         self,
@@ -120,38 +126,45 @@ class Reviewer:
 
         return {"result": result}
 
-    async def ainvoke(self, context: AgentContext) -> list[ReviewIssue]:
+    async def ainvoke(
+        self,
+        thesis: ThesisResponse,
+        user_config: UserConfigResponse,
+    ) -> list[ReviewIssue]:
         logger.info(
             "review_started",
-            thesis_id=str(context.thesis.id),
-            user_id=str(context.user_config.user_id),
-            custom_rules_provided=bool(context.user_config.custom_rules),
+            thesis_id=str(thesis.id),
+            user_id=str(user_config.user_id),
+            custom_rules_provided=bool(user_config.custom_rules),
         )
 
-        response = await self.__workflow.ainvoke(
-            input={
-                "result": [],
-                "rules": [],
-            },
-            context=context,
-            config={
-                "max_concurrency": 1,
-            },
-        )
+        context = AgentContext(thesis_id=thesis.id, user_config=user_config)
+
+        async with thesis_scope(self.__store, thesis):
+            response = await self.__workflow.ainvoke(
+                input={
+                    "result": [],
+                    "rules": [],
+                },
+                context=context,
+                config={
+                    "max_concurrency": 1,
+                },
+            )
 
         result = response.get("result")
         if not isinstance(result, list):
             logger.warning(
                 "invalid_result_type",
                 result_type=type(result).__name__,
-                thesis_id=str(context.thesis.id),
+                thesis_id=str(thesis.id),
             )
             return []
 
         logger.info(
             "review_completed",
-            thesis_id=str(context.thesis.id),
-            user_id=str(context.user_config.user_id),
+            thesis_id=str(thesis.id),
+            user_id=str(user_config.user_id),
             issues_found=len(result),
         )
 

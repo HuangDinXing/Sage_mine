@@ -147,13 +147,18 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     # Review Agents
     # ==========================================================================
+    thesis_store = providers.Singleton(
+        "langgraph.store.memory.InMemoryStore",
+    )
     rule_agent: providers.Factory[RuleAgent] = providers.Factory(
         "agents.review.rule_agent.RuleAgent",
         config=config,
+        store=thesis_store,
     )
     reviewer: providers.Factory[Reviewer] = providers.Factory(
         "agents.review.reviewer.Reviewer",
         rule_agent=rule_agent,
+        store=thesis_store,
     )
 
     # ==========================================================================

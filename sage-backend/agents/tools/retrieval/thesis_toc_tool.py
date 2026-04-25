@@ -6,6 +6,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 from schemas.thesis.thesis import ThesisResponse
 
 THESIS_TOC_DESC = """\
@@ -129,7 +130,9 @@ def _extract_text_from_children(children: list[Any]) -> str:
 async def thesis_toc_tool(
     runtime: ToolRuntime[AgentContext],
 ) -> list[TocItem] | str:
-    items = extract_toc(runtime.context.thesis)
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    items = extract_toc(thesis)
     if not items:
         return (
             "The thesis contains no headings. This is the complete enumeration; "
