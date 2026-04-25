@@ -46,6 +46,7 @@ async def check_image_tool(  # noqa: PLR0911
                 config=provider_config,
             )
 
+            context_block = f"\n\n<context>\n{context}\n</context>" if context else ""
             chain = model | StrOutputParser()
             return await chain.ainvoke(
                 [
@@ -54,11 +55,7 @@ You are a thesis image reviewer. Analyze the provided image and respond to the c
 
 <task>
 {request}
-</task>
-
-<context>
-{context if context else "No additional context provided."}
-</context>
+</task>{context_block}
 
 <output_format>
 {return_description}

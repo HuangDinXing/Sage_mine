@@ -53,18 +53,15 @@ class RuleAgent:
         self._config = config
 
     def __build_analysis_message(self, rule: Rule) -> HumanMessage:
-        return HumanMessage(f"""\
-Analyze the thesis for violations of the following rule:
+        body = f"""\
+Audit the thesis for violations of this rule.
 
-<rule>
-<name>{rule.name}</name>
-<description>{rule.description}</description>
-</rule>
-
-<additional>
-{rule.additional if rule.additional else "None"}
-</additional>
-""")
+**{rule.name}**
+{rule.description}\
+"""
+        if rule.additional:
+            body += f"\n\n<additional>\n{rule.additional}\n</additional>"
+        return HumanMessage(body)
 
     def __create_agent(
         self,
