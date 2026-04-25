@@ -5,10 +5,13 @@ from typing import TYPE_CHECKING
 from dependency_injector.wiring import Provide, inject
 from langchain.tools import ToolRuntime, tool
 
-from agents.common.context import AgentContext  # noqa: TC001
+from agents.common.thesis_store import get_thesis
+from schemas.user.user_config import UserConfigResponse  # noqa: TC001
 
 if TYPE_CHECKING:
+    from agents.common.context import AgentContext
     from agents.review.reviewer import Reviewer
+    from schemas.thesis.thesis import ThesisResponse
 
 from .report import generate_report
 
@@ -42,14 +45,21 @@ tables, and formulas using specialized sub-analyzers."""
 
 @inject
 async def review(
-    context: AgentContext,
+    thesis: ThesisResponse,
+    user_config: UserConfigResponse,
     reviewer: Reviewer = Provide["reviewer"],
 ) -> str:
-    issues = await reviewer.ainvoke(context=context)
+    issues = await reviewer.ainvoke(
+        thesis=thesis,
+        user_config=user_config,
+    )
 
     return generate_report(issues)
 
 
 @tool(description=REVIEW_TOOL_DESC)
 async def review_tool(runtime: ToolRuntime[AgentContext]) -> str:
-    return await review(runtime.context)
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+
+    return await review(thesis, runtime.context.user_config)

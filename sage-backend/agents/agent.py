@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage
 from agents.common.context import AgentContext
 from agents.common.notification_middleware import NotificationMiddleware
 from agents.common.providers.factory import ModelFactory
+from agents.common.thesis_store import thesis_scope
 from agents.prompts import DEEP_AGENT_SYSTEM_PROMPT
 from agents.review.tool import review_tool
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
@@ -18,6 +19,8 @@ logger = structlog.get_logger()
 
 if TYPE_CHECKING:
     from uuid import UUID
+
+    from langgraph.store.base import BaseStore
 
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
@@ -32,19 +35,21 @@ _LANGUAGE_LABEL_MAP = {
 
 
 class Agent:
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         model_name: str,
         checkpoint_manager: CheckpointManager,
         config: Config,
         notification: Notification,
         database: Database,
+        store: BaseStore,
     ) -> None:
         self.__notification = notification
         self._model_name = model_name
         self._checkpoint_manager = checkpoint_manager
         self._config = config
         self._database = database
+        self.__store = store
 
     async def chat(
         self,
@@ -78,7 +83,7 @@ class Agent:
                 return
 
             context = AgentContext(
-                thesis=thesis,
+                thesis_id=thesis.id,
                 user_config=user_config,
             )
 
@@ -102,17 +107,19 @@ class Agent:
                         client_id=client_id,
                     ),
                 ],
+                store=self.__store,
             )
 
-            await agent_engine.ainvoke(
-                input=initial_input,
-                config={
-                    "configurable": {
-                        "thread_id": str(conversation_id),
+            async with thesis_scope(self.__store, thesis):
+                await agent_engine.ainvoke(
+                    input=initial_input,
+                    config={
+                        "configurable": {
+                            "thread_id": str(conversation_id),
+                        },
                     },
-                },
-                context=context,  # type: ignore[arg-type]
-            )
+                    context=context,  # type: ignore[arg-type]
+                )
         except APIKeyNotFoundError:
             await self.__notification.send_error(
                 client_id,
