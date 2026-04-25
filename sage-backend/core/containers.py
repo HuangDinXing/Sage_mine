@@ -130,7 +130,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     # Agents
     # ==========================================================================
-    thesis_store: providers.Factory[InMemoryStore] = providers.Singleton(
+    thesis_store: providers.Singleton[InMemoryStore] = providers.Singleton(
         "langgraph.store.memory.InMemoryStore",
     )
     agent: providers.Singleton[Agent] = providers.Singleton(
