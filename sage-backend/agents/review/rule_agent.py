@@ -238,7 +238,18 @@ Audit the thesis for violations of this rule.
                         "messages": [self.__build_analysis_message(rule)],
                     },
                     context=context,
-                    config={"max_concurrency": 10},
+                    config={
+                        "max_concurrency": 10,
+                        "run_name": f"Rule: {rule.name}",
+                        "tags": [f"rule:{rule.name}"],
+                        "metadata": {
+                            "rule_name": rule.name,
+                            "rule_description": rule.description[:200],
+                            "thesis_id": str(thesis_id),
+                            "user_id": str(user_id),
+                            "language": language.value,
+                        },
+                    },
                 ),
                 timeout=self._config.rule_analysis_timeout,
             )

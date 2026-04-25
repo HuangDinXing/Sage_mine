@@ -140,6 +140,8 @@ class Reviewer:
 
         context = AgentContext(thesis_id=thesis.id, user_config=user_config)
 
+        title_label = thesis.title[:80]
+
         async with thesis_scope(self.__store, thesis):
             response = await self.__workflow.ainvoke(
                 input={
@@ -149,6 +151,14 @@ class Reviewer:
                 context=context,
                 config={
                     "max_concurrency": 3,
+                    "run_name": f"Review: {title_label}",
+                    "tags": [f"thesis:{title_label}"],
+                    "metadata": {
+                        "thesis_id": str(thesis.id),
+                        "thesis_title": thesis.title,
+                        "user_id": str(user_config.user_id),
+                        "language": user_config.language.value,
+                    },
                 },
             )
 
