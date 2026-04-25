@@ -40,7 +40,7 @@ class ModelFactory:
 
     _rate_limiters: ClassVar[dict[LLMProvider, InMemoryRateLimiter]] = {
         LLMProvider.GOOGLE: InMemoryRateLimiter(
-            requests_per_second=25,
+            requests_per_second=30,
             check_every_n_seconds=0.05,
             max_bucket_size=50,
         ),

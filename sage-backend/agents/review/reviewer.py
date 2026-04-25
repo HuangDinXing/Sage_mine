@@ -148,7 +148,7 @@ class Reviewer:
                 },
                 context=context,
                 config={
-                    "max_concurrency": 1,
+                    "max_concurrency": 3,
                 },
             )
 
