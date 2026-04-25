@@ -6,24 +6,16 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 from schemas.thesis.thesis import ThesisResponse
 
 THESIS_TOC_DESC = """\
-Extract the complete table of contents (TOC) from the thesis.
+Returns every heading in the thesis as the complete, final enumeration.
 
-Use this tool when:
-- Understanding the overall document structure
-- Navigating to specific chapters or sections
-- Checking heading hierarchy and numbering
-- Verifying required sections exist (e.g., Abstract, Conclusion)
+Each item's `end_line` covers the section's full subtree — it stops at the line before the next heading of equal or higher level, so `(line_number, end_line)` bounds the whole section including all its subsections.
 
-Returns a list of TocItem with {level: int, text: str, line_number: int} where:
-- `level`: Heading depth (1=H1/Chapter, 2=H2/Section, etc.)
-- `text`: The heading text content
-- `line_number`: 1-based line position in source
-
-Example output:
-  [{level: 1, text: 'Introduction', line_number: 15}, {level: 2, text: 'Background', line_number: 23}, ...]"""
+If the response reports no headings, the thesis contains no sections. Do not use `grep_thesis_tool` to re-verify the absence.\
+"""
 
 
 class TocItem(BaseModel):
@@ -41,7 +33,12 @@ class TocItem(BaseModel):
     line_number: int = Field(
         ...,
         ge=1,
-        description="Line number in the document (1-based)",
+        description="1-based start line of the heading",
+    )
+    end_line: int = Field(
+        ...,
+        ge=1,
+        description="1-based inclusive end line of the section's full subtree",
     )
 
 
@@ -52,7 +49,21 @@ def extract_toc(thesis: ThesisResponse) -> list[TocItem]:
     if isinstance(tokens, str):
         return []
     cursor = [0]
-    return list(_iter_headings(tokens, content, cursor))
+    raw_items = list(_iter_headings(tokens, content, cursor))
+    total_lines = content.count("\n") + 1 if content else 0
+    return _attach_end_lines(raw_items, total_lines)
+
+
+def _attach_end_lines(items: list[TocItem], total_lines: int) -> list[TocItem]:
+    """Fill each item's end_line based on the next same-or-higher-level heading."""
+    for idx, item in enumerate(items):
+        end_line = total_lines
+        for nxt in items[idx + 1 :]:
+            if nxt.level <= item.level:
+                end_line = nxt.line_number - 1
+                break
+        item.end_line = max(item.line_number, end_line)
+    return items
 
 
 def _iter_headings(
@@ -99,6 +110,7 @@ def _extract_heading_info(
         level=level,
         text=text_stripped,
         line_number=line_number,
+        end_line=line_number,
     )
 
 
@@ -115,5 +127,15 @@ def _extract_text_from_children(children: list[Any]) -> str:
 
 
 @tool(description=THESIS_TOC_DESC)
-async def thesis_toc_tool(runtime: ToolRuntime[AgentContext]) -> list[TocItem]:
-    return extract_toc(runtime.context.thesis)
+async def thesis_toc_tool(
+    runtime: ToolRuntime[AgentContext],
+) -> list[TocItem] | str:
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    items = extract_toc(thesis)
+    if not items:
+        return (
+            "The thesis contains no headings. This is the complete enumeration; "
+            "do not grep for heading text to re-check."
+        )
+    return items

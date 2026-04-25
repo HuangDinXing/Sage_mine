@@ -4,35 +4,32 @@ from typing import Any
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 
 from .helpers import build_line_starts, get_line_number
 
 THESIS_IMAGE_SEARCH_DESC = """\
-Search for all images referenced in the thesis Markdown content.
+Returns every Markdown image (`![title](path)`) in the thesis as the complete, final enumeration. HTML `<img>` tags are not included.
 
-Use this tool when:
-- Listing all figures/images in the document
-- Checking image alt text (title) for accessibility or captions
-- Verifying image paths exist or follow naming conventions
-- Counting total images in the thesis
-
-Returns a list of {title: str, image_path: str, line_number: int} where:
-- `title`: Alt text from ![title](...), may be empty
-- `image_path`: File path or URL from ![]( image_path )
-- `line_number`: 1-based line position in the source
-
-Limitations:
-- Only detects Markdown syntax ![...](...); HTML <img> tags are NOT included
-- Does not verify if the image file actually exists"""
+If the response reports no images, the thesis contains no Markdown images. Do not use `grep_thesis_tool` to re-verify the absence.\
+"""
 
 
 @tool(description=THESIS_IMAGE_SEARCH_DESC)
 async def thesis_image_search_tool(
     runtime: ToolRuntime[AgentContext],
-) -> list[dict[str, Any]]:
+) -> list[dict[str, Any]] | str:
     pattern = r"!\[(.*?)\]\((.*?)\)"
-    content = runtime.context.thesis.content or ""
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    content = thesis.content or ""
     matches = list(re.finditer(pattern, content))
+
+    if not matches:
+        return (
+            "The thesis contains no Markdown images (`![...](...)`). "
+            "This is the complete enumeration; do not grep for `![` to re-check."
+        )
 
     # Pre-compute line boundaries for efficient line number lookup
     line_starts = build_line_starts(content)

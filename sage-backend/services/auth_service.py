@@ -4,7 +4,11 @@ from uuid import UUID
 import bcrypt
 
 from core.uow import UnitOfWork
-from exceptions.exceptions import ConflictError, NotFoundError, ValidationError
+from exceptions.exceptions import (
+    AuthenticationError,
+    ConflictError,
+    NotFoundError,
+)
 from models import User
 from schemas.auth import (
     PasswordResetConfirmResponse,
@@ -72,7 +76,7 @@ class AuthService:
         user_id = payload.get("sub")
 
         if user_id is None:
-            raise ValidationError(message="Invalid refresh token")
+            raise AuthenticationError(message="Invalid refresh token")
 
         user = await self._uow.users.get_by_id(UUID(user_id))
         if not user:
@@ -88,7 +92,7 @@ class AuthService:
         user_id = payload.get("sub")
 
         if user_id is None:
-            raise ValidationError(message="Could not validate credentials")
+            raise AuthenticationError(message="Could not validate credentials")
 
         user = await self._uow.users.get_by_id(UUID(user_id))
         if user is None:
@@ -123,7 +127,7 @@ class AuthService:
 
         user_id = payload.get("sub")
         if user_id is None:
-            raise ValidationError(message="Invalid reset token")
+            raise AuthenticationError(message="Invalid reset token")
 
         user = await self._uow.users.get_by_id(UUID(user_id))
         if not user:
@@ -143,10 +147,10 @@ class AuthService:
         user = await self._uow.users.get_by_email(user_login.email)
 
         if not user:
-            raise ValidationError(message="Incorrect email or password")
+            raise AuthenticationError(message="Incorrect email or password")
 
         if not await self._verify_password(user_login.password, user.hashed_password):
-            raise ValidationError(message="Incorrect email or password")
+            raise AuthenticationError(message="Incorrect email or password")
 
         return user
 

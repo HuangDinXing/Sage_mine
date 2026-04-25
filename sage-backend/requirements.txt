@@ -15,7 +15,7 @@ langgraph-prebuilt==1.0.8
 langchain-chroma==1.0.0
 langchain-community==0.4.1
 langchain-classic==1.0.0
-langsmith==0.4.34
+langsmith==0.7.36
 langmem==0.0.30
 huggingface_hub[hf_xet]==0.36.2
 deepagents==0.4.5

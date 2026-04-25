@@ -4,33 +4,32 @@ from typing import Any
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 
 from .helpers import build_line_starts, get_line_number
 
 THESIS_FORMULA_SEARCH_DESC = """\
-Search for all LaTeX block math formulas ($$...$$) in the thesis.
+Returns every LaTeX block formula (`$$...$$`) in the thesis as the complete, final enumeration. Inline `$...$` math is not included.
 
-Use this tool when:
-- Checking formula formatting or numbering conventions
-- Locating specific equations for content review
-- Verifying formula count or distribution across the document
-
-Returns a list of {formula: str, line_number: int} where:
-- `formula`: The LaTeX content between $$ delimiters (trimmed)
-- `line_number`: 1-based line position for locating in source
-
-Limitations:
-- Only detects $$...$$ block formulas; inline $...$ math is NOT included
-- May miss formulas with nested $$ or unusual escaping"""
+If the response reports no formulas, the thesis contains no block formulas. Do not use `grep_thesis_tool` to re-verify the absence.\
+"""
 
 
 @tool(description=THESIS_FORMULA_SEARCH_DESC)
 async def thesis_formula_search_tool(
     runtime: ToolRuntime[AgentContext],
-) -> list[dict[str, Any]]:
+) -> list[dict[str, Any]] | str:
     pattern = r"\$\$(.*?)\$\$"
-    content = runtime.context.thesis.content or ""
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    content = thesis.content or ""
     matches = list(re.finditer(pattern, content, re.DOTALL))
+
+    if not matches:
+        return (
+            "The thesis contains no block formulas (`$$...$$`). "
+            "This is the complete enumeration; do not grep for `$$` to re-check."
+        )
 
     # Pre-compute line boundaries for efficient line number lookup
     line_starts = build_line_starts(content)

@@ -3,6 +3,7 @@ from typing import Any
 
 import structlog
 from langchain_core.messages import HumanMessage
+from langgraph.store.base import BaseStore
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
@@ -19,7 +20,6 @@ from agents.review.prompts import (
 from agents.tools.retrieval import (
     grep_thesis_tool,
     read_lines,
-    read_section,
     thesis_formula_search_tool,
     thesis_image_search_tool,
     thesis_toc_tool,
@@ -30,7 +30,6 @@ from agents.tools.style_reader import (
 )
 from schemas import Language, Rule
 from schemas.review_task import ReviewIssue, ReviewIssueLLM
-from schemas.user.user_config import UserConfigResponse
 from utils import Config
 
 logger = structlog.get_logger()
@@ -51,27 +50,27 @@ class RuleAgent:
     def __init__(
         self,
         config: Config,
+        store: BaseStore,
     ) -> None:
         self._config = config
+        self._store = store
 
     def __build_analysis_message(self, rule: Rule) -> HumanMessage:
-        return HumanMessage(f"""\
-Analyze the thesis for violations of the following rule:
+        body = f"""\
+Audit the thesis for violations of this rule.
 
-<rule>
-<name>{rule.name}</name>
-<description>{rule.description}</description>
-</rule>
-
-<additional>
-{rule.additional if rule.additional else "None"}
-</additional>
-""")
+**{rule.name}**
+{rule.description}\
+"""
+        if rule.additional:
+            body += f"\n\n<additional>\n{rule.additional}\n</additional>"
+        return HumanMessage(body)
 
     def __create_agent(
         self,
-        user_config: UserConfigResponse,
+        context: AgentContext,
     ) -> Any:
+        user_config = context.user_config
         provider_config = user_config.provider_config
         assert provider_config is not None, "Provider config must not be None"
 
@@ -86,9 +85,6 @@ Analyze the thesis for violations of the following rule:
         from langchain.agents.middleware import TodoListMiddleware  # noqa: PLC0415
         from langchain.agents.middleware.summarization import (  # noqa: PLC0415
             SummarizationMiddleware,
-        )
-        from langchain_anthropic.middleware import (  # noqa: PLC0415
-            AnthropicPromptCachingMiddleware,
         )
 
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
@@ -120,7 +116,6 @@ Analyze the thesis for violations of the following rule:
             create_agent(
                 model=model,
                 tools=[
-                    read_section,
                     thesis_toc_tool,
                     thesis_image_search_tool,
                     read_lines,
@@ -129,6 +124,7 @@ Analyze the thesis for violations of the following rule:
                 ],
                 system_prompt=task_executor_prompt,
                 context_schema=AgentContext,
+                store=self._store,
             )
             .with_config({"recursion_limit": 30})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
@@ -143,6 +139,7 @@ Analyze the thesis for violations of the following rule:
                 ],
                 system_prompt=style_checker_prompt,
                 context_schema=AgentContext,
+                store=self._store,
             )
             .with_config({"recursion_limit": 30})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
@@ -157,6 +154,7 @@ Analyze the thesis for violations of the following rule:
                 ],
                 system_prompt=image_checker_prompt,
                 context_schema=AgentContext,
+                store=self._store,
             )
             .with_config({"recursion_limit": 30})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
@@ -190,16 +188,6 @@ Analyze the thesis for violations of the following rule:
                             ),
                         ],
                         default_middleware=[
-                            TodoListMiddleware(),
-                            SummarizationMiddleware(
-                                model=model,
-                                trigger=("tokens", 170000),
-                                keep=("messages", 6),
-                                trim_tokens_to_summarize=None,
-                            ),
-                            AnthropicPromptCachingMiddleware(
-                                unsupported_model_behavior="ignore",
-                            ),
                             PatchToolCallsMiddleware(),
                         ],
                         default_interrupt_on=None,
@@ -211,13 +199,11 @@ Analyze the thesis for violations of the following rule:
                         keep=("messages", 6),
                         trim_tokens_to_summarize=None,
                     ),
-                    AnthropicPromptCachingMiddleware(
-                        unsupported_model_behavior="ignore",
-                    ),
                     PatchToolCallsMiddleware(),
                 ],
                 response_format=RuleAnalysisResponse,
                 context_schema=AgentContext,
+                store=self._store,
             )
             .with_config({"recursion_limit": 100})
             .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
@@ -233,7 +219,7 @@ Analyze the thesis for violations of the following rule:
             raise ValueError(msg)
 
         user_id = context.user_config.user_id
-        thesis_id = context.thesis.id
+        thesis_id = context.thesis_id
         language = context.user_config.language
 
         try:
@@ -244,7 +230,7 @@ Analyze the thesis for violations of the following rule:
                 thesis_id=str(thesis_id),
             )
 
-            agent = self.__create_agent(user_config=context.user_config)
+            agent = self.__create_agent(context=context)
 
             result = await asyncio.wait_for(
                 agent.ainvoke(

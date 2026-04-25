@@ -2,7 +2,6 @@ from uuid import UUID
 
 import structlog
 
-from agents.common.context import AgentContext
 from agents.review.reviewer import Reviewer
 from core.uow import UnitOfWork
 from db.database import Database
@@ -173,10 +172,8 @@ class ReviewService:
             user_config = await user_config_service.get_or_create_config(user_id)
 
         issues = await self._reviewer.ainvoke(
-            context=AgentContext(
-                thesis=thesis,
-                user_config=user_config,
-            ),
+            thesis=thesis,
+            user_config=user_config,
         )
 
         await self._update_task(

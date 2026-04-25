@@ -9,6 +9,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 from schemas.thesis.thesis import ThesisResponse
 
 
@@ -53,23 +54,10 @@ DEFAULT_X_TOLERANCE: float = 10.0
 DEFAULT_COL_WIDTH_TOLERANCE: float = 5.0
 
 DETECT_CROSS_PAGE_TABLES_DESC = """\
-Detect tables that are split across page boundaries in the PDF.
+Returns every table in the thesis PDF that spans a page boundary, as the complete, final enumeration.
 
-Use this tool when:
-- Checking for layout issues where tables are cut between pages
-- Validating PDF formatting quality before submission
-- Identifying tables that need repositioning or splitting with proper headers
-
-Returns {cross_page_tables: list, total_tables: int, cross_page_table_count: int} where:
-- `cross_page_tables`: Details of each problematic table (location, pages spanned)
-- `total_tables`: Total number of tables detected in the PDF
-- `cross_page_table_count`: Number of tables spanning multiple pages
-
-Requirements:
-- Thesis must have a valid `pdf_path` set
-- The PDF file must exist at the specified path
-
-Cross-page tables may be acceptable if properly formatted with repeated headers."""
+If the response reports no cross-page tables, the PDF has none. Do not attempt to re-verify the absence with other tools.\
+"""
 
 
 def _get_thesis_pdf_path(thesis: ThesisResponse) -> str:
@@ -333,14 +321,22 @@ async def detect_cross_page_tables_tool(
     runtime: ToolRuntime[AgentContext],
 ) -> dict[str, Any] | str:
     try:
-        pdf_path = _get_thesis_pdf_path(runtime.context.thesis)
+        assert runtime.store is not None
+        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+        pdf_path = _get_thesis_pdf_path(thesis)
 
         cross_page_tables, total_tables = await asyncio.to_thread(detect_cross_page_tables, pdf_path)
-
-        return {
-            "cross_page_tables": cross_page_tables,
-            "total_tables": total_tables,
-            "cross_page_table_count": len(cross_page_tables),
-        }
     except Exception as e:
         return f"Failed to detect cross-page tables: {e!s}"
+
+    if not cross_page_tables:
+        return (
+            f"The thesis PDF contains no cross-page tables "
+            f"(scanned {total_tables} table(s) total). This is the complete enumeration."
+        )
+
+    return {
+        "cross_page_tables": cross_page_tables,
+        "total_tables": total_tables,
+        "cross_page_table_count": len(cross_page_tables),
+    }

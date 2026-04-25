@@ -8,33 +8,12 @@ from agents.common.providers.factory import ModelFactory
 from .helpers import get_image_base64
 
 CHECK_IMAGE_DESC = """\
-Analyze image content using vision model for thesis compliance checking.
+Analyzes an image with a vision model to answer a specific question about its visible content.
 
-Use this tool when:
-- Checking if image labels, annotations, or captions are correct
-- Verifying image content matches its description in thesis
-- Detecting visual elements (axes labels, legends, text in figures)
-- Checking formatting requirements that require seeing the image
-
-Args:
-- image_url: Path or URL to the image
-- request: What specifically to check (e.g., "Check if axis labels are in English")
-- return_description: Expected format of the analysis result
-- context: (optional) Background info to help interpret the image
-
-Returns a text analysis describing findings based on the request.
-
-Example usage:
-  check_image_tool(
-    image_url="/files/images/fig3-1.png",
-    request="Check if all text in the figure is in English",
-    return_description="List any non-English text found with locations",
-    context="This is Figure 3-1 from the Results chapter"
-  )
-
-Limitations:
-- For technical quality metrics (blur, noise), use `assess_image_quality_tool` instead
-- Cannot modify images, only analyze them"""
+- `request`: what to check (e.g., "whether axis labels are in English")
+- `return_description`: the shape the answer should take
+- `context`: optional background that helps interpret the image\
+"""
 
 
 @tool(description=CHECK_IMAGE_DESC)
@@ -67,6 +46,7 @@ async def check_image_tool(  # noqa: PLR0911
                 config=provider_config,
             )
 
+            context_block = f"\n\n<context>\n{context}\n</context>" if context else ""
             chain = model | StrOutputParser()
             return await chain.ainvoke(
                 [
@@ -75,11 +55,7 @@ You are a thesis image reviewer. Analyze the provided image and respond to the c
 
 <task>
 {request}
-</task>
-
-<context>
-{context if context else "No additional context provided."}
-</context>
+</task>{context_block}
 
 <output_format>
 {return_description}

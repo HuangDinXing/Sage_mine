@@ -6,6 +6,8 @@ import httpx
 from dependency_injector import containers, providers
 
 if TYPE_CHECKING:
+    from langchain_classic.storage import InMemoryStore
+
     from agents.agent import Agent
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
@@ -128,6 +130,9 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     # Agents
     # ==========================================================================
+    thesis_store: providers.Singleton[InMemoryStore] = providers.Singleton(
+        "langgraph.store.memory.InMemoryStore",
+    )
     agent: providers.Singleton[Agent] = providers.Singleton(
         "agents.agent.Agent",
         model_name=medium_model_name,
@@ -135,6 +140,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         notification=notification,
         config=config,
         database=database,
+        store=thesis_store,
     )
 
     # ==========================================================================
@@ -150,31 +156,29 @@ class ApplicationContainer(containers.DeclarativeContainer):
     rule_agent: providers.Factory[RuleAgent] = providers.Factory(
         "agents.review.rule_agent.RuleAgent",
         config=config,
+        store=thesis_store,
     )
     reviewer: providers.Factory[Reviewer] = providers.Factory(
         "agents.review.reviewer.Reviewer",
         rule_agent=rule_agent,
+        store=thesis_store,
     )
 
     # ==========================================================================
     # Background Services (manage their own sessions)
     # ==========================================================================
-    upload_service: providers.Singleton[UploadService] = (
-        providers.Singleton(
-            "services.upload_service.UploadService",
-            thesis_parser=thesis_parser,
-            markdown_parser_factory=markdown_parser_factory,
-            pdf_converter=pdf_converter,
-            database=database,
-            config=config,
-        )
+    upload_service: providers.Singleton[UploadService] = providers.Singleton(
+        "services.upload_service.UploadService",
+        thesis_parser=thesis_parser,
+        markdown_parser_factory=markdown_parser_factory,
+        pdf_converter=pdf_converter,
+        database=database,
+        config=config,
     )
 
-    review_service: providers.Singleton[ReviewService] = (
-        providers.Singleton(
-            "services.review_service.ReviewService",
-            database=database,
-            reviewer=reviewer,
-            config=config,
-        )
+    review_service: providers.Singleton[ReviewService] = providers.Singleton(
+        "services.review_service.ReviewService",
+        database=database,
+        reviewer=reviewer,
+        config=config,
     )

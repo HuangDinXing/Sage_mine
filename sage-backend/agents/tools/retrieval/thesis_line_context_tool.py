@@ -4,24 +4,13 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis
 
 READ_LINES_DESC = """\
-Retrieve specific lines from the thesis with surrounding context.
+Reads a range of lines from the thesis by line number.
 
-Use this tool when:
-- Viewing content at a line number returned by other tools (formula, image, TOC)
-- Examining text around a specific location for error analysis
-- Getting precise text snippets for diff operations
-
-Parameters:
-- `line_number` (required): 1-based target line
-- `context_lines` (optional, default=0): Lines to include before AND after
-  Example: line_number=10, context_lines=2 → returns lines 8-12
-
-Returns {lines: list[str], start_line: int, end_line: int} where:
-- `lines`: List of text lines in the range
-- `start_line`: Actual starting line number (1-based)
-- `end_line`: Actual ending line number (inclusive)"""
+`context_lines` expands the range symmetrically on both sides: `line_number=10, context_lines=2` returns lines 8–12.\
+"""
 
 
 class ReadLinesArgs(BaseModel):
@@ -41,7 +30,9 @@ async def read_lines(
     runtime: ToolRuntime[AgentContext],
     context_lines: int = 0,
 ) -> dict[str, Any]:
-    content = runtime.context.thesis.content or ""
+    assert runtime.store is not None
+    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    content = thesis.content or ""
     lines = content.splitlines()
     total_lines = len(lines)
     idx = max(0, line_number - 1)

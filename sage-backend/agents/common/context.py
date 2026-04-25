@@ -1,10 +1,10 @@
 from dataclasses import dataclass
+from uuid import UUID
 
-from schemas.thesis.thesis import ThesisResponse
 from schemas.user.user_config import UserConfigResponse
 
 
 @dataclass
 class AgentContext:
-    thesis: ThesisResponse
+    thesis_id: UUID
     user_config: UserConfigResponse

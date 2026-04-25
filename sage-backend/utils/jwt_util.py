@@ -5,7 +5,7 @@ from jose import JWTError
 from jose.jwt import decode as jwt_decode
 from jose.jwt import encode as jwt_encode
 
-from exceptions.exceptions import ValidationError
+from exceptions.exceptions import AuthenticationError
 from utils.config import Config
 
 
@@ -64,9 +64,9 @@ class JWTUtil:
                 algorithms=[self.config.jwt_algorithm],
             )
         except JWTError as e:
-            raise ValidationError(message="Could not validate credentials") from e
+            raise AuthenticationError(message="Could not validate credentials") from e
 
         if payload.get("type") != token_type:
-            raise ValidationError(message="Invalid token type")
+            raise AuthenticationError(message="Invalid token type")
 
         return payload

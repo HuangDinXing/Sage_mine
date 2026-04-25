@@ -10,26 +10,10 @@ from pypiqe import piqe
 from .helpers import get_image_as_numpy
 
 ASSESS_IMAGE_QUALITY_DESC = """\
-Assess image clarity and print quality using computer vision metrics.
+Scores an image's print quality and classifies its clarity as Clear, Medium, or Blurry.
 
-Use this tool when:
-- Checking if images are clear enough for thesis printing
-- Verifying image quality meets publication standards
-- Detecting blurry or low-quality figures
-
-Returns a dict with {piqe_score, brisque_score, cpbd_score, clarity_level, interpretation} where:
-- `piqe_score`: PIQE quality score (0-100, lower is better)
-- `brisque_score`: BRISQUE quality score (0-100, lower is better)
-- `cpbd_score`: CPBD sharpness score normalized (0-100, lower is better)
-- `clarity_level`: Classification as "Clear", "Medium", or "Blurry"
-- `interpretation`: Human-readable description of print quality impact
-
-Example output:
-  {piqe_score: 15.2, brisque_score: 22.5, cpbd_score: 35.0, clarity_level: "Clear", interpretation: "..."}
-
-Limitations:
-- Only assesses technical quality (blur, noise), not content correctness
-- For visual content analysis, use `get_image_tool` + vision model instead"""
+Scores (PIQE, BRISQUE, CPBD) are all 0–100 with lower being better — the `clarity_level` summarises them for direct use.\
+"""
 
 
 class QualityResult(TypedDict):
