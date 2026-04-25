@@ -5,13 +5,13 @@ from typing import TYPE_CHECKING
 from dependency_injector.wiring import Provide, inject
 from langchain.tools import ToolRuntime, tool
 
+from agents.common.context import AgentContext  # noqa: TC001
 from agents.common.thesis_store import get_thesis
+from schemas.thesis.thesis import ThesisResponse  # noqa: TC001
 from schemas.user.user_config import UserConfigResponse  # noqa: TC001
 
 if TYPE_CHECKING:
-    from agents.common.context import AgentContext
     from agents.review.reviewer import Reviewer
-    from schemas.thesis.thesis import ThesisResponse
 
 from .report import generate_report
 
