@@ -7,6 +7,7 @@ from langgraph.store.base import BaseStore
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.recursion_guard import RecursionGuard
 from agents.review.error_handling import create_error_response, create_timeout_response
 from agents.review.prompts import (
     IMAGE_CHECKER_DESC,
@@ -112,7 +113,7 @@ Audit the thesis for violations of this rule.
         )
         rule_agent_prompt = RULE_AGENT_PROMPT.format(language_label=language_label)
 
-        task_executor_runnable = (
+        task_executor_runnable = RecursionGuard(
             create_agent(
                 model=model,
                 tools=[
@@ -123,12 +124,11 @@ Audit the thesis for violations of this rule.
                 system_prompt=task_executor_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            )
-            .with_config({"recursion_limit": 30})
-            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
+            ).with_config({"recursion_limit": 30}),
+            name="task-executor",
         )
 
-        style_checker_runnable = (
+        style_checker_runnable = RecursionGuard(
             create_agent(
                 model=model,
                 tools=[
@@ -138,12 +138,11 @@ Audit the thesis for violations of this rule.
                 system_prompt=style_checker_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            )
-            .with_config({"recursion_limit": 30})
-            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
+            ).with_config({"recursion_limit": 30}),
+            name="style-checker",
         )
 
-        image_checker_runnable = (
+        image_checker_runnable = RecursionGuard(
             create_agent(
                 model=model,
                 tools=[
@@ -153,9 +152,8 @@ Audit the thesis for violations of this rule.
                 system_prompt=image_checker_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            )
-            .with_config({"recursion_limit": 30})
-            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
+            ).with_config({"recursion_limit": 30}),
+            name="image-checker",
         )
 
         return (
@@ -208,7 +206,7 @@ Audit the thesis for violations of this rule.
                 store=self._store,
             )
             .with_config({"recursion_limit": 100})
-            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
+            .with_retry(stop_after_attempt=3, wait_exponential_jitter=True)
         )
 
     async def ainvoke(
