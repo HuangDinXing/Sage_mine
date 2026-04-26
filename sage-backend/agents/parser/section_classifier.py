@@ -88,7 +88,7 @@ async def classify_sections(
 
     tag_map: dict[int, SectionTag] = {}
 
-    model = ModelFactory.create_chat_model(config=provider_config)
+    model = ModelFactory.create_chat_model(config=provider_config, size="small")
     structured_llm = model.with_structured_output(SectionClassification)
 
     prompt = ChatPromptTemplate.from_messages(

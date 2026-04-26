@@ -133,7 +133,6 @@ async def review_service(
     mock_api_key_service.get_api_key_for_user = AsyncMock(return_value="test-api-key")
     mock_config = MagicMock()
     mock_config.api_key = "test-api-key"
-    mock_config.chroma_host = "localhost"
     mock_config.environment = "testing"
 
     return ReviewService(

@@ -1,11 +1,10 @@
 import httpx
 import structlog
 from dependency_injector.wiring import Provide, inject
-from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_ollama import ChatOllama, OllamaEmbeddings
+from langchain_ollama import ChatOllama
 
-from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
+from agents.common.providers.base import BaseChatProvider
 from core.containers import ApplicationContainer
 from schemas.provider.provider import ModelInfo, ModelType
 
@@ -60,7 +59,6 @@ async def _list_ollama_models(
             endpoint=endpoint,
             error=str(e),
         )
-        # For any other unexpected errors, return generic message
         msg = "Failed to retrieve models from Ollama. Please check your configuration and try again."
         raise ValueError(msg) from e
 
@@ -95,32 +93,3 @@ class OllamaChatProvider(BaseChatProvider):
             raise TypeError(msg)
 
         return await _list_ollama_models(endpoint)
-
-
-class OllamaEmbeddingProvider(BaseEmbeddingProvider):
-    def __init__(self, model: str, **kwargs: object) -> None:
-        super().__init__(model, **kwargs)
-        self._endpoint = kwargs.get("endpoint")
-
-    def create(self) -> Embeddings:
-        base_url = str(self._endpoint) if self._endpoint is not None else None
-
-        return OllamaEmbeddings(
-            model=self._model,
-            base_url=base_url,
-        )
-
-    @staticmethod
-    async def list_models(**kwargs: object) -> list[ModelInfo]:
-        endpoint = kwargs.get("endpoint")
-
-        if not isinstance(endpoint, str):
-            msg = "endpoint is required and must be a string"
-            raise TypeError(msg)
-
-        models = await _list_ollama_models(endpoint)
-
-        for model in models:
-            model.type = ModelType.EMBEDDING
-
-        return models

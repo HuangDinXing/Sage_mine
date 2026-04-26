@@ -83,9 +83,7 @@ async def list_models(
     service: UserConfigServiceDep,
 ) -> APIResponse[list[ModelInfo]]:
     """
-    List available models for the specified provider.
-
-    Returns both chat and embedding models with type classification.
+    List available chat models for the specified provider.
 
     If api_key or endpoint are not provided in the request, they will be retrieved
     from the user's saved provider configuration.

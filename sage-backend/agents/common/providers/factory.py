@@ -1,41 +1,29 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, assert_never
+from typing import TYPE_CHECKING, ClassVar, Literal, assert_never
 
 from langchain_core.rate_limiters import InMemoryRateLimiter
 
-from agents.common.providers.google import GoogleChatProvider, GoogleEmbeddingProvider
-from agents.common.providers.openai import OpenAIChatProvider, OpenAIEmbeddingProvider
+from agents.common.providers.google import GoogleChatProvider
+from agents.common.providers.openai import OpenAIChatProvider
 from schemas.provider.provider import LLMProvider, ModelInfo, ProviderConfig
 
 if TYPE_CHECKING:
-    from langchain_core.embeddings import Embeddings
     from langchain_core.language_models.chat_models import BaseChatModel
 
-    from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
+    from agents.common.providers.base import BaseChatProvider
 
 
-def _get_ollama_providers() -> tuple[
-    type[BaseChatProvider],
-    type[BaseEmbeddingProvider],
-]:
-    from agents.common.providers.ollama import (  # noqa: PLC0415
-        OllamaChatProvider,
-        OllamaEmbeddingProvider,
-    )
+def _get_ollama_chat_provider() -> type[BaseChatProvider]:
+    from agents.common.providers.ollama import OllamaChatProvider  # noqa: PLC0415
 
-    return OllamaChatProvider, OllamaEmbeddingProvider
+    return OllamaChatProvider
 
 
 class ModelFactory:
     _chat_providers: ClassVar[dict[LLMProvider, type[BaseChatProvider]]] = {
         LLMProvider.GOOGLE: GoogleChatProvider,
         LLMProvider.OPENAI: OpenAIChatProvider,
-    }
-
-    _embedding_providers: ClassVar[dict[LLMProvider, type[BaseEmbeddingProvider]]] = {
-        LLMProvider.GOOGLE: GoogleEmbeddingProvider,
-        LLMProvider.OPENAI: OpenAIEmbeddingProvider,
     }
 
     _rate_limiters: ClassVar[dict[LLMProvider, InMemoryRateLimiter]] = {
@@ -54,8 +42,7 @@ class ModelFactory:
     @classmethod
     def _get_chat_provider(cls, provider: LLMProvider) -> type[BaseChatProvider]:
         if provider == LLMProvider.OLLAMA:
-            chat, _ = _get_ollama_providers()
-            return chat
+            return _get_ollama_chat_provider()
 
         provider_class = cls._chat_providers.get(provider)
 
@@ -66,30 +53,20 @@ class ModelFactory:
         return provider_class
 
     @classmethod
-    def _get_embedding_provider(
-        cls,
-        provider: LLMProvider,
-    ) -> type[BaseEmbeddingProvider]:
-        if provider == LLMProvider.OLLAMA:
-            _, embedding = _get_ollama_providers()
-            return embedding
-        provider_class = cls._embedding_providers.get(provider)
-        if provider_class is None:
-            msg = f"Unsupported embedding provider: {provider}"
-            raise ValueError(msg)
-        return provider_class
-
-    @classmethod
     def create_chat_model(
         cls,
         config: ProviderConfig,
+        size: Literal["large", "small"],
     ) -> BaseChatModel:
+        model_name = (
+            config.chat_model_large if size == "large" else config.chat_model_small
+        )
         provider_class = cls._get_chat_provider(config.provider)
 
         provider_instance = provider_class(
-            model=config.chat_model,
+            model=model_name,
             **config.model_dump(
-                exclude={"provider", "chat_model", "embedding_model"},
+                exclude={"provider", "chat_model_large", "chat_model_small"},
             ),
         )
 
@@ -102,31 +79,13 @@ class ModelFactory:
         return model
 
     @classmethod
-    def create_embedding(
-        cls,
-        config: ProviderConfig,
-    ) -> Embeddings:
-        provider_class = cls._get_embedding_provider(config.provider)
-
-        provider_instance = provider_class(
-            model=config.embedding_model,
-            **config.model_dump(
-                exclude={"provider", "chat_model", "embedding_model"},
-            ),
-        )
-
-        return provider_instance.create()
-
-    @classmethod
-    async def list_models(  # noqa: C901
+    async def list_models(
         cls,
         provider: LLMProvider,
         api_key: str | None = None,
         endpoint: str | None = None,
     ) -> list[ModelInfo]:
-        """List available models for a provider.
-
-        Returns both chat and embedding models with type classification.
+        """List available chat models for a provider.
 
         Args:
             provider: The LLM provider
@@ -145,53 +104,23 @@ class ModelFactory:
                 msg = "API key required for OpenAI"
                 raise ValueError(msg)
             chat_provider = cls._get_chat_provider(LLMProvider.OPENAI)
-            embedding_provider = cls._get_embedding_provider(LLMProvider.OPENAI)
-
             chat_models = await chat_provider.list_models(api_key=api_key)
-            embedding_models = await embedding_provider.list_models(api_key=api_key)
-
-            # Merge and deduplicate
-            model_dict = {model.name: model for model in chat_models}
-            for model in embedding_models:
-                if model.name not in model_dict:
-                    model_dict[model.name] = model
-
-            return sorted(model_dict.values(), key=lambda m: m.name)
+            return sorted(chat_models, key=lambda m: m.name)
 
         if provider == LLMProvider.GOOGLE:
             if not api_key:
                 msg = "API key required for Google"
                 raise ValueError(msg)
             chat_provider = cls._get_chat_provider(LLMProvider.GOOGLE)
-            embedding_provider = cls._get_embedding_provider(LLMProvider.GOOGLE)
-
             chat_models = await chat_provider.list_models(api_key=api_key)
-            embedding_models = await embedding_provider.list_models(api_key=api_key)
-
-            # Merge and deduplicate
-            model_dict = {model.name: model for model in chat_models}
-            for model in embedding_models:
-                if model.name not in model_dict:
-                    model_dict[model.name] = model
-
-            return sorted(model_dict.values(), key=lambda m: m.name)
+            return sorted(chat_models, key=lambda m: m.name)
 
         if provider == LLMProvider.OLLAMA:
             if not endpoint:
                 msg = "Base URL required for Ollama"
                 raise ValueError(msg)
             chat_provider = cls._get_chat_provider(LLMProvider.OLLAMA)
-            embedding_provider = cls._get_embedding_provider(LLMProvider.OLLAMA)
-
             chat_models = await chat_provider.list_models(endpoint=endpoint)
-            embedding_models = await embedding_provider.list_models(endpoint=endpoint)
-
-            # Merge and deduplicate
-            model_dict = {model.name: model for model in chat_models}
-            for model in embedding_models:
-                if model.name not in model_dict:
-                    model_dict[model.name] = model
-
-            return sorted(model_dict.values(), key=lambda m: m.name)
+            return sorted(chat_models, key=lambda m: m.name)
 
         assert_never(provider)

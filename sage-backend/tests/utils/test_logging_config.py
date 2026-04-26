@@ -173,7 +173,6 @@ class TestConfigureThirdPartyLoggers:
         assert logging.getLogger("httpx").level == logging.WARNING
         assert logging.getLogger("httpcore").level == logging.WARNING
         assert logging.getLogger("urllib3").level == logging.WARNING
-        assert logging.getLogger("chromadb").level == logging.WARNING
 
     def test_configure_alembic_logger(self) -> None:
         """Test that alembic logger is configured to propagate."""

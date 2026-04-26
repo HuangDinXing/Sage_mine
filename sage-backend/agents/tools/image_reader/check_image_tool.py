@@ -44,6 +44,7 @@ async def check_image_tool(  # noqa: PLR0911
         try:
             model = ModelFactory.create_chat_model(
                 config=provider_config,
+                size="small",
             )
 
             context_block = f"\n\n<context>\n{context}\n</context>" if context else ""

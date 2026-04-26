@@ -20,7 +20,6 @@ from schemas import (
 )
 from services.user_config_service import UserConfigService
 from utils import Config, FileUtil
-from utils.thesis_vector import ThesisVector
 
 logger = structlog.get_logger()
 
@@ -122,19 +121,6 @@ class ThesisService:
         if not updated_db_thesis:
             raise NotFoundError(resource="Thesis")
 
-        user_config = await self._user_config_service.get_or_create_config(
-            user_id,
-        )
-
-        try:
-            thesis_vector = ThesisVector(
-                provider_config=user_config.provider_config,
-            )
-            pydantic_thesis = ThesisResponse.model_validate(updated_db_thesis)
-            await thesis_vector.add_thesis(pydantic_thesis)
-        except Exception:
-            logger.exception("thesis_vector_update_failed")
-
         return ThesisResponse.model_validate(updated_db_thesis)
 
     async def delete_user_thesis(
@@ -151,9 +137,6 @@ class ThesisService:
             raise NotFoundError(resource="Thesis")
 
         await self._delete_thesis_files(thesis_id, existing_thesis)
-
-        thesis_vector = ThesisVector()
-        await thesis_vector.delete_thesis(thesis_id)
 
         await self._uow.theses.delete(thesis_id)
 
