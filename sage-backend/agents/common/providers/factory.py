@@ -39,6 +39,11 @@ class ModelFactory:
         ),
     }
 
+    _size_defaults: ClassVar[dict[str, dict[str, int]]] = {
+        "small": {"timeout": 60, "max_retries": 2},
+        "large": {"timeout": 120, "max_retries": 3},
+    }
+
     @classmethod
     def _get_chat_provider(cls, provider: LLMProvider) -> type[BaseChatProvider]:
         if provider == LLMProvider.OLLAMA:
@@ -68,6 +73,7 @@ class ModelFactory:
             **config.model_dump(
                 exclude={"provider", "chat_model_large", "chat_model_small"},
             ),
+            **cls._size_defaults[size],
         )
 
         model = provider_instance.create()

@@ -15,6 +15,8 @@ class GoogleChatProvider(BaseChatProvider):
         super().__init__(model, **kwargs)
         self._api_key = kwargs.get("api_key")
         self._temperature = kwargs.get("temperature", 0.0)
+        self._timeout = int(kwargs.get("timeout", 60))  # type: ignore[arg-type]
+        self._max_retries = int(kwargs.get("max_retries", 2))  # type: ignore[arg-type]
 
     def create(self) -> BaseChatModel:
         api_key = self._api_key if isinstance(self._api_key, str) else None
@@ -27,8 +29,8 @@ class GoogleChatProvider(BaseChatProvider):
             model=self._model,
             api_key=api_key,
             temperature=temperature,
-            timeout=300,
-            max_retries=6,
+            timeout=self._timeout,
+            max_retries=self._max_retries,
         )
 
     @staticmethod
