@@ -160,7 +160,7 @@ class ThesisParser:
         content = state["content"]
         provider_config = state["provider_config"]
 
-        model = ModelFactory.create_chat_model(config=provider_config)
+        model = ModelFactory.create_chat_model(config=provider_config, size="small")
         structured_llm = model.with_structured_output(MetadataExtraction)
 
         prompt = ChatPromptTemplate.from_messages(
@@ -206,7 +206,7 @@ class ThesisParser:
         content = state["content"]
         provider_config = state["provider_config"]
 
-        model = ModelFactory.create_chat_model(config=provider_config)
+        model = ModelFactory.create_chat_model(config=provider_config, size="small")
         structured_llm = model.with_structured_output(ReferencesExtraction)
 
         prompt = ChatPromptTemplate.from_messages(
@@ -244,7 +244,7 @@ class ThesisParser:
         content = state["content"]
         provider_config = state["provider_config"]
 
-        model = ModelFactory.create_chat_model(config=provider_config)
+        model = ModelFactory.create_chat_model(config=provider_config, size="large")
         structured_llm = model.with_structured_output(ThesisExtraction)
 
         prompt = ChatPromptTemplate.from_messages(

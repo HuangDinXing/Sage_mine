@@ -9,8 +9,6 @@ class Config(BaseSettings):
 
     # API and Model settings
     api_key: str = Field(default=..., validation_alias="API_KEY")
-    chroma_host: str = Field(default=..., validation_alias="CHROMA_HOST")
-    embedding_model: str = Field(default=..., validation_alias="EMBEDDING_MODEL")
     small_llm_model: str = Field(default=..., validation_alias="SMALL_LLM_MODEL")
     medium_llm_model: str = Field(default=..., validation_alias="MEDIUM_LLM_MODEL")
     large_llm_model: str = Field(default=..., validation_alias="LARGE_LLM_MODEL")

@@ -51,8 +51,8 @@ export const isLLMProvider = (v: unknown): v is LLMProvider =>
 // Provider config types
 interface BaseProviderConfig {
   provider: LLMProvider
-  chat_model: string
-  embedding_model: string
+  chat_model_large: string
+  chat_model_small: string
 }
 
 export interface GoogleProviderConfig extends BaseProviderConfig {
@@ -79,7 +79,6 @@ export const providerRequiresApiKey = (provider: LLMProvider): boolean =>
 // Model types
 export enum ModelType {
   CHAT = "chat",
-  EMBEDDING = "embedding",
 }
 
 export interface ModelInfo {

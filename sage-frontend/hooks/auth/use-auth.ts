@@ -9,6 +9,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { APIError, HTTP_STATUS, sendApiRequest } from "@/lib/api/client"
 import { useAuthStore } from "@/store/auth-store"
 import type { LoginResponse, User } from "@/types/auth"
+import { queryClient } from "../../lib/react-query/client"
 
 const AUTH_ROUTES = ["/login", "/register"] as const
 const BASE_URL = "/auth"
@@ -47,6 +48,7 @@ export function useAuth() {
       }),
     onSuccess: ({ access_token, user: userData }) => {
       setAuth(access_token, userData)
+      queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
   })
 
@@ -55,6 +57,7 @@ export function useAuth() {
     onSettled: () => {
       clearAuth()
       router.push("/login")
+      queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
   })
 

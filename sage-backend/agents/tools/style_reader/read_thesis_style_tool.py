@@ -17,10 +17,11 @@ If the response reports no paragraphs, the PDF contains no extractable text. Do 
 """
 
 TEXT_BLOCK_TYPE = 0
+_TEXT_PREVIEW_MAX_LENGTH = 10
 
 
 class ParagraphStyle(BaseModel):
-    text: str = Field(..., description="段落文字預覽(最多20字, 超過則截斷為'...')")
+    text: str = Field(..., description="段落文字預覽(最多10字, 超過則截斷為'...')")
     font_summary: list[str] = Field(
         default_factory=list,
         description="段落中使用的字體名稱列表 (格式: '字體名稱 (字體大小pt)')",
@@ -95,8 +96,15 @@ def build_paragraph(
     if not text_parts:
         return None
 
+    joined = " ".join(text_parts)
+    preview = (
+        joined
+        if len(joined) <= _TEXT_PREVIEW_MAX_LENGTH
+        else joined[:_TEXT_PREVIEW_MAX_LENGTH] + "..."
+    )
+
     return ParagraphStyle(
-        text=" ".join(text_parts),
+        text=preview,
         font_summary=sorted(font_keys),
         page_number=page_number,
     )

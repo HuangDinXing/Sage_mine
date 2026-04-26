@@ -2,7 +2,9 @@
 
 from core.app_factory import create_app
 from utils.logging_config import setup_logging
+from utils.tracing_config import setup_tracing
 
+setup_tracing()
 setup_logging()
 
 

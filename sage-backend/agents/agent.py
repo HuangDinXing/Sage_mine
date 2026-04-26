@@ -91,7 +91,10 @@ class Agent:
                 "messages": [HumanMessage(content=message)],
             }
 
-            model = ModelFactory.create_chat_model(config=provider_config)
+            model = ModelFactory.create_chat_model(
+                config=provider_config,
+                size="large",
+            )
 
             agent_engine = create_deep_agent(
                 model=model,

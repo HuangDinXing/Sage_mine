@@ -96,7 +96,14 @@ Audit the thesis for violations of this rule.
             check_image_tool,
         )
 
-        model = ModelFactory.create_chat_model(config=provider_config)
+        rule_agent_model = ModelFactory.create_chat_model(
+            config=provider_config,
+            size="large",
+        )
+        sub_agent_model = ModelFactory.create_chat_model(
+            config=provider_config,
+            size="small",
+        )
 
         language_label = _LANGUAGE_LABEL_MAP.get(
             user_config.language,
@@ -115,7 +122,7 @@ Audit the thesis for violations of this rule.
 
         task_executor_runnable = RecursionGuard(
             create_agent(
-                model=model,
+                model=sub_agent_model,
                 tools=[
                     thesis_toc_tool,
                     read_lines,
@@ -130,7 +137,7 @@ Audit the thesis for violations of this rule.
 
         style_checker_runnable = RecursionGuard(
             create_agent(
-                model=model,
+                model=sub_agent_model,
                 tools=[
                     read_thesis_style_tool,
                     detect_cross_page_tables_tool,
@@ -144,7 +151,7 @@ Audit the thesis for violations of this rule.
 
         image_checker_runnable = RecursionGuard(
             create_agent(
-                model=model,
+                model=sub_agent_model,
                 tools=[
                     check_image_tool,
                     assess_image_quality_tool,
@@ -158,7 +165,7 @@ Audit the thesis for violations of this rule.
 
         return (
             create_agent(  # type: ignore[misc]
-                model,
+                rule_agent_model,
                 system_prompt=rule_agent_prompt,
                 tools=[
                     thesis_toc_tool,
@@ -168,7 +175,7 @@ Audit the thesis for violations of this rule.
                 middleware=[
                     TodoListMiddleware(),
                     SubAgentMiddleware(  # type: ignore[call-arg]
-                        default_model=model,
+                        default_model=sub_agent_model,
                         default_tools=[thesis_toc_tool],
                         subagents=[
                             CompiledSubAgent(
@@ -194,7 +201,7 @@ Audit the thesis for violations of this rule.
                         general_purpose_agent=True,
                     ),
                     SummarizationMiddleware(
-                        model=model,
+                        model=sub_agent_model,
                         trigger=("tokens", 170000),
                         keep=("messages", 6),
                         trim_tokens_to_summarize=None,

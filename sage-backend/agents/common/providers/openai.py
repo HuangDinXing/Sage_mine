@@ -1,11 +1,10 @@
 import openai
 import structlog
-from langchain_core.embeddings import Embeddings
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_openai import ChatOpenAI, OpenAIEmbeddings
+from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
-from agents.common.providers.base import BaseChatProvider, BaseEmbeddingProvider
+from agents.common.providers.base import BaseChatProvider
 from schemas.provider.provider import ModelInfo, ModelType
 
 logger = structlog.get_logger()
@@ -30,7 +29,6 @@ async def _list_openai_models(api_key: str) -> list[ModelInfo]:
         raise ValueError(msg) from e
     except openai.APIError as e:
         logger.exception("openai_model_list_failed", error=str(e))
-        # For OpenAI API errors, extract message if available, otherwise use generic
         msg = (
             getattr(e, "message", None)
             or "Failed to retrieve models from OpenAI API. Please try again later."
@@ -38,7 +36,6 @@ async def _list_openai_models(api_key: str) -> list[ModelInfo]:
         raise ValueError(msg) from e
     except Exception as e:
         logger.exception("openai_model_list_failed", error=str(e))
-        # For any other unexpected errors, return generic message
         msg = "Failed to retrieve models from OpenAI API. Please check your configuration and try again."
         raise ValueError(msg) from e
     finally:
@@ -50,6 +47,12 @@ class OpenAIChatProvider(BaseChatProvider):
         super().__init__(model, **kwargs)
         self._api_key = kwargs.get("api_key")
         self._temperature = kwargs.get("temperature", 0.0)
+        timeout = kwargs.get("timeout", 60)
+        self._timeout = int(timeout) if isinstance(timeout, (int, str)) else 60
+        max_retries = kwargs.get("max_retries", 2)
+        self._max_retries = (
+            int(max_retries) if isinstance(max_retries, (int, str)) else 2
+        )
 
     def create(self) -> BaseChatModel:
         api_key = None
@@ -67,6 +70,8 @@ class OpenAIChatProvider(BaseChatProvider):
             model=self._model,
             api_key=api_key,
             temperature=temperature,
+            timeout=self._timeout,
+            max_retries=self._max_retries,
         )
 
     @staticmethod
@@ -78,33 +83,3 @@ class OpenAIChatProvider(BaseChatProvider):
             raise TypeError(msg)
 
         return await _list_openai_models(api_key)
-
-
-class OpenAIEmbeddingProvider(BaseEmbeddingProvider):
-    def __init__(self, model: str, **kwargs: object) -> None:
-        super().__init__(model, **kwargs)
-        self._api_key = kwargs.get("api_key")
-
-    def create(self) -> Embeddings:
-        api_key = None
-        if self._api_key and isinstance(self._api_key, str):
-            api_key = SecretStr(self._api_key)
-        return OpenAIEmbeddings(
-            model=self._model,
-            api_key=api_key,
-        )
-
-    @staticmethod
-    async def list_models(**kwargs: object) -> list[ModelInfo]:
-        api_key = kwargs.get("api_key")
-
-        if not isinstance(api_key, str):
-            msg = "api_key is required and must be a string"
-            raise TypeError(msg)
-
-        models = await _list_openai_models(api_key)
-
-        for model in models:
-            model.type = ModelType.EMBEDDING
-
-        return models

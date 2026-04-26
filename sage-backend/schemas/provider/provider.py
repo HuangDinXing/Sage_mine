@@ -23,7 +23,6 @@ class LLMProvider(str, Enum):
 
 class ModelType(str, Enum):
     CHAT = "chat"
-    EMBEDDING = "embedding"
 
 
 class ModelInfo(BaseModel):
@@ -38,8 +37,8 @@ class BaseProviderConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     provider: LLMProvider
-    chat_model: str
-    embedding_model: str
+    chat_model_large: str
+    chat_model_small: str
 
 
 class GoogleProviderConfig(BaseProviderConfig):

@@ -5,15 +5,20 @@ import cv2
 from cpbd import compute as cpbd_compute
 from langchain.tools import tool
 from numpy.typing import NDArray
+from pydantic import BaseModel, Field
 from pypiqe import piqe
 
 from .helpers import get_image_as_numpy
 
 ASSESS_IMAGE_QUALITY_DESC = """\
-Scores an image's print quality and classifies its clarity as Clear, Medium, or Blurry.
+Scores an image's clarity and classifies it as Clear, Medium, or Blurry. Use for sharpness questions; content questions go to `check_image_tool`.
 
-Scores (PIQE, BRISQUE, CPBD) are all 0–100 with lower being better — the `clarity_level` summarises them for direct use.\
+Prefer `clarity_level` for decisions; the raw PIQE / BRISQUE / CPBD scores (0–100, lower is better) are for justifying a marginal verdict.\
 """
+
+
+class AssessImageQualityArgs(BaseModel):
+    image_url: str = Field(..., description="Path or URL of the image to assess")
 
 
 class QualityResult(TypedDict):
@@ -129,24 +134,18 @@ def _classify_clarity(
     )
 
 
-@tool(description=ASSESS_IMAGE_QUALITY_DESC)
+@tool(description=ASSESS_IMAGE_QUALITY_DESC, args_schema=AssessImageQualityArgs)
 async def assess_image_quality_tool(image_url: str) -> QualityResult | str:
     try:
-        # Attempt to load the image
-        try:
-            img = await get_image_as_numpy(image_url)
-        except FileNotFoundError:
-            return f"ERROR [Image Loading Failed]: The image file was not found at '{image_url}'. Please verify the image path is correct and the file exists."
-        except PermissionError:
-            return f"ERROR [Image Loading Failed]: No permission to access the image at '{image_url}'. Please check file permissions."
-        except Exception as e:
-            return f"ERROR [Image Loading Failed]: Could not load image from '{image_url}'. Technical details: {type(e).__name__}: {e!s}"
-
-        # Attempt to evaluate image quality
-        try:
-            return evaluate(img)
-        except Exception as e:
-            return f"ERROR [Quality Assessment Failed]: Failed to compute image quality metrics. This could be due to unsupported image format, corrupted image data, or metric calculation errors. Technical details: {type(e).__name__}: {e!s}"
-
+        img = await get_image_as_numpy(image_url)
+    except FileNotFoundError:
+        return f"Image not found at '{image_url}'."
+    except PermissionError:
+        return f"No permission to read image at '{image_url}'."
     except Exception as e:
-        return f"ERROR [Unexpected Tool Error]: An unexpected error occurred in the image quality assessment process. Technical details: {type(e).__name__}: {e!s}"
+        return f"Failed to load image '{image_url}': {e!s}"
+
+    try:
+        return evaluate(img)
+    except Exception as e:
+        return f"Failed to assess image quality: {e!s}"
