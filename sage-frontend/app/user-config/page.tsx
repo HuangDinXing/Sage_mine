@@ -36,7 +36,6 @@ import {
   LANGUAGE_LABELS,
   LANGUAGE_OPTIONS,
   LLMProvider,
-  ModelType,
   PROVIDER_LABELS,
   PROVIDER_OPTIONS,
   providerRequiresApiKey,
@@ -135,10 +134,10 @@ const ProviderSection = ({
   setApiKey,
   endpoint,
   setEndpoint,
-  chatModel,
-  setChatModel,
-  embeddingModel,
-  setEmbeddingModel,
+  chatModelLarge,
+  setChatModelLarge,
+  chatModelSmall,
+  setChatModelSmall,
   models,
   isListingModels,
   listModelsError,
@@ -154,10 +153,10 @@ const ProviderSection = ({
   setApiKey: (v: string) => void
   endpoint: string
   setEndpoint: (v: string) => void
-  chatModel: string
-  setChatModel: (v: string) => void
-  embeddingModel: string
-  setEmbeddingModel: (v: string) => void
+  chatModelLarge: string
+  setChatModelLarge: (v: string) => void
+  chatModelSmall: string
+  setChatModelSmall: (v: string) => void
   models: ModelInfo[]
   isListingModels: boolean
   listModelsError: Error | null
@@ -168,8 +167,6 @@ const ProviderSection = ({
   hasExistingConfig: boolean
 }) => {
   const requiresApiKey = providerRequiresApiKey(provider)
-  const chatModels = models.filter(m => m.type === ModelType.CHAT)
-  const embeddingModels = models.filter(m => m.type === ModelType.EMBEDDING)
   const hasModels = models.length > 0
 
   return (
@@ -275,13 +272,16 @@ const ProviderSection = ({
       {hasModels ? (
         <>
           <div className="space-y-2">
-            <Label>Chat Model</Label>
-            <Select value={chatModel} onValueChange={setChatModel}>
+            <Label>Large Model</Label>
+            <p className="text-xs text-muted-foreground">
+              Used for agent conversations, rule review, and full-text extraction
+            </p>
+            <Select value={chatModelLarge} onValueChange={setChatModelLarge}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select a chat model" />
+                <SelectValue placeholder="Select a large model" />
               </SelectTrigger>
               <SelectContent>
-                {chatModels.map(m => (
+                {models.map(m => (
                   <SelectItem key={m.name} value={m.name}>
                     {m.name}
                   </SelectItem>
@@ -291,13 +291,16 @@ const ProviderSection = ({
           </div>
 
           <div className="space-y-2">
-            <Label>Embedding Model</Label>
-            <Select value={embeddingModel} onValueChange={setEmbeddingModel}>
+            <Label>Small Model</Label>
+            <p className="text-xs text-muted-foreground">
+              Used for section classification, metadata/references extraction, and image analysis
+            </p>
+            <Select value={chatModelSmall} onValueChange={setChatModelSmall}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select an embedding model" />
+                <SelectValue placeholder="Select a small model" />
               </SelectTrigger>
               <SelectContent>
-                {embeddingModels.map(m => (
+                {models.map(m => (
                   <SelectItem key={m.name} value={m.name}>
                     {m.name}
                   </SelectItem>
@@ -343,8 +346,8 @@ export default function UserConfigPage() {
   const [apiKey, setApiKey] = useState("")
   const [endpoint, setEndpoint] = useState("")
   const [showApiKey, setShowApiKey] = useState(false)
-  const [chatModel, setChatModel] = useState("")
-  const [embeddingModel, setEmbeddingModel] = useState("")
+  const [chatModelLarge, setChatModelLarge] = useState("")
+  const [chatModelSmall, setChatModelSmall] = useState("")
   const [models, setModels] = useState<ModelInfo[]>([])
 
   // Custom rules state
@@ -375,8 +378,8 @@ export default function UserConfigPage() {
   useEffect(() => {
     if (existingConfig) {
       setProvider(existingConfig.provider)
-      setChatModel(existingConfig.chat_model)
-      setEmbeddingModel(existingConfig.embedding_model)
+      setChatModelLarge(existingConfig.chat_model_large)
+      setChatModelSmall(existingConfig.chat_model_small)
 
       if ("endpoint" in existingConfig) {
         setEndpoint(existingConfig.endpoint)
@@ -415,8 +418,8 @@ export default function UserConfigPage() {
     if (newProvider !== provider) {
       setProvider(newProvider)
       setModels([])
-      setChatModel("")
-      setEmbeddingModel("")
+      setChatModelLarge("")
+      setChatModelSmall("")
       setApiKey("")
       setEndpoint("")
       resetListModelsError()
@@ -437,37 +440,21 @@ export default function UserConfigPage() {
 
       setModels(result)
 
-      const chatModels = result.filter(m => m.type === ModelType.CHAT)
-      const embeddingModels = result.filter(m => m.type === ModelType.EMBEDDING)
+      if (result.length > 0) {
+        const savedLarge =
+          existingConfig?.provider === provider ? existingConfig.chat_model_large : undefined
+        const savedSmall =
+          existingConfig?.provider === provider ? existingConfig.chat_model_small : undefined
 
-      // Prioritize saved config values if provider matches
-      const savedChatModel =
-        existingConfig?.provider === provider ? existingConfig.chat_model : undefined
-      const savedEmbeddingModel =
-        existingConfig?.provider === provider ? existingConfig.embedding_model : undefined
+        const targetLarge = chatModelLarge || savedLarge
+        setChatModelLarge(
+          targetLarge && result.some(m => m.name === targetLarge) ? targetLarge : result[0].name
+        )
 
-      if (chatModels.length > 0) {
-        // Use saved config value first, then current value, then fallback to first model
-        const targetChatModel = chatModel || savedChatModel
-        const targetChatValid = targetChatModel && chatModels.some(m => m.name === targetChatModel)
-
-        if (targetChatValid) {
-          setChatModel(targetChatModel)
-        } else {
-          setChatModel(chatModels[0].name)
-        }
-      }
-
-      if (embeddingModels.length > 0) {
-        const targetEmbeddingModel = embeddingModel || savedEmbeddingModel
-        const targetEmbeddingValid =
-          targetEmbeddingModel && embeddingModels.some(m => m.name === targetEmbeddingModel)
-
-        if (targetEmbeddingValid) {
-          setEmbeddingModel(targetEmbeddingModel)
-        } else {
-          setEmbeddingModel(embeddingModels[0].name)
-        }
+        const targetSmall = chatModelSmall || savedSmall
+        setChatModelSmall(
+          targetSmall && result.some(m => m.name === targetSmall) ? targetSmall : result[0].name
+        )
       }
     } catch {
       // Error is handled by mutation
@@ -476,8 +463,8 @@ export default function UserConfigPage() {
     provider,
     apiKey,
     endpoint,
-    chatModel,
-    embeddingModel,
+    chatModelLarge,
+    chatModelSmall,
     listModels,
     resetListModelsError,
     existingConfig,
@@ -492,15 +479,15 @@ export default function UserConfigPage() {
       providerConfig = {
         provider: provider as LLMProvider.GOOGLE | LLMProvider.OPENAI,
         api_key: apiKey || (maskedApiKey ?? ""),
-        chat_model: chatModel,
-        embedding_model: embeddingModel,
+        chat_model_large: chatModelLarge,
+        chat_model_small: chatModelSmall,
       }
     } else {
       providerConfig = {
         provider: LLMProvider.OLLAMA,
         endpoint,
-        chat_model: chatModel,
-        embedding_model: embeddingModel,
+        chat_model_large: chatModelLarge,
+        chat_model_small: chatModelSmall,
       }
     }
 
@@ -518,7 +505,7 @@ export default function UserConfigPage() {
 
   const isProcessing = isUpdatingUserConfig || isListingModels
   const hasModels = models.length > 0
-  const canSave = hasModels && chatModel && embeddingModel
+  const canSave = hasModels && chatModelLarge && chatModelSmall
 
   return (
     <div className="container mx-auto max-w-4xl p-6">
@@ -575,8 +562,8 @@ export default function UserConfigPage() {
                   <CardContent className="space-y-4">
                     <ProviderSection
                       apiKey={apiKey}
-                      chatModel={chatModel}
-                      embeddingModel={embeddingModel}
+                      chatModelLarge={chatModelLarge}
+                      chatModelSmall={chatModelSmall}
                       endpoint={endpoint}
                       hasExistingConfig={Boolean(existingConfig)}
                       isListingModels={isListingModels}
@@ -585,8 +572,8 @@ export default function UserConfigPage() {
                       models={models}
                       provider={provider}
                       setApiKey={setApiKey}
-                      setChatModel={setChatModel}
-                      setEmbeddingModel={setEmbeddingModel}
+                      setChatModelLarge={setChatModelLarge}
+                      setChatModelSmall={setChatModelSmall}
                       setEndpoint={setEndpoint}
                       setProvider={handleProviderChange}
                       showApiKey={showApiKey}
