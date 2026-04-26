@@ -68,7 +68,8 @@ class OllamaChatProvider(BaseChatProvider):
         super().__init__(model, **kwargs)
         self._endpoint = kwargs.get("endpoint")
         self._temperature = kwargs.get("temperature", 0.0)
-        self._timeout = int(kwargs.get("timeout", 60))  # type: ignore[arg-type]
+        timeout = kwargs.get("timeout", 60)
+        self._timeout = int(timeout) if isinstance(timeout, (int, str)) else 60
 
     def create(self) -> BaseChatModel:
         base_url = str(self._endpoint) if self._endpoint is not None else None
