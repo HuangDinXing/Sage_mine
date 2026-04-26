@@ -7,6 +7,7 @@ from langgraph.store.base import BaseStore
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
+from agents.common.recursion_guard import RecursionGuard
 from agents.review.error_handling import create_error_response, create_timeout_response
 from agents.review.prompts import (
     IMAGE_CHECKER_DESC,
@@ -112,25 +113,22 @@ Audit the thesis for violations of this rule.
         )
         rule_agent_prompt = RULE_AGENT_PROMPT.format(language_label=language_label)
 
-        task_executor_runnable = (
+        task_executor_runnable = RecursionGuard(
             create_agent(
                 model=model,
                 tools=[
                     thesis_toc_tool,
-                    thesis_image_search_tool,
                     read_lines,
-                    thesis_formula_search_tool,
                     grep_thesis_tool,
                 ],
                 system_prompt=task_executor_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            )
-            .with_config({"recursion_limit": 30})
-            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
+            ).with_config({"recursion_limit": 30}),
+            name="task-executor",
         )
 
-        style_checker_runnable = (
+        style_checker_runnable = RecursionGuard(
             create_agent(
                 model=model,
                 tools=[
@@ -140,12 +138,11 @@ Audit the thesis for violations of this rule.
                 system_prompt=style_checker_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            )
-            .with_config({"recursion_limit": 30})
-            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
+            ).with_config({"recursion_limit": 30}),
+            name="style-checker",
         )
 
-        image_checker_runnable = (
+        image_checker_runnable = RecursionGuard(
             create_agent(
                 model=model,
                 tools=[
@@ -155,16 +152,19 @@ Audit the thesis for violations of this rule.
                 system_prompt=image_checker_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            )
-            .with_config({"recursion_limit": 30})
-            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
+            ).with_config({"recursion_limit": 30}),
+            name="image-checker",
         )
 
         return (
             create_agent(  # type: ignore[misc]
                 model,
                 system_prompt=rule_agent_prompt,
-                tools=[thesis_toc_tool],
+                tools=[
+                    thesis_toc_tool,
+                    thesis_image_search_tool,
+                    thesis_formula_search_tool,
+                ],
                 middleware=[
                     TodoListMiddleware(),
                     SubAgentMiddleware(  # type: ignore[call-arg]
@@ -206,7 +206,7 @@ Audit the thesis for violations of this rule.
                 store=self._store,
             )
             .with_config({"recursion_limit": 100})
-            .with_retry(stop_after_attempt=5, wait_exponential_jitter=True)
+            .with_retry(stop_after_attempt=3, wait_exponential_jitter=True)
         )
 
     async def ainvoke(
@@ -238,7 +238,18 @@ Audit the thesis for violations of this rule.
                         "messages": [self.__build_analysis_message(rule)],
                     },
                     context=context,
-                    config={"max_concurrency": 10},
+                    config={
+                        "max_concurrency": 10,
+                        "run_name": f"Rule: {rule.name}",
+                        "tags": [f"rule:{rule.name}"],
+                        "metadata": {
+                            "rule_name": rule.name,
+                            "rule_description": rule.description[:200],
+                            "thesis_id": str(thesis_id),
+                            "user_id": str(user_id),
+                            "language": language.value,
+                        },
+                    },
                 ),
                 timeout=self._config.rule_analysis_timeout,
             )

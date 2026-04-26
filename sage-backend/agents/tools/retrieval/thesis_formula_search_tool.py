@@ -9,9 +9,9 @@ from agents.common.thesis_store import get_thesis
 from .helpers import build_line_starts, get_line_number
 
 THESIS_FORMULA_SEARCH_DESC = """\
-Returns every LaTeX block formula (`$$...$$`) in the thesis as the complete, final enumeration. Inline `$...$` math is not included.
+Returns every formula in the thesis as the complete, final enumeration.
 
-If the response reports no formulas, the thesis contains no block formulas. Do not use `grep_thesis_tool` to re-verify the absence.\
+If the response reports no formulas, the thesis contains no formulas. Do not use `grep_thesis_tool` to re-verify the absence.\
 """
 
 
@@ -27,8 +27,8 @@ async def thesis_formula_search_tool(
 
     if not matches:
         return (
-            "The thesis contains no block formulas (`$$...$$`). "
-            "This is the complete enumeration; do not grep for `$$` to re-check."
+            "The thesis contains no formulas. "
+            "This is the complete enumeration; do not re-check."
         )
 
     # Pre-compute line boundaries for efficient line number lookup
