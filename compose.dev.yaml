@@ -56,7 +56,6 @@ services:
       - HF_HOME=/app/.cache/huggingface
       - TORCH_HOME=/app/.cache/torch
     depends_on:
-      - chroma
       - postgres
     restart: unless-stopped
     tty: true
@@ -68,22 +67,6 @@ services:
       options:
         max-size: "50m"
         max-file: "5"
-        compress: "true"
-
-  chroma:
-    image: chromadb/chroma:1.1.1
-    volumes:
-      - chroma-data:/chroma/chroma
-    ports:
-      - "8001:8000"
-    networks:
-      - sage-network
-    restart: unless-stopped
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "20m"
-        max-file: "3"
         compress: "true"
 
   postgres:
@@ -104,8 +87,6 @@ services:
         compress: "true"
 
 volumes:
-  chroma-data:
-    driver: local
   postgres-data:
     driver: local
   sage-frontend-node-modules:

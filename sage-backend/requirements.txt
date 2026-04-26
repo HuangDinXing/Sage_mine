@@ -12,7 +12,6 @@ langchain-ollama==1.0.1
 google-genai==1.56.0
 langgraph==1.0.10
 langgraph-prebuilt==1.0.8
-langchain-chroma==1.0.0
 langchain-community==0.4.1
 langchain-classic==1.0.0
 langsmith==0.7.36
@@ -34,8 +33,6 @@ pypdf==5.4.0
 Pillow==10.4.0
 pdfplumber==0.11.4
 
-# Vector Stores
-chromadb==1.1.1
 setuptools>=70.0.0  # Required for Python 3.13 compat (pkgutil.ImpImporter removed)
 
 # Authentication
