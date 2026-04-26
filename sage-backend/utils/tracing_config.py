@@ -1,7 +1,9 @@
+import re
+
 import langsmith
 from langsmith.anonymizer import create_anonymizer
 
-_IMAGE_DATA_URL = r"data:image/[^,\s]+,[A-Za-z0-9+/=]+"
+_IMAGE_DATA_URL = re.compile(r"data:image/[^,\s]+,[A-Za-z0-9+/=]+")
 
 
 def setup_tracing() -> None:
