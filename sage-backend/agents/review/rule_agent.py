@@ -41,6 +41,10 @@ _LANGUAGE_LABEL_MAP = {
 }
 
 
+def _resolve_language_label(language: Language) -> str:
+    return _LANGUAGE_LABEL_MAP.get(language, _LANGUAGE_LABEL_MAP[Language.ZH_TW])
+
+
 class RuleAnalysisResponse(BaseModel):
     issues: list[ReviewIssueLLM] = Field(
         description="List of review issues found, or empty if none.",
@@ -56,7 +60,11 @@ class RuleAgent:
         self._config = config
         self._store = store
 
-    def __build_analysis_message(self, rule: Rule) -> HumanMessage:
+    def __build_analysis_message(
+        self,
+        rule: Rule,
+        language_label: str,
+    ) -> HumanMessage:
         body = f"""\
 Audit the thesis for violations of this rule.
 
@@ -65,6 +73,7 @@ Audit the thesis for violations of this rule.
 """
         if rule.additional:
             body += f"\n\n<additional>\n{rule.additional}\n</additional>"
+        body += f"\n\nReport language: {language_label}."
         return HumanMessage(body)
 
     def __create_agent(
@@ -105,10 +114,7 @@ Audit the thesis for violations of this rule.
             size="small",
         )
 
-        language_label = _LANGUAGE_LABEL_MAP.get(
-            user_config.language,
-            _LANGUAGE_LABEL_MAP[Language.ZH_TW],
-        )
+        language_label = _resolve_language_label(user_config.language)
         task_executor_prompt = TASK_EXECUTOR_SYSTEM_PROMPT.format(
             language_label=language_label,
         )
@@ -228,6 +234,7 @@ Audit the thesis for violations of this rule.
         user_id = context.user_config.user_id
         thesis_id = context.thesis_id
         language = context.user_config.language
+        language_label = _resolve_language_label(language)
 
         try:
             logger.info(
@@ -242,7 +249,9 @@ Audit the thesis for violations of this rule.
             result = await asyncio.wait_for(
                 agent.ainvoke(
                     input={
-                        "messages": [self.__build_analysis_message(rule)],
+                        "messages": [
+                            self.__build_analysis_message(rule, language_label),
+                        ],
                     },
                     context=context,
                     config={

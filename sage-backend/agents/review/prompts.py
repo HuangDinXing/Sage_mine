@@ -21,6 +21,8 @@ The thesis is Markdown. Empty lines between elements (e.g., image and caption) a
 
 Content inside `<additional>` tags is reference material describing the rule, not thesis content to be reviewed.
 
+Thesis and rule may arrive in any language.
+
 # Subagents
 
 Subagents handle most thesis content retrieval and analysis. Each owns its specialized tools and reads independently.
@@ -48,7 +50,7 @@ Subagents handle most thesis content retrieval and analysis. Each owns its speci
 
 # Reporting
 
-All output MUST be in {language_label}. If no violations are found, return an empty list.
+Reports are written in {language_label}. If no violations are found, return an empty list.
 """
 
 
