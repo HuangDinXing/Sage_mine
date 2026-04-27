@@ -7,7 +7,7 @@ from langgraph.store.base import BaseStore
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.recursion_guard import RecursionGuard
+from agents.common.error_boundary import RunnableErrorBoundary
 from agents.review.error_handling import create_error_response, create_timeout_response
 from agents.review.prompts import (
     IMAGE_CHECKER_DESC,
@@ -126,7 +126,7 @@ Audit the thesis for violations of this rule.
         )
         rule_agent_prompt = RULE_AGENT_PROMPT.format(language_label=language_label)
 
-        task_executor_runnable = RecursionGuard(
+        task_executor_runnable = RunnableErrorBoundary(
             create_agent(
                 model=sub_agent_model,
                 tools=[
@@ -137,11 +137,11 @@ Audit the thesis for violations of this rule.
                 system_prompt=task_executor_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            ).with_config({"recursion_limit": 30}),
+            ).with_config({"recursion_limit": 80}),
             name="task-executor",
         )
 
-        style_checker_runnable = RecursionGuard(
+        style_checker_runnable = RunnableErrorBoundary(
             create_agent(
                 model=sub_agent_model,
                 tools=[
@@ -151,11 +151,11 @@ Audit the thesis for violations of this rule.
                 system_prompt=style_checker_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            ).with_config({"recursion_limit": 30}),
+            ).with_config({"recursion_limit": 80}),
             name="style-checker",
         )
 
-        image_checker_runnable = RecursionGuard(
+        image_checker_runnable = RunnableErrorBoundary(
             create_agent(
                 model=sub_agent_model,
                 tools=[
@@ -165,7 +165,7 @@ Audit the thesis for violations of this rule.
                 system_prompt=image_checker_prompt,
                 context_schema=AgentContext,
                 store=self._store,
-            ).with_config({"recursion_limit": 30}),
+            ).with_config({"recursion_limit": 80}),
             name="image-checker",
         )
 
