@@ -134,7 +134,7 @@ Audit the thesis for violations of this rule.
         )
 
         task_executor_runnable = RunnableErrorBoundary(
-            create_agent(
+            create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
                     thesis_toc_tool,
@@ -150,7 +150,7 @@ Audit the thesis for violations of this rule.
         )
 
         style_checker_runnable = RunnableErrorBoundary(
-            create_agent(
+            create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
                     read_thesis_style_tool,
@@ -165,7 +165,7 @@ Audit the thesis for violations of this rule.
         )
 
         image_checker_runnable = RunnableErrorBoundary(
-            create_agent(
+            create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
                     check_image_tool,
