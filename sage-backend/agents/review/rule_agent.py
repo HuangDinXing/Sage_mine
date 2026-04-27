@@ -126,6 +126,13 @@ Audit the thesis for violations of this rule.
         )
         rule_agent_prompt = RULE_AGENT_PROMPT.format(language_label=language_label)
 
+        sub_agent_summarization = SummarizationMiddleware(
+            model=sub_agent_model,
+            trigger=("tokens", 80000),
+            keep=("messages", 6),
+            trim_tokens_to_summarize=None,
+        )
+
         task_executor_runnable = RunnableErrorBoundary(
             create_agent(
                 model=sub_agent_model,
@@ -135,6 +142,7 @@ Audit the thesis for violations of this rule.
                     grep_thesis_tool,
                 ],
                 system_prompt=task_executor_prompt,
+                middleware=[sub_agent_summarization],
                 context_schema=AgentContext,
                 store=self._store,
             ).with_config({"recursion_limit": 80}),
@@ -149,6 +157,7 @@ Audit the thesis for violations of this rule.
                     detect_cross_page_tables_tool,
                 ],
                 system_prompt=style_checker_prompt,
+                middleware=[sub_agent_summarization],
                 context_schema=AgentContext,
                 store=self._store,
             ).with_config({"recursion_limit": 80}),
@@ -163,6 +172,7 @@ Audit the thesis for violations of this rule.
                     assess_image_quality_tool,
                 ],
                 system_prompt=image_checker_prompt,
+                middleware=[sub_agent_summarization],
                 context_schema=AgentContext,
                 store=self._store,
             ).with_config({"recursion_limit": 80}),
@@ -208,7 +218,7 @@ Audit the thesis for violations of this rule.
                     ),
                     SummarizationMiddleware(
                         model=sub_agent_model,
-                        trigger=("tokens", 170000),
+                        trigger=("tokens", 100000),
                         keep=("messages", 6),
                         trim_tokens_to_summarize=None,
                     ),
@@ -219,7 +229,6 @@ Audit the thesis for violations of this rule.
                 store=self._store,
             )
             .with_config({"recursion_limit": 100})
-            .with_retry(stop_after_attempt=3, wait_exponential_jitter=True)
         )
 
     async def ainvoke(
