@@ -32,7 +32,7 @@ def _strip_noise(content: str) -> str:
         r"https?://\S+",  # URLs
     ):
         out = re.sub(pattern, blank, out, flags=re.DOTALL)
-    
+
     return out
 
 
@@ -44,14 +44,14 @@ def _line_quote(
 ) -> str:
     if line_no < 1 or line_no > len(line_starts):
         return ""
-    
+
     start = line_starts[line_no - 1]
     end = line_starts[line_no] if line_no < len(line_starts) else len(content)
     text = content[start:end].rstrip("\n").strip()
-    
+
     if len(text) > max_len:
         text = text[:max_len] + "…"
-    
+
     return text
 
 
@@ -62,11 +62,11 @@ def _examples(
     n: int = 3,
 ) -> str:
     pieces = []
-    
+
     for m in matches[:n]:
         line_no = get_line_number(line_starts, m.start())
         pieces.append(f"L{line_no}: {_line_quote(content, line_starts, line_no)}")
-    
+
     return "; ".join(pieces)
 
 
@@ -76,7 +76,7 @@ def _check_brackets_unified(
     line_starts: list[int],
 ) -> str | None:
     half = list(re.finditer(r"\(", stripped))
-    full = list(re.finditer(r"(", stripped))
+    full = list(re.finditer(r"（", stripped))
 
     if not half or not full:
         return None
