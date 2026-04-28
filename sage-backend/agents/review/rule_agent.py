@@ -86,10 +86,13 @@ Audit the thesis for violations of this rule.
         provider_config = user_config.provider_config
         assert provider_config is not None, "Provider config must not be None"
 
+        from deepagents.backends import StateBackend  # noqa: PLC0415
         from deepagents.middleware.patch_tool_calls import (  # noqa: PLC0415
             PatchToolCallsMiddleware,
         )
         from deepagents.middleware.subagents import (  # noqa: PLC0415
+            DEFAULT_GENERAL_PURPOSE_DESCRIPTION,
+            DEFAULT_SUBAGENT_PROMPT,
             CompiledSubAgent,
             SubAgentMiddleware,
         )
@@ -181,6 +184,15 @@ Audit the thesis for violations of this rule.
             name="image-checker",
         )
 
+        general_purpose_runnable = create_agent(  # type: ignore[misc]
+            model=sub_agent_model,
+            tools=[thesis_toc_tool],
+            system_prompt=DEFAULT_SUBAGENT_PROMPT,
+            middleware=[sub_agent_summarization, PatchToolCallsMiddleware()],
+            context_schema=AgentContext,
+            store=self._store,
+        ).with_config({"recursion_limit": 80})
+
         return (
             create_agent(  # type: ignore[misc]
                 rule_agent_model,
@@ -191,13 +203,19 @@ Audit the thesis for violations of this rule.
                     thesis_formula_search_tool,
                     thesis_punctuation_check_tool,
                     thesis_table_search_tool,
+                    read_lines,
+                    grep_thesis_tool,
                 ],
                 middleware=[
                     TodoListMiddleware(),
-                    SubAgentMiddleware(  # type: ignore[call-arg]
-                        default_model=sub_agent_model,
-                        default_tools=[thesis_toc_tool],
+                    SubAgentMiddleware(
+                        backend=StateBackend(),
                         subagents=[
+                            CompiledSubAgent(
+                                name="general-purpose",
+                                description=DEFAULT_GENERAL_PURPOSE_DESCRIPTION,
+                                runnable=general_purpose_runnable,
+                            ),
                             CompiledSubAgent(
                                 name="task-executor",
                                 description=TASK_EXECUTOR_DESC,
@@ -214,11 +232,6 @@ Audit the thesis for violations of this rule.
                                 runnable=image_checker_runnable,
                             ),
                         ],
-                        default_middleware=[
-                            PatchToolCallsMiddleware(),
-                        ],
-                        default_interrupt_on=None,
-                        general_purpose_agent=True,
                     ),
                     SummarizationMiddleware(
                         model=sub_agent_model,

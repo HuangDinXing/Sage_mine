@@ -114,14 +114,14 @@ class Agent:
             )
 
             async with thesis_scope(self.__store, thesis):
-                await agent_engine.ainvoke(
+                await agent_engine.ainvoke(  # type: ignore[call-overload]
                     input=initial_input,
                     config={
                         "configurable": {
                             "thread_id": str(conversation_id),
                         },
                     },
-                    context=context,  # type: ignore[arg-type]
+                    context=context,
                 )
         except APIKeyNotFoundError:
             await self.__notification.send_error(
