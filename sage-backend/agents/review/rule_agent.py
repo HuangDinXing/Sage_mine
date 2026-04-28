@@ -181,8 +181,6 @@ Audit the thesis for violations of this rule.
                 thesis_formula_search_tool,
                 thesis_punctuation_check_tool,
                 thesis_table_search_tool,
-                read_lines,
-                grep_thesis_tool,
             ],
             middleware=[
                 TodoListMiddleware(),
