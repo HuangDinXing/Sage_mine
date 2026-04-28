@@ -5,19 +5,20 @@ fastapi[standard]==0.115.9
 dependency-injector==4.48.0
 
 # LangChain and its dependencies
-langchain[google-genai]==1.2.10
-langchain-google-genai>=4.2.0
+langchain[google-genai]==1.2.15
+langchain-google-genai>=4.2.1
 langchain-openai==1.1.7
 langchain-ollama==1.0.1
+langchain-anthropic>=1.4.0
 google-genai==1.56.0
-langgraph==1.0.10
-langgraph-prebuilt==1.0.8
+langgraph==1.1.10
+langgraph-prebuilt==1.0.12
 langchain-community==0.4.1
 langchain-classic==1.0.0
 langsmith==0.7.36
 langmem==0.0.30
 huggingface_hub[hf_xet]==0.36.2
-deepagents==0.4.5
+deepagents==0.5.3
 
 # Persistence
 langgraph-checkpoint-postgres==3.0.1

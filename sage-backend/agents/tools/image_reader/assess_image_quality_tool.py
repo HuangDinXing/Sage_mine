@@ -13,7 +13,7 @@ from .helpers import get_image_as_numpy
 ASSESS_IMAGE_QUALITY_DESC = """\
 Scores an image's clarity and classifies it as Clear, Medium, or Blurry. Use for sharpness questions; content questions go to `check_image_tool`.
 
-Prefer `clarity_level` for decisions; the raw PIQE / BRISQUE / CPBD scores (0–100, lower is better) are for justifying a marginal verdict.\
+Prefer `clarity_level` for compliance decisions: Clear = compliant, Medium = marginal (mention but do not fail), Blurry = violation. The raw PIQE / BRISQUE / CPBD scores are for justifying a marginal verdict only.\
 """
 
 

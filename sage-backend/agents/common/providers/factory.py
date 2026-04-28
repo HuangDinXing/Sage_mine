@@ -41,7 +41,7 @@ class ModelFactory:
 
     _size_defaults: ClassVar[dict[str, dict[str, object]]] = {
         "small": {"timeout": 90, "max_retries": 1, "thinking_level": "low"},
-        "large": {"timeout": 180, "max_retries": 1},
+        "large": {"timeout": 180, "max_retries": 1, "thinking_level": "medium"},
     }
 
     @classmethod
