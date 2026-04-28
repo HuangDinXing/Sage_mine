@@ -4,6 +4,7 @@ from .thesis_image_search_tool import thesis_image_search_tool
 from .thesis_line_context_tool import read_lines
 from .thesis_punctuation_check_tool import thesis_punctuation_check_tool
 from .thesis_section_tool import read_section
+from .thesis_table_search_tool import thesis_table_search_tool
 from .thesis_toc_tool import thesis_toc_tool
 
 __all__ = [
@@ -13,5 +14,6 @@ __all__ = [
     "thesis_formula_search_tool",
     "thesis_image_search_tool",
     "thesis_punctuation_check_tool",
+    "thesis_table_search_tool",
     "thesis_toc_tool",
 ]

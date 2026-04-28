@@ -24,6 +24,7 @@ from agents.tools.retrieval import (
     thesis_formula_search_tool,
     thesis_image_search_tool,
     thesis_punctuation_check_tool,
+    thesis_table_search_tool,
     thesis_toc_tool,
 )
 from agents.tools.style_reader import (
@@ -189,6 +190,7 @@ Audit the thesis for violations of this rule.
                     thesis_image_search_tool,
                     thesis_formula_search_tool,
                     thesis_punctuation_check_tool,
+                    thesis_table_search_tool,
                 ],
                 middleware=[
                     TodoListMiddleware(),
