@@ -8,18 +8,11 @@ class ReviewIssueLLM(BaseModel):
 
     location: str = Field(
         title="Issue location",
-        description=(
-            "Semantic path to where the violation occurs "
-            "(e.g., 第三章 > 第 3.2 節 > 圖 3-1). Never a bare line number."
-        ),
+        description="Semantic path to the violation, broadest to narrowest.",
     )
     explanation: str = Field(
         title="Explanation",
-        description=(
-            "The exact text or element that violates the rule, plus one sentence "
-            "stating how it violates. No hedging words (may, possibly, likely), "
-            "no background, no generalization."
-        ),
+        description="The exact violating text or element, plus one sentence on how it violates.",
     )
     suggestion: str = Field(
         title="Suggestion",

@@ -160,29 +160,44 @@ class ThesisParser:
         content = state["content"]
         provider_config = state["provider_config"]
 
-        model = ModelFactory.create_chat_model(config=provider_config, size="small")
-        structured_llm = model.with_structured_output(MetadataExtraction)
+        try:
+            model = ModelFactory.create_chat_model(
+                config=provider_config,
+                size="small",
+            )
+            structured_llm = model.with_structured_output(MetadataExtraction)
 
-        prompt = ChatPromptTemplate.from_messages(
-            [
-                ("system", METADATA_SYSTEM_PROMPT),
-                ("human", "以下是論文的前言區域內容：\n\n{content}"),
-            ],
-        )
+            prompt = ChatPromptTemplate.from_messages(
+                [
+                    ("system", METADATA_SYSTEM_PROMPT),
+                    ("human", "以下是論文的前言區域內容：\n\n{content}"),
+                ],
+            )
 
-        chain = (prompt | structured_llm).with_retry(
-            stop_after_attempt=3,
-            wait_exponential_jitter=True,
-        )
+            chain = (prompt | structured_llm).with_retry(
+                stop_after_attempt=3,
+                wait_exponential_jitter=True,
+            )
 
-        result = await chain.ainvoke(
-            {"content": content},
-            config=RunnableConfig(
-                tags=["thesis_parser", "metadata"],
-                metadata={"content_length": len(content)},
-            ),
-        )
-        extraction = cast("MetadataExtraction", result)
+            result = await chain.ainvoke(
+                {"content": content},
+                config=RunnableConfig(
+                    tags=["thesis_parser", "metadata"],
+                    metadata={"content_length": len(content)},
+                ),
+            )
+            extraction = cast("MetadataExtraction", result)
+        except Exception:
+            logger.exception(
+                "metadata_extraction_failed",
+                content_length=len(content),
+            )
+            return {
+                "title": "",
+                "abstract": "",
+                "authors": [],
+                "keywords": [],
+            }
 
         logger.info(
             "metadata_extraction_completed",
@@ -206,29 +221,39 @@ class ThesisParser:
         content = state["content"]
         provider_config = state["provider_config"]
 
-        model = ModelFactory.create_chat_model(config=provider_config, size="small")
-        structured_llm = model.with_structured_output(ReferencesExtraction)
+        try:
+            model = ModelFactory.create_chat_model(
+                config=provider_config,
+                size="small",
+            )
+            structured_llm = model.with_structured_output(ReferencesExtraction)
 
-        prompt = ChatPromptTemplate.from_messages(
-            [
-                ("system", REFERENCES_SYSTEM_PROMPT),
-                ("human", "以下是論文的參考文獻章節內容：\n\n{content}"),
-            ],
-        )
+            prompt = ChatPromptTemplate.from_messages(
+                [
+                    ("system", REFERENCES_SYSTEM_PROMPT),
+                    ("human", "以下是論文的參考文獻章節內容：\n\n{content}"),
+                ],
+            )
 
-        chain = (prompt | structured_llm).with_retry(
-            stop_after_attempt=3,
-            wait_exponential_jitter=True,
-        )
+            chain = (prompt | structured_llm).with_retry(
+                stop_after_attempt=3,
+                wait_exponential_jitter=True,
+            )
 
-        result = await chain.ainvoke(
-            {"content": content},
-            config=RunnableConfig(
-                tags=["thesis_parser", "references"],
-                metadata={"content_length": len(content)},
-            ),
-        )
-        extraction = cast("ReferencesExtraction", result)
+            result = await chain.ainvoke(
+                {"content": content},
+                config=RunnableConfig(
+                    tags=["thesis_parser", "references"],
+                    metadata={"content_length": len(content)},
+                ),
+            )
+            extraction = cast("ReferencesExtraction", result)
+        except Exception:
+            logger.exception(
+                "references_extraction_failed",
+                content_length=len(content),
+            )
+            return {"references": []}
 
         logger.info(
             "references_extraction_completed",
@@ -244,29 +269,46 @@ class ThesisParser:
         content = state["content"]
         provider_config = state["provider_config"]
 
-        model = ModelFactory.create_chat_model(config=provider_config, size="large")
-        structured_llm = model.with_structured_output(ThesisExtraction)
+        try:
+            model = ModelFactory.create_chat_model(
+                config=provider_config,
+                size="large",
+            )
+            structured_llm = model.with_structured_output(ThesisExtraction)
 
-        prompt = ChatPromptTemplate.from_messages(
-            [
-                ("system", FULL_EXTRACTION_SYSTEM_PROMPT),
-                ("human", "內容如下：\n\n{content}"),
-            ],
-        )
+            prompt = ChatPromptTemplate.from_messages(
+                [
+                    ("system", FULL_EXTRACTION_SYSTEM_PROMPT),
+                    ("human", "內容如下：\n\n{content}"),
+                ],
+            )
 
-        chain = (prompt | structured_llm).with_retry(
-            stop_after_attempt=3,
-            wait_exponential_jitter=True,
-        )
+            chain = (prompt | structured_llm).with_retry(
+                stop_after_attempt=3,
+                wait_exponential_jitter=True,
+            )
 
-        result = await chain.ainvoke(
-            {"content": content},
-            config=RunnableConfig(
-                tags=["thesis_parser", "full"],
-                metadata={"content_length": len(content)},
-            ),
-        )
-        extraction = cast("ThesisExtraction", result)
+            result = await chain.ainvoke(
+                {"content": content},
+                config=RunnableConfig(
+                    tags=["thesis_parser", "full"],
+                    metadata={"content_length": len(content)},
+                ),
+            )
+            extraction = cast("ThesisExtraction", result)
+        except Exception:
+            logger.exception(
+                "full_extraction_failed",
+                content_length=len(content),
+            )
+            return {
+                "title": "",
+                "abstract": "",
+                "acknowledgement": "",
+                "authors": [],
+                "keywords": [],
+                "references": [],
+            }
 
         logger.info(
             "full_extraction_completed",

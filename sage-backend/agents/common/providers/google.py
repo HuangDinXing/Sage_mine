@@ -21,6 +21,12 @@ class GoogleChatProvider(BaseChatProvider):
         self._max_retries = (
             int(max_retries) if isinstance(max_retries, (int, str)) else 2
         )
+        thinking_level = kwargs.get("thinking_level")
+        self._thinking_level = (
+            thinking_level
+            if thinking_level in {"minimal", "low", "medium", "high"}
+            else None
+        )
 
     def create(self) -> BaseChatModel:
         api_key = self._api_key if isinstance(self._api_key, str) else None
@@ -29,13 +35,16 @@ class GoogleChatProvider(BaseChatProvider):
             if isinstance(self._temperature, (int, float, str))
             else 0.0
         )
-        return ChatGoogleGenerativeAI(
-            model=self._model,
-            api_key=api_key,
-            temperature=temperature,
-            timeout=self._timeout,
-            max_retries=self._max_retries,
-        )
+        kwargs: dict[str, object] = {
+            "model": self._model,
+            "api_key": api_key,
+            "temperature": temperature,
+            "timeout": self._timeout,
+            "max_retries": self._max_retries,
+        }
+        if self._thinking_level is not None:
+            kwargs["thinking_level"] = self._thinking_level
+        return ChatGoogleGenerativeAI(**kwargs)
 
     @staticmethod
     async def list_models(**kwargs: object) -> list[ModelInfo]:

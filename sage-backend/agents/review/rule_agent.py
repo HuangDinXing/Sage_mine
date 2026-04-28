@@ -7,7 +7,7 @@ from langgraph.store.base import BaseStore
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.recursion_guard import RecursionGuard
+from agents.common.error_boundary import RunnableErrorBoundary
 from agents.review.error_handling import create_error_response, create_timeout_response
 from agents.review.prompts import (
     IMAGE_CHECKER_DESC,
@@ -23,6 +23,8 @@ from agents.tools.retrieval import (
     read_lines,
     thesis_formula_search_tool,
     thesis_image_search_tool,
+    thesis_punctuation_check_tool,
+    thesis_table_search_tool,
     thesis_toc_tool,
 )
 from agents.tools.style_reader import (
@@ -41,6 +43,10 @@ _LANGUAGE_LABEL_MAP = {
 }
 
 
+def _resolve_language_label(language: Language) -> str:
+    return _LANGUAGE_LABEL_MAP.get(language, _LANGUAGE_LABEL_MAP[Language.ZH_TW])
+
+
 class RuleAnalysisResponse(BaseModel):
     issues: list[ReviewIssueLLM] = Field(
         description="List of review issues found, or empty if none.",
@@ -56,7 +62,11 @@ class RuleAgent:
         self._config = config
         self._store = store
 
-    def __build_analysis_message(self, rule: Rule) -> HumanMessage:
+    def __build_analysis_message(
+        self,
+        rule: Rule,
+        language_label: str,
+    ) -> HumanMessage:
         body = f"""\
 Audit the thesis for violations of this rule.
 
@@ -65,6 +75,7 @@ Audit the thesis for violations of this rule.
 """
         if rule.additional:
             body += f"\n\n<additional>\n{rule.additional}\n</additional>"
+        body += f"\n\nReport language: {language_label}."
         return HumanMessage(body)
 
     def __create_agent(
@@ -105,10 +116,7 @@ Audit the thesis for violations of this rule.
             size="small",
         )
 
-        language_label = _LANGUAGE_LABEL_MAP.get(
-            user_config.language,
-            _LANGUAGE_LABEL_MAP[Language.ZH_TW],
-        )
+        language_label = _resolve_language_label(user_config.language)
         task_executor_prompt = TASK_EXECUTOR_SYSTEM_PROMPT.format(
             language_label=language_label,
         )
@@ -120,8 +128,15 @@ Audit the thesis for violations of this rule.
         )
         rule_agent_prompt = RULE_AGENT_PROMPT.format(language_label=language_label)
 
-        task_executor_runnable = RecursionGuard(
-            create_agent(
+        sub_agent_summarization = SummarizationMiddleware(
+            model=sub_agent_model,
+            trigger=("tokens", 80000),
+            keep=("messages", 6),
+            trim_tokens_to_summarize=None,
+        )
+
+        task_executor_runnable = RunnableErrorBoundary(
+            create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
                     thesis_toc_tool,
@@ -129,37 +144,40 @@ Audit the thesis for violations of this rule.
                     grep_thesis_tool,
                 ],
                 system_prompt=task_executor_prompt,
+                middleware=[sub_agent_summarization],
                 context_schema=AgentContext,
                 store=self._store,
-            ).with_config({"recursion_limit": 30}),
+            ).with_config({"recursion_limit": 80}),
             name="task-executor",
         )
 
-        style_checker_runnable = RecursionGuard(
-            create_agent(
+        style_checker_runnable = RunnableErrorBoundary(
+            create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
                     read_thesis_style_tool,
                     detect_cross_page_tables_tool,
                 ],
                 system_prompt=style_checker_prompt,
+                middleware=[sub_agent_summarization],
                 context_schema=AgentContext,
                 store=self._store,
-            ).with_config({"recursion_limit": 30}),
+            ).with_config({"recursion_limit": 80}),
             name="style-checker",
         )
 
-        image_checker_runnable = RecursionGuard(
-            create_agent(
+        image_checker_runnable = RunnableErrorBoundary(
+            create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
                     check_image_tool,
                     assess_image_quality_tool,
                 ],
                 system_prompt=image_checker_prompt,
+                middleware=[sub_agent_summarization],
                 context_schema=AgentContext,
                 store=self._store,
-            ).with_config({"recursion_limit": 30}),
+            ).with_config({"recursion_limit": 80}),
             name="image-checker",
         )
 
@@ -171,6 +189,8 @@ Audit the thesis for violations of this rule.
                     thesis_toc_tool,
                     thesis_image_search_tool,
                     thesis_formula_search_tool,
+                    thesis_punctuation_check_tool,
+                    thesis_table_search_tool,
                 ],
                 middleware=[
                     TodoListMiddleware(),
@@ -202,7 +222,7 @@ Audit the thesis for violations of this rule.
                     ),
                     SummarizationMiddleware(
                         model=sub_agent_model,
-                        trigger=("tokens", 170000),
+                        trigger=("tokens", 100000),
                         keep=("messages", 6),
                         trim_tokens_to_summarize=None,
                     ),
@@ -213,7 +233,6 @@ Audit the thesis for violations of this rule.
                 store=self._store,
             )
             .with_config({"recursion_limit": 100})
-            .with_retry(stop_after_attempt=3, wait_exponential_jitter=True)
         )
 
     async def ainvoke(
@@ -228,6 +247,7 @@ Audit the thesis for violations of this rule.
         user_id = context.user_config.user_id
         thesis_id = context.thesis_id
         language = context.user_config.language
+        language_label = _resolve_language_label(language)
 
         try:
             logger.info(
@@ -242,7 +262,9 @@ Audit the thesis for violations of this rule.
             result = await asyncio.wait_for(
                 agent.ainvoke(
                     input={
-                        "messages": [self.__build_analysis_message(rule)],
+                        "messages": [
+                            self.__build_analysis_message(rule, language_label),
+                        ],
                     },
                     context=context,
                     config={
