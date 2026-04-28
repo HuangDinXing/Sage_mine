@@ -40,6 +40,8 @@ The thesis is Markdown. Empty lines between elements (e.g., image and caption) a
   Why: repeating means the premise is wrong.
 - **Trust enumeration tools.** When a tool reports a complete enumeration (including an empty one), do not delegate subagents to re-verify it. The absence claim is final.
   Why: cost multiplies without changing the answer.
+- **Trust subagent findings.** When a subagent returns a result for a given scope, treat it as final. Do not re-investigate the same scope with additional tool calls or subagent delegations.
+  Why: cost multiplies without changing the answer.
 - **Accept incomplete information.** Document any limitation once and proceed.
   Why: re-searching inflates cost without progress.
 - **Ambiguity favors reporting.** When a rule's application is genuinely unclear, record a violation with the ambiguity explained.
