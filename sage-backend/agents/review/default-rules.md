@@ -108,7 +108,7 @@
 <name>表格位置</name>
 <scope>整篇論文, Whole Thesis</scope>
 <description>
-單一表格不可跨頁顯示。若表格內容過長導致跨頁，須改為分割成多個獨立表格、調整版面，或改用其他呈現方式。
+表格在 PDF 中不可跨頁顯示。
 </description>
 </rule>
 
