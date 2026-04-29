@@ -91,6 +91,8 @@ class PureLLMReviewer:
         )
         chain = prompt | structured_llm
 
+        title_label = thesis.title[:80]
+
         try:
             raw = await asyncio.wait_for(
                 chain.ainvoke(
@@ -98,6 +100,18 @@ class PureLLMReviewer:
                         "language_label": language_label,
                         "rules": rules_text,
                         "thesis": thesis_context,
+                    },
+                    config={
+                        "run_name": f"PureLLMReview: {title_label}",
+                        "tags": [f"thesis:{title_label}"],
+                        "metadata": {
+                            "thesis_id": str(thesis.id),
+                            "thesis_title": thesis.title,
+                            "user_id": str(user_config.user_id),
+                            "language": user_config.language.value,
+                            "rules_count": len(rules),
+                            "reviewer": "pure_llm",
+                        },
                     },
                 ),
                 timeout=self._config.rule_analysis_timeout,
