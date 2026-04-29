@@ -1,5 +1,7 @@
 """Pydantic model for review issues."""
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -24,4 +26,9 @@ class ReviewIssue(ReviewIssueLLM):
     rule_type: str = Field(
         title="Rule type",
         description="The rule that was violated.",
+    )
+    source: Literal["agent", "pure_llm"] = Field(
+        default="agent",
+        title="Source",
+        description="The reviewer that produced this issue.",
     )

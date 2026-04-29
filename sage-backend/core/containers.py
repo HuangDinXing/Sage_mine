@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from agents.common.notification import Notification
     from agents.common.task_manager import TaskManager
     from agents.parser.thesis_parser import ThesisParser
+    from agents.review.pure_llm_reviewer import PureLLMReviewer
     from agents.review.reviewer import Reviewer
     from agents.review.rule_agent import RuleAgent
     from services.review_service import ReviewService
@@ -163,6 +164,10 @@ class ApplicationContainer(containers.DeclarativeContainer):
         rule_agent=rule_agent,
         store=thesis_store,
     )
+    pure_llm_reviewer: providers.Factory[PureLLMReviewer] = providers.Factory(
+        "agents.review.pure_llm_reviewer.PureLLMReviewer",
+        config=config,
+    )
 
     # ==========================================================================
     # Background Services (manage their own sessions)
@@ -180,5 +185,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "services.review_service.ReviewService",
         database=database,
         reviewer=reviewer,
+        pure_llm_reviewer=pure_llm_reviewer,
         config=config,
     )

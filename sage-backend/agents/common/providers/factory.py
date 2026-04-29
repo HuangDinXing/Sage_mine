@@ -62,18 +62,23 @@ class ModelFactory:
         cls,
         config: ProviderConfig,
         size: Literal["large", "small"],
+        timeout: int | None = None,
     ) -> BaseChatModel:
         model_name = (
             config.chat_model_large if size == "large" else config.chat_model_small
         )
         provider_class = cls._get_chat_provider(config.provider)
 
+        size_defaults = {**cls._size_defaults[size]}
+        if timeout is not None:
+            size_defaults["timeout"] = timeout
+
         provider_instance = provider_class(
             model=model_name,
             **config.model_dump(
                 exclude={"provider", "chat_model_large", "chat_model_small"},
             ),
-            **cls._size_defaults[size],
+            **size_defaults,
         )
 
         model = provider_instance.create()
