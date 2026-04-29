@@ -72,6 +72,10 @@ class PureLLMReviewer:
             rules_count=len(rules),
         )
 
+        if user_config.provider_config is None:
+            logger.warning("pure_llm_review_skipped_no_provider", thesis_id=str(thesis.id))
+            return []
+
         model = ModelFactory.create_chat_model(
             config=user_config.provider_config,
             size="large",
@@ -88,7 +92,7 @@ class PureLLMReviewer:
         chain = prompt | structured_llm
 
         try:
-            result: _PureLLMReviewResponse = await asyncio.wait_for(
+            raw = await asyncio.wait_for(
                 chain.ainvoke(
                     {
                         "language_label": language_label,
@@ -98,6 +102,7 @@ class PureLLMReviewer:
                 ),
                 timeout=self._config.rule_analysis_timeout,
             )
+            result: _PureLLMReviewResponse = raw  # type: ignore[assignment]
         except TimeoutError:
             logger.warning(
                 "pure_llm_review_timeout",
