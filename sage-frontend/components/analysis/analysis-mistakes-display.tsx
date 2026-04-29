@@ -1,6 +1,6 @@
-import { useMemo } from "react"
+import React, { useMemo } from "react"
 
-import { AlertCircle, Search } from "lucide-react"
+import { AlertCircle, Bot, Brain, Search } from "lucide-react"
 
 import {
   Accordion,
@@ -11,12 +11,35 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import type { ThesisMistake } from "@/types/analysis"
+import type { MistakeSource, ThesisMistake } from "@/types/analysis"
 
 import { truncateText } from "./analysis-utils"
 
 const getMistakeKey = (mistake: ThesisMistake, index: number): string => {
   return `${mistake.rule_type}-${mistake.location}-${index}`
+}
+
+const SOURCE_CONFIG: Record<MistakeSource, { label: string; icon: React.ReactNode; className: string }> = {
+  agent: {
+    label: "Agent",
+    icon: <Bot className="h-3 w-3" />,
+    className: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
+  },
+  pure_llm: {
+    label: "LLM",
+    icon: <Brain className="h-3 w-3" />,
+    className: "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950 dark:text-purple-300",
+  },
+}
+
+const SourceBadge = ({ source }: { source: MistakeSource }) => {
+  const config = SOURCE_CONFIG[source]
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${config.className}`}>
+      {config.icon}
+      {config.label}
+    </span>
+  )
 }
 
 const MistakeList = ({ mistakes }: { mistakes: ThesisMistake[] }) => {
@@ -29,9 +52,12 @@ const MistakeList = ({ mistakes }: { mistakes: ThesisMistake[] }) => {
             <AccordionTrigger className="hover:no-underline">
               <div className="flex w-full items-center justify-between gap-3 text-left">
                 <div className="flex flex-col gap-2">
-                  <Badge variant="outline" className="w-fit  truncate font-mono text-xs">
-                    {mistake.location}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="w-fit truncate font-mono text-xs">
+                      {mistake.location}
+                    </Badge>
+                    <SourceBadge source={mistake.source} />
+                  </div>
                   <p className="text-sm text-muted-foreground group-data-[state=open]:hidden">
                     {truncateText(mistake.explanation, 100)}
                   </p>
