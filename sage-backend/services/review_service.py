@@ -1,7 +1,9 @@
+import asyncio
 from uuid import UUID
 
 import structlog
 
+from agents.review.pure_llm_reviewer import PureLLMReviewer
 from agents.review.reviewer import Reviewer
 from core.uow import UnitOfWork
 from db.database import Database
@@ -23,10 +25,12 @@ class ReviewService:
         self,
         database: Database,
         reviewer: Reviewer,
+        pure_llm_reviewer: PureLLMReviewer,
         config: Config,
     ):
         self._database = database
         self._reviewer = reviewer
+        self._pure_llm_reviewer = pure_llm_reviewer
         self._config = config
 
     async def trigger_review(
@@ -171,9 +175,13 @@ class ReviewService:
             user_config_service = UserConfigService(uow)
             user_config = await user_config_service.get_or_create_config(user_id)
 
-        issues = await self._reviewer.ainvoke(
-            thesis=thesis,
-            user_config=user_config,
+        agent_issues, pure_llm_issues = await asyncio.gather(
+            self._reviewer.ainvoke(thesis=thesis, user_config=user_config),
+            self._pure_llm_reviewer.ainvoke(thesis=thesis, user_config=user_config),
+        )
+        issues = (
+            [i.model_copy(update={"source": "agent"}) for i in agent_issues]
+            + [i.model_copy(update={"source": "pure_llm"}) for i in pure_llm_issues]
         )
 
         await self._update_task(

@@ -67,16 +67,71 @@ const escapeCSVField = (field: string): string => {
   return `"${field.replace(/"/g, '""')}"`
 }
 
-export const generateCSV = (mistakes: ThesisMistake[]): string => {
-  const headers = ["Mistake Type", "Location", "Description", "Suggestion"]
-  const rows = mistakes.map(m => [m.rule_type, m.location, m.explanation, m.suggestion])
+const SOURCE_LABEL: Record<string, string> = {
+  agent: "Agent",
+  pure_llm: "LLM",
+}
 
-  const csvContent = [
+const buildSummarySection = (mistakes: ThesisMistake[]): string => {
+  const sageMistakes = mistakes.filter(m => m.source === "agent")
+  const llmMistakes = mistakes.filter(m => m.source === "pure_llm")
+
+  const sageRules = new Set(sageMistakes.map(m => m.rule_type))
+  const llmRules = new Set(llmMistakes.map(m => m.rule_type))
+  const coverage = sageRules.size > 0 ? (llmRules.size / sageRules.size).toFixed(4) : "N/A"
+
+  const ruleCounts: Record<string, { agent: number; pure_llm: number }> = {}
+  mistakes.forEach(m => {
+    if (!ruleCounts[m.rule_type]) ruleCounts[m.rule_type] = { agent: 0, pure_llm: 0 }
+    ruleCounts[m.rule_type][m.source]++
+  })
+
+  const lines: string[] = [
+    "",
+    escapeCSVField("=== Summary ===") + ",,,,,",
+    "",
+    escapeCSVField("[ Rule Coverage ]") + ",,,,,",
+    `${escapeCSVField("SAGE 觸發的唯一規則數 |R_SAGE|")},${escapeCSVField(String(sageRules.size))},,,,`,
+    `${escapeCSVField("Naive LLM 觸發的唯一規則數 |R_Naive|")},${escapeCSVField(String(llmRules.size))},,,,`,
+    `${escapeCSVField("Rule Coverage (|R_Naive| / |R_SAGE|)")},${escapeCSVField(coverage)},,,,`,
+    "",
+    escapeCSVField("[ 來源統計 ]") + ",,,,,",
+    `${escapeCSVField("SAGE 總項目數")},${escapeCSVField(String(sageMistakes.length))},,,,`,
+    `${escapeCSVField("Naive LLM 總項目數")},${escapeCSVField(String(llmMistakes.length))},,,,`,
+    "",
+    escapeCSVField("[ 每條規則觸發次數 ]") + ",,,,,",
+    `${escapeCSVField("Rule Type")},${escapeCSVField("SAGE")},${escapeCSVField("Naive LLM")},${escapeCSVField("Total")},,,`,
+    ...Object.entries(ruleCounts).map(([rule, counts]) =>
+      [
+        escapeCSVField(rule),
+        escapeCSVField(String(counts.agent)),
+        escapeCSVField(String(counts.pure_llm)),
+        escapeCSVField(String(counts.agent + counts.pure_llm)),
+        ",,",
+      ].join(","),
+    ),
+  ]
+
+  return lines.join("\n")
+}
+
+export const generateCSV = (mistakes: ThesisMistake[]): string => {
+  const headers = ["Mistake Type", "Source", "Location", "Description", "Suggestion", "備註"]
+  const rows = mistakes.map(m => [
+    m.rule_type,
+    SOURCE_LABEL[m.source] ?? m.source,
+    m.location,
+    m.explanation,
+    m.suggestion,
+    "",
+  ])
+
+  const dataSection = [
     headers.join(","),
     ...rows.map(row => row.map(escapeCSVField).join(",")),
   ].join("\n")
 
-  return csvContent
+  return dataSection + buildSummarySection(mistakes)
 }
 
 export const downloadFile = (content: string, filename: string, mimeType: string): void => {

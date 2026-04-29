@@ -1,10 +1,13 @@
 export type ReviewTaskStatus = "pending" | "processing" | "completed" | "failed"
 
+export type MistakeSource = "agent" | "pure_llm"
+
 export interface ThesisMistake {
   rule_type: string
   location: string
   explanation: string
   suggestion: string
+  source: MistakeSource
 }
 
 export interface ReviewTaskResult {
