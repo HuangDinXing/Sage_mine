@@ -1,7 +1,9 @@
 import asyncio
+import base64
+from pathlib import Path
 
 import structlog
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from agents.review.prompts import PURE_LLM_REVIEWER_PROMPT
@@ -53,6 +55,43 @@ class PureLLMReviewer:
     def __init__(self, config: Config) -> None:
         self._config = config
 
+    def _build_messages(
+        self,
+        rules: list[Rule],
+        thesis: ThesisResponse,
+        user_config: UserConfigResponse,
+    ) -> list[SystemMessage | HumanMessage]:
+        rules_text = "<rules>\n" + rules_to_string(rules) + "\n</rules>"
+
+        language_label = _resolve_language_label(user_config.language)
+
+        system_content = PURE_LLM_REVIEWER_PROMPT.format(language_label=language_label)
+        system = SystemMessage(content=system_content)
+
+        pdf_path = thesis.absolute_pdf_path
+
+        if pdf_path is not None and Path(pdf_path).is_file():
+            logger.info("pure_llm_review_using_pdf", thesis_id=str(thesis.id))
+
+            with Path(pdf_path).open("rb") as f:
+                pdf_data = base64.standard_b64encode(f.read()).decode("utf-8")
+
+            human = HumanMessage(
+                content=[
+                    {"type": "text", "text": rules_text},
+                    {
+                        "type": "media",
+                        "mime_type": "application/pdf",
+                        "data": pdf_data,
+                    },
+                ],
+            )
+        else:
+            thesis_context = f"<thesis>\n{thesis.content}\n</thesis>"
+            human = HumanMessage(content=f"{rules_text}\n\n{thesis_context}")
+
+        return [system, human]
+
     async def ainvoke(
         self,
         thesis: ThesisResponse,
@@ -60,10 +99,9 @@ class PureLLMReviewer:
     ) -> list[ReviewIssue]:
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
 
-        rules: list[Rule] = user_config.custom_rules if user_config.custom_rules else parse_rules()
-        rules_text = "<rules>\n" + rules_to_string(rules) + "\n</rules>"
-        thesis_context = f"<thesis>\n{thesis.content}\n</thesis>"
-        language_label = _resolve_language_label(user_config.language)
+        rules: list[Rule] = (
+            user_config.custom_rules if user_config.custom_rules else parse_rules()
+        )
 
         logger.info(
             "pure_llm_review_started",
@@ -73,7 +111,10 @@ class PureLLMReviewer:
         )
 
         if user_config.provider_config is None:
-            logger.warning("pure_llm_review_skipped_no_provider", thesis_id=str(thesis.id))
+            logger.warning(
+                "pure_llm_review_skipped_no_provider",
+                thesis_id=str(thesis.id),
+            )
             return []
 
         model = ModelFactory.create_chat_model(
@@ -83,24 +124,14 @@ class PureLLMReviewer:
         )
         structured_llm = model.with_structured_output(_PureLLMReviewResponse)
 
-        prompt = ChatPromptTemplate.from_messages(
-            [
-                ("system", PURE_LLM_REVIEWER_PROMPT),
-                ("human", "{rules}\n\n{thesis}"),
-            ],
-        )
-        chain = prompt | structured_llm
-
         title_label = thesis.title[:80]
+
+        messages = self._build_messages(rules, thesis, user_config)
 
         try:
             raw = await asyncio.wait_for(
-                chain.ainvoke(
-                    {
-                        "language_label": language_label,
-                        "rules": rules_text,
-                        "thesis": thesis_context,
-                    },
+                structured_llm.ainvoke(
+                    messages,
                     config={
                         "run_name": f"PureLLMReview: {title_label}",
                         "tags": [f"thesis:{title_label}"],
