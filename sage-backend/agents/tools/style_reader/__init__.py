@@ -1,7 +1,7 @@
-from .detect_cross_page_tables_tool import detect_cross_page_tables_tool
-from .read_thesis_style_tool import read_thesis_style_tool
+from .detect_cross_page_tables import detect_cross_page_tables
+from .list_paragraph_styles import list_paragraph_styles
 
 __all__ = [
-    "detect_cross_page_tables_tool",
-    "read_thesis_style_tool",
+    "detect_cross_page_tables",
+    "list_paragraph_styles",
 ]

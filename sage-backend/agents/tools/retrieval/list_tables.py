@@ -12,7 +12,7 @@ THESIS_TABLE_SEARCH_DESC = """\
 Returns every table in the thesis as the complete, final enumeration.
 
 If the response reports no tables, the thesis contains no tables. \
-Do not use `grep_thesis_tool` to re-verify the absence.\
+Do not use `grep` to re-verify the absence.\
 """
 
 _NO_TABLES_MSG = (
@@ -122,7 +122,7 @@ def _enumerate_tables(content: str) -> list[tuple[int, int]]:
 
 
 @tool(description=THESIS_TABLE_SEARCH_DESC)
-async def thesis_table_search_tool(
+async def list_tables(
     runtime: ToolRuntime[AgentContext],
 ) -> list[dict[str, Any]] | str:
     assert runtime.store is not None

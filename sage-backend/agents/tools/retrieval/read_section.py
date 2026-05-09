@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
-from agents.tools.retrieval.thesis_toc_tool import TocItem, extract_toc
+from agents.tools.retrieval.list_headings import TocItem, extract_toc
 
 READ_SECTION_DESC = """\
 Reads a thesis section by heading text (case-insensitive exact match).

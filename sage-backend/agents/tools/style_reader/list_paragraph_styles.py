@@ -124,7 +124,7 @@ def get_thesis_pdf_path(thesis: ThesisResponse) -> str:
 
 
 @tool(description=READ_THESIS_STYLE_DESC)
-async def read_thesis_style_tool(
+async def list_paragraph_styles(
     runtime: ToolRuntime[AgentContext],
 ) -> ThesisStyle | str:
     try:

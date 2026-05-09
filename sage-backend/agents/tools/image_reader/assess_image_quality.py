@@ -11,7 +11,7 @@ from pypiqe import piqe
 from .helpers import get_image_as_numpy
 
 ASSESS_IMAGE_QUALITY_DESC = """\
-Scores an image's clarity and classifies it as Clear, Medium, or Blurry. Use for sharpness questions; content questions go to `check_image_tool`.
+Scores an image's clarity and classifies it as Clear, Medium, or Blurry. Use for sharpness questions; content questions go to `check_image`.
 
 Prefer `clarity_level` for compliance decisions: Clear = compliant, Medium = marginal (mention but do not fail), Blurry = violation. The raw PIQE / BRISQUE / CPBD scores are for justifying a marginal verdict only.\
 """
@@ -135,7 +135,7 @@ def _classify_clarity(
 
 
 @tool(description=ASSESS_IMAGE_QUALITY_DESC, args_schema=AssessImageQualityArgs)
-async def assess_image_quality_tool(image_url: str) -> QualityResult | str:
+async def assess_image_quality(image_url: str) -> QualityResult | str:
     try:
         img = await get_image_as_numpy(image_url)
     except FileNotFoundError:

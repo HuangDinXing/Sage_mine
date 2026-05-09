@@ -8,36 +8,34 @@ from agents.common.thesis_store import get_thesis
 
 from .helpers import build_line_starts, get_line_number
 
-THESIS_IMAGE_SEARCH_DESC = """\
-Returns every image in the thesis as the complete, final enumeration.
+THESIS_FORMULA_SEARCH_DESC = """\
+Returns every formula in the thesis as the complete, final enumeration.
 
-If the response reports no images, the thesis contains no images. Do not use `grep_thesis_tool` to re-verify the absence.\
+If the response reports no formulas, the thesis contains no formulas. Do not use `grep` to re-verify the absence.\
 """
 
 
-@tool(description=THESIS_IMAGE_SEARCH_DESC)
-async def thesis_image_search_tool(
+@tool(description=THESIS_FORMULA_SEARCH_DESC)
+async def list_formulas(
     runtime: ToolRuntime[AgentContext],
 ) -> list[dict[str, Any]] | str:
-    pattern = r"!\[(.*?)\]\((.*?)\)"
+    pattern = r"\$\$(.*?)\$\$"
     assert runtime.store is not None
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
     content = thesis.content or ""
-    matches = list(re.finditer(pattern, content))
+    matches = list(re.finditer(pattern, content, re.DOTALL))
 
     if not matches:
         return (
-            "The thesis contains no images"
+            "The thesis contains no formulas. "
             "This is the complete enumeration; do not re-check."
         )
 
     # Pre-compute line boundaries for efficient line number lookup
     line_starts = build_line_starts(content)
-
     return [
         {
-            "title": match.group(1),
-            "image_path": match.group(2),
+            "formula": match.group(1).strip(),
             "line_number": get_line_number(line_starts, match.start()),
         }
         for match in matches

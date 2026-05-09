@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from agents.tools.retrieval.thesis_toc_tool import extract_toc
+from agents.tools.retrieval.list_headings import extract_toc
 from schemas import ThesisResponse, ThesisSettingsResponse
 
 # =============================================================================

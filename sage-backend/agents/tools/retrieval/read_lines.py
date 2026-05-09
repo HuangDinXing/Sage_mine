@@ -14,7 +14,7 @@ Reads an inclusive line range [start_line, end_line] from the thesis.
 
 For surrounding context around a single line, pass `start_line=N-k, end_line=N+k`.
 
-Limits: range must be at most {MAX_LINES} lines and the returned content at most {MAX_CHARS} characters. If you exceed either, narrow the range or locate a more specific anchor with `grep_thesis_tool` / `thesis_toc_tool` first.\
+Limits: range must be at most {MAX_LINES} lines and the returned content at most {MAX_CHARS} characters. If you exceed either, narrow the range or locate a more specific anchor with `grep` / `list_headings` first.\
 """
 
 
@@ -61,7 +61,7 @@ async def read_lines(
         return {
             "error": (
                 f"Requested {requested_lines} lines exceeds limit of {MAX_LINES}. "
-                f"Narrow the range, or use `grep_thesis_tool` / `thesis_toc_tool` "
+                f"Narrow the range, or use `grep` / `list_headings` "
                 f"to locate the relevant segment first."
             ),
         }
@@ -74,7 +74,7 @@ async def read_lines(
             "error": (
                 f"Selected range produced {len(content_str)} characters, "
                 f"exceeding limit of {MAX_CHARS}. Narrow the range, or use "
-                f"`grep_thesis_tool` to find a more specific anchor."
+                f"`grep` to find a more specific anchor."
             ),
         }
 

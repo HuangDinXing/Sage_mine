@@ -9,7 +9,7 @@ from .helpers import build_line_starts, get_line_number
 
 THESIS_PUNCTUATION_CHECK_DESC = """\
 Deterministic checker for the 標點符號格式 rule. One call returns the complete \
-list of violations across the whole thesis. Do not re-verify with grep_thesis_tool.\
+list of violations across the whole thesis. Do not re-verify with `grep`.\
 """
 
 
@@ -195,7 +195,7 @@ def _check_cjk_ascii_spacing(
 
 
 @tool(description=THESIS_PUNCTUATION_CHECK_DESC)
-async def thesis_punctuation_check_tool(
+async def check_punctuation(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
     assert runtime.store is not None

@@ -9,7 +9,7 @@ from agents.common.providers.factory import ModelFactory
 from .helpers import get_image_base64
 
 CHECK_IMAGE_DESC = """\
-Analyzes an image with a vision model to answer a specific question about its visible content. For sharpness or blur questions, use `assess_image_quality_tool` instead.\
+Analyzes an image with a vision model to answer a specific question about its visible content. For sharpness or blur questions, use `assess_image_quality` instead.\
 """
 
 
@@ -25,7 +25,7 @@ class CheckImageArgs(BaseModel):
 
 
 @tool(description=CHECK_IMAGE_DESC, args_schema=CheckImageArgs)
-async def check_image_tool(
+async def check_image(
     image_url: str,
     request: str,
     return_description: str,

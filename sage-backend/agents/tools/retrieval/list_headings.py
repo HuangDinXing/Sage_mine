@@ -14,7 +14,7 @@ Returns every heading in the thesis as the complete, final enumeration.
 
 Each item's `end_line` covers the section's full subtree — it stops at the line before the next heading of equal or higher level, so `(line_number, end_line)` bounds the whole section including all its subsections.
 
-If the response reports no headings, the thesis contains no sections. Do not use `grep_thesis_tool` to re-verify the absence.\
+If the response reports no headings, the thesis contains no sections. Do not use `grep` to re-verify the absence.\
 """
 
 
@@ -127,7 +127,7 @@ def _extract_text_from_children(children: list[Any]) -> str:
 
 
 @tool(description=THESIS_TOC_DESC)
-async def thesis_toc_tool(
+async def list_headings(
     runtime: ToolRuntime[AgentContext],
 ) -> list[TocItem] | str:
     assert runtime.store is not None

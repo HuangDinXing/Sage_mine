@@ -1,19 +1,19 @@
-from .thesis_formula_search_tool import thesis_formula_search_tool
-from .thesis_grep_tool import grep_thesis_tool
-from .thesis_image_search_tool import thesis_image_search_tool
-from .thesis_line_context_tool import read_lines
-from .thesis_punctuation_check_tool import thesis_punctuation_check_tool
-from .thesis_section_tool import read_section
-from .thesis_table_search_tool import thesis_table_search_tool
-from .thesis_toc_tool import thesis_toc_tool
+from .check_punctuation import check_punctuation
+from .grep import grep
+from .list_formulas import list_formulas
+from .list_headings import list_headings
+from .list_images import list_images
+from .list_tables import list_tables
+from .read_lines import read_lines
+from .read_section import read_section
 
 __all__ = [
-    "grep_thesis_tool",
+    "check_punctuation",
+    "grep",
+    "list_formulas",
+    "list_headings",
+    "list_images",
+    "list_tables",
     "read_lines",
     "read_section",
-    "thesis_formula_search_tool",
-    "thesis_image_search_tool",
-    "thesis_punctuation_check_tool",
-    "thesis_table_search_tool",
-    "thesis_toc_tool",
 ]

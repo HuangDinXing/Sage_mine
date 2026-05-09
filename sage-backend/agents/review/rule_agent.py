@@ -17,17 +17,17 @@ from agents.review.prompts import (
     TEXT_AGENT_DESC,
 )
 from agents.tools.retrieval import (
-    grep_thesis_tool,
+    check_punctuation,
+    grep,
+    list_formulas,
+    list_headings,
+    list_images,
+    list_tables,
     read_lines,
-    thesis_formula_search_tool,
-    thesis_image_search_tool,
-    thesis_punctuation_check_tool,
-    thesis_table_search_tool,
-    thesis_toc_tool,
 )
 from agents.tools.style_reader import (
-    detect_cross_page_tables_tool,
-    read_thesis_style_tool,
+    detect_cross_page_tables,
+    list_paragraph_styles,
 )
 from schemas import Language, Rule
 from schemas.review_task import ReviewIssue, ReviewIssueLLM
@@ -99,11 +99,11 @@ Audit the thesis for violations of this rule.
         )
 
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
-        from agents.tools.image_reader.assess_image_quality_tool import (  # noqa: PLC0415
-            assess_image_quality_tool,
+        from agents.tools.image_reader.assess_image_quality import (  # noqa: PLC0415
+            assess_image_quality,
         )
-        from agents.tools.image_reader.check_image_tool import (  # noqa: PLC0415
-            check_image_tool,
+        from agents.tools.image_reader.check_image import (  # noqa: PLC0415
+            check_image,
         )
 
         rule_agent_model = ModelFactory.create_chat_model(
@@ -130,9 +130,9 @@ Audit the thesis for violations of this rule.
             create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
-                    thesis_toc_tool,
+                    list_headings,
                     read_lines,
-                    grep_thesis_tool,
+                    grep,
                 ],
                 system_prompt=subagent_prompt,
                 middleware=[sub_agent_summarization],
@@ -146,8 +146,8 @@ Audit the thesis for violations of this rule.
             create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
-                    read_thesis_style_tool,
-                    detect_cross_page_tables_tool,
+                    list_paragraph_styles,
+                    detect_cross_page_tables,
                 ],
                 system_prompt=subagent_prompt,
                 middleware=[sub_agent_summarization],
@@ -161,8 +161,8 @@ Audit the thesis for violations of this rule.
             create_agent(  # type: ignore[misc]
                 model=sub_agent_model,
                 tools=[
-                    check_image_tool,
-                    assess_image_quality_tool,
+                    check_image,
+                    assess_image_quality,
                 ],
                 system_prompt=subagent_prompt,
                 middleware=[sub_agent_summarization],
@@ -176,11 +176,11 @@ Audit the thesis for violations of this rule.
             rule_agent_model,
             system_prompt=rule_agent_prompt,
             tools=[
-                thesis_toc_tool,
-                thesis_image_search_tool,
-                thesis_formula_search_tool,
-                thesis_punctuation_check_tool,
-                thesis_table_search_tool,
+                list_headings,
+                list_images,
+                list_formulas,
+                check_punctuation,
+                list_tables,
             ],
             middleware=[
                 TodoListMiddleware(),

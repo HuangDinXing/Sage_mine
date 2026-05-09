@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-from agents.tools.style_reader.read_thesis_style_tool import (
+from agents.tools.style_reader.list_paragraph_styles import (
     ParagraphStyle,
     ThesisStyle,
     build_paragraph,
@@ -71,7 +71,7 @@ class TestReadThesisStyle:
         with pytest.raises(FileNotFoundError):
             read_thesis_style(Path("/nonexistent/file.pdf"))
 
-    @patch("agents.tools.style_reader.read_thesis_style_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.list_paragraph_styles.pymupdf.open")
     def test_invalid_pdf(self, mock_pymupdf_open: Mock, tmp_path: Path) -> None:
         fake_pdf = tmp_path / "invalid.pdf"
         fake_pdf.write_text("not a pdf")
@@ -81,7 +81,7 @@ class TestReadThesisStyle:
         with pytest.raises(ValueError, match="無法讀取 PDF 檔案"):
             read_thesis_style(fake_pdf)
 
-    @patch("agents.tools.style_reader.read_thesis_style_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.list_paragraph_styles.pymupdf.open")
     def test_success(self, mock_pymupdf_open: Mock, tmp_path: Path) -> None:
         test_pdf = tmp_path / "test.pdf"
         test_pdf.write_text("fake pdf")
@@ -99,7 +99,7 @@ class TestReadThesisStyle:
         assert "Hello" in result.paragraphs[0].text
         assert "Arial (12pt)" in result.paragraphs[0].font_summary
 
-    @patch("agents.tools.style_reader.read_thesis_style_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.list_paragraph_styles.pymupdf.open")
     def test_multiple_pages_page_numbers(
         self,
         mock_pymupdf_open: Mock,

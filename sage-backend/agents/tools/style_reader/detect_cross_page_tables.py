@@ -272,7 +272,7 @@ def _find_cross_page_tables(
     return cross_page_elements
 
 
-def detect_cross_page_tables(
+def _detect_cross_page_tables(
     pdf_path: str | Path,
     x_tolerance: float = DEFAULT_X_TOLERANCE,
     col_width_tolerance: float = DEFAULT_COL_WIDTH_TOLERANCE,
@@ -317,7 +317,7 @@ def detect_cross_page_tables(
 
 
 @tool(description=DETECT_CROSS_PAGE_TABLES_DESC)
-async def detect_cross_page_tables_tool(
+async def detect_cross_page_tables(
     runtime: ToolRuntime[AgentContext],
 ) -> dict[str, Any] | str:
     try:
@@ -325,7 +325,7 @@ async def detect_cross_page_tables_tool(
         thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
         pdf_path = _get_thesis_pdf_path(thesis)
 
-        cross_page_tables, total_tables = await asyncio.to_thread(detect_cross_page_tables, pdf_path)
+        cross_page_tables, total_tables = await asyncio.to_thread(_detect_cross_page_tables, pdf_path)
     except Exception as e:
         return f"Failed to detect cross-page tables: {e!s}"
 

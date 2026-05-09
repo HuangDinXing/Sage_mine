@@ -9,7 +9,7 @@ from agents.common.thesis_store import get_thesis
 _MAX_RESULTS = 100
 
 GREP_THESIS_DESC = """\
-Locates lines in the thesis matching a literal keyword. Use it as a locator — not for reading whole sections (combine `thesis_toc_tool` with `read_lines` for that).
+Locates lines in the thesis matching a literal keyword. Use it as a locator — not for reading whole sections (combine `list_headings` with `read_lines` for that).
 
 An empty result only means the pattern did not match; it is not evidence that the content is absent.
 
@@ -33,7 +33,7 @@ class GrepThesisArgs(BaseModel):
     description=GREP_THESIS_DESC,
     args_schema=GrepThesisArgs,
 )
-async def grep_thesis_tool(
+async def grep(
     pattern: str,
     runtime: ToolRuntime[AgentContext],
     case_sensitive: bool = True,  # noqa: FBT001, FBT002

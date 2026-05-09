@@ -3,15 +3,15 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-from agents.tools.style_reader.detect_cross_page_tables_tool import (
+from agents.tools.style_reader.detect_cross_page_tables import (
     ElementType,
     TableInfo,
     _columns_aligned,
+    _detect_cross_page_tables,
     _extract_all_tables,
     _extract_col_positions,
     _find_matching_tables,
     _is_cross_page_table,
-    detect_cross_page_tables,
 )
 
 # Test constants
@@ -93,15 +93,15 @@ class TestDetectCrossPageTables:
     def test_detect_file_not_found(self) -> None:
         """測試偵測不存在的檔案"""
         with pytest.raises(FileNotFoundError, match="PDF 檔案不存在"):
-            detect_cross_page_tables("/nonexistent/file.pdf")
+            _detect_cross_page_tables("/nonexistent/file.pdf")
 
     def test_detect_with_path_object(self) -> None:
         """測試使用 Path 物件偵測檔案"""
         non_existent_path = Path("/nonexistent/file.pdf")
         with pytest.raises(FileNotFoundError, match="PDF 檔案不存在"):
-            detect_cross_page_tables(non_existent_path)
+            _detect_cross_page_tables(non_existent_path)
 
-    @patch("agents.tools.style_reader.detect_cross_page_tables_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.detect_cross_page_tables.pymupdf.open")
     def test_detect_invalid_pdf(
         self,
         mock_pymupdf_open: Mock,
@@ -114,9 +114,9 @@ class TestDetectCrossPageTables:
         mock_pymupdf_open.side_effect = Exception("Invalid PDF")
 
         with pytest.raises(ValueError, match="無法開啟 PDF 檔案"):
-            detect_cross_page_tables(fake_pdf)
+            _detect_cross_page_tables(fake_pdf)
 
-    @patch("agents.tools.style_reader.detect_cross_page_tables_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.detect_cross_page_tables.pymupdf.open")
     def test_detect_empty_pdf(
         self,
         mock_pymupdf_open: Mock,
@@ -132,12 +132,12 @@ class TestDetectCrossPageTables:
         ]
         mock_pymupdf_open.return_value = create_mock_document(pages)
 
-        cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
+        cross_page_tables, total_tables = _detect_cross_page_tables(test_pdf)
 
         assert total_tables == 0
         assert len(cross_page_tables) == 0
 
-    @patch("agents.tools.style_reader.detect_cross_page_tables_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.detect_cross_page_tables.pymupdf.open")
     def test_detect_no_cross_page_tables(
         self,
         mock_pymupdf_open: Mock,
@@ -168,12 +168,12 @@ class TestDetectCrossPageTables:
         ]
         mock_pymupdf_open.return_value = create_mock_document(pages)
 
-        cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
+        cross_page_tables, total_tables = _detect_cross_page_tables(test_pdf)
 
         assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 0
 
-    @patch("agents.tools.style_reader.detect_cross_page_tables_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.detect_cross_page_tables.pymupdf.open")
     def test_detect_cross_page_table_same_columns(
         self,
         mock_pymupdf_open: Mock,
@@ -208,7 +208,7 @@ class TestDetectCrossPageTables:
         ]
         mock_pymupdf_open.return_value = create_mock_document(pages)
 
-        cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
+        cross_page_tables, total_tables = _detect_cross_page_tables(test_pdf)
 
         assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 1
@@ -216,7 +216,7 @@ class TestDetectCrossPageTables:
         assert cross_page_tables[0].start_page == TABLE_START_PAGE_ONE
         assert cross_page_tables[0].end_page == TABLE_END_PAGE_TWO
 
-    @patch("agents.tools.style_reader.detect_cross_page_tables_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.detect_cross_page_tables.pymupdf.open")
     def test_detect_no_cross_page_different_columns(
         self,
         mock_pymupdf_open: Mock,
@@ -245,12 +245,12 @@ class TestDetectCrossPageTables:
         ]
         mock_pymupdf_open.return_value = create_mock_document(pages)
 
-        cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
+        cross_page_tables, total_tables = _detect_cross_page_tables(test_pdf)
 
         assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 0
 
-    @patch("agents.tools.style_reader.detect_cross_page_tables_tool.pymupdf.open")
+    @patch("agents.tools.style_reader.detect_cross_page_tables.pymupdf.open")
     def test_detect_no_cross_page_misaligned(
         self,
         mock_pymupdf_open: Mock,
@@ -279,7 +279,7 @@ class TestDetectCrossPageTables:
         ]
         mock_pymupdf_open.return_value = create_mock_document(pages)
 
-        cross_page_tables, total_tables = detect_cross_page_tables(test_pdf)
+        cross_page_tables, total_tables = _detect_cross_page_tables(test_pdf)
 
         assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 0
