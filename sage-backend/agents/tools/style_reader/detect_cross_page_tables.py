@@ -1,6 +1,5 @@
 import asyncio
 from collections import defaultdict
-from enum import Enum
 from pathlib import Path
 from typing import Any
 
@@ -13,13 +12,7 @@ from agents.common.thesis_store import get_thesis
 from schemas.thesis.thesis import ThesisResponse
 
 
-class ElementType(str, Enum):
-    IMAGE = "image"
-    TABLE = "table"
-
-
 class CrossPageElement(BaseModel):
-    element_type: ElementType = Field(..., description="元素類型 (image/table)")
     start_page: int = Field(..., ge=1, description="起始頁碼 (1-based)")
     end_page: int = Field(..., ge=1, description="結束頁碼 (1-based)")
     bbox_start: tuple[float, float, float, float] = Field(
@@ -260,7 +253,6 @@ def _find_cross_page_tables(
         for curr_tbl, next_tbl in matches:
             cross_page_elements.append(
                 CrossPageElement(
-                    element_type=ElementType.TABLE,
                     start_page=page_num,
                     end_page=next_page,
                     bbox_start=curr_tbl.bbox,
