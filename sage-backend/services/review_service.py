@@ -4,7 +4,7 @@ from uuid import UUID
 import structlog
 
 from agents.review.pure_llm_reviewer import PureLLMReviewer
-from agents.review.reviewer import Reviewer
+from agents.review.review_orchestrator import ReviewOrchestrator
 from core.uow import UnitOfWork
 from db.database import Database
 from schemas import ThesisResponse
@@ -24,12 +24,12 @@ class ReviewService:
     def __init__(
         self,
         database: Database,
-        reviewer: Reviewer,
+        review_orchestrator: ReviewOrchestrator,
         pure_llm_reviewer: PureLLMReviewer,
         config: Config,
     ):
         self._database = database
-        self._reviewer = reviewer
+        self._review_orchestrator = review_orchestrator
         self._pure_llm_reviewer = pure_llm_reviewer
         self._config = config
 
@@ -176,7 +176,7 @@ class ReviewService:
             user_config = await user_config_service.get_or_create_config(user_id)
 
         agent_issues, pure_llm_issues = await asyncio.gather(
-            self._reviewer.ainvoke(thesis=thesis, user_config=user_config),
+            self._review_orchestrator.ainvoke(thesis=thesis, user_config=user_config),
             self._pure_llm_reviewer.ainvoke(thesis=thesis, user_config=user_config),
         )
         issues = (

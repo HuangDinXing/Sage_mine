@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from agents.common.task_manager import TaskManager
     from agents.parser.thesis_parser import ThesisParser
     from agents.review.pure_llm_reviewer import PureLLMReviewer
+    from agents.review.review_orchestrator import ReviewOrchestrator
     from agents.review.reviewer import Reviewer
-    from agents.review.rule_agent import RuleAgent
     from services.review_service import ReviewService
     from services.upload_service import UploadService
     from utils.config import Config
@@ -154,14 +154,14 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     # Review Agents
     # ==========================================================================
-    rule_agent: providers.Factory[RuleAgent] = providers.Factory(
-        "agents.review.rule_agent.RuleAgent",
+    reviewer: providers.Factory[Reviewer] = providers.Factory(
+        "agents.review.reviewer.Reviewer",
         config=config,
         store=thesis_store,
     )
-    reviewer: providers.Factory[Reviewer] = providers.Factory(
-        "agents.review.reviewer.Reviewer",
-        rule_agent=rule_agent,
+    review_orchestrator: providers.Factory[ReviewOrchestrator] = providers.Factory(
+        "agents.review.review_orchestrator.ReviewOrchestrator",
+        reviewer=reviewer,
         store=thesis_store,
     )
     pure_llm_reviewer: providers.Factory[PureLLMReviewer] = providers.Factory(
@@ -184,7 +184,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
     review_service: providers.Singleton[ReviewService] = providers.Singleton(
         "services.review_service.ReviewService",
         database=database,
-        reviewer=reviewer,
+        review_orchestrator=review_orchestrator,
         pure_llm_reviewer=pure_llm_reviewer,
         config=config,
     )

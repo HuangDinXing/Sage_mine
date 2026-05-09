@@ -11,7 +11,7 @@ from schemas.thesis.thesis import ThesisResponse  # noqa: TC001
 from schemas.user.user_config import UserConfigResponse  # noqa: TC001
 
 if TYPE_CHECKING:
-    from agents.review.reviewer import Reviewer
+    from agents.review.review_orchestrator import ReviewOrchestrator
 
 from .report import generate_report
 
@@ -47,9 +47,9 @@ tables, and formulas using specialized sub-analyzers."""
 async def review(
     thesis: ThesisResponse,
     user_config: UserConfigResponse,
-    reviewer: Reviewer = Provide["reviewer"],
+    review_orchestrator: ReviewOrchestrator = Provide["review_orchestrator"],
 ) -> str:
-    issues = await reviewer.ainvoke(
+    issues = await review_orchestrator.ainvoke(
         thesis=thesis,
         user_config=user_config,
     )

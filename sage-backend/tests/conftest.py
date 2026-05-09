@@ -137,7 +137,7 @@ async def review_service(
 
     return ReviewService(
         database=mock_database,
-        reviewer=mock_reviewer,
+        review_orchestrator=mock_reviewer,
         pure_llm_reviewer=AsyncMock(),
         config=mock_config,
     )
