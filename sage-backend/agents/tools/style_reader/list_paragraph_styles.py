@@ -126,7 +126,7 @@ def get_thesis_pdf_path(thesis: ThesisResponse) -> str:
 @tool(description=READ_THESIS_STYLE_DESC)
 async def list_paragraph_styles(
     runtime: ToolRuntime[AgentContext],
-) -> ThesisStyle | str:
+) -> str:
     try:
         assert runtime.store is not None
         thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
@@ -134,12 +134,15 @@ async def list_paragraph_styles(
 
         style = await asyncio.to_thread(read_thesis_style, pdf_path)
     except Exception as e:
-        return f"Failed to read thesis style: {e!s}"
+        return f"Error: failed to read thesis style: {e!s}"
 
     if not style.paragraphs:
         return (
-            "The thesis PDF contains no extractable text paragraphs. "
-            "This is the complete enumeration."
+            "No paragraphs found in PDF. "
+            "This is the complete enumeration; do not re-verify."
         )
 
-    return style
+    return "\n".join(
+        f"p{p.page_number} [{', '.join(p.font_summary)}]: {p.text}"
+        for p in style.paragraphs
+    )

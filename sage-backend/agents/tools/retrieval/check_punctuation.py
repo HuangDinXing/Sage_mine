@@ -55,19 +55,25 @@ def _line_quote(
     return text
 
 
-def _examples(
+def _format_examples(
     matches: list[re.Match[str]],
     content: str,
     line_starts: list[int],
     n: int = 3,
-) -> str:
-    pieces = []
-
-    for m in matches[:n]:
+) -> tuple[str, int]:
+    """Return (formatted text, number of distinct lines shown)."""
+    seen: set[int] = set()
+    pieces: list[str] = []
+    for m in matches:
         line_no = get_line_number(line_starts, m.start())
-        pieces.append(f"L{line_no}: {_line_quote(content, line_starts, line_no)}")
-
-    return "; ".join(pieces)
+        if line_no in seen:
+            continue
+        seen.add(line_no)
+        quote = _line_quote(content, line_starts, line_no)
+        pieces.append(f"  {line_no}: {quote}")
+        if len(pieces) >= n:
+            break
+    return "\n".join(pieces), len(pieces)
 
 
 def _check_brackets_unified(
@@ -82,14 +88,16 @@ def _check_brackets_unified(
         return None
 
     if len(half) >= len(full):
-        minority_matches, dominant, minority = full, "half-width ()", "full-width （）"
+        minority, label = full, "full-width"
     else:
-        minority_matches, dominant, minority = half, "full-width （）", "half-width ()"
+        minority, label = half, "half-width"
 
+    examples, shown = _format_examples(minority, content, line_starts)
     return (
-        f"Mixed brackets: half-width () x{len(half)}, full-width （） x{len(full)}. "
-        f"Minority ({minority}): {_examples(minority_matches, content, line_starts)}. "
-        f"Standardize to {dominant} throughout."
+        f'brackets-mixed: {len(half)} half-width "()", '
+        f'{len(full)} full-width "（）"; '
+        f"showing {shown} of {len(minority)} {label}\n"
+        f"{examples}"
     )
 
 
@@ -115,12 +123,17 @@ def _check_bracket_spacing(
     if not with_space or not no_space:
         return None
 
-    minority = no_space if len(with_space) >= len(no_space) else with_space
+    if len(with_space) >= len(no_space):
+        minority, label = no_space, "no-space"
+    else:
+        minority, label = with_space, "with-space"
 
+    examples, shown = _format_examples(minority, content, line_starts)
     return (
-        f"Inconsistent space before half-width (: with-space x{len(with_space)}, "
-        f"no-space x{len(no_space)}. Examples: {_examples(minority, content, line_starts)}. "
-        "Apply one rule throughout."
+        f"bracket-spacing: {len(with_space)} with leading space, "
+        f"{len(no_space)} without; "
+        f"showing {shown} of {len(minority)} {label}\n"
+        f"{examples}"
     )
 
 
@@ -139,10 +152,11 @@ def _check_sentence_punctuation(
     if not findings:
         return None
 
+    examples, shown = _format_examples(findings, content, line_starts)
     return (
-        f"Mixed CJK/ASCII sentence punctuation: {len(findings)} cases. "
-        f"Examples: {_examples(findings, content, line_starts)}. "
-        "Use full-width 。,、 in Chinese sentences and half-width . , in English; do not mix."
+        f"sentence-punct: {len(findings)} mixed-style sentence punctuations; "
+        f"showing {shown}\n"
+        f"{examples}"
     )
 
 
@@ -157,12 +171,16 @@ def _check_quotes_unified(
     if not cjk_q or not eng_q:
         return None
 
-    minority = cjk_q if len(eng_q) >= len(cjk_q) else eng_q
+    if len(cjk_q) <= len(eng_q):
+        minority, label = cjk_q, "CJK"
+    else:
+        minority, label = eng_q, "smart"
 
+    examples, shown = _format_examples(minority, content, line_starts)
     return (
-        f"Mixed quotes: CJK 「」/『』 x{len(cjk_q)}, smart “”/‘’ x{len(eng_q)}. "
-        f"Minority examples: {_examples(minority, content, line_starts)}. "
-        "Use one quote style throughout."
+        f'quotes-mixed: {len(cjk_q)} CJK「」, {len(eng_q)} smart " "; '
+        f"showing {shown} of {len(minority)} {label}\n"
+        f"{examples}"
     )
 
 
@@ -184,13 +202,17 @@ def _check_cjk_ascii_spacing(
     if not no_space or not with_space:
         return None
 
-    minority = no_space if len(with_space) >= len(no_space) else with_space
-    rule = "Insert spaces" if len(with_space) >= len(no_space) else "Remove spaces"
+    if len(with_space) >= len(no_space):
+        minority, label = no_space, "no-space"
+    else:
+        minority, label = with_space, "with-space"
 
+    examples, shown = _format_examples(minority, content, line_starts)
     return (
-        f"Inconsistent CJK/ASCII spacing: with-space x{len(with_space)}, "
-        f"no-space x{len(no_space)}. Examples: {_examples(minority, content, line_starts)}. "
-        f"{rule} between CJK and ASCII throughout."
+        f"cjk-ascii-spacing: {len(with_space)} with space, "
+        f"{len(no_space)} without; "
+        f"showing {shown} of {len(minority)} {label}\n"
+        f"{examples}"
     )
 
 
@@ -224,4 +246,4 @@ async def check_punctuation(
     if not findings:
         return "Punctuation is consistent; no violations found."
 
-    return "\n".join(f"- {f}" for f in findings)
+    return "\n\n".join(findings)

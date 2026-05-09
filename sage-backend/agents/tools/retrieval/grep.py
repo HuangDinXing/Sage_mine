@@ -1,5 +1,3 @@
-from typing import Any
-
 from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
@@ -23,10 +21,6 @@ class GrepThesisArgs(BaseModel):
         default=True,
         description="Set False to match variants of the same token regardless of case",
     )
-    identifiers_only: bool = Field(
-        default=False,
-        description="Return line numbers only; omit the matching line text. Use for pure enumeration.",
-    )
 
 
 @tool(
@@ -37,15 +31,14 @@ async def grep(
     pattern: str,
     runtime: ToolRuntime[AgentContext],
     case_sensitive: bool = True,  # noqa: FBT001, FBT002
-    identifiers_only: bool = False,  # noqa: FBT001, FBT002
-) -> dict[str, Any] | str:
+) -> str:
     assert runtime.store is not None
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
     content = thesis.content or ""
     lines = content.splitlines()
 
     needle = pattern if case_sensitive else pattern.lower()
-    matches: list[dict[str, Any]] = []
+    matches: list[tuple[int, str]] = []
     total_matches = 0
     for idx, line in enumerate(lines):
         haystack = line if case_sensitive else line.lower()
@@ -54,10 +47,7 @@ async def grep(
         total_matches += 1
         if len(matches) >= _MAX_RESULTS:
             continue
-        entry: dict[str, Any] = {"line_number": idx + 1}
-        if not identifiers_only:
-            entry["line"] = line
-        matches.append(entry)
+        matches.append((idx + 1, line))
 
     if total_matches == 0:
         return (
@@ -65,8 +55,8 @@ async def grep(
             "A grep miss does not prove the content is absent from the thesis."
         )
 
-    return {
-        "matches": matches,
-        "total_matches": total_matches,
-        "truncated": total_matches > len(matches),
-    }
+    body = "\n".join(f"{line_no}: {line}" for line_no, line in matches)
+
+    if total_matches > len(matches):
+        return f"{body}\n({total_matches} matches; showing first {len(matches)})"
+    return body

@@ -15,11 +15,6 @@ If the response reports no tables, the thesis contains no tables. \
 Do not use `grep` to re-verify the absence.\
 """
 
-_NO_TABLES_MSG = (
-    "The thesis contains no markdown tables. "
-    "This is the complete enumeration; do not re-check."
-)
-
 
 def _extract_text(children: list[Any]) -> str:
     parts: list[str] = []
@@ -124,7 +119,7 @@ def _enumerate_tables(content: str) -> list[tuple[int, int]]:
 @tool(description=THESIS_TABLE_SEARCH_DESC)
 async def list_tables(
     runtime: ToolRuntime[AgentContext],
-) -> list[dict[str, Any]] | str:
+) -> str:
     assert runtime.store is not None
 
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
@@ -132,6 +127,14 @@ async def list_tables(
     tables = _enumerate_tables(content) if content.strip() else []
 
     if not tables:
-        return _NO_TABLES_MSG
+        return (
+            "No tables found in thesis. "
+            "This is the complete enumeration; do not grep to re-verify."
+        )
 
-    return [{"line_number": s, "end_line": e} for s, e in tables]
+    content_lines = content.splitlines()
+    out: list[str] = []
+    for s, e in tables:
+        header = content_lines[s - 1].strip() if 0 < s <= len(content_lines) else ""
+        out.append(f"{s}-{e}: {header}")
+    return "\n".join(out)

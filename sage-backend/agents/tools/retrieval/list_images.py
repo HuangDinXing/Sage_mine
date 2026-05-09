@@ -1,5 +1,4 @@
 import re
-from typing import Any
 
 from langchain.tools import ToolRuntime, tool
 
@@ -18,7 +17,7 @@ If the response reports no images, the thesis contains no images. Do not use `gr
 @tool(description=THESIS_IMAGE_SEARCH_DESC)
 async def list_images(
     runtime: ToolRuntime[AgentContext],
-) -> list[dict[str, Any]] | str:
+) -> str:
     pattern = r"!\[(.*?)\]\((.*?)\)"
     assert runtime.store is not None
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
@@ -27,18 +26,12 @@ async def list_images(
 
     if not matches:
         return (
-            "The thesis contains no images"
-            "This is the complete enumeration; do not re-check."
+            "No images found in thesis. "
+            "This is the complete enumeration; do not grep to re-verify."
         )
 
-    # Pre-compute line boundaries for efficient line number lookup
     line_starts = build_line_starts(content)
-
-    return [
-        {
-            "title": match.group(1),
-            "image_path": match.group(2),
-            "line_number": get_line_number(line_starts, match.start()),
-        }
-        for match in matches
-    ]
+    return "\n".join(
+        f"{get_line_number(line_starts, m.start())}: {m.group(0)}"
+        for m in matches
+    )

@@ -34,16 +34,16 @@ async def check_image(
 ) -> str:
     provider_config = runtime.context.user_config.provider_config
     if provider_config is None:
-        return "LLM provider not configured."
+        return "Error: LLM provider not configured."
 
     try:
         img = await get_image_base64(path_or_url=image_url)
     except FileNotFoundError:
-        return f"Image not found at '{image_url}'."
+        return f"Error: image not found at '{image_url}'."
     except PermissionError:
-        return f"No permission to read image at '{image_url}'."
+        return f"Error: no permission to read image at '{image_url}'."
     except Exception as e:
-        return f"Failed to load image '{image_url}': {e!s}"
+        return f"Error: failed to load image '{image_url}': {e!s}"
 
     try:
         model = ModelFactory.create_chat_model(
@@ -85,4 +85,4 @@ You are a thesis image reviewer. Analyze the provided image and respond to the c
             ],
         )
     except Exception as e:
-        return f"Vision model failed: {e!s}"
+        return f"Error: vision model failed: {e!s}"

@@ -139,13 +139,13 @@ async def assess_image_quality(image_url: str) -> QualityResult | str:
     try:
         img = await get_image_as_numpy(image_url)
     except FileNotFoundError:
-        return f"Image not found at '{image_url}'."
+        return f"Error: image not found at '{image_url}'."
     except PermissionError:
-        return f"No permission to read image at '{image_url}'."
+        return f"Error: no permission to read image at '{image_url}'."
     except Exception as e:
-        return f"Failed to load image '{image_url}': {e!s}"
+        return f"Error: failed to load image '{image_url}': {e!s}"
 
     try:
         return evaluate(img)
     except Exception as e:
-        return f"Failed to assess image quality: {e!s}"
+        return f"Error: failed to assess image quality: {e!s}"

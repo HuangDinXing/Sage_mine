@@ -1,7 +1,6 @@
 import asyncio
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
 
 import pymupdf
 from langchain.tools import ToolRuntime, tool
@@ -311,7 +310,7 @@ def _detect_cross_page_tables(
 @tool(description=DETECT_CROSS_PAGE_TABLES_DESC)
 async def detect_cross_page_tables(
     runtime: ToolRuntime[AgentContext],
-) -> dict[str, Any] | str:
+) -> str:
     try:
         assert runtime.store is not None
         thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
@@ -319,16 +318,16 @@ async def detect_cross_page_tables(
 
         cross_page_tables, total_tables = await asyncio.to_thread(_detect_cross_page_tables, pdf_path)
     except Exception as e:
-        return f"Failed to detect cross-page tables: {e!s}"
+        return f"Error: failed to detect cross-page tables: {e!s}"
 
     if not cross_page_tables:
         return (
-            f"The thesis PDF contains no cross-page tables "
-            f"(scanned {total_tables} table(s) total). This is the complete enumeration."
+            f"No cross-page tables found in PDF (scanned {total_tables} table(s) total). "
+            "This is the complete enumeration; do not re-verify."
         )
 
-    return {
-        "cross_page_tables": cross_page_tables,
-        "total_tables": total_tables,
-        "cross_page_table_count": len(cross_page_tables),
-    }
+    body = "\n".join(
+        f"p{t.start_page}-{t.end_page}: {t.description}"
+        for t in cross_page_tables
+    )
+    return f"{body}\n({len(cross_page_tables)} cross-page tables out of {total_tables} total)"

@@ -182,14 +182,14 @@ class TestBuildParagraph:
         block = make_block(
             [
                 [make_span("First", "Times", 14.0)],
-                [make_span("Second", "Times", 14.0)],
+                [make_span("Last", "Times", 14.0)],
             ],
         )
         paragraph = build_paragraph(block, page_number=1)
 
         assert paragraph is not None
         assert "First" in paragraph.text
-        assert "Second" in paragraph.text
+        assert "Last" in paragraph.text
         assert paragraph.font_summary == ["Times (14pt)"]
 
     def test_mixed_fonts(self) -> None:

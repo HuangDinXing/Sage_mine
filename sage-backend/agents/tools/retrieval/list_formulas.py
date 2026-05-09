@@ -1,5 +1,4 @@
 import re
-from typing import Any
 
 from langchain.tools import ToolRuntime, tool
 
@@ -18,7 +17,7 @@ If the response reports no formulas, the thesis contains no formulas. Do not use
 @tool(description=THESIS_FORMULA_SEARCH_DESC)
 async def list_formulas(
     runtime: ToolRuntime[AgentContext],
-) -> list[dict[str, Any]] | str:
+) -> str:
     pattern = r"\$\$(.*?)\$\$"
     assert runtime.store is not None
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
@@ -27,16 +26,16 @@ async def list_formulas(
 
     if not matches:
         return (
-            "The thesis contains no formulas. "
-            "This is the complete enumeration; do not re-check."
+            "No formulas found in thesis. "
+            "This is the complete enumeration; do not grep to re-verify."
         )
 
-    # Pre-compute line boundaries for efficient line number lookup
     line_starts = build_line_starts(content)
-    return [
-        {
-            "formula": match.group(1).strip(),
-            "line_number": get_line_number(line_starts, match.start()),
-        }
-        for match in matches
-    ]
+    out: list[str] = []
+    for m in matches:
+        start_line = get_line_number(line_starts, m.start())
+        end_line = get_line_number(line_starts, max(m.end() - 1, m.start()))
+        span = f"{start_line}" if start_line == end_line else f"{start_line}-{end_line}"
+        formula = " ".join(m.group(0).split())
+        out.append(f"{span}: {formula}")
+    return "\n".join(out)

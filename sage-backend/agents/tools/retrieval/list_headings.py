@@ -10,9 +10,7 @@ from agents.common.thesis_store import get_thesis
 from schemas.thesis.thesis import ThesisResponse
 
 THESIS_TOC_DESC = """\
-Returns every heading in the thesis as the complete, final enumeration.
-
-Each item's `end_line` covers the section's full subtree — it stops at the line before the next heading of equal or higher level, so `(line_number, end_line)` bounds the whole section including all its subsections.
+Returns every heading and its line range in the thesis, as the complete, final enumeration.
 
 If the response reports no headings, the thesis contains no sections. Do not use `grep` to re-verify the absence.\
 """
@@ -129,13 +127,23 @@ def _extract_text_from_children(children: list[Any]) -> str:
 @tool(description=THESIS_TOC_DESC)
 async def list_headings(
     runtime: ToolRuntime[AgentContext],
-) -> list[TocItem] | str:
+) -> str:
     assert runtime.store is not None
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
     items = extract_toc(thesis)
     if not items:
         return (
-            "The thesis contains no headings. This is the complete enumeration; "
-            "do not grep for heading text to re-check."
+            "No headings found in thesis. "
+            "This is the complete enumeration; do not grep to re-verify."
         )
-    return items
+
+    lines: list[str] = []
+    for item in items:
+        marker = "#" * item.level
+        span = (
+            f"{item.line_number}"
+            if item.line_number == item.end_line
+            else f"{item.line_number}-{item.end_line}"
+        )
+        lines.append(f"{span}: {marker} {item.text}")
+    return "\n".join(lines)

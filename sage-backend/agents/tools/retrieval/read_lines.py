@@ -1,5 +1,3 @@
-from typing import Any
-
 from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
@@ -31,7 +29,7 @@ async def read_lines(
     start_line: int,
     end_line: int,
     runtime: ToolRuntime[AgentContext],
-) -> dict[str, Any]:
+) -> str:
     assert runtime.store is not None
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
     content = thesis.content or ""
@@ -39,47 +37,36 @@ async def read_lines(
     total_lines = len(lines)
 
     if start_line > end_line:
-        return {
-            "error": (
-                f"start_line ({start_line}) must be <= end_line ({end_line})."
-            ),
-        }
+        return f"Error: start_line ({start_line}) must be <= end_line ({end_line})."
 
     clamped_start = max(1, start_line)
     clamped_end = min(total_lines, end_line)
 
     if clamped_start > clamped_end:
-        return {
-            "error": (
-                f"Requested range [{start_line}, {end_line}] is outside "
-                f"thesis bounds [1, {total_lines}]."
-            ),
-        }
+        return (
+            f"Error: requested range [{start_line}, {end_line}] is outside "
+            f"thesis bounds [1, {total_lines}]."
+        )
 
     requested_lines = clamped_end - clamped_start + 1
     if requested_lines > MAX_LINES:
-        return {
-            "error": (
-                f"Requested {requested_lines} lines exceeds limit of {MAX_LINES}. "
-                f"Narrow the range, or use `grep` / `list_headings` "
-                f"to locate the relevant segment first."
-            ),
-        }
+        return (
+            f"Error: requested {requested_lines} lines exceeds limit of "
+            f"{MAX_LINES}. Narrow the range, or use `grep` / `list_headings` "
+            f"to locate the relevant segment first."
+        )
 
     selected = lines[clamped_start - 1 : clamped_end]
     content_str = "\n".join(selected)
 
     if len(content_str) > MAX_CHARS:
-        return {
-            "error": (
-                f"Selected range produced {len(content_str)} characters, "
-                f"exceeding limit of {MAX_CHARS}. Narrow the range, or use "
-                f"`grep` to find a more specific anchor."
-            ),
-        }
+        return (
+            f"Error: selected range produced {len(content_str)} characters, "
+            f"exceeding limit of {MAX_CHARS}. Narrow the range, or use "
+            f"`grep` to find a more specific anchor."
+        )
 
-    return {
-        "lines": selected,
-        "start_line": clamped_start,
-        "end_line": clamped_end,
-    }
+    return "\n".join(
+        f"{i}: {line}"
+        for i, line in enumerate(selected, start=clamped_start)
+    )
