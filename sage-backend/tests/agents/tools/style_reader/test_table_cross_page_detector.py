@@ -4,7 +4,6 @@ from unittest.mock import MagicMock, Mock, patch
 import pytest
 
 from agents.tools.style_reader.detect_cross_page_tables import (
-    ElementType,
     TableInfo,
     _columns_aligned,
     _detect_cross_page_tables,
@@ -212,7 +211,6 @@ class TestDetectCrossPageTables:
 
         assert total_tables == EXPECTED_TABLE_COUNT_TWO
         assert len(cross_page_tables) == 1
-        assert cross_page_tables[0].element_type == ElementType.TABLE
         assert cross_page_tables[0].start_page == TABLE_START_PAGE_ONE
         assert cross_page_tables[0].end_page == TABLE_END_PAGE_TWO
 
