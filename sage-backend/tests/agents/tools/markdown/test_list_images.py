@@ -1,4 +1,4 @@
-from agents.tools.retrieval.list_images import (
+from agents.tools.markdown.list_images import (
     _IMAGE_LINE_TEMPLATE,
     _NO_IMAGES_MSG,
     Image,

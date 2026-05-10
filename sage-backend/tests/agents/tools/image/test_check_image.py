@@ -1,4 +1,4 @@
-from agents.tools.image_reader.check_image import _build_system_prompt
+from agents.tools.image.check_image import _build_system_prompt
 
 # =============================================================================
 # Tests

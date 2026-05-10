@@ -1,4 +1,4 @@
-from agents.tools.retrieval.check_punctuation import (
+from agents.tools.checkers.check_punctuation import (
     _EMPTY_THESIS_MSG,
     _NO_VIOLATIONS_MSG,
     _check_punctuation_impl,

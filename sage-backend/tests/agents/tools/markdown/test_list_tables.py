@@ -1,4 +1,4 @@
-from agents.tools.retrieval.list_tables import (
+from agents.tools.markdown.list_tables import (
     _NO_TABLES_MSG,
     _TABLE_LINE_TEMPLATE,
     Table,

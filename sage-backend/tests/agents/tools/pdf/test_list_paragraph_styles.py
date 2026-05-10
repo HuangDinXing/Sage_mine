@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 
-from agents.tools.style_reader.list_paragraph_styles import (
+from agents.tools.pdf.list_paragraph_styles import (
     _NO_PARAGRAPHS_MSG,
     Paragraph,
     _build_paragraph,
@@ -144,7 +144,7 @@ class TestListParagraphStylesImpl:
         with pytest.raises(FileNotFoundError, match="PDF 檔案不存在"):
             _list_paragraph_styles_impl("/nonexistent/file.pdf")
 
-    @patch("agents.tools.style_reader.list_paragraph_styles.pymupdf.open")
+    @patch("agents.tools.pdf.list_paragraph_styles.pymupdf.open")
     def test_pdf_open_error_raises_value_error(
         self,
         mock_open: Mock,
@@ -156,7 +156,7 @@ class TestListParagraphStylesImpl:
         with pytest.raises(ValueError, match="無法讀取 PDF 檔案"):
             _list_paragraph_styles_impl(pdf)
 
-    @patch("agents.tools.style_reader.list_paragraph_styles.pymupdf.open")
+    @patch("agents.tools.pdf.list_paragraph_styles.pymupdf.open")
     def test_no_paragraphs_returns_empty_message(
         self,
         mock_open: Mock,
@@ -167,7 +167,7 @@ class TestListParagraphStylesImpl:
 
         assert _list_paragraph_styles_impl(pdf) == _NO_PARAGRAPHS_MSG
 
-    @patch("agents.tools.style_reader.list_paragraph_styles.pymupdf.open")
+    @patch("agents.tools.pdf.list_paragraph_styles.pymupdf.open")
     def test_image_blocks_are_skipped(
         self,
         mock_open: Mock,
@@ -187,7 +187,7 @@ class TestListParagraphStylesImpl:
 
         assert _list_paragraph_styles_impl(pdf) == "p1 [Arial (12pt)]: Real"
 
-    @patch("agents.tools.style_reader.list_paragraph_styles.pymupdf.open")
+    @patch("agents.tools.pdf.list_paragraph_styles.pymupdf.open")
     def test_multi_page_output_uses_template_per_paragraph(
         self,
         mock_open: Mock,

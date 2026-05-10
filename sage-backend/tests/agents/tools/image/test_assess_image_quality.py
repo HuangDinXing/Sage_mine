@@ -1,4 +1,4 @@
-from agents.tools.image_reader.assess_image_quality import (
+from agents.tools.image.assess_image_quality import (
     _DESC_BLURRY,
     _DESC_CLEAR,
     _DESC_MEDIUM,

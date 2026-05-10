@@ -1,4 +1,3 @@
-from .check_punctuation import check_punctuation
 from .grep import grep
 from .list_formulas import list_formulas
 from .list_headings import list_headings
@@ -7,7 +6,6 @@ from .list_tables import list_tables
 from .read_lines import read_lines
 
 __all__ = [
-    "check_punctuation",
     "grep",
     "list_formulas",
     "list_headings",

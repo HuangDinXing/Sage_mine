@@ -16,8 +16,8 @@ from agents.review.prompts import (
     SUBAGENT_SYSTEM_PROMPT,
     TEXT_AGENT_DESC,
 )
-from agents.tools.retrieval import (
-    check_punctuation,
+from agents.tools.checkers import check_punctuation
+from agents.tools.markdown import (
     grep,
     list_formulas,
     list_headings,
@@ -25,7 +25,7 @@ from agents.tools.retrieval import (
     list_tables,
     read_lines,
 )
-from agents.tools.style_reader import (
+from agents.tools.pdf import (
     detect_cross_page_tables,
     list_paragraph_styles,
 )
@@ -99,10 +99,10 @@ Audit the thesis for violations of this rule.
         )
 
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
-        from agents.tools.image_reader.assess_image_quality import (  # noqa: PLC0415
+        from agents.tools.image.assess_image_quality import (  # noqa: PLC0415
             assess_image_quality,
         )
-        from agents.tools.image_reader.check_image import (  # noqa: PLC0415
+        from agents.tools.image.check_image import (  # noqa: PLC0415
             check_image,
         )
 
