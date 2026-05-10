@@ -66,6 +66,9 @@ def _extract_headings(content: str) -> list[Heading]:
         if token.get("type") != "heading" or "_line" not in token:
             continue
 
+        if token.get("style") == "setext":
+            continue
+
         line_no: int = token["_line"]
         level: int = token["attrs"]["level"]
         items.append(
