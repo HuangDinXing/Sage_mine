@@ -5,7 +5,6 @@ from .list_headings import list_headings
 from .list_images import list_images
 from .list_tables import list_tables
 from .read_lines import read_lines
-from .read_section import read_section
 
 __all__ = [
     "check_punctuation",
@@ -15,5 +14,4 @@ __all__ = [
     "list_images",
     "list_tables",
     "read_lines",
-    "read_section",
 ]
