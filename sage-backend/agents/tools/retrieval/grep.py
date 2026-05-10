@@ -6,6 +6,15 @@ from agents.common.thesis_store import get_thesis
 
 _MAX_RESULTS = 100
 
+_EMPTY_PATTERN_MSG = "Pattern is empty."
+
+_NO_MATCH_TEMPLATE = (
+    "No lines matched pattern {pattern!r}. "
+    "A grep miss does not prove the content is absent from the thesis."
+)
+
+_TRUNCATED_TEMPLATE = "{body}\n({total} matches; showing first {shown})"
+
 GREP_THESIS_DESC = """\
 Locates lines in the thesis matching a literal keyword. Use it as a locator — not for reading whole sections (combine `list_headings` with `read_lines` for that).
 
@@ -23,6 +32,33 @@ class GrepThesisArgs(BaseModel):
     )
 
 
+def _grep_impl(content: str, pattern: str, *, case_sensitive: bool) -> str:
+    if not pattern:
+        return _EMPTY_PATTERN_MSG
+
+    needle = pattern if case_sensitive else pattern.lower()
+    all_matches = [
+        (idx + 1, line)
+        for idx, line in enumerate(content.splitlines())
+        if needle in (line if case_sensitive else line.lower())
+    ]
+
+    if not all_matches:
+        return _NO_MATCH_TEMPLATE.format(pattern=pattern)
+
+    shown = all_matches[:_MAX_RESULTS]
+    body = "\n".join(f"{line_no}: {line}" for line_no, line in shown)
+
+    if len(all_matches) > len(shown):
+        return _TRUNCATED_TEMPLATE.format(
+            body=body,
+            total=len(all_matches),
+            shown=len(shown),
+        )
+
+    return body
+
+
 @tool(
     description=GREP_THESIS_DESC,
     args_schema=GrepThesisArgs,
@@ -34,29 +70,9 @@ async def grep(
 ) -> str:
     assert runtime.store is not None
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-    content = thesis.content or ""
-    lines = content.splitlines()
 
-    needle = pattern if case_sensitive else pattern.lower()
-    matches: list[tuple[int, str]] = []
-    total_matches = 0
-    for idx, line in enumerate(lines):
-        haystack = line if case_sensitive else line.lower()
-        if needle not in haystack:
-            continue
-        total_matches += 1
-        if len(matches) >= _MAX_RESULTS:
-            continue
-        matches.append((idx + 1, line))
-
-    if total_matches == 0:
-        return (
-            f"No lines matched pattern {pattern!r}. "
-            "A grep miss does not prove the content is absent from the thesis."
-        )
-
-    body = "\n".join(f"{line_no}: {line}" for line_no, line in matches)
-
-    if total_matches > len(matches):
-        return f"{body}\n({total_matches} matches; showing first {len(matches)})"
-    return body
+    return _grep_impl(
+        thesis.content or "",
+        pattern,
+        case_sensitive=case_sensitive,
+    )
