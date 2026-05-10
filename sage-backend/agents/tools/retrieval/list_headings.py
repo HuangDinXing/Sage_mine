@@ -1,13 +1,12 @@
-from collections.abc import Iterator
+from dataclasses import dataclass
+from re import Match
 from typing import Any
 
 import mistune
 from langchain.tools import ToolRuntime, tool
-from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
-from schemas.thesis.thesis import ThesisResponse
 
 THESIS_TOC_DESC = """\
 Returns every heading and its line range in the thesis, as the complete, final enumeration.
@@ -15,113 +14,144 @@ Returns every heading and its line range in the thesis, as the complete, final e
 If the response reports no headings, the thesis contains no sections. Do not use `grep` to re-verify the absence.\
 """
 
+_NO_HEADINGS_MSG = (
+    "No headings found in thesis. "
+    "This is the complete enumeration; do not grep to re-verify."
+)
 
-class TocItem(BaseModel):
-    level: int = Field(
-        ...,
-        ge=1,
-        le=6,
-        description="Heading level from 1 to 6",
-    )
-    text: str = Field(
-        ...,
-        min_length=1,
-        description="The heading text content",
-    )
-    line_number: int = Field(
-        ...,
-        ge=1,
-        description="1-based start line of the heading",
-    )
-    end_line: int = Field(
-        ...,
-        ge=1,
-        description="1-based inclusive end line of the section's full subtree",
-    )
+_HEADING_LINE_TEMPLATE = "{span}: {marker} {text}"
 
 
-def extract_toc(thesis: ThesisResponse) -> list[TocItem]:
-    markdown = mistune.create_markdown(renderer=None)
-    content = thesis.content or ""
-    tokens, _ = markdown.parse(content)
-    if isinstance(tokens, str):
-        return []
-    cursor = [0]
-    raw_items = list(_iter_headings(tokens, content, cursor))
-    total_lines = content.count("\n") + 1 if content else 0
-    return _attach_end_lines(raw_items, total_lines)
+@dataclass
+class Heading:
+    level: int
+    text: str
+    line_number: int
+    end_line: int
 
 
-def _attach_end_lines(items: list[TocItem], total_lines: int) -> list[TocItem]:
+class _LineTrackingBlockParser(mistune.block_parser.BlockParser):
+    """BlockParser that records 1-based source line numbers on heading tokens."""
+
+    def parse_atx_heading(
+        self,
+        m: Match[str],
+        state: mistune.BlockState,
+    ) -> int:
+        line_no = state.src.count("\n", 0, m.start()) + 1
+        result = super().parse_atx_heading(m, state)
+
+        state.tokens[-1]["_line"] = line_no
+        state.tokens[-1]["_title_lines"] = 1
+
+        return result
+
+    def parse_setex_heading(
+        self,
+        m: Match[str],
+        state: mistune.BlockState,
+    ) -> int | None:
+        last_token = state.last_token()
+        heading_line: int | None = None
+        title_lines = 0
+
+        if last_token and last_token["type"] == "paragraph":
+            underline_line = state.src.count("\n", 0, m.start()) + 1
+            title_lines = last_token["text"].count("\n")
+            heading_line = underline_line - title_lines
+
+        result = super().parse_setex_heading(m, state)
+
+        if (
+            heading_line is not None
+            and state.tokens
+            and state.tokens[-1].get("type") == "heading"
+        ):
+            state.tokens[-1]["_line"] = heading_line
+            state.tokens[-1]["_title_lines"] = title_lines
+
+        return result
+
+
+def _heading_text(token: dict[str, Any], lines: list[str]) -> str:
+    """Read raw heading text from source lines without further processing."""
+    line_no: int = token["_line"]
+    raw_first_line: str = lines[line_no - 1]
+
+    if token.get("style") != "atx":
+        return raw_first_line
+
+    level: int = token["attrs"]["level"]
+
+    return raw_first_line.lstrip(" \t")[level:].lstrip(" \t")
+
+
+def _attach_end_lines(items: list[Heading], total_lines: int) -> list[Heading]:
     """Fill each item's end_line based on the next same-or-higher-level heading."""
     for idx, item in enumerate(items):
         end_line = total_lines
+
         for nxt in items[idx + 1 :]:
             if nxt.level <= item.level:
                 end_line = nxt.line_number - 1
                 break
+
         item.end_line = max(item.line_number, end_line)
+
     return items
 
 
-def _iter_headings(
-    tokens: list[dict[str, Any]],
-    content: str,
-    cursor: list[int],
-) -> Iterator[TocItem]:
-    """Recursively iterate through tokens and yield heading items."""
+def _extract_headings(content: str) -> list[Heading]:
+    if not content:
+        return []
+
+    markdown = mistune.Markdown(renderer=None, block=_LineTrackingBlockParser())
+    tokens, _ = markdown.parse(content)
+
+    if isinstance(tokens, str):
+        return []
+
+    lines = content.splitlines()
+    items: list[Heading] = []
+
     for token in tokens:
-        heading = _extract_heading_info(token, content, cursor)
-        if heading:
-            yield heading
+        if token.get("type") != "heading" or "_line" not in token:
+            continue
 
-        children = token.get("children")
-        if children:
-            yield from _iter_headings(children, content, cursor)
+        line_no = token["_line"]
+        items.append(
+            Heading(
+                level=token["attrs"]["level"],
+                text=_heading_text(token, lines),
+                line_number=line_no,
+                end_line=line_no,
+            ),
+        )
+
+    return _attach_end_lines(items, len(lines))
 
 
-def _extract_heading_info(
-    token: dict[str, Any],
-    content: str,
-    cursor: list[int],
-) -> TocItem | None:
-    if token.get("type") != "heading":
-        return None
+def _format_span(item: Heading) -> str:
+    if item.line_number == item.end_line:
+        return str(item.line_number)
 
-    level = token.get("attrs", {}).get("level", 1)
-    text = _extract_text_from_children(token.get("children", []))
-    text_stripped = text.strip()
+    return f"{item.line_number}-{item.end_line}"
 
-    if not text_stripped:
-        return None
 
-    heading_marker = "#" * level
-    heading_line = f"{heading_marker} {text_stripped}"
+def _list_headings_impl(content: str) -> str:
+    items = _extract_headings(content)
 
-    pos = content.find(heading_line, cursor[0])
-    if pos == -1:
-        return None
+    if not items:
+        return _NO_HEADINGS_MSG
 
-    cursor[0] = pos + len(heading_line)
-    line_number = content.count("\n", 0, pos) + 1
-    return TocItem(
-        level=level,
-        text=text_stripped,
-        line_number=line_number,
-        end_line=line_number,
+    return "\n".join(
+        _HEADING_LINE_TEMPLATE.format(
+            span=_format_span(item),
+            marker="#" * item.level,
+            text=item.text,
+        )
+        for item in items
     )
-
-
-def _extract_text_from_children(children: list[Any]) -> str:
-    text_parts = []
-    for child in children:
-        if child.get("type") == "text":
-            text_parts.append(child.get("raw", ""))
-        elif child.get("children"):
-            text_parts.append(
-                _extract_text_from_children(child["children"]),
-            )
-    return "".join(text_parts)
 
 
 @tool(description=THESIS_TOC_DESC)
@@ -130,20 +160,5 @@ async def list_headings(
 ) -> str:
     assert runtime.store is not None
     thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-    items = extract_toc(thesis)
-    if not items:
-        return (
-            "No headings found in thesis. "
-            "This is the complete enumeration; do not grep to re-verify."
-        )
 
-    lines: list[str] = []
-    for item in items:
-        marker = "#" * item.level
-        span = (
-            f"{item.line_number}"
-            if item.line_number == item.end_line
-            else f"{item.line_number}-{item.end_line}"
-        )
-        lines.append(f"{span}: {marker} {item.text}")
-    return "\n".join(lines)
+    return _list_headings_impl(thesis.content or "")
