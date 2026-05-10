@@ -1,6 +1,8 @@
 from agents.tools.retrieval.grep import (
     _EMPTY_PATTERN_MSG,
     _MAX_RESULTS,
+    _NO_MATCH_TEMPLATE,
+    _TRUNCATED_TEMPLATE,
     _grep_impl,
 )
 
@@ -30,8 +32,7 @@ class TestGrepImpl:
             case_sensitive=True,
         )
 
-        assert "'absent'" in result
-        assert "does not prove" in result
+        assert result == _NO_MATCH_TEMPLATE.format(pattern="absent")
 
     def test_multiple_matches_with_one_based_line_numbers(self) -> None:
         content = "alpha\nbeta foo\ngamma\nfoo bar\n"
@@ -63,13 +64,15 @@ class TestGrepImpl:
 
         result = _grep_impl(content, pattern="hit", case_sensitive=True)
 
-        body, footer = result.rsplit("\n", 1)
-        assert footer == f"({OVER_LIMIT_MATCHES} matches; showing first {_MAX_RESULTS})"
-
-        body_lines = body.split("\n")
-        assert len(body_lines) == _MAX_RESULTS
-        assert body_lines[0] == "1: hit 0"
-        assert body_lines[-1] == f"{_MAX_RESULTS}: hit {_MAX_RESULTS - 1}"
+        expected_body = "\n".join(
+            f"{i + 1}: hit {i}" for i in range(_MAX_RESULTS)
+        )
+        expected = _TRUNCATED_TEMPLATE.format(
+            body=expected_body,
+            total=OVER_LIMIT_MATCHES,
+            shown=_MAX_RESULTS,
+        )
+        assert result == expected
 
     def test_literal_substring_semantics_not_regex(self) -> None:
         content = "paragraph here\naxb only\na.b literally\n"
