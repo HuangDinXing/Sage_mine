@@ -92,8 +92,7 @@ def _columns_aligned(
         return False
 
     return all(
-        abs(c1 - c2) <= col_width_tolerance
-        for c1, c2 in zip(cols1, cols2, strict=True)
+        abs(c1 - c2) <= col_width_tolerance for c1, c2 in zip(cols1, cols2, strict=True)
     )
 
 
@@ -138,7 +137,9 @@ def _find_matching_tables(
             if next_tbl.bbox[1] > top_threshold:
                 continue
 
-            if _is_cross_page_table(curr_tbl, next_tbl, x_tolerance, col_width_tolerance):
+            if _is_cross_page_table(
+                curr_tbl, next_tbl, x_tolerance, col_width_tolerance
+            ):
                 matches.append((curr_tbl, next_tbl))
 
     return matches

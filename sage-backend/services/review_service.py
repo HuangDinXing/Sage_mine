@@ -179,10 +179,9 @@ class ReviewService:
             self._review_orchestrator.ainvoke(thesis=thesis, user_config=user_config),
             self._pure_llm_reviewer.ainvoke(thesis=thesis, user_config=user_config),
         )
-        issues = (
-            [i.model_copy(update={"source": "agent"}) for i in agent_issues]
-            + [i.model_copy(update={"source": "pure_llm"}) for i in pure_llm_issues]
-        )
+        issues = [i.model_copy(update={"source": "agent"}) for i in agent_issues] + [
+            i.model_copy(update={"source": "pure_llm"}) for i in pure_llm_issues
+        ]
 
         await self._update_task(
             data=ReviewTaskUpdateData(

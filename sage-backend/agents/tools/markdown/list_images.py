@@ -62,11 +62,7 @@ def _extract_images(content: str) -> list[Image]:
             continue
 
         start = token["_line"]
-        end = (
-            tracked[idx + 1]["_line"] - 1
-            if idx + 1 < len(tracked)
-            else total_lines
-        )
+        end = tracked[idx + 1]["_line"] - 1 if idx + 1 < len(tracked) else total_lines
 
         for line_no in range(start, end + 1):
             images.extend(

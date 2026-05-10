@@ -25,7 +25,10 @@ def _parse_rule(content: str) -> Rule:
 
     # Additional: remove name and description tags, keep remaining content
     additional = re.sub(
-        r"<(name|description)>.*?</\1>", "", content, flags=re.DOTALL,
+        r"<(name|description)>.*?</\1>",
+        "",
+        content,
+        flags=re.DOTALL,
     ).strip()
 
     return Rule(name=name, description=description, additional=additional)

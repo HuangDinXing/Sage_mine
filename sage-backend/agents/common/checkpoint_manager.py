@@ -48,7 +48,8 @@ class CheckpointManager:
             logger.info("checkpoint_manager_using_memory_saver", environment="testing")
             self.__checkpointer = MemorySaver()
             logger.info(
-                "checkpoint_manager_setup_completed", checkpointer_type="MemorySaver",
+                "checkpoint_manager_setup_completed",
+                checkpointer_type="MemorySaver",
             )
             return
 
@@ -69,7 +70,8 @@ class CheckpointManager:
         await self.__checkpointer.setup()
 
         logger.info(
-            "checkpoint_manager_setup_completed", checkpointer_type="AsyncPostgresSaver",
+            "checkpoint_manager_setup_completed",
+            checkpointer_type="AsyncPostgresSaver",
         )
 
     def get_checkpointer(self) -> AsyncPostgresSaver | MemorySaver:

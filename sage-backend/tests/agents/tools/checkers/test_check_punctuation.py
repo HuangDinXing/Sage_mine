@@ -15,10 +15,10 @@ class TestCheckPunctuationImpl:
 
     def test_consistent_style_after_code_block_stripping(self) -> None:
         content = (
-            "```\n"             # 1
-            "( ( ( ( (\n"        # 2 (would trigger brackets-mixed without stripping)
-            "```\n"              # 3
-            "\n"                 # 4
+            "```\n"  # 1
+            "( ( ( ( (\n"  # 2 (would trigger brackets-mixed without stripping)
+            "```\n"  # 3
+            "\n"  # 4
             "real（only） full\n"  # 5
         )
 
@@ -46,10 +46,10 @@ class TestCheckPunctuationImpl:
 
     def test_sentence_punct_orders_examples_by_source_position(self) -> None:
         content = (
-            "中文,然後\n"      # 1: half_after_cjk
-            "abc。\n"           # 2: full_after_ascii
+            "中文,然後\n"  # 1: half_after_cjk
+            "abc。\n"  # 2: full_after_ascii
             "更多中文,然後\n"  # 3: half_after_cjk
-            "xyz。\n"           # 4: full_after_ascii
+            "xyz。\n"  # 4: full_after_ascii
             "最後中文,然後\n"  # 5: half_after_cjk
         )
 
@@ -84,8 +84,8 @@ class TestCheckPunctuationImpl:
 
     def test_multiple_violations_separated_by_blank_lines(self) -> None:
         content = (
-            "abc(x) and （y） here\n"        # 1: brackets-mixed (1 vs 1, tie → full minority)
-            "中文 abc 漢字def\n"   # 2: cjk-ascii-spacing
+            "abc(x) and （y） here\n"  # 1: brackets-mixed (1 vs 1, tie → full minority)
+            "中文 abc 漢字def\n"  # 2: cjk-ascii-spacing
         )
 
         expected = (

@@ -147,11 +147,7 @@ def _extract_formulas(content: str) -> list[Formula]:
             continue
 
         start = token["_line"]
-        end = (
-            tracked[idx + 1]["_line"] - 1
-            if idx + 1 < len(tracked)
-            else total_lines
-        )
+        end = tracked[idx + 1]["_line"] - 1 if idx + 1 < len(tracked) else total_lines
         block_source = "\n".join(lines[start - 1 : end])
         formulas.extend(_formulas_from_inline_block(token, block_source, start))
 

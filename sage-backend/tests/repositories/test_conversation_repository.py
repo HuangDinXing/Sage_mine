@@ -30,8 +30,12 @@ class TestConversationRepository:
         repo = ConversationRepository(test_session)
         conversation_name = "Test Conversation"
 
-        conversation = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name=conversation_name,
-        ))
+        conversation = await repo.create(
+            data=ConversationCreateData(
+                thesis_id=test_thesis.id,
+                name=conversation_name,
+            )
+        )
         await test_session.commit()
 
         assert conversation is not None
@@ -48,7 +52,9 @@ class TestConversationRepository:
         """Test creating a conversation with default name."""
         repo = ConversationRepository(test_session)
 
-        conversation = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id))
+        conversation = await repo.create(
+            data=ConversationCreateData(thesis_id=test_thesis.id)
+        )
         await test_session.commit()
 
         assert conversation is not None
@@ -63,8 +69,12 @@ class TestConversationRepository:
         """Test retrieving an existing conversation by ID."""
         repo = ConversationRepository(test_session)
 
-        created_conversation = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="Test Conversation",
-        ))
+        created_conversation = await repo.create(
+            data=ConversationCreateData(
+                thesis_id=test_thesis.id,
+                name="Test Conversation",
+            )
+        )
         await test_session.commit()
 
         retrieved_conversation = await repo.get_by_id(created_conversation.id)
@@ -94,10 +104,18 @@ class TestConversationRepository:
         """Test retrieving all conversations for a thesis."""
         repo = ConversationRepository(test_session)
 
-        conversation1 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="Conversation 1",
-        ))
-        conversation2 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="Conversation 2",
-        ))
+        conversation1 = await repo.create(
+            data=ConversationCreateData(
+                thesis_id=test_thesis.id,
+                name="Conversation 1",
+            )
+        )
+        conversation2 = await repo.create(
+            data=ConversationCreateData(
+                thesis_id=test_thesis.id,
+                name="Conversation 2",
+            )
+        )
         await test_session.commit()
 
         conversations = await repo.get_by_thesis_id(test_thesis.id)
@@ -133,17 +151,23 @@ class TestConversationRepository:
         with patch("models.conversation.datetime") as mock_datetime:
             # First conversation - 12:00:00
             mock_datetime.now.return_value = base_time
-            conv1 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="First"))
+            conv1 = await repo.create(
+                data=ConversationCreateData(thesis_id=test_thesis.id, name="First")
+            )
             await test_session.flush()
 
             # Second conversation - 12:00:01
             mock_datetime.now.return_value = base_time + timedelta(seconds=1)
-            conv2 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="Second"))
+            conv2 = await repo.create(
+                data=ConversationCreateData(thesis_id=test_thesis.id, name="Second")
+            )
             await test_session.flush()
 
             # Third conversation - 12:00:02
             mock_datetime.now.return_value = base_time + timedelta(seconds=2)
-            conv3 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="Third"))
+            conv3 = await repo.create(
+                data=ConversationCreateData(thesis_id=test_thesis.id, name="Third")
+            )
             await test_session.commit()
 
         conversations = await repo.get_by_thesis_id(test_thesis.id)
@@ -163,8 +187,12 @@ class TestConversationRepository:
         """Test deleting an existing conversation."""
         repo = ConversationRepository(test_session)
 
-        conversation = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="To Delete",
-        ))
+        conversation = await repo.create(
+            data=ConversationCreateData(
+                thesis_id=test_thesis.id,
+                name="To Delete",
+            )
+        )
         await test_session.commit()
 
         result = await repo.delete(conversation.id)
@@ -198,7 +226,9 @@ class TestConversationRepository:
         """Test creating conversation with empty name."""
         repo = ConversationRepository(test_session)
 
-        conversation = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name=""))
+        conversation = await repo.create(
+            data=ConversationCreateData(thesis_id=test_thesis.id, name="")
+        )
         await test_session.commit()
 
         assert conversation.name == ""
@@ -212,7 +242,9 @@ class TestConversationRepository:
         repo = ConversationRepository(test_session)
         long_name = "A" * LONG_NAME_LENGTH
 
-        conversation = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name=long_name))
+        conversation = await repo.create(
+            data=ConversationCreateData(thesis_id=test_thesis.id, name=long_name)
+        )
         await test_session.commit()
 
         assert conversation.name == long_name
@@ -227,8 +259,12 @@ class TestConversationRepository:
         repo = ConversationRepository(test_session)
         special_name = "對話 <test> & 'quotes' \"emoji\" 💬"
 
-        conversation = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name=special_name,
-        ))
+        conversation = await repo.create(
+            data=ConversationCreateData(
+                thesis_id=test_thesis.id,
+                name=special_name,
+            )
+        )
         await test_session.commit()
 
         assert conversation.name == special_name
@@ -241,9 +277,15 @@ class TestConversationRepository:
         """Test multiple create and delete operations in one transaction."""
         repo = ConversationRepository(test_session)
 
-        conv1 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="Conv 1"))
-        conv2 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="Conv 2"))
-        conv3 = await repo.create(data=ConversationCreateData(thesis_id=test_thesis.id, name="Conv 3"))
+        conv1 = await repo.create(
+            data=ConversationCreateData(thesis_id=test_thesis.id, name="Conv 1")
+        )
+        conv2 = await repo.create(
+            data=ConversationCreateData(thesis_id=test_thesis.id, name="Conv 2")
+        )
+        conv3 = await repo.create(
+            data=ConversationCreateData(thesis_id=test_thesis.id, name="Conv 3")
+        )
         await test_session.flush()
 
         await repo.delete(conv2.id)

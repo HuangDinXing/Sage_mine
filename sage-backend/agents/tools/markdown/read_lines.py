@@ -10,8 +10,7 @@ MAX_CHARS = 8000
 _ERR_START_AFTER_END = "Error: start_line ({start}) must be <= end_line ({end})."
 
 _ERR_RANGE_OUT_OF_BOUNDS = (
-    "Error: requested range [{start}, {end}] is outside "
-    "thesis bounds [1, {total}]."
+    "Error: requested range [{start}, {end}] is outside thesis bounds [1, {total}]."
 )
 
 _ERR_TOO_MANY_LINES = (
@@ -66,8 +65,7 @@ def _read_lines_impl(content: str, start_line: int, end_line: int) -> str:
 
     selected = lines[clamped_start - 1 : clamped_end]
     formatted = "\n".join(
-        f"{i}: {line}"
-        for i, line in enumerate(selected, start=clamped_start)
+        f"{i}: {line}" for i, line in enumerate(selected, start=clamped_start)
     )
 
     if len(formatted) > MAX_CHARS:

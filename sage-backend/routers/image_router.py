@@ -11,7 +11,9 @@ from schemas.base import APIResponse
 router = APIRouter(prefix="/images", tags=["image"])
 
 
-@router.post("/", response_model=APIResponse[ImageResponse], status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=APIResponse[ImageResponse], status_code=status.HTTP_201_CREATED
+)
 async def upload_image(
     file: Annotated[UploadFile, File(...)],
     thesis_id: Annotated[UUID, Form(...)],

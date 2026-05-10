@@ -21,8 +21,7 @@ _TEXT_BLOCK_TYPE = 0
 _TEXT_PREVIEW_MAX_LENGTH = 10
 
 _NO_PARAGRAPHS_MSG = (
-    "No paragraphs found in PDF. "
-    "This is the complete enumeration; do not re-verify."
+    "No paragraphs found in PDF. This is the complete enumeration; do not re-verify."
 )
 _PARAGRAPH_LINE_TMPL = "p{page_number} [{fonts}]: {text}"
 _LOAD_FAILED_TMPL = "Error: failed to read thesis style: {error}"

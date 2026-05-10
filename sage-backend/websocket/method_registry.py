@@ -44,7 +44,10 @@ def _map_validation_error(
     `data` payload of the returned error for better diagnostics.
     """
     logger.warning(
-        "rpc_validation_error", method=full_name, validation_kind=kind, error=str(e),
+        "rpc_validation_error",
+        method=full_name,
+        validation_kind=kind,
+        error=str(e),
     )
     msg = f"{kind.capitalize()} validation failed: {e}"
     code = (

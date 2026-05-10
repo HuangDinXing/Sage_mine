@@ -64,9 +64,7 @@ class TestGrepImpl:
 
         result = _grep_impl(content, pattern="hit", case_sensitive=True)
 
-        expected_body = "\n".join(
-            f"{i + 1}: hit {i}" for i in range(_MAX_RESULTS)
-        )
+        expected_body = "\n".join(f"{i + 1}: hit {i}" for i in range(_MAX_RESULTS))
         expected = _TRUNCATED_TEMPLATE.format(
             body=expected_body,
             total=OVER_LIMIT_MATCHES,

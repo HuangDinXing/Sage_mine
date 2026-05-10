@@ -115,8 +115,12 @@ class TestIsCrossPageTable:
 
     def test_col_positions_aligned_returns_true(self) -> None:
         positions = [100.0, 200.0, 300.0, 400.0]
-        tbl1 = _table_info(page=1, bbox=(100, 600, 400, 842), col_count=3, col_positions=positions)
-        tbl2 = _table_info(page=2, bbox=(100, 0, 400, 200), col_count=3, col_positions=positions)
+        tbl1 = _table_info(
+            page=1, bbox=(100, 600, 400, 842), col_count=3, col_positions=positions
+        )
+        tbl2 = _table_info(
+            page=2, bbox=(100, 0, 400, 200), col_count=3, col_positions=positions
+        )
 
         assert _is_cross_page_table(tbl1, tbl2) is True
 
@@ -250,13 +254,14 @@ class TestDetectCrossPageTablesImpl:
         pdf = _make_pdf(tmp_path)
         mock_open.return_value = _mock_doc(
             [
-                _mock_page([_mock_table(bbox=(100, 600, 400, _PAGE_HEIGHT), col_count=3)]),
+                _mock_page(
+                    [_mock_table(bbox=(100, 600, 400, _PAGE_HEIGHT), col_count=3)]
+                ),
                 _mock_page([_mock_table(bbox=(100, 0, 400, 200), col_count=3)]),
             ],
         )
 
         expected = (
-            "p1-2: 跨頁表格 (第 1-2 頁, 3 欄)\n"
-            "(1 cross-page tables out of 2 total)"
+            "p1-2: 跨頁表格 (第 1-2 頁, 3 欄)\n(1 cross-page tables out of 2 total)"
         )
         assert _detect_cross_page_tables_impl(pdf) == expected

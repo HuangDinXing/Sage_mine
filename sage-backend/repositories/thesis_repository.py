@@ -58,7 +58,9 @@ class ThesisRepository:
         load_relations: set[str] | None = None,
     ) -> Select[tuple[DBThesis]]:
         query = select(DBThesis)
-        relations = load_relations if load_relations is not None else self.DEFAULT_RELATIONS
+        relations = (
+            load_relations if load_relations is not None else self.DEFAULT_RELATIONS
+        )
 
         for name in relations:
             if name in self._RELATION_LOADERS:
@@ -211,7 +213,9 @@ class ThesisRepository:
         if data.keywords is not None:
             await self._replace_related_items(DBKeyword, data.keywords, data.thesis_id)
         if data.references is not None:
-            await self._replace_related_items(DBReference, data.references, data.thesis_id)
+            await self._replace_related_items(
+                DBReference, data.references, data.thesis_id
+            )
 
         await self.session.flush()
 

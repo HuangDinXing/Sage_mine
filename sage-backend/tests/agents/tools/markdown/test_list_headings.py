@@ -79,16 +79,7 @@ class TestExtractHeadings:
         ]
 
     def test_fenced_code_block_heading_like_lines_are_ignored(self) -> None:
-        content = (
-            "# Real One\n"
-            "\n"
-            "```\n"
-            "# fake heading\n"
-            "## also fake\n"
-            "```\n"
-            "\n"
-            "# Real Two\n"
-        )
+        content = "# Real One\n\n```\n# fake heading\n## also fake\n```\n\n# Real Two\n"
 
         result = _extract_headings(content)
 
@@ -99,8 +90,8 @@ class TestExtractHeadings:
 
     def test_indented_atx_recognized(self) -> None:
         content = (
-            "intro\n"               # 1
-            "\n"                    # 2
+            "intro\n"  # 1
+            "\n"  # 2
             "   ## Indented two\n"  # 3 (1-3 leading spaces still ATX per CommonMark)
         )
 
@@ -112,10 +103,10 @@ class TestExtractHeadings:
 
     def test_setext_headings_are_ignored(self) -> None:
         content = (
-            "Setext Title\n"   # 1
-            "============\n"   # 2
-            "\n"               # 3
-            "# ATX Title\n"    # 4
+            "Setext Title\n"  # 1
+            "============\n"  # 2
+            "\n"  # 3
+            "# ATX Title\n"  # 4
         )
 
         result = _extract_headings(content)
@@ -126,14 +117,14 @@ class TestExtractHeadings:
 
     def test_end_line_spans_to_next_same_or_higher_heading(self) -> None:
         content = (
-            "# A\n"            # 1
-            "body\n"            # 2
-            "## A.1\n"           # 3
-            "more\n"             # 4
-            "## A.2\n"           # 5
-            "## A.3\n"           # 6
-            "# B\n"              # 7
-            "tail\n"             # 8
+            "# A\n"  # 1
+            "body\n"  # 2
+            "## A.1\n"  # 3
+            "more\n"  # 4
+            "## A.2\n"  # 5
+            "## A.3\n"  # 6
+            "# B\n"  # 7
+            "tail\n"  # 8
         )
 
         result = _extract_headings(content)
@@ -153,10 +144,10 @@ class TestListHeadingsImpl:
 
     def test_output_uses_template_with_single_and_multiline_spans(self) -> None:
         content = (
-            "# Alpha\n"          # 1
-            "intro\n"             # 2
-            "## Beta\n"           # 3
-            "## Gamma\n"          # 4
+            "# Alpha\n"  # 1
+            "intro\n"  # 2
+            "## Beta\n"  # 3
+            "## Gamma\n"  # 4
         )
 
         result = _list_headings_impl(content)

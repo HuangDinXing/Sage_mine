@@ -250,7 +250,6 @@ class TestSetupLogging:
             assert root_logger.level <= logging.INFO
 
 
-
 class TestContextBinding:
     """Test context variable binding and output."""
 

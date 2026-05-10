@@ -17,9 +17,7 @@ class _LineTrackingBlockState(mistune.BlockState):
     def add_paragraph(self, text: str) -> None:
         last = self.last_token()
         is_new = not last or last.get("type") != "paragraph"
-        line_no = (
-            self.src.count("\n", 0, self.cursor) + 1 if is_new else None
-        )
+        line_no = self.src.count("\n", 0, self.cursor) + 1 if is_new else None
 
         super().add_paragraph(text)
 

@@ -22,12 +22,12 @@ class TestExtractTables:
 
     def test_single_table_against_dataclass_with_header_verbatim(self) -> None:
         content = (
-            "intro\n"           # 1
-            "\n"                # 2
-            "| H1 | H2 |\n"     # 3
-            "|----|----|\n"     # 4
-            "| a  | b  |\n"     # 5
-            "| c  | d  |\n"     # 6
+            "intro\n"  # 1
+            "\n"  # 2
+            "| H1 | H2 |\n"  # 3
+            "|----|----|\n"  # 4
+            "| a  | b  |\n"  # 5
+            "| c  | d  |\n"  # 6
         )
 
         result = _extract_tables(content)
@@ -38,15 +38,15 @@ class TestExtractTables:
 
     def test_multiple_tables_have_independent_spans(self) -> None:
         content = (
-            "| A | B |\n"      # 1
-            "|---|---|\n"      # 2
-            "| 1 | 2 |\n"      # 3
-            "\n"               # 4
-            "\n"               # 5
-            "| C | D |\n"      # 6
-            "|---|---|\n"      # 7
-            "| 3 | 4 |\n"      # 8
-            "| 5 | 6 |\n"      # 9
+            "| A | B |\n"  # 1
+            "|---|---|\n"  # 2
+            "| 1 | 2 |\n"  # 3
+            "\n"  # 4
+            "\n"  # 5
+            "| C | D |\n"  # 6
+            "|---|---|\n"  # 7
+            "| 3 | 4 |\n"  # 8
+            "| 5 | 6 |\n"  # 9
         )
 
         result = _extract_tables(content)
@@ -58,19 +58,19 @@ class TestExtractTables:
 
     def test_fenced_code_block_table_like_lines_are_ignored(self) -> None:
         content = (
-            "# Heading\n"            # 1
-            "\n"                     # 2
-            "```\n"                  # 3
-            "| Fake | Header |\n"    # 4
-            "|------|--------|\n"    # 5
-            "| x    | y      |\n"    # 6
-            "```\n"                  # 7
-            "\n"                     # 8
-            "plain text\n"           # 9
-            "\n"                     # 10
-            "| Real | Cols |\n"      # 11
-            "|------|------|\n"      # 12
-            "| a    | b    |\n"      # 13
+            "# Heading\n"  # 1
+            "\n"  # 2
+            "```\n"  # 3
+            "| Fake | Header |\n"  # 4
+            "|------|--------|\n"  # 5
+            "| x    | y      |\n"  # 6
+            "```\n"  # 7
+            "\n"  # 8
+            "plain text\n"  # 9
+            "\n"  # 10
+            "| Real | Cols |\n"  # 11
+            "|------|------|\n"  # 12
+            "| a    | b    |\n"  # 13
         )
 
         result = _extract_tables(content)
@@ -81,11 +81,11 @@ class TestExtractTables:
 
     def test_nptable_no_pipe_form_recognized(self) -> None:
         content = (
-            "before\n"     # 1
-            "\n"           # 2
-            "H1 | H2\n"    # 3
-            "-- | --\n"    # 4
-            "a  | b\n"     # 5
+            "before\n"  # 1
+            "\n"  # 2
+            "H1 | H2\n"  # 3
+            "-- | --\n"  # 4
+            "a  | b\n"  # 5
         )
 
         result = _extract_tables(content)
@@ -101,14 +101,14 @@ class TestListTablesImpl:
 
     def test_output_uses_template_with_raw_header(self) -> None:
         content = (
-            "| A | B |\n"     # 1
-            "|---|---|\n"     # 2
-            "| 1 | 2 |\n"     # 3
-            "\n"              # 4
-            "| C | D |\n"     # 5
-            "|---|---|\n"     # 6
-            "| 3 | 4 |\n"     # 7
-            "| 5 | 6 |\n"     # 8
+            "| A | B |\n"  # 1
+            "|---|---|\n"  # 2
+            "| 1 | 2 |\n"  # 3
+            "\n"  # 4
+            "| C | D |\n"  # 5
+            "|---|---|\n"  # 6
+            "| 3 | 4 |\n"  # 7
+            "| 5 | 6 |\n"  # 8
         )
 
         result = _list_tables_impl(content)

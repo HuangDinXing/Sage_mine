@@ -29,7 +29,9 @@ async def _execute_chat_task(
     request: ChatRequestData,
     task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
     database: Database = Provide[ApplicationContainer.database],
-    checkpoint_manager: CheckpointManager = Provide[ApplicationContainer.checkpoint_manager],
+    checkpoint_manager: CheckpointManager = Provide[
+        ApplicationContainer.checkpoint_manager
+    ],
     agent: Agent = Provide[ApplicationContainer.agent],
 ) -> None:
     async with (

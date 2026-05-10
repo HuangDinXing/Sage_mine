@@ -38,11 +38,13 @@ You are a thesis image reviewer. Analyze the provided image and respond to the c
 class CheckImageArgs(BaseModel):
     image_url: str = Field(..., description="Path or URL of the image to analyze")
     request: str = Field(
-        ..., description="The specific question to answer about the image's content",
+        ...,
+        description="The specific question to answer about the image's content",
     )
     return_description: str = Field(..., description="The shape the answer should take")
     context: str = Field(
-        default="", description="Optional background that helps interpret the image",
+        default="",
+        description="Optional background that helps interpret the image",
     )
 
 
@@ -77,7 +79,9 @@ async def check_image(
         chain = model | StrOutputParser()
         return await chain.ainvoke(
             [
-                SystemMessage(_build_system_prompt(request, return_description, context)),
+                SystemMessage(
+                    _build_system_prompt(request, return_description, context)
+                ),
                 HumanMessage(
                     content=[{"type": "image_url", "image_url": {"url": img}}],
                 ),

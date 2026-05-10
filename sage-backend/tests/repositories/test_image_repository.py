@@ -142,34 +142,34 @@ class TestImageRepository:
             # First image - 12:00:00
             mock_datetime.now.return_value = base_time
             img1 = await repo.create(
-            data=ImageCreateData(
-                alt="First",
-                path="/path/1.png",
-                thesis_id=test_thesis.id,
-            ),
-        )
+                data=ImageCreateData(
+                    alt="First",
+                    path="/path/1.png",
+                    thesis_id=test_thesis.id,
+                ),
+            )
             await test_session.flush()
 
             # Second image - 12:00:01
             mock_datetime.now.return_value = base_time + timedelta(seconds=1)
             img2 = await repo.create(
-            data=ImageCreateData(
-                alt="Second",
-                path="/path/2.png",
-                thesis_id=test_thesis.id,
-            ),
-        )
+                data=ImageCreateData(
+                    alt="Second",
+                    path="/path/2.png",
+                    thesis_id=test_thesis.id,
+                ),
+            )
             await test_session.flush()
 
             # Third image - 12:00:02
             mock_datetime.now.return_value = base_time + timedelta(seconds=2)
             img3 = await repo.create(
-            data=ImageCreateData(
-                alt="Third",
-                path="/path/3.png",
-                thesis_id=test_thesis.id,
-            ),
-        )
+                data=ImageCreateData(
+                    alt="Third",
+                    path="/path/3.png",
+                    thesis_id=test_thesis.id,
+                ),
+            )
             await test_session.commit()
 
         images = await repo.get_by_thesis_id(test_thesis.id)

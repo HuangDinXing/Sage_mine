@@ -22,9 +22,9 @@ class TestExtractFormulas:
 
     def test_inline_block_math_against_dataclass(self) -> None:
         content = (
-            "intro\n"                         # 1
-            "\n"                              # 2
-            "text with $$x=y$$ formula\n"     # 3
+            "intro\n"  # 1
+            "\n"  # 2
+            "text with $$x=y$$ formula\n"  # 3
         )
 
         result = _extract_formulas(content)
@@ -35,15 +35,15 @@ class TestExtractFormulas:
 
     def test_multi_line_block_math_returns_span_and_normalized_text(self) -> None:
         content = (
-            "intro\n"        # 1
-            "\n"             # 2
-            "$$\n"           # 3
-            "f(x)\n"         # 4
-            "= y\n"          # 5
-            "+ z\n"          # 6
-            "$$\n"           # 7
-            "\n"             # 8
-            "end\n"          # 9
+            "intro\n"  # 1
+            "\n"  # 2
+            "$$\n"  # 3
+            "f(x)\n"  # 4
+            "= y\n"  # 5
+            "+ z\n"  # 6
+            "$$\n"  # 7
+            "\n"  # 8
+            "end\n"  # 9
         )
 
         result = _extract_formulas(content)
@@ -55,7 +55,7 @@ class TestExtractFormulas:
     def test_multiple_inline_block_math_in_same_paragraph(self) -> None:
         content = (
             "$$a=b$$ and $$c=d$$ here\n"  # 1
-            "$$e=f$$ on next line\n"      # 2
+            "$$e=f$$ on next line\n"  # 2
         )
 
         result = _extract_formulas(content)
@@ -77,13 +77,13 @@ class TestExtractFormulas:
 
     def test_fenced_code_block_formula_like_lines_are_ignored(self) -> None:
         content = (
-            "# Top\n"                # 1
-            "\n"                     # 2
-            "```\n"                  # 3
-            "$$fake=in=code$$\n"     # 4
-            "```\n"                  # 5
-            "\n"                     # 6
-            "$$real=here$$ end\n"    # 7
+            "# Top\n"  # 1
+            "\n"  # 2
+            "```\n"  # 3
+            "$$fake=in=code$$\n"  # 4
+            "```\n"  # 5
+            "\n"  # 6
+            "$$real=here$$ end\n"  # 7
         )
 
         result = _extract_formulas(content)
@@ -94,8 +94,8 @@ class TestExtractFormulas:
 
     def test_codespan_formula_like_text_is_ignored(self) -> None:
         content = (
-            "para with $$valid=here$$ "             # part of line 1
-            "and `$$inline_code$$` codespan\n"      # rest of line 1
+            "para with $$valid=here$$ "  # part of line 1
+            "and `$$inline_code$$` codespan\n"  # rest of line 1
         )
 
         result = _extract_formulas(content)
@@ -111,12 +111,12 @@ class TestListFormulasImpl:
 
     def test_output_uses_template_with_span_and_normalized(self) -> None:
         content = (
-            "intro $$a=b$$ here\n"   # 1
-            "\n"                     # 2
-            "$$\n"                   # 3
-            "f(x)\n"                 # 4
-            "= y\n"                  # 5
-            "$$\n"                   # 6
+            "intro $$a=b$$ here\n"  # 1
+            "\n"  # 2
+            "$$\n"  # 3
+            "f(x)\n"  # 4
+            "= y\n"  # 5
+            "$$\n"  # 6
         )
 
         result = _list_formulas_impl(content)
