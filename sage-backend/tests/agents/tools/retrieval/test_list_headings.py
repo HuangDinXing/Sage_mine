@@ -97,19 +97,31 @@ class TestExtractHeadings:
             ("Real Two", 8),
         ]
 
-    def test_non_standard_atx_forms_recognized(self) -> None:
+    def test_indented_atx_recognized(self) -> None:
         content = (
-            "Setext Title\n"        # 1
-            "============\n"         # 2
-            "\n"                     # 3
-            "   ## Indented two\n"  # 4 (1-3 leading spaces still ATX per CommonMark)
+            "intro\n"               # 1
+            "\n"                    # 2
+            "   ## Indented two\n"  # 3 (1-3 leading spaces still ATX per CommonMark)
         )
 
         result = _extract_headings(content)
 
         assert result == [
-            Heading(level=1, text="Setext Title", line_number=1, end_line=4),
-            Heading(level=2, text="Indented two", line_number=4, end_line=4),
+            Heading(level=2, text="Indented two", line_number=3, end_line=3),
+        ]
+
+    def test_setext_headings_are_ignored(self) -> None:
+        content = (
+            "Setext Title\n"   # 1
+            "============\n"   # 2
+            "\n"               # 3
+            "# ATX Title\n"    # 4
+        )
+
+        result = _extract_headings(content)
+
+        assert result == [
+            Heading(level=1, text="ATX Title", line_number=4, end_line=4),
         ]
 
     def test_end_line_spans_to_next_same_or_higher_heading(self) -> None:

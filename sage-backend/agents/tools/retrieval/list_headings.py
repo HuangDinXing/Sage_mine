@@ -1,12 +1,12 @@
 from dataclasses import dataclass
-from re import Match
-from typing import Any
 
 import mistune
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
+
+from ._line_tracking import line_tracking
 
 THESIS_TOC_DESC = """\
 Returns every heading and its line range in the thesis, as the complete, final enumeration.
@@ -30,60 +30,8 @@ class Heading:
     end_line: int
 
 
-class _LineTrackingBlockParser(mistune.block_parser.BlockParser):
-    """BlockParser that records 1-based source line numbers on heading tokens."""
-
-    def parse_atx_heading(
-        self,
-        m: Match[str],
-        state: mistune.BlockState,
-    ) -> int:
-        line_no = state.src.count("\n", 0, m.start()) + 1
-        result = super().parse_atx_heading(m, state)
-
-        state.tokens[-1]["_line"] = line_no
-        state.tokens[-1]["_title_lines"] = 1
-
-        return result
-
-    def parse_setex_heading(
-        self,
-        m: Match[str],
-        state: mistune.BlockState,
-    ) -> int | None:
-        last_token = state.last_token()
-        heading_line: int | None = None
-        title_lines = 0
-
-        if last_token and last_token["type"] == "paragraph":
-            underline_line = state.src.count("\n", 0, m.start()) + 1
-            title_lines = last_token["text"].count("\n")
-            heading_line = underline_line - title_lines
-
-        result = super().parse_setex_heading(m, state)
-
-        if (
-            heading_line is not None
-            and state.tokens
-            and state.tokens[-1].get("type") == "heading"
-        ):
-            state.tokens[-1]["_line"] = heading_line
-            state.tokens[-1]["_title_lines"] = title_lines
-
-        return result
-
-
-def _heading_text(token: dict[str, Any], lines: list[str]) -> str:
-    """Read raw heading text from source lines without further processing."""
-    line_no: int = token["_line"]
-    raw_first_line: str = lines[line_no - 1]
-
-    if token.get("style") != "atx":
-        return raw_first_line
-
-    level: int = token["attrs"]["level"]
-
-    return raw_first_line.lstrip(" \t")[level:].lstrip(" \t")
+def _heading_text(line: str, level: int) -> str:
+    return line.lstrip(" \t")[level:].lstrip(" \t")
 
 
 def _attach_end_lines(items: list[Heading], total_lines: int) -> list[Heading]:
@@ -105,7 +53,7 @@ def _extract_headings(content: str) -> list[Heading]:
     if not content:
         return []
 
-    markdown = mistune.Markdown(renderer=None, block=_LineTrackingBlockParser())
+    markdown = mistune.create_markdown(renderer=None, plugins=[line_tracking])
     tokens, _ = markdown.parse(content)
 
     if isinstance(tokens, str):
@@ -118,11 +66,12 @@ def _extract_headings(content: str) -> list[Heading]:
         if token.get("type") != "heading" or "_line" not in token:
             continue
 
-        line_no = token["_line"]
+        line_no: int = token["_line"]
+        level: int = token["attrs"]["level"]
         items.append(
             Heading(
-                level=token["attrs"]["level"],
-                text=_heading_text(token, lines),
+                level=level,
+                text=_heading_text(lines[line_no - 1], level),
                 line_number=line_no,
                 end_line=line_no,
             ),
