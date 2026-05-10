@@ -1,14 +1,15 @@
 import asyncio
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import pymupdf
 from langchain.tools import ToolRuntime, tool
-from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
-from schemas.thesis.thesis import ThesisResponse
+
+from ._pdf import get_thesis_pdf_path
 
 READ_THESIS_STYLE_DESC = """\
 Returns every paragraph in the thesis PDF with its font name, font size, and page number, as the complete, final enumeration.
@@ -16,71 +17,30 @@ Returns every paragraph in the thesis PDF with its font name, font size, and pag
 If the response reports no paragraphs, the PDF contains no extractable text. Do not attempt to re-verify the absence with other tools.\
 """
 
-TEXT_BLOCK_TYPE = 0
+_TEXT_BLOCK_TYPE = 0
 _TEXT_PREVIEW_MAX_LENGTH = 10
 
-
-class ParagraphStyle(BaseModel):
-    text: str = Field(..., description="段落文字預覽(最多10字, 超過則截斷為'...')")
-    font_summary: list[str] = Field(
-        default_factory=list,
-        description="段落中使用的字體名稱列表 (格式: '字體名稱 (字體大小pt)')",
-    )
-    page_number: int = Field(..., ge=1, description="段落所在的頁碼(1-based)")
-
-
-class ThesisStyle(BaseModel):
-    paragraphs: list[ParagraphStyle] = Field(
-        default_factory=list,
-        description="文件中所有段落的讀取結果",
-    )
+_NO_PARAGRAPHS_MSG = (
+    "No paragraphs found in PDF. "
+    "This is the complete enumeration; do not re-verify."
+)
+_PARAGRAPH_LINE_TMPL = "p{page_number} [{fonts}]: {text}"
+_LOAD_FAILED_TMPL = "Error: failed to read thesis style: {error}"
+_PDF_OPEN_FAILED_TMPL = "無法讀取 PDF 檔案 {pdf_path}: {error}"
+_PDF_NOT_FOUND_TMPL = "PDF 檔案不存在: {pdf_path}"
 
 
-def read_thesis_style(file_path: str | Path) -> ThesisStyle:
-    """Read entire PDF file and extract all paragraph information."""
-    file_path = Path(file_path)
-
-    if not file_path.exists():
-        msg = f"PDF 檔案不存在: {file_path}"
-        raise FileNotFoundError(msg)
-
-    try:
-        with pymupdf.open(file_path) as doc:
-            all_paragraphs = [
-                para
-                for page_number, page in enumerate(doc, start=1)
-                for para in read_page(page, page_number)
-            ]
-    except FileNotFoundError:
-        raise
-    except Exception as e:
-        msg = f"無法讀取 PDF 檔案 {file_path}: {e}"
-        raise ValueError(msg) from e
-
-    return ThesisStyle(paragraphs=all_paragraphs)
+@dataclass
+class Paragraph:
+    text: str
+    font_summary: list[str] = field(default_factory=list)
+    page_number: int = 1
 
 
-def read_page(page: pymupdf.Page, page_number: int) -> list[ParagraphStyle]:
-    """Read a single page and extract all paragraphs via PyMuPDF blocks."""
-    text_dict = page.get_text("dict")
-
-    paragraphs: list[ParagraphStyle] = []
-    for block in text_dict.get("blocks", []):
-        if block.get("type") != TEXT_BLOCK_TYPE:
-            continue
-
-        paragraph = build_paragraph(block, page_number)
-        if paragraph is not None:
-            paragraphs.append(paragraph)
-
-    return paragraphs
-
-
-def build_paragraph(
+def _build_paragraph(
     block: dict[str, Any],
     page_number: int,
-) -> ParagraphStyle | None:
-    """Build a ParagraphStyle from a PyMuPDF text block."""
+) -> Paragraph | None:
     text_parts: list[str] = []
     font_keys: set[str] = set()
 
@@ -103,24 +63,63 @@ def build_paragraph(
         else joined[:_TEXT_PREVIEW_MAX_LENGTH] + "..."
     )
 
-    return ParagraphStyle(
+    return Paragraph(
         text=preview,
         font_summary=sorted(font_keys),
         page_number=page_number,
     )
 
 
-def get_thesis_pdf_path(thesis: ThesisResponse) -> str:
-    if thesis.pdf_path is None:
-        msg = "Without a PDF of the thesis."
-        raise ValueError(msg)
+def _read_page(page: pymupdf.Page, page_number: int) -> list[Paragraph]:
+    text_dict = page.get_text("dict")
 
-    pdf_path = thesis.absolute_pdf_path
-    if not pdf_path or not Path(pdf_path).exists():
-        msg = "Cannot find the PDF of the thesis."
+    paragraphs: list[Paragraph] = []
+    for block in text_dict.get("blocks", []):
+        if block.get("type") != _TEXT_BLOCK_TYPE:
+            continue
+
+        paragraph = _build_paragraph(block, page_number)
+        if paragraph is not None:
+            paragraphs.append(paragraph)
+
+    return paragraphs
+
+
+def _extract_paragraphs(pdf_path: str | Path) -> list[Paragraph]:
+    pdf_path = Path(pdf_path)
+
+    if not pdf_path.exists():
+        msg = _PDF_NOT_FOUND_TMPL.format(pdf_path=pdf_path)
         raise FileNotFoundError(msg)
 
-    return pdf_path
+    try:
+        with pymupdf.open(pdf_path) as doc:
+            return [
+                para
+                for page_number, page in enumerate(doc, start=1)
+                for para in _read_page(page, page_number)
+            ]
+    except FileNotFoundError:
+        raise
+    except Exception as e:
+        msg = _PDF_OPEN_FAILED_TMPL.format(pdf_path=pdf_path, error=e)
+        raise ValueError(msg) from e
+
+
+def _list_paragraph_styles_impl(pdf_path: str | Path) -> str:
+    paragraphs = _extract_paragraphs(pdf_path)
+
+    if not paragraphs:
+        return _NO_PARAGRAPHS_MSG
+
+    return "\n".join(
+        _PARAGRAPH_LINE_TMPL.format(
+            page_number=p.page_number,
+            fonts=", ".join(p.font_summary),
+            text=p.text,
+        )
+        for p in paragraphs
+    )
 
 
 @tool(description=READ_THESIS_STYLE_DESC)
@@ -132,17 +131,6 @@ async def list_paragraph_styles(
         thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
         pdf_path = get_thesis_pdf_path(thesis)
 
-        style = await asyncio.to_thread(read_thesis_style, pdf_path)
+        return await asyncio.to_thread(_list_paragraph_styles_impl, pdf_path)
     except Exception as e:
-        return f"Error: failed to read thesis style: {e!s}"
-
-    if not style.paragraphs:
-        return (
-            "No paragraphs found in PDF. "
-            "This is the complete enumeration; do not re-verify."
-        )
-
-    return "\n".join(
-        f"p{p.page_number} [{', '.join(p.font_summary)}]: {p.text}"
-        for p in style.paragraphs
-    )
+        return _LOAD_FAILED_TMPL.format(error=e)

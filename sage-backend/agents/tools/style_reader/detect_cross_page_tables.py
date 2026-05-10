@@ -1,49 +1,15 @@
 import asyncio
 from collections import defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pymupdf
 from langchain.tools import ToolRuntime, tool
-from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
-from schemas.thesis.thesis import ThesisResponse
 
-
-class CrossPageElement(BaseModel):
-    start_page: int = Field(..., ge=1, description="起始頁碼 (1-based)")
-    end_page: int = Field(..., ge=1, description="結束頁碼 (1-based)")
-    bbox_start: tuple[float, float, float, float] = Field(
-        ...,
-        description="起始頁的邊界框 (x0, y0, x1, y1)",
-    )
-    bbox_end: tuple[float, float, float, float] = Field(
-        ...,
-        description="結束頁的邊界框 (x0, y0, x1, y1)",
-    )
-    description: str = Field(
-        default="",
-        description="元素描述 (如表格標題或圖片說明)",
-    )
-
-
-class TableInfo(BaseModel):
-    page: int = Field(..., ge=1, description="表格所在頁碼 (1-based)")
-    bbox: tuple[float, float, float, float] = Field(
-        ...,
-        description="表格邊界框 (x0, y0, x1, y1)",
-    )
-    col_count: int = Field(..., ge=1, description="表格欄位數量")
-    row_count: int = Field(..., ge=1, description="表格列數")
-    col_positions: list[float] = Field(
-        default_factory=list,
-        description="欄位的 x 座標位置列表",
-    )
-
-
-DEFAULT_X_TOLERANCE: float = 10.0
-DEFAULT_COL_WIDTH_TOLERANCE: float = 5.0
+from ._pdf import get_thesis_pdf_path
 
 DETECT_CROSS_PAGE_TABLES_DESC = """\
 Returns every table in the thesis PDF that spans a page boundary, as the complete, final enumeration.
@@ -51,40 +17,53 @@ Returns every table in the thesis PDF that spans a page boundary, as the complet
 If the response reports no cross-page tables, the PDF has none. Do not attempt to re-verify the absence with other tools.\
 """
 
+_X_TOLERANCE: float = 10.0
+_COL_WIDTH_TOLERANCE: float = 5.0
 
-def _get_thesis_pdf_path(thesis: ThesisResponse) -> str:
-    if thesis.pdf_path is None:
-        msg = "Without a PDF of the thesis."
-        raise ValueError(msg)
+_BOTTOM_BAND_RATIO = 0.7
+_TOP_BAND_RATIO = 0.3
 
-    pdf_path = thesis.absolute_pdf_path
-    if not pdf_path or not Path(pdf_path).exists():
-        msg = "Cannot find the PDF of the thesis."
-        raise FileNotFoundError(msg)
+_NO_CROSS_PAGE_TMPL = (
+    "No cross-page tables found in PDF (scanned {total} table(s) total). "
+    "This is the complete enumeration; do not re-verify."
+)
+_CROSS_PAGE_LINE_TMPL = "p{start_page}-{end_page}: {description}"
+_CROSS_PAGE_DESC_TMPL = "跨頁表格 (第 {start_page}-{end_page} 頁, {col_count} 欄)"
+_FOOTER_TMPL = "({matched} cross-page tables out of {total} total)"
+_LOAD_FAILED_TMPL = "Error: failed to detect cross-page tables: {error}"
+_PDF_NOT_FOUND_TMPL = "PDF 檔案不存在: {pdf_path}"
+_PDF_OPEN_FAILED_TMPL = "無法開啟 PDF 檔案 {pdf_path}: {error}"
 
-    return pdf_path
+
+@dataclass
+class TableInfo:
+    page: int
+    bbox: tuple[float, float, float, float]
+    col_count: int
+    row_count: int
+    col_positions: list[float] = field(default_factory=list)
+
+
+@dataclass
+class CrossPageElement:
+    start_page: int
+    end_page: int
+    bbox_start: tuple[float, float, float, float]
+    bbox_end: tuple[float, float, float, float]
+    description: str = ""
 
 
 def _extract_col_positions(table: pymupdf.table.Table) -> list[float]:
-    """從表格中提取欄位的 x 座標位置
+    if not getattr(table, "cells", None):
+        return []
 
-    Args:
-        table: PyMuPDF 表格物件
+    x_coords: set[float] = set()
+    for cell in table.cells:
+        if cell:
+            x_coords.add(cell[0])
+            x_coords.add(cell[2])
 
-    Returns:
-        欄位的 x 座標位置列表
-    """
-    col_positions: list[float] = []
-
-    if hasattr(table, "cells") and table.cells:
-        x_coords: set[float] = set()
-        for cell in table.cells:
-            if cell:
-                x_coords.add(cell[0])  # x0
-                x_coords.add(cell[2])  # x1
-        col_positions = sorted(x_coords)
-
-    return col_positions
+    return sorted(x_coords)
 
 
 def _extract_all_tables(doc: pymupdf.Document) -> list[TableInfo]:
@@ -107,51 +86,29 @@ def _extract_all_tables(doc: pymupdf.Document) -> list[TableInfo]:
 def _columns_aligned(
     cols1: list[float],
     cols2: list[float],
-    col_width_tolerance: float = DEFAULT_COL_WIDTH_TOLERANCE,
+    col_width_tolerance: float = _COL_WIDTH_TOLERANCE,
 ) -> bool:
     if len(cols1) != len(cols2):
         return False
 
-    for c1, c2 in zip(cols1, cols2, strict=True):
-        if abs(c1 - c2) > col_width_tolerance:
-            return False
-
-    return True
+    return all(
+        abs(c1 - c2) <= col_width_tolerance
+        for c1, c2 in zip(cols1, cols2, strict=True)
+    )
 
 
 def _is_cross_page_table(
     tbl1: TableInfo,
     tbl2: TableInfo,
-    x_tolerance: float = DEFAULT_X_TOLERANCE,
-    col_width_tolerance: float = DEFAULT_COL_WIDTH_TOLERANCE,
+    x_tolerance: float = _X_TOLERANCE,
+    col_width_tolerance: float = _COL_WIDTH_TOLERANCE,
 ) -> bool:
-    """判斷兩個表格是否為同一個跨頁表格
-
-    判斷條件:
-    1. 欄位數量相同
-    2. 水平位置對齊 (表格左邊界 x0 相近)
-    3. 欄位位置對齊 (如果有欄位位置資訊)
-
-    Args:
-        tbl1: 第一頁的表格
-        tbl2: 第二頁的表格
-        x_tolerance: 水平位置對齊容差 (像素)
-        col_width_tolerance: 欄位寬度容差 (像素)
-
-    Returns:
-        是否為跨頁表格
-    """
-    # 條件 1: 欄位數量相同
     if tbl1.col_count != tbl2.col_count:
         return False
 
-    # 條件 2: 水平位置對齊 (左邊界)
-    x_aligned = abs(tbl1.bbox[0] - tbl2.bbox[0]) <= x_tolerance
-
-    if not x_aligned:
+    if abs(tbl1.bbox[0] - tbl2.bbox[0]) > x_tolerance:
         return False
 
-    # 條件 3: 欄位位置對齊 (如果有資訊)
     if tbl1.col_positions and tbl2.col_positions:
         return _columns_aligned(
             tbl1.col_positions,
@@ -159,7 +116,6 @@ def _is_cross_page_table(
             col_width_tolerance,
         )
 
-    # 如果沒有欄位位置資訊, 僅依賴條件 1 和 2
     return True
 
 
@@ -167,39 +123,22 @@ def _find_matching_tables(
     current_page_tables: list[TableInfo],
     next_page_tables: list[TableInfo],
     page_height: float,
-    x_tolerance: float = DEFAULT_X_TOLERANCE,
-    col_width_tolerance: float = DEFAULT_COL_WIDTH_TOLERANCE,
+    x_tolerance: float = _X_TOLERANCE,
+    col_width_tolerance: float = _COL_WIDTH_TOLERANCE,
 ) -> list[tuple[TableInfo, TableInfo]]:
-    """找出當前頁和下一頁中匹配的跨頁表格對
-
-    Args:
-        current_page_tables: 當前頁的表格列表
-        next_page_tables: 下一頁的表格列表
-        page_height: 頁面高度
-        x_tolerance: 水平位置對齊容差 (像素)
-        col_width_tolerance: 欄位寬度容差 (像素)
-
-    Returns:
-        匹配的表格對列表
-    """
     matches: list[tuple[TableInfo, TableInfo]] = []
+    bottom_threshold = page_height * _BOTTOM_BAND_RATIO
+    top_threshold = page_height * _TOP_BAND_RATIO
 
     for curr_tbl in current_page_tables:
-        # 檢查是否在頁面底部 (底部 30% 區域, 表格通常較大)
-        if curr_tbl.bbox[3] < page_height * 0.7:
+        if curr_tbl.bbox[3] < bottom_threshold:
             continue
 
         for next_tbl in next_page_tables:
-            # 檢查是否在頁面頂部 (頂部 30% 區域)
-            if next_tbl.bbox[1] > page_height * 0.3:
+            if next_tbl.bbox[1] > top_threshold:
                 continue
 
-            if _is_cross_page_table(
-                curr_tbl,
-                next_tbl,
-                x_tolerance,
-                col_width_tolerance,
-            ):
+            if _is_cross_page_table(curr_tbl, next_tbl, x_tolerance, col_width_tolerance):
                 matches.append((curr_tbl, next_tbl))
 
     return matches
@@ -208,33 +147,15 @@ def _find_matching_tables(
 def _find_cross_page_tables(
     tables: list[TableInfo],
     doc: pymupdf.Document,
-    x_tolerance: float = DEFAULT_X_TOLERANCE,
-    col_width_tolerance: float = DEFAULT_COL_WIDTH_TOLERANCE,
+    x_tolerance: float = _X_TOLERANCE,
+    col_width_tolerance: float = _COL_WIDTH_TOLERANCE,
 ) -> list[CrossPageElement]:
-    """找出跨頁的表格
-
-    跨頁判斷邏輯:
-    1. 相鄰頁面 (page N 和 page N+1) 都有表格
-    2. 兩個表格的欄位數量相同
-    3. 欄位位置對齊 (x 座標相近)
-
-    Args:
-        tables: 所有表格資訊
-        doc: PyMuPDF 文件物件
-        x_tolerance: 水平位置對齊容差 (像素)
-        col_width_tolerance: 欄位寬度容差 (像素)
-
-    Returns:
-        跨頁表格元素列表
-    """
     cross_page_elements: list[CrossPageElement] = []
 
-    # 按頁碼分組
     tables_by_page: dict[int, list[TableInfo]] = defaultdict(list)
     for tbl in tables:
         tables_by_page[tbl.page].append(tbl)
 
-    # 檢查相鄰頁面
     for page_num in sorted(tables_by_page.keys()):
         next_page = page_num + 1
         if next_page not in tables_by_page:
@@ -249,62 +170,56 @@ def _find_cross_page_tables(
             col_width_tolerance,
         )
 
-        for curr_tbl, next_tbl in matches:
-            cross_page_elements.append(
-                CrossPageElement(
+        cross_page_elements.extend(
+            CrossPageElement(
+                start_page=page_num,
+                end_page=next_page,
+                bbox_start=curr_tbl.bbox,
+                bbox_end=next_tbl.bbox,
+                description=_CROSS_PAGE_DESC_TMPL.format(
                     start_page=page_num,
                     end_page=next_page,
-                    bbox_start=curr_tbl.bbox,
-                    bbox_end=next_tbl.bbox,
-                    description=f"跨頁表格 (第 {page_num}-{next_page} 頁, {curr_tbl.col_count} 欄)",
+                    col_count=curr_tbl.col_count,
                 ),
             )
+            for curr_tbl, next_tbl in matches
+        )
 
     return cross_page_elements
 
 
-def _detect_cross_page_tables(
-    pdf_path: str | Path,
-    x_tolerance: float = DEFAULT_X_TOLERANCE,
-    col_width_tolerance: float = DEFAULT_COL_WIDTH_TOLERANCE,
-) -> tuple[list[CrossPageElement], int]:
-    """偵測 PDF 中的跨頁表格
-
-    Args:
-        pdf_path: PDF 檔案路徑
-        x_tolerance: 水平位置對齊容差 (像素)
-        col_width_tolerance: 欄位寬度容差 (像素)
-
-    Returns:
-        tuple: (跨頁表格列表, 表格總數)
-
-    Raises:
-        FileNotFoundError: 當 PDF 檔案不存在時
-        ValueError: 當檔案無法開啟時
-    """
+def _detect_cross_page_tables_impl(pdf_path: str | Path) -> str:
     pdf_path = Path(pdf_path)
     if not pdf_path.exists():
-        msg = f"PDF 檔案不存在: {pdf_path}"
+        msg = _PDF_NOT_FOUND_TMPL.format(pdf_path=pdf_path)
         raise FileNotFoundError(msg)
 
     try:
         doc = pymupdf.open(pdf_path)
     except Exception as e:
-        msg = f"無法開啟 PDF 檔案 {pdf_path}: {e}"
+        msg = _PDF_OPEN_FAILED_TMPL.format(pdf_path=pdf_path, error=e)
         raise ValueError(msg) from e
 
     try:
         all_tables = _extract_all_tables(doc)
-        total_tables = len(all_tables)
-        cross_page_tables = _find_cross_page_tables(
-            all_tables,
-            doc,
-            x_tolerance,
-            col_width_tolerance,
-        )
-        return cross_page_tables, total_tables
+        cross_page_tables = _find_cross_page_tables(all_tables, doc)
     finally:
         doc.close()
+
+    total_tables = len(all_tables)
+    if not cross_page_tables:
+        return _NO_CROSS_PAGE_TMPL.format(total=total_tables)
+
+    body = "\n".join(
+        _CROSS_PAGE_LINE_TMPL.format(
+            start_page=t.start_page,
+            end_page=t.end_page,
+            description=t.description,
+        )
+        for t in cross_page_tables
+    )
+    footer = _FOOTER_TMPL.format(matched=len(cross_page_tables), total=total_tables)
+    return f"{body}\n{footer}"
 
 
 @tool(description=DETECT_CROSS_PAGE_TABLES_DESC)
@@ -314,20 +229,8 @@ async def detect_cross_page_tables(
     try:
         assert runtime.store is not None
         thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-        pdf_path = _get_thesis_pdf_path(thesis)
+        pdf_path = get_thesis_pdf_path(thesis)
 
-        cross_page_tables, total_tables = await asyncio.to_thread(_detect_cross_page_tables, pdf_path)
+        return await asyncio.to_thread(_detect_cross_page_tables_impl, pdf_path)
     except Exception as e:
-        return f"Error: failed to detect cross-page tables: {e!s}"
-
-    if not cross_page_tables:
-        return (
-            f"No cross-page tables found in PDF (scanned {total_tables} table(s) total). "
-            "This is the complete enumeration; do not re-verify."
-        )
-
-    body = "\n".join(
-        f"p{t.start_page}-{t.end_page}: {t.description}"
-        for t in cross_page_tables
-    )
-    return f"{body}\n({len(cross_page_tables)} cross-page tables out of {total_tables} total)"
+        return _LOAD_FAILED_TMPL.format(error=e)
