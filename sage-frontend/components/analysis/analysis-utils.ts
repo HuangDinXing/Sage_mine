@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, Clock, Info, Loader2 } from "lucide-react"
+import { AlertCircle, CheckCircle2, Clock, Info, Loader2, PauseCircle, StopCircle } from "lucide-react"
 import { toast } from "sonner"
 
 import type { ThesisMistake, ChartDataItem } from "@/types/analysis"
@@ -13,8 +13,8 @@ export type StatusInfo = {
 export const STATUS_CONFIG: Record<string, StatusInfo> = {
   pending: {
     icon: Clock,
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
+    color: "text-slate-500",
+    bg: "bg-slate-500/10",
     label: "Queued",
   },
   processing: {
@@ -34,6 +34,18 @@ export const STATUS_CONFIG: Record<string, StatusInfo> = {
     color: "text-red-500",
     bg: "bg-red-500/10",
     label: "Failed",
+  },
+  paused: {
+    icon: PauseCircle,
+    color: "text-amber-500",
+    bg: "bg-amber-500/10",
+    label: "Paused",
+  },
+  stopped: {
+    icon: StopCircle,
+    color: "text-slate-500",
+    bg: "bg-slate-500/10",
+    label: "Stopped",
   },
 }
 

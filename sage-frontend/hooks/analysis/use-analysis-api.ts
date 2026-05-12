@@ -18,6 +18,10 @@ export function useAnalysisApi() {
         }),
       enabled: Boolean(thesisId),
       retry: false,
+      refetchInterval: (query) => {
+        const status = query.state.data?.status
+        return status === "processing" ? 3000 : false
+      },
     })
 
   // Trigger analysis mutation
@@ -34,6 +38,40 @@ export function useAnalysisApi() {
       // Invalidate thesis list to update review_task field
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
       queryClient.invalidateQueries({ queryKey: ["analysis", thesisId] })
+    },
+    retry: false,
+  })
+
+  // Stop analysis mutation (synchronous — response contains final state)
+  const stopAnalysisMutation = useMutation({
+    mutationFn: async (thesisId: string) =>
+      await sendApiRequest<ReviewTaskResult>(
+        `/theses/${thesisId}/analysis/stop/`,
+        { method: "POST" },
+        false
+      ),
+    onSuccess: (data, thesisId) => {
+      if (data) {
+        queryClient.setQueryData(["analysis", thesisId], data)
+      }
+      queryClient.invalidateQueries({ queryKey: ["thesis"] })
+    },
+    retry: false,
+  })
+
+  // Pause analysis mutation (synchronous — response contains final state)
+  const pauseAnalysisMutation = useMutation({
+    mutationFn: async (thesisId: string) =>
+      await sendApiRequest<ReviewTaskResult>(
+        `/theses/${thesisId}/analysis/pause/`,
+        { method: "POST" },
+        false
+      ),
+    onSuccess: (data, thesisId) => {
+      if (data) {
+        queryClient.setQueryData(["analysis", thesisId], data)
+      }
+      queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
     retry: false,
   })
@@ -62,10 +100,14 @@ export function useAnalysisApi() {
 
     // Loading states
     isTriggeringAnalysis: triggerAnalysisMutation.isPending,
+    isStoppingAnalysis: stopAnalysisMutation.isPending,
+    isPausingAnalysis: pauseAnalysisMutation.isPending,
     isDeletingAnalysis: deleteAnalysisMutation.isPending,
 
     // Raw mutations
     triggerAnalysisMutation,
+    stopAnalysisMutation,
+    pauseAnalysisMutation,
     deleteAnalysisMutation,
   }
 }

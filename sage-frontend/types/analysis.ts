@@ -1,4 +1,4 @@
-export type ReviewTaskStatus = "pending" | "processing" | "completed" | "failed"
+export type ReviewTaskStatus = "pending" | "processing" | "completed" | "failed" | "paused" | "stopped"
 
 export type MistakeSource = "agent" | "pure_llm"
 
@@ -39,11 +39,15 @@ export interface ChartDataItem {
 
 export interface AnalysisActions {
   onTrigger: () => Promise<void>
+  onStop: () => Promise<void>
+  onPause: () => Promise<void>
   onDelete: () => Promise<void>
   onBack: () => void
 }
 
 export interface AnalysisStatus {
   isTriggering: boolean
+  isStopping: boolean
+  isPausing: boolean
   isDeleting: boolean
 }

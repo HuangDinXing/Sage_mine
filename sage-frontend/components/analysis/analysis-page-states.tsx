@@ -4,50 +4,164 @@ import { useCallback, useMemo } from "react"
 
 import { AlertCircle, CheckCircle2, FileSearch, Loader2 } from "lucide-react"
 
+import { BorderBeam } from "@/components/magicui/border-beam"
 import {
   useAnalysisActions,
   useAnalysisData,
   useAnalysisUIState,
 } from "@/contexts/analysis-context"
+import type { AnalysisStats, ReviewTaskStatus } from "@/types/analysis"
 import type { Thesis } from "@/types/models"
 
-import { AnalysisStats } from "../../types/analysis"
 import { FilterControls } from "./analysis-filters"
 import { HeaderActions } from "./analysis-header"
 import { MistakesByRuleType } from "./analysis-mistakes-display"
 import { InteractiveBarChart, StatisticsCards } from "./analysis-statistics"
-import { calculateRuleTypeDistribution, exportToCSV, getStatusInfo } from "./analysis-utils"
+import { calculateRuleTypeDistribution, exportToCSV } from "./analysis-utils"
 import { AnalysisPageHeader } from "./layout/page-header"
 
-// Layout component that wraps all states with consistent header
+// ─── Status pill (header inline indicator) ───────────────────────────────────
+
+const PILL_CONFIG: Record<
+  Exclude<ReviewTaskStatus, "completed">,
+  { dotClassName: string; label: string; pillClassName: string }
+> = {
+  pending: {
+    dotClassName: "bg-slate-400",
+    label: "Queued",
+    pillClassName:
+      "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-300",
+  },
+  processing: {
+    dotClassName: "bg-blue-500 animate-pulse",
+    label: "Analyzing",
+    pillClassName:
+      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300",
+  },
+  paused: {
+    dotClassName: "bg-amber-500",
+    label: "Paused",
+    pillClassName:
+      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
+  },
+  stopped: {
+    dotClassName: "bg-slate-400",
+    label: "Stopped",
+    pillClassName:
+      "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-300",
+  },
+  failed: {
+    dotClassName: "bg-red-500",
+    label: "Failed",
+    pillClassName:
+      "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300",
+  },
+}
+
+const StatusPill = () => {
+  const { analysisResult } = useAnalysisData()
+  const status = analysisResult?.status
+
+  if (!status || status === "completed") return null
+
+  const config = PILL_CONFIG[status]
+  let detail = ""
+  if (status === "processing") {
+    const count = analysisResult?.result?.length ?? 0
+    if (count > 0) detail = ` · ${count} found`
+  }
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${config.pillClassName}`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${config.dotClassName}`} />
+      {config.label}
+      {detail}
+    </span>
+  )
+}
+
+// Inline error message under header subtitle (only for `failed`)
+const HeaderErrorMessage = () => {
+  const { analysisResult } = useAnalysisData()
+  if (analysisResult?.status !== "failed") return null
+  const message = analysisResult.error_message ?? "An unknown error occurred."
+  return (
+    <p className="mt-1 flex items-start gap-1.5 text-sm text-red-600 dark:text-red-400">
+      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <span className="line-clamp-2">{message}</span>
+    </p>
+  )
+}
+
+// ─── Viewport-edge processing glow ────────────────────────────────────────────
+
+const ProcessingGlow = () => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
+  >
+    <BorderBeam
+      size={350}
+      duration={8}
+      borderWidth={2}
+      colorFrom="#3b82f6"
+      colorTo="#a855f7"
+    />
+    <BorderBeam
+      size={350}
+      duration={8}
+      borderWidth={2}
+      colorFrom="#3b82f6"
+      colorTo="#a855f7"
+      delay={4}
+      reverse
+    />
+  </div>
+)
+
+// ─── Layout ──────────────────────────────────────────────────────────────────
+
 const AnalysisPageLayout = ({
   children,
-  showActions = true,
+  isProcessing = false,
 }: {
   children: React.ReactNode
-  showActions?: boolean
+  isProcessing?: boolean
 }) => {
   const { thesis, analysisResult } = useAnalysisData()
   const { actions, status } = useAnalysisActions()
 
   return (
-    <div className="container mx-auto max-w-7xl space-y-6 px-4 py-8">
-      <AnalysisPageHeader thesis={thesis}>
-        {showActions && (
+    <>
+      {isProcessing && <ProcessingGlow />}
+      <div className="container mx-auto max-w-7xl space-y-6 px-4 py-8">
+        <AnalysisPageHeader
+          thesis={thesis}
+          statusPill={<StatusPill />}
+          subtitle={<HeaderErrorMessage />}
+        >
           <HeaderActions
             isDeleting={status.isDeleting}
             isTriggering={status.isTriggering}
+            isStopping={status.isStopping}
+            isPausing={status.isPausing}
             status={analysisResult?.status ?? null}
             onDelete={actions.onDelete}
             onTrigger={actions.onTrigger}
+            onStop={actions.onStop}
+            onPause={actions.onPause}
             onBack={actions.onBack}
           />
-        )}
-      </AnalysisPageHeader>
-      {children}
-    </div>
+        </AnalysisPageHeader>
+        {children}
+      </div>
+    </>
   )
 }
+
+// ─── Loading (before context is ready) ───────────────────────────────────────
 
 export const LoadingState = ({ thesis }: { thesis: Thesis | null | undefined }) => (
   <div className="container mx-auto max-w-7xl space-y-6 px-4 py-8">
@@ -58,102 +172,14 @@ export const LoadingState = ({ thesis }: { thesis: Thesis | null | undefined }) 
   </div>
 )
 
-export const PendingAnalysisState = () => {
-  const { analysisResult } = useAnalysisData()
+// ─── Results section ──────────────────────────────────────────────────────────
 
-  if (!analysisResult) return null
-
-  const statusInfo = getStatusInfo(analysisResult.status)
-  const StatusIcon = statusInfo.icon
-  const isPending = analysisResult.status === "pending"
-  const isProcessing = analysisResult.status === "processing"
-  const isFailed = analysisResult.status === "failed"
-
-  let title = ""
-  let description = ""
-  const iconColor = statusInfo.color
-
-  if (isPending) {
-    title = "Queued"
-    description =
-      "Your analysis task has been scheduled. The system will automatically start the mistake detection process. Please check back later for results."
-  } else if (isProcessing) {
-    title = "Analysis in Progress"
-    description =
-      "The system is performing a comprehensive mistake detection analysis of your thesis, including syntax, formatting, citations, and more. This may take a few minutes."
-  } else if (isFailed) {
-    title = "Analysis Failed"
-    description =
-      analysisResult.error_message ??
-      "An error occurred during analysis. This may be due to file format issues or temporary system issues. Please try again."
-  }
-
-  return (
-    <AnalysisPageLayout>
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="max-w-md text-center">
-          <StatusIcon
-            className={`mx-auto mb-3 h-12 w-12 ${iconColor} ${isProcessing ? "animate-spin" : ""}`}
-          />
-          <h3 className="mb-2 text-xl font-semibold">{title}</h3>
-          <p className="text-muted-foreground">{description}</p>
-        </div>
-      </div>
-    </AnalysisPageLayout>
-  )
-}
-
-export const NoAnalysisState = () => {
-  return (
-    <AnalysisPageLayout>
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="max-w-md text-center">
-          <FileSearch className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
-          <h3 className="mb-2 text-xl font-semibold">No Analysis Yet</h3>
-          <p className="text-muted-foreground">
-            Click 'Start Analysis' to begin a comprehensive mistake detection analysis of your
-            thesis, including syntax mistakes, formatting issues, citation compliance, and
-            structural integrity.
-          </p>
-        </div>
-      </div>
-    </AnalysisPageLayout>
-  )
-}
-
-const EmptyAnalysisState = () => {
-  return (
-    <AnalysisPageLayout>
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="text-center">
-          <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
-          <h3 className="mb-2 text-xl font-semibold">No mistakes found!</h3>
-          <p className="text-muted-foreground">Your thesis passed all checks</p>
-        </div>
-      </div>
-    </AnalysisPageLayout>
-  )
-}
-
-const ErrorAnalysisState = () => {
-  return (
-    <AnalysisPageLayout>
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
-          <p className="text-xl font-semibold">Unable to load analysis results</p>
-        </div>
-      </div>
-    </AnalysisPageLayout>
-  )
-}
-
-export const CompletedAnalysisState = () => {
+const ResultsSection = () => {
   const { analysisResult } = useAnalysisData()
   const { filterState, setFilterState, expandedAccordions, setExpandedAccordions } =
     useAnalysisUIState()
 
-  const mistakes = analysisResult?.result || []
+  const mistakes = analysisResult?.result ?? []
 
   const allRuleTypes = useMemo(
     () => Array.from(new Set(mistakes.map(m => m.rule_type))),
@@ -168,22 +194,14 @@ export const CompletedAnalysisState = () => {
     const sortedChartData = [...chartData].sort((a, b) => b.value - a.value)
     const topRuleTypes = sortedChartData.slice(0, 3).map(d => ({ name: d.name, count: d.value }))
     const averagePerType = uniqueRuleTypes > 0 ? (totalMistakes / uniqueRuleTypes).toFixed(1) : "0"
-
-    return {
-      totalMistakes,
-      uniqueRuleTypes,
-      topRuleTypes,
-      averagePerType,
-    }
+    return { totalMistakes, uniqueRuleTypes, topRuleTypes, averagePerType }
   }, [mistakes, chartData])
 
   const filteredMistakes = useMemo(() => {
     let filtered = mistakes
-
     if (filterState.selectedRuleTypes.length > 0) {
       filtered = filtered.filter(m => filterState.selectedRuleTypes.includes(m.rule_type))
     }
-
     if (filterState.searchQuery) {
       const query = filterState.searchQuery.toLowerCase()
       filtered = filtered.filter(
@@ -194,7 +212,6 @@ export const CompletedAnalysisState = () => {
           m.rule_type.toLowerCase().includes(query)
       )
     }
-
     return filtered
   }, [mistakes, filterState.selectedRuleTypes, filterState.searchQuery])
 
@@ -203,9 +220,8 @@ export const CompletedAnalysisState = () => {
       if (action === "show-all") {
         setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" }))
       } else if (action === "top-3") {
-        const sortedChartData = [...chartData].sort((a, b) => b.value - a.value)
-        const top3Types = sortedChartData.slice(0, 3).map(d => d.name)
-        setFilterState(prev => ({ ...prev, selectedRuleTypes: top3Types }))
+        const top3 = [...chartData].sort((a, b) => b.value - a.value).slice(0, 3).map(d => d.name)
+        setFilterState(prev => ({ ...prev, selectedRuleTypes: top3 }))
       }
     },
     [chartData, setFilterState]
@@ -214,78 +230,101 @@ export const CompletedAnalysisState = () => {
   const handleBarClick = useCallback(
     (ruleType: string) => {
       setFilterState(prev => {
-        const currentSelected = prev.selectedRuleTypes
-        if (currentSelected.includes(ruleType)) {
-          return { ...prev, selectedRuleTypes: currentSelected.filter(t => t !== ruleType) }
-        }
-        return { ...prev, selectedRuleTypes: [...currentSelected, ruleType] }
+        const current = prev.selectedRuleTypes
+        return current.includes(ruleType)
+          ? { ...prev, selectedRuleTypes: current.filter(t => t !== ruleType) }
+          : { ...prev, selectedRuleTypes: [...current, ruleType] }
       })
     },
     [setFilterState]
   )
 
   const handleExpandAll = useCallback(() => {
-    const allTypes = Array.from(new Set(filteredMistakes.map(m => m.rule_type)))
-    setExpandedAccordions(allTypes)
+    setExpandedAccordions(Array.from(new Set(filteredMistakes.map(m => m.rule_type))))
   }, [filteredMistakes, setExpandedAccordions])
 
-  const handleCollapseAll = useCallback(() => {
-    setExpandedAccordions([])
-  }, [setExpandedAccordions])
+  const handleCollapseAll = useCallback(() => setExpandedAccordions([]), [setExpandedAccordions])
+  const handleExport = useCallback(() => exportToCSV(filteredMistakes), [filteredMistakes])
+  const handleClearFilters = useCallback(
+    () => setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" })),
+    [setFilterState]
+  )
 
-  const handleExport = useCallback(() => {
-    exportToCSV(filteredMistakes)
-  }, [filteredMistakes])
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div className="space-y-6 lg:col-span-2">
+        <StatisticsCards stats={stats} onCardClick={handleCardClick} />
+        <InteractiveBarChart
+          data={chartData}
+          selectedTypes={filterState.selectedRuleTypes}
+          onBarClick={handleBarClick}
+        />
+      </div>
+      <div className="space-y-6 lg:col-span-3">
+        <FilterControls
+          allRuleTypes={allRuleTypes}
+          selectedTypes={filterState.selectedRuleTypes}
+          searchQuery={filterState.searchQuery}
+          sortBy={filterState.sortBy}
+          totalCount={mistakes.length}
+          filteredCount={filteredMistakes.length}
+          onSelectTypes={types => setFilterState(prev => ({ ...prev, selectedRuleTypes: types }))}
+          onSearch={query => setFilterState(prev => ({ ...prev, searchQuery: query }))}
+          onSort={sort => setFilterState(prev => ({ ...prev, sortBy: sort }))}
+          onClearFilters={handleClearFilters}
+          onExpandAll={handleExpandAll}
+          onCollapseAll={handleCollapseAll}
+          onExport={handleExport}
+        />
+        <MistakesByRuleType
+          mistakes={filteredMistakes}
+          sortBy={filterState.sortBy}
+          expandedValues={expandedAccordions}
+          onExpandedChange={setExpandedAccordions}
+        />
+      </div>
+    </div>
+  )
+}
 
-  const handleClearFilters = useCallback(() => {
-    setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" }))
-  }, [setFilterState])
+// ─── Unified content component ────────────────────────────────────────────────
 
-  if (!analysisResult?.result) {
-    return <ErrorAnalysisState />
-  }
+export const AnalysisContent = () => {
+  const { analysisResult } = useAnalysisData()
+  const status = analysisResult?.status ?? null
+  const isProcessing = status === "processing"
+  const hasResults = (analysisResult?.result?.length ?? 0) > 0
 
-  if (analysisResult.result.length === 0) {
-    return <EmptyAnalysisState />
+  if (!analysisResult) {
+    return (
+      <AnalysisPageLayout>
+        <div className="flex min-h-[400px] items-center justify-center">
+          <div className="max-w-md text-center">
+            <FileSearch className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
+            <h3 className="mb-2 text-xl font-semibold">No Analysis Yet</h3>
+            <p className="text-muted-foreground">
+              Click &quot;Start Analysis&quot; to begin a comprehensive mistake detection analysis
+              of your thesis.
+            </p>
+          </div>
+        </div>
+      </AnalysisPageLayout>
+    )
   }
 
   return (
-    <AnalysisPageLayout>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        <div className="space-y-6 lg:col-span-2">
-          <StatisticsCards stats={stats} onCardClick={handleCardClick} />
-          <InteractiveBarChart
-            data={chartData}
-            selectedTypes={filterState.selectedRuleTypes}
-            onBarClick={handleBarClick}
-          />
+    <AnalysisPageLayout isProcessing={isProcessing}>
+      {hasResults ? (
+        <ResultsSection />
+      ) : status === "completed" ? (
+        <div className="flex min-h-[300px] items-center justify-center">
+          <div className="text-center">
+            <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
+            <h3 className="mb-2 text-xl font-semibold">No issues found!</h3>
+            <p className="text-muted-foreground">Your thesis passed all checks.</p>
+          </div>
         </div>
-
-        <div className="space-y-6 lg:col-span-3">
-          <FilterControls
-            allRuleTypes={allRuleTypes}
-            selectedTypes={filterState.selectedRuleTypes}
-            searchQuery={filterState.searchQuery}
-            sortBy={filterState.sortBy}
-            totalCount={analysisResult.result.length}
-            filteredCount={filteredMistakes.length}
-            onSelectTypes={types => setFilterState(prev => ({ ...prev, selectedRuleTypes: types }))}
-            onSearch={query => setFilterState(prev => ({ ...prev, searchQuery: query }))}
-            onSort={sort => setFilterState(prev => ({ ...prev, sortBy: sort }))}
-            onClearFilters={handleClearFilters}
-            onExpandAll={handleExpandAll}
-            onCollapseAll={handleCollapseAll}
-            onExport={handleExport}
-          />
-
-          <MistakesByRuleType
-            mistakes={filteredMistakes}
-            sortBy={filterState.sortBy}
-            expandedValues={expandedAccordions}
-            onExpandedChange={setExpandedAccordions}
-          />
-        </div>
-      </div>
+      ) : null}
     </AnalysisPageLayout>
   )
 }

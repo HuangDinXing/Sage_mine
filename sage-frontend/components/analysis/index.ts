@@ -1,9 +1,4 @@
-export {
-  LoadingState,
-  PendingAnalysisState,
-  NoAnalysisState,
-  CompletedAnalysisState,
-} from "./analysis-page-states"
+export { LoadingState, AnalysisContent } from "./analysis-page-states"
 
 export { HeaderActions, FALLBACK_TITLE } from "./analysis-header"
 
