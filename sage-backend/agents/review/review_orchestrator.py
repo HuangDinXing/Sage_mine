@@ -76,7 +76,6 @@ class ReviewOrchestrator:
         return workflow_builder.compile(  # type: ignore[return-value]
             store=self.__store,
             checkpointer=self.__checkpoint_manager.get_checkpointer(),
-            durability="sync",
         )
 
     def __transform_rules(
@@ -231,6 +230,7 @@ class ReviewOrchestrator:
                 context=context,
                 config=config,
                 stream_mode="updates",
+                durability="sync",
             ):
                 if not isinstance(event, dict):
                     continue

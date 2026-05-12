@@ -8,6 +8,7 @@ from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext  # noqa: TC001
 from agents.common.thesis_store import get_thesis
+from schemas.review_task import ReviewIssue  # noqa: TC001
 from schemas.thesis.thesis import ThesisResponse  # noqa: TC001
 from schemas.user.user_config import UserConfigResponse  # noqa: TC001
 
@@ -54,10 +55,14 @@ async def review(
 ) -> str:
     task_id = uuid4()
     try:
+        async def _noop(_: list[ReviewIssue]) -> None:
+            return
+
         issues = await review_orchestrator.ainvoke(
             thesis=thesis,
             user_config=user_config,
             task_id=task_id,
+            on_partial=_noop,
         )
     finally:
         await checkpoint_manager.delete_checkpoint(task_id)
