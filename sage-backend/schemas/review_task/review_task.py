@@ -15,6 +15,8 @@ class ReviewTaskStatus(str, Enum):
     PROCESSING = "processing"
     COMPLETED = "completed"
     FAILED = "failed"
+    PAUSED = "paused"
+    STOPPED = "stopped"
 
     @property
     def display_message(self) -> str:
@@ -26,6 +28,8 @@ _STATUS_MESSAGES: dict[ReviewTaskStatus, str] = {
     ReviewTaskStatus.PROCESSING: "分析進行中",
     ReviewTaskStatus.COMPLETED: "分析完成",
     ReviewTaskStatus.FAILED: "分析失敗",
+    ReviewTaskStatus.PAUSED: "分析已暫停",
+    ReviewTaskStatus.STOPPED: "分析已停止",
 }
 
 

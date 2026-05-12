@@ -80,3 +80,49 @@ async def delete_review(
         )
 
     return APIResponse.success(message="Review result deleted")
+
+
+@router.post(
+    "/{thesis_id}/analysis/stop/",
+    response_model=APIResponse[ReviewTaskResult],
+)
+async def stop_analysis(
+    thesis_id: UUID,
+    current_user: CurrentUser,
+    review_service: ReviewServiceDep,
+) -> APIResponse[ReviewTaskResult]:
+    result = await review_service.stop_review(thesis_id, current_user.id)
+
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Thesis not found or no review in progress",
+        )
+
+    return APIResponse.success(
+        message=ReviewTaskStatus(result.status).display_message,
+        data=result,
+    )
+
+
+@router.post(
+    "/{thesis_id}/analysis/pause/",
+    response_model=APIResponse[ReviewTaskResult],
+)
+async def pause_analysis(
+    thesis_id: UUID,
+    current_user: CurrentUser,
+    review_service: ReviewServiceDep,
+) -> APIResponse[ReviewTaskResult]:
+    result = await review_service.pause_review(thesis_id, current_user.id)
+
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Thesis not found or no review in progress",
+        )
+
+    return APIResponse.success(
+        message=ReviewTaskStatus(result.status).display_message,
+        data=result,
+    )

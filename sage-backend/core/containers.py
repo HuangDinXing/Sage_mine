@@ -163,6 +163,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "agents.review.review_orchestrator.ReviewOrchestrator",
         reviewer=reviewer,
         store=thesis_store,
+        checkpoint_manager=checkpoint_manager,
     )
     pure_llm_reviewer: providers.Factory[PureLLMReviewer] = providers.Factory(
         "agents.review.pure_llm_reviewer.PureLLMReviewer",
@@ -186,5 +187,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         database=database,
         review_orchestrator=review_orchestrator,
         pure_llm_reviewer=pure_llm_reviewer,
+        checkpoint_manager=checkpoint_manager,
         config=config,
     )

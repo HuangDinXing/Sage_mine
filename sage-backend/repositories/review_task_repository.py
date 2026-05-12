@@ -43,6 +43,16 @@ class ReviewTaskRepository:
     async def get_by_id(self, task_id: UUID) -> DBReviewTask | None:
         return await self.session.get(DBReviewTask, task_id)
 
+    async def list_by_status(
+        self,
+        status: ReviewTaskStatus,
+    ) -> list[DBReviewTask]:
+        result = await self.session.execute(
+            select(DBReviewTask).where(DBReviewTask.status == status.value),
+        )
+
+        return list(result.scalars().all())
+
     async def update(
         self,
         data: ReviewTaskUpdateData,

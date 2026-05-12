@@ -135,9 +135,16 @@ async def review_service(
     mock_config.api_key = "test-api-key"
     mock_config.environment = "testing"
 
+    mock_checkpoint_manager = AsyncMock()
+    mock_checkpoint_manager.delete_checkpoint = AsyncMock()
+    mock_checkpointer = AsyncMock()
+    mock_checkpointer.aget_tuple = AsyncMock(return_value=None)
+    mock_checkpoint_manager.get_checkpointer = MagicMock(return_value=mock_checkpointer)
+
     return ReviewService(
         database=mock_database,
         review_orchestrator=mock_reviewer,
         pure_llm_reviewer=AsyncMock(),
+        checkpoint_manager=mock_checkpoint_manager,
         config=mock_config,
     )

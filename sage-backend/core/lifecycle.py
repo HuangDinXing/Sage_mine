@@ -8,8 +8,10 @@ from typing import TYPE_CHECKING, Any
 import structlog
 
 from core.containers import ApplicationContainer
+from core.uow import UnitOfWork
 from exceptions.exceptions import DatabaseMigrationError
 from routers.agent_router import register_agent_routes
+from schemas.review_task import ReviewTaskStatus, ReviewTaskUpdateData
 
 logger = structlog.get_logger()
 
@@ -82,7 +84,35 @@ class LifecycleManager:
 
         register_agent_routes()
 
+        await self._mark_in_flight_as_paused()
+
         logger.info("app_startup_container_init_completed")
+
+    async def _mark_in_flight_as_paused(self) -> None:
+        """Mark any rows still in `processing` (crash victims) as `paused`.
+
+        Why: the previous process died mid-run; users must explicitly resume
+        via POST /analysis/ to avoid auto-restart loops on a poison thesis.
+        """
+        if not self.container:
+            return
+
+        database: Database = self.container.database()
+        async with database.get_session() as session:
+            uow = UnitOfWork(session)
+            rows = await uow.review_tasks.list_by_status(ReviewTaskStatus.PROCESSING)
+            for row in rows:
+                await uow.review_tasks.update(
+                    ReviewTaskUpdateData(
+                        thesis_id=row.thesis_id,
+                        status=ReviewTaskStatus.PAUSED,
+                    ),
+                )
+                logger.info(
+                    "startup_marked_paused",
+                    thesis_id=str(row.thesis_id),
+                    task_id=str(row.id),
+                )
 
     async def shutdown(self) -> None:
         """Execute shutdown sequence with error collection."""
@@ -93,6 +123,17 @@ class LifecycleManager:
             return
 
         errors: list[str] = []
+
+        # Pause in-flight reviews BEFORE closing pools, so their cancel handlers
+        # can still read checkpoint and write the DB row as PAUSED.
+        try:
+            review_service = self.container.review_service()
+            if review_service:
+                await review_service.shutdown()
+        except Exception as e:
+            error_msg = f"ReviewService shutdown error: {e}"
+            logger.exception("app_shutdown_review_service_failed", error=str(e))
+            errors.append(error_msg)
 
         # Cleanup CheckpointManager
         try:

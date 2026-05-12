@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from dependency_injector.wiring import Provide, inject
 from langchain.tools import ToolRuntime, tool
@@ -11,6 +12,7 @@ from schemas.thesis.thesis import ThesisResponse  # noqa: TC001
 from schemas.user.user_config import UserConfigResponse  # noqa: TC001
 
 if TYPE_CHECKING:
+    from agents.common.checkpoint_manager import CheckpointManager
     from agents.review.review_orchestrator import ReviewOrchestrator
 
 from .report import generate_report
@@ -48,11 +50,17 @@ async def review(
     thesis: ThesisResponse,
     user_config: UserConfigResponse,
     review_orchestrator: ReviewOrchestrator = Provide["review_orchestrator"],
+    checkpoint_manager: CheckpointManager = Provide["checkpoint_manager"],
 ) -> str:
-    issues = await review_orchestrator.ainvoke(
-        thesis=thesis,
-        user_config=user_config,
-    )
+    task_id = uuid4()
+    try:
+        issues = await review_orchestrator.ainvoke(
+            thesis=thesis,
+            user_config=user_config,
+            task_id=task_id,
+        )
+    finally:
+        await checkpoint_manager.delete_checkpoint(task_id)
 
     return generate_report(issues)
 
