@@ -158,7 +158,7 @@ async def review_service(
 
     async def trigger_and_await(thesis_id: UUID, user_id: UUID) -> None:
         await original_trigger(thesis_id, user_id)
-        in_flight = list(runner._running_tasks.values())  # noqa: SLF001
+        in_flight = [entry.task for entry in runner._inflight.values()]  # noqa: SLF001
         if in_flight:
             await asyncio.wait(in_flight)
 
