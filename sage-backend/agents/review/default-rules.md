@@ -2,12 +2,13 @@
 
 <rule>
 <name>字體格式</name>
-<scope>整篇論文, Whole Thesis</scope>
+<scope>PDF</scope>
 <description>
-1. 內文（不含章節標題、註解、圖表標題）的字體大小須統一。
-2. 中文內文一律使用標楷體；英文內文一律使用 Times New Roman。
-3. 數學符號字型不限制，但全篇須統一使用同一種字型。
-未滿足上述任一項，視為違規。
+針對論文 PDF 檔案的字體渲染結果，必須符合以下規範：
+1. 字體大小統一：內文（不含章節標題、註解與圖表標題）的字體大小必須全篇一致。
+2. 中英文字型：中文須使用「標楷體」，英文須使用「Times New Roman」。
+3. 數學符號字型：字型種類不限，但全篇必須統一使用同種字型。
+若未符合上述任一條件，即視為違規。
 </description>
 </rule>
 
@@ -106,7 +107,7 @@
 
 <rule>
 <name>表格位置</name>
-<scope>整篇論文, Whole Thesis</scope>
+<scope>PDF</scope>
 <description>
 表格在 PDF 中不可跨頁顯示。
 </description>
