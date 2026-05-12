@@ -414,7 +414,9 @@ class ReviewTaskRunner:
             raise asyncio.CancelledError
 
         if not agent_issues_so_far:
-            agent_issues_so_far.extend(await self._read_agent_partial(task_id))
+            agent_issues_so_far.extend(
+                await self._review_orchestrator.get_partial_result(task_id),
+            )
 
         merged = self._merge(agent_issues_so_far, finished_pure or preserved_pure)
         terminal = (
@@ -456,21 +458,6 @@ class ReviewTaskRunner:
             for d in existing_result
             if (issue := ReviewIssue(**d)).source == "pure_llm"
         ]
-
-    async def _read_agent_partial(self, task_id: UUID) -> list[ReviewIssue]:
-        raw_items = await self._checkpoint_manager.read_channel_partial(
-            task_id,
-            channel="result",
-        )
-
-        out: list[ReviewIssue] = []
-        for item in raw_items:
-            if isinstance(item, ReviewIssue):
-                out.append(item)
-            elif isinstance(item, dict):
-                out.append(ReviewIssue(**item))
-
-        return out
 
     async def _write_status(
         self,

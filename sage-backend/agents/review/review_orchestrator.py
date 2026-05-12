@@ -76,6 +76,7 @@ class ReviewOrchestrator:
         return workflow_builder.compile(  # type: ignore[return-value]
             store=self.__store,
             checkpointer=self.__checkpoint_manager.get_checkpointer(),
+            durability="sync",
         )
 
     def __transform_rules(
@@ -136,12 +137,39 @@ class ReviewOrchestrator:
 
         return {"result": result}
 
+    async def get_partial_result(self, task_id: UUID) -> list[ReviewIssue]:
+        """Read accumulated `result` issues for a thread, folding pending writes.
+
+        `aget_state` runs `apply_writes` over `pending_writes`, so this returns
+        the same partial list whether the fan-out superstep is mid-flight or
+        already committed. Returns [] on read failure so cancel paths stay safe.
+        """
+        thread_config = {"configurable": {"thread_id": str(task_id)}}
+        try:
+            snapshot = await self.__workflow.aget_state(thread_config)  # type: ignore[arg-type]
+        except Exception as exc:
+            logger.warning(
+                "partial_result_read_failed",
+                task_id=str(task_id),
+                error=str(exc),
+            )
+            return []
+
+        raw = snapshot.values.get("result", []) or []
+        out: list[ReviewIssue] = []
+        for item in raw:
+            if isinstance(item, ReviewIssue):
+                out.append(item)
+            elif isinstance(item, dict):
+                out.append(ReviewIssue(**item))
+        return out
+
     async def ainvoke(
         self,
         thesis: ThesisResponse,
         user_config: UserConfigResponse,
         task_id: UUID,
-        on_partial: OnPartialFn | None = None,
+        on_partial: OnPartialFn,
     ) -> list[ReviewIssue]:
         """Run the review graph, emitting per-rule results as they complete.
 
@@ -212,8 +240,7 @@ class ReviewOrchestrator:
                 rule_issues = node_update.get("result")
                 if not isinstance(rule_issues, list) or not rule_issues:
                     continue
-                if on_partial is not None:
-                    await on_partial(rule_issues)
+                await on_partial(rule_issues)
 
             final_state = await self.__workflow.aget_state(thread_config)  # type: ignore[arg-type]
 

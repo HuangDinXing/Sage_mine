@@ -1,6 +1,6 @@
 """Checkpoint manager for conversation persistence."""
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 import structlog
@@ -16,8 +16,6 @@ from utils.config import Config
 logger = structlog.get_logger()
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
-
     from psycopg import AsyncConnection
 
 
@@ -84,50 +82,6 @@ class CheckpointManager:
         channel_data = tup.checkpoint.get("channel_values", {})
         messages: list[AnyMessage] = channel_data.get("messages", [])
         return messages
-
-    async def read_channel_partial(
-        self,
-        conversation_id: UUID,
-        channel: str,
-    ) -> list[Any]:
-        """Read items written to a channel, including in-flight pending writes.
-
-        Returns applied channel values (from completed supersteps) followed by
-        pending writes from nodes that finished within an in-flight superstep —
-        e.g. parallel fan-out where some branches completed before cancellation.
-
-        Returns an empty list if no checkpoint exists or on read failure.
-        """
-        checkpointer = self.get_checkpointer()
-        try:
-            tup = await checkpointer.aget_tuple(build_workflow_config(conversation_id))
-        except Exception as e:
-            logger.warning(
-                "checkpoint_read_channel_partial_failed",
-                conversation_id=str(conversation_id),
-                channel=channel,
-                error=str(e),
-            )
-            return []
-
-        if tup is None:
-            return []
-
-        return list(self._iter_channel_items(tup, channel))
-
-    @staticmethod
-    def _iter_channel_items(tup: Any, channel: str) -> "Iterator[Any]":
-        applied = tup.checkpoint.get("channel_values", {}).get(channel, [])
-        if isinstance(applied, list):
-            yield from applied
-
-        for _task_id, write_channel, value in tup.pending_writes or []:
-            if write_channel != channel:
-                continue
-            if isinstance(value, list):
-                yield from value
-            else:
-                yield value
 
     async def delete_checkpoint(self, conversation_id: UUID) -> None:
         checkpointer = self.get_checkpointer()
