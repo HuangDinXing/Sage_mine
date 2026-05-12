@@ -127,12 +127,12 @@ class LifecycleManager:
         # Pause in-flight reviews BEFORE closing pools, so their cancel handlers
         # can still read checkpoint and write the DB row as PAUSED.
         try:
-            review_service = self.container.review_service()
-            if review_service:
-                await review_service.shutdown()
+            review_task_runner = self.container.review_task_runner()
+            if review_task_runner:
+                await review_task_runner.shutdown()
         except Exception as e:
-            error_msg = f"ReviewService shutdown error: {e}"
-            logger.exception("app_shutdown_review_service_failed", error=str(e))
+            error_msg = f"ReviewTaskRunner shutdown error: {e}"
+            logger.exception("app_shutdown_review_runner_failed", error=str(e))
             errors.append(error_msg)
 
         # Cleanup CheckpointManager

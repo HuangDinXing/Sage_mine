@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from agents.parser.thesis_parser import ThesisParser
     from agents.review.pure_llm_reviewer import PureLLMReviewer
     from agents.review.review_orchestrator import ReviewOrchestrator
+    from agents.review.review_task_runner import ReviewTaskRunner
     from agents.review.reviewer import Reviewer
     from services.review_service import ReviewService
     from services.upload_service import UploadService
@@ -182,11 +183,16 @@ class ApplicationContainer(containers.DeclarativeContainer):
         config=config,
     )
 
-    review_service: providers.Singleton[ReviewService] = providers.Singleton(
-        "services.review_service.ReviewService",
+    review_task_runner: providers.Singleton[ReviewTaskRunner] = providers.Singleton(
+        "agents.review.review_task_runner.ReviewTaskRunner",
         database=database,
         review_orchestrator=review_orchestrator,
         pure_llm_reviewer=pure_llm_reviewer,
         checkpoint_manager=checkpoint_manager,
-        config=config,
+    )
+
+    review_service: providers.Singleton[ReviewService] = providers.Singleton(
+        "services.review_service.ReviewService",
+        database=database,
+        runner=review_task_runner,
     )
