@@ -124,7 +124,14 @@ class TestReviewService:
             data=ReviewTaskUpdateData(
                 thesis_id=thesis.id,
                 status=ReviewTaskStatus.COMPLETED,
-                result=[ReviewIssue(rule_type="old", location="old", explanation="old", suggestion="old")],
+                result=[
+                    ReviewIssue(
+                        rule_type="old",
+                        location="old",
+                        explanation="old",
+                        suggestion="old",
+                    )
+                ],
                 error_message="old error",
             ),
         )
@@ -136,7 +143,13 @@ class TestReviewService:
         assert snapshot is not None
         assert snapshot.error_message is None
         assert snapshot.result is None or (
-            isinstance(snapshot.result, list) and snapshot.result != [ReviewIssue(rule_type="old", location="old", explanation="old", suggestion="old")]
+            isinstance(snapshot.result, list)
+            and snapshot.result
+            != [
+                ReviewIssue(
+                    rule_type="old", location="old", explanation="old", suggestion="old"
+                )
+            ]
         )
 
     async def test_trigger_review_retries_after_failed_clears_previous_state(
@@ -153,7 +166,14 @@ class TestReviewService:
             data=ReviewTaskUpdateData(
                 thesis_id=thesis.id,
                 status=ReviewTaskStatus.FAILED,
-                result=[ReviewIssue(rule_type="old", location="old", explanation="old", suggestion="old")],
+                result=[
+                    ReviewIssue(
+                        rule_type="old",
+                        location="old",
+                        explanation="old",
+                        suggestion="old",
+                    )
+                ],
                 error_message="Previous error",
             ),
         )
@@ -252,7 +272,14 @@ class TestReviewService:
             data=ReviewTaskUpdateData(
                 thesis_id=thesis.id,
                 status=ReviewTaskStatus.COMPLETED,
-                result=[ReviewIssue(rule_type="Image Quality", location="Chapter 1", explanation="Test explanation", suggestion="Test suggestion")],
+                result=[
+                    ReviewIssue(
+                        rule_type="Image Quality",
+                        location="Chapter 1",
+                        explanation="Test explanation",
+                        suggestion="Test suggestion",
+                    )
+                ],
                 error_message=None,
             ),
         )
@@ -266,7 +293,14 @@ class TestReviewService:
         assert result is not None
         assert result.thesis_id == thesis.id
         assert result.status == ReviewTaskStatus.COMPLETED
-        assert result.result == [ReviewIssue(rule_type="Image Quality", location="Chapter 1", explanation="Test explanation", suggestion="Test suggestion")]
+        assert result.result == [
+            ReviewIssue(
+                rule_type="Image Quality",
+                location="Chapter 1",
+                explanation="Test explanation",
+                suggestion="Test suggestion",
+            )
+        ]
         assert result.error_message is None
 
     async def test_delete_review_returns_false_for_wrong_user(

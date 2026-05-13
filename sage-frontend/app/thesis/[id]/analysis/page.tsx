@@ -3,12 +3,7 @@
 import { useParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
 
-import {
-  CompletedAnalysisState,
-  LoadingState,
-  NoAnalysisState,
-  PendingAnalysisState,
-} from "@/components/analysis"
+import { AnalysisContent, LoadingState } from "@/components/analysis"
 import { AnalysisProvider } from "@/contexts/analysis-context"
 import { useAnalysisApi } from "@/hooks/analysis/use-analysis-api"
 import { useThesisApi } from "@/hooks/use-thesis-api"
@@ -26,8 +21,12 @@ export default function ThesisAnalysisPage() {
   const {
     useGetAnalysisResult,
     triggerAnalysisMutation,
+    stopAnalysisMutation,
+    pauseAnalysisMutation,
     deleteAnalysisMutation,
     isTriggeringAnalysis,
+    isStoppingAnalysis,
+    isPausingAnalysis,
     isDeletingAnalysis,
   } = useAnalysisApi()
 
@@ -39,6 +38,24 @@ export default function ThesisAnalysisPage() {
       toast.success("Analysis started successfully")
     } catch (error) {
       handleAnalysisError(error, "Trigger Analysis")
+    }
+  }
+
+  const handleStopAnalysis = async () => {
+    try {
+      await stopAnalysisMutation.mutateAsync(thesisId)
+      toast.success("Analysis stopped")
+    } catch (error) {
+      handleAnalysisError(error, "Stop Analysis")
+    }
+  }
+
+  const handlePauseAnalysis = async () => {
+    try {
+      await pauseAnalysisMutation.mutateAsync(thesisId)
+      toast.success("Analysis paused")
+    } catch (error) {
+      handleAnalysisError(error, "Pause Analysis")
     }
   }
 
@@ -58,12 +75,16 @@ export default function ThesisAnalysisPage() {
 
   const actions: AnalysisActions = {
     onTrigger: handleTriggerAnalysis,
+    onStop: handleStopAnalysis,
+    onPause: handlePauseAnalysis,
     onDelete: handleDeleteAnalysis,
     onBack: handleBack,
   }
 
   const status: AnalysisStatus = {
     isTriggering: isTriggeringAnalysis,
+    isStopping: isStoppingAnalysis,
+    isPausing: isPausingAnalysis,
     isDeleting: isDeletingAnalysis,
   }
 
@@ -79,13 +100,7 @@ export default function ThesisAnalysisPage() {
       actions={actions}
       status={status}
     >
-      {analysisResult && analysisResult.status !== "completed" ? (
-        <PendingAnalysisState />
-      ) : !analysisResult ? (
-        <NoAnalysisState />
-      ) : (
-        <CompletedAnalysisState />
-      )}
+      <AnalysisContent />
     </AnalysisProvider>
   )
 }

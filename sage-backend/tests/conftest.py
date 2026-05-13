@@ -1,9 +1,10 @@
 """Pytest configuration and fixtures for testing."""
 
+import asyncio
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from faker import Faker
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import Session, SessionTransaction
 
+from agents.review.review_task_runner import ReviewTaskRunner
 from db.sqlite import SqliteDatabase
 from models import Thesis, User
 from services.review_service import ReviewService
@@ -120,7 +122,13 @@ async def review_service(
     test_session: AsyncSession,
     mock_reviewer: AsyncMock,
 ) -> ReviewService:
-    """Create ReviewService with test session and mocked dependencies."""
+    """Create ReviewService with test session and mocked dependencies.
+
+    `trigger_review` is now fire-and-forget (execution happens inside the
+    runner's background asyncio.Task), so we wrap it to await runner idle
+    after dispatch — tests can keep their original "trigger then assert"
+    shape without sprinkling sleeps.
+    """
     mock_database = MagicMock()
 
     @asynccontextmanager
@@ -129,15 +137,30 @@ async def review_service(
 
     mock_database.get_session = mock_get_session
 
-    mock_api_key_service = AsyncMock()
-    mock_api_key_service.get_api_key_for_user = AsyncMock(return_value="test-api-key")
-    mock_config = MagicMock()
-    mock_config.api_key = "test-api-key"
-    mock_config.environment = "testing"
+    mock_checkpoint_manager = AsyncMock()
+    mock_checkpoint_manager.delete_checkpoint = AsyncMock()
+    mock_checkpointer = AsyncMock()
+    mock_checkpointer.aget_tuple = AsyncMock(return_value=None)
+    mock_checkpoint_manager.get_checkpointer = MagicMock(return_value=mock_checkpointer)
 
-    return ReviewService(
+    runner = ReviewTaskRunner(
         database=mock_database,
-        reviewer=mock_reviewer,
+        review_orchestrator=mock_reviewer,
         pure_llm_reviewer=AsyncMock(),
-        config=mock_config,
+        checkpoint_manager=mock_checkpoint_manager,
     )
+    service = ReviewService(
+        database=mock_database,
+        runner=runner,
+    )
+
+    original_trigger = service.trigger_review
+
+    async def trigger_and_await(thesis_id: UUID, user_id: UUID) -> None:
+        await original_trigger(thesis_id, user_id)
+        in_flight = [entry.task for entry in runner._inflight.values()]  # noqa: SLF001
+        if in_flight:
+            await asyncio.wait(in_flight)
+
+    service.trigger_review = trigger_and_await  # type: ignore[method-assign]
+    return service

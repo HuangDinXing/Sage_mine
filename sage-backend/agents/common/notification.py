@@ -1,4 +1,3 @@
-
 from typing import Any
 from uuid import UUID
 
@@ -31,7 +30,9 @@ class Notification:
         Raises:
             Exception: If notification creation or sending fails.
         """
-        request = JSONRPCHandler.create_notification(method=notification_type, params=data)
+        request = JSONRPCHandler.create_notification(
+            method=notification_type, params=data
+        )
 
         await self.__connection_manager.send_message(
             client_id=client_id,

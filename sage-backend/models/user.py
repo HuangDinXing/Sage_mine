@@ -62,7 +62,9 @@ def _register_user_init_listener() -> None:
     from models.user_config import DEFAULT_LANGUAGE, UserConfig  # noqa: PLC0415
 
     @event.listens_for(User, "init")
-    def _init_user(target: User, _args: tuple[Any, ...], _kwargs: dict[str, Any]) -> None:
+    def _init_user(
+        target: User, _args: tuple[Any, ...], _kwargs: dict[str, Any]
+    ) -> None:
         """Initialize a newly constructed User instance with a default UserConfig."""
         if getattr(target, "config", None) is None:
             target.config = UserConfig(language=DEFAULT_LANGUAGE)

@@ -43,7 +43,9 @@ def create_timeout_response(
             rule_type=rule.name,
             location=get_message(ErrorKey.UNKNOWN_LOCATION, language),
             explanation=get_message(
-                ErrorKey.TIMEOUT_EXPLANATION, language, timeout=timeout,
+                ErrorKey.TIMEOUT_EXPLANATION,
+                language,
+                timeout=timeout,
             ),
             suggestion=get_message(ErrorKey.TIMEOUT_SUGGESTION, language),
         ),
@@ -70,19 +72,24 @@ def create_error_response(
                 rule_type=rule.name,
                 location=unknown_location,
                 explanation=get_message(
-                    ErrorKey.RECURSION_EXCEEDED_EXPLANATION, language,
+                    ErrorKey.RECURSION_EXCEEDED_EXPLANATION,
+                    language,
                 ),
                 suggestion=get_message(
-                    ErrorKey.RECURSION_EXCEEDED_SUGGESTION, language,
+                    ErrorKey.RECURSION_EXCEEDED_SUGGESTION,
+                    language,
                 ),
             ),
         ]
 
     cause = getattr(exception, "__cause__", None) or getattr(
-        exception, "__context__", None,
+        exception,
+        "__context__",
+        None,
     )
     is_client_error = isinstance(
-        exception, ChatGoogleGenerativeAIError,
+        exception,
+        ChatGoogleGenerativeAIError,
     ) and isinstance(cause, ClientError)
 
     if not is_client_error:
@@ -96,10 +103,12 @@ def create_error_response(
                 rule_type=rule.name,
                 location=unknown_location,
                 explanation=get_message(
-                    ErrorKey.ANALYSIS_FAILED_EXPLANATION, language,
+                    ErrorKey.ANALYSIS_FAILED_EXPLANATION,
+                    language,
                 ),
                 suggestion=get_message(
-                    ErrorKey.ANALYSIS_FAILED_SUGGESTION, language,
+                    ErrorKey.ANALYSIS_FAILED_SUGGESTION,
+                    language,
                 ),
             ),
         ]
@@ -118,7 +127,8 @@ def create_error_response(
                 rule_type=rule.name,
                 location=unknown_location,
                 explanation=get_message(
-                    ErrorKey.RATE_LIMITED_EXPLANATION, language,
+                    ErrorKey.RATE_LIMITED_EXPLANATION,
+                    language,
                 ),
                 suggestion=message,
             ),

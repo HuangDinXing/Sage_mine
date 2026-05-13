@@ -22,7 +22,9 @@ router = APIRouter(prefix="/theses", tags=["thesis"])
 
 
 @router.post(
-    "/", response_model=APIResponse[ThesisResponse], status_code=status.HTTP_201_CREATED,
+    "/",
+    response_model=APIResponse[ThesisResponse],
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_thesis(
     thesis_data: ThesisCreateRequest,

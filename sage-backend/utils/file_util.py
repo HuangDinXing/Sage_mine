@@ -200,12 +200,16 @@ class FileUtil:
             FileUtil._validate_extension(image_filename, allowed_extensions)
 
         return await FileUtil._stream_upload_to_disk(
-            file, image_filename, max_file_size, skip_validation=skip_validation,
+            file,
+            image_filename,
+            max_file_size,
+            skip_validation=skip_validation,
         )
 
     @staticmethod
     def _validate_extension(
-        image_filename: str, allowed_extensions: set[str],
+        image_filename: str,
+        allowed_extensions: set[str],
     ) -> None:
         file_extension = Path(image_filename).suffix.lower()
         if file_extension not in allowed_extensions:

@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertCircle, CheckCircle2, Loader2, TrendingUp } from "lucide-react"
+import { AlertCircle, CheckCircle2, Loader2, PauseCircle, StopCircle, TrendingUp } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import type { ReviewTaskResult } from "@/types/analysis"
@@ -62,7 +62,13 @@ export function AnalysisStatusBadge({
   // Use a single Button style for all statuses; vary only the icon and text.
   if (status === "processing") {
     return (
-      <Button disabled aria-label="Analyzing" className={baseClass} size="sm" variant="outline">
+      <Button
+        aria-label="Analyzing — click to manage"
+        className={baseClass}
+        size="sm"
+        variant="outline"
+        onClick={e => handleClick(e, onViewAnalysis)}
+      >
         <Loader2 className="h-3 w-3 animate-spin" />
         Analyzing
       </Button>
@@ -95,6 +101,36 @@ export function AnalysisStatusBadge({
       >
         <AlertCircle className="h-3 w-3 text-red-600" />
         Failed
+      </Button>
+    )
+  }
+
+  if (status === "paused") {
+    return (
+      <Button
+        aria-label="Analysis paused — click to resume"
+        className={baseClass}
+        size="sm"
+        variant="outline"
+        onClick={e => handleClick(e, onViewAnalysis)}
+      >
+        <PauseCircle className="h-3 w-3 text-amber-500" />
+        Paused
+      </Button>
+    )
+  }
+
+  if (status === "stopped") {
+    return (
+      <Button
+        aria-label="View partial analysis results"
+        className={baseClass}
+        size="sm"
+        variant="outline"
+        onClick={e => handleClick(e, onViewAnalysis)}
+      >
+        <StopCircle className="h-3 w-3 text-slate-500" />
+        Stopped
       </Button>
     )
   }
