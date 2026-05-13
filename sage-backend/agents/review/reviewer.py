@@ -16,7 +16,6 @@ from agents.review.prompts import (
     SUBAGENT_SYSTEM_PROMPT,
     TEXT_AGENT_DESC,
 )
-from agents.tools.checkers import check_punctuation
 from agents.tools.markdown import (
     grep,
     list_formulas,
@@ -179,7 +178,6 @@ Audit the thesis for violations of this rule.
                 list_headings,
                 list_images,
                 list_formulas,
-                check_punctuation,
                 list_tables,
             ],
             middleware=[
