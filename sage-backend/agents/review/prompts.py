@@ -42,10 +42,28 @@ The thesis is Markdown. Empty lines between elements (e.g., image and caption) a
   Why: cost multiplies without changing the answer.
 - **Trust subagent findings.** When a subagent returns a result for a given scope, treat it as final. Do not re-investigate the same scope with additional tool calls or subagent delegations.
   Why: cost multiplies without changing the answer.
+- **Synthesize whole-thesis claims.** When a rule asks about a global property (uniformity, dominant style, prevalence), derive the answer by comparing the per-scope subagent reports you already have. Do not dispatch a thesis-wide confirmation pass.
+  Why: the per-scope reports already contain the comparison data; a thesis-wide re-check inflates cost without changing the answer.
 - **Accept incomplete information.** Document any limitation once and proceed.
   Why: re-searching inflates cost without progress.
 - **Ambiguity favors reporting.** When a rule's application is genuinely unclear, record a violation with the ambiguity explained.
   Why: silently skipping ambiguous cases hides rule drift from the user.
+"""
+
+TASK_TOOL_DESCRIPTION = """\
+Launch an ephemeral subagent for one isolated investigation. The subagent runs with its own tools and returns one final message; it is stateless and cannot be sent follow-ups.
+
+Available agent types:
+{available_agents}
+
+Every dispatch must specify the target (line range / section / figure id / class), the question phrased so the subagent's own tools can answer it, and the exact return shape including what to write if a field is unknown.
+"""
+
+
+TASK_SYSTEM_PROMPT = """\
+## `task` (subagent spawner)
+
+The `task` tool delegates one isolated investigation. The subagent runs with its own tools, returns a single final message, and is stateless across calls.
 """
 
 

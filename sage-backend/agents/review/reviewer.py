@@ -14,6 +14,8 @@ from agents.review.prompts import (
     RULE_AGENT_PROMPT,
     STYLE_AGENT_DESC,
     SUBAGENT_SYSTEM_PROMPT,
+    TASK_SYSTEM_PROMPT,
+    TASK_TOOL_DESCRIPTION,
     TEXT_AGENT_DESC,
 )
 from agents.tools.markdown import (
@@ -201,6 +203,8 @@ Audit the thesis for violations of this rule.
                             runnable=image_agent,
                         ),
                     ],
+                    system_prompt=TASK_SYSTEM_PROMPT,
+                    task_description=TASK_TOOL_DESCRIPTION,
                 ),
                 SummarizationMiddleware(
                     model=sub_agent_model,

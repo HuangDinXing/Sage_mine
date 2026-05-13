@@ -55,6 +55,7 @@ async def review(
 ) -> str:
     task_id = uuid4()
     try:
+
         async def _noop(_: list[ReviewIssue]) -> None:
             return
 
