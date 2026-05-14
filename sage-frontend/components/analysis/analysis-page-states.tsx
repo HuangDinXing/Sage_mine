@@ -17,7 +17,7 @@ import { FilterControls } from "./analysis-filters"
 import { HeaderActions } from "./analysis-header"
 import { MistakesByRuleType } from "./analysis-mistakes-display"
 import { InteractiveBarChart, StatisticsCards } from "./analysis-statistics"
-import { calculateRuleTypeDistribution, exportToCSV } from "./analysis-utils"
+import { calculateRuleTypeDistribution, exportToXLSX } from "./analysis-utils"
 import { AnalysisPageHeader } from "./layout/page-header"
 
 // ─── Status pill (header inline indicator) ───────────────────────────────────
@@ -244,7 +244,9 @@ const ResultsSection = () => {
   }, [filteredMistakes, setExpandedAccordions])
 
   const handleCollapseAll = useCallback(() => setExpandedAccordions([]), [setExpandedAccordions])
-  const handleExport = useCallback(() => exportToCSV(filteredMistakes), [filteredMistakes])
+  const handleExport = useCallback(() => {
+    void exportToXLSX(filteredMistakes)
+  }, [filteredMistakes])
   const handleClearFilters = useCallback(
     () => setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" })),
     [setFilterState]
