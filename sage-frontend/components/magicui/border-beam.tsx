@@ -50,8 +50,7 @@ export const BorderBeam = ({
       className="pointer-events-none absolute inset-0 rounded-[inherit]"
       style={{
         padding: `${borderWidth}px`,
-        WebkitMask:
-          "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+        WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
         WebkitMaskComposite: "xor",
         mask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
         maskComposite: "exclude",

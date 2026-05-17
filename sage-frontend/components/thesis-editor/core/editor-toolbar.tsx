@@ -74,9 +74,7 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => {
 
         <CitationPicker
           references={references}
-          trigger={
-            <ActionButton icon={<BookOpen className="h-4 w-4" />} label="Insert Citation" />
-          }
+          trigger={<ActionButton icon={<BookOpen className="h-4 w-4" />} label="Insert Citation" />}
           onSelect={citeKey => editorRef.current?.insertContent(`[@${citeKey}]`)}
         />
 

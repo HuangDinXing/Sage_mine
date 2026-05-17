@@ -388,8 +388,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       // with stale data and re-selecting the just-deleted conversation.
       const remaining = (conversations ?? []).filter(c => c.id !== conversationId)
       const sorted = [...remaining].sort(
-        (a, b) =>
-          new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()
+        (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()
       )
       setSelectedConversationId(sorted[0]?.id ?? "")
     }

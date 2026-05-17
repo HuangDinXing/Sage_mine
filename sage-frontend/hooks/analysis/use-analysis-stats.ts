@@ -6,7 +6,11 @@ import { calculateRuleTypeDistribution } from "@/components/analysis/analysis-ut
 interface UseAnalysisStatsReturn {
   chartData: ChartDataItem[]
   stats: AnalysisStats
-  handleCardClick: (action: string, onSelectTypes: (types: string[]) => void, onClearFilters: () => void) => void
+  handleCardClick: (
+    action: string,
+    onSelectTypes: (types: string[]) => void,
+    onClearFilters: () => void
+  ) => void
 }
 
 export const useAnalysisStats = (mistakes: ThesisMistake[]): UseAnalysisStatsReturn => {

@@ -142,7 +142,11 @@ export const ThesisCard = ({
         </CardContent>
       </Link>
 
-      <CardFooter className={cn("mt-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-background")}>
+      <CardFooter
+        className={cn(
+          "mt-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-background"
+        )}
+      >
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           <span className="min-w-0 truncate">
             Updated{" "}

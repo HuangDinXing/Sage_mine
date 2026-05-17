@@ -1,4 +1,10 @@
-export type ReviewTaskStatus = "pending" | "processing" | "completed" | "failed" | "paused" | "stopped"
+export type ReviewTaskStatus =
+  | "pending"
+  | "processing"
+  | "completed"
+  | "failed"
+  | "paused"
+  | "stopped"
 
 export type MistakeSource = "agent" | "pure_llm"
 

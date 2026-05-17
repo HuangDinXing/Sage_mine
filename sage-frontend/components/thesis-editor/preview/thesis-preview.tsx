@@ -12,7 +12,7 @@ export function ThesisPreview({ thesis }: ThesisPreviewProps) {
 
   return (
     <div className="h-full overflow-auto p-4">
-      <Markdown content={thesis.content}/>
+      <Markdown content={thesis.content} />
     </div>
   )
 }

@@ -98,17 +98,8 @@ const HeaderErrorMessage = () => {
 // ─── Viewport-edge processing glow ────────────────────────────────────────────
 
 const ProcessingGlow = () => (
-  <div
-    aria-hidden="true"
-    className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
-  >
-    <BorderBeam
-      size={350}
-      duration={8}
-      borderWidth={2}
-      colorFrom="#3b82f6"
-      colorTo="#a855f7"
-    />
+  <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+    <BorderBeam size={350} duration={8} borderWidth={2} colorFrom="#3b82f6" colorTo="#a855f7" />
     <BorderBeam
       size={350}
       duration={8}
@@ -220,7 +211,10 @@ const ResultsSection = () => {
       if (action === "show-all") {
         setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" }))
       } else if (action === "top-3") {
-        const top3 = [...chartData].sort((a, b) => b.value - a.value).slice(0, 3).map(d => d.name)
+        const top3 = [...chartData]
+          .sort((a, b) => b.value - a.value)
+          .slice(0, 3)
+          .map(d => d.name)
         setFilterState(prev => ({ ...prev, selectedRuleTypes: top3 }))
       }
     },

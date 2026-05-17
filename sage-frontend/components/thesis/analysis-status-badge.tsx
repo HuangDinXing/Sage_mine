@@ -1,6 +1,13 @@
 "use client"
 
-import { AlertCircle, CheckCircle2, Loader2, PauseCircle, StopCircle, TrendingUp } from "lucide-react"
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  PauseCircle,
+  StopCircle,
+  TrendingUp,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import type { ReviewTaskResult } from "@/types/analysis"

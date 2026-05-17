@@ -64,12 +64,7 @@ export const HeaderActions = ({
             {isStopping ? "Stopping..." : "Stop"}
           </Button>
 
-          <Button
-            disabled={stopPauseDisabled}
-            size="sm"
-            variant="outline"
-            onClick={onPause}
-          >
+          <Button disabled={stopPauseDisabled} size="sm" variant="outline" onClick={onPause}>
             {isPausing ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (

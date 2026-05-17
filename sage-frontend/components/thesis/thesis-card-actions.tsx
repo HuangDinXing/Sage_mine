@@ -53,8 +53,7 @@ export const ThesisCardActions = ({
       ) : null}
       <DropdownMenuItem
         disabled={
-          thesis.review_task?.status === "processing" ||
-          thesis.review_task?.status === "pending"
+          thesis.review_task?.status === "processing" || thesis.review_task?.status === "pending"
         }
         onClick={() => onTriggerAnalysis(thesis.id)}
       >
