@@ -1,7 +1,108 @@
-import { AlertCircle, CheckCircle2, Clock, Info, Loader2, PauseCircle, StopCircle } from "lucide-react"
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Info,
+  Loader2,
+  PauseCircle,
+  StopCircle,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import type { ThesisMistake, ChartDataItem } from "@/types/analysis"
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Minimal ExcelJS surface
+//
+// We avoid `any` and stay decoupled from exceljs's bundled types (which are
+// not always shipped reliably). Only the methods we actually use are typed.
+// ─────────────────────────────────────────────────────────────────────────────
+
+type CellStyle = {
+  bold?: boolean
+  size?: number
+}
+
+type Alignment = {
+  vertical?: "top" | "middle" | "bottom"
+  horizontal?: "left" | "center" | "right"
+  wrapText?: boolean
+}
+
+type Fill = {
+  type: "pattern"
+  pattern: "solid"
+  fgColor: { argb: string }
+}
+
+type CellLike = {
+  value: unknown
+  font?: CellStyle
+  alignment?: Alignment
+  fill?: Fill
+  numFmt?: string
+  dataValidation?: DataValidationOptions
+}
+
+type RowLike = {
+  font?: CellStyle
+  alignment?: Alignment
+  fill?: Fill
+  getCell(col: number): CellLike
+}
+
+type DataValidationOptions = {
+  type: "list"
+  allowBlank?: boolean
+  formulae: string[]
+  showErrorMessage?: boolean
+  // "stop" blocks invalid entries (what we want); "warning"/"information" let
+  // the user override. ExcelJS's default isn't always reliably "stop" across
+  // versions, so set this explicitly when blocking matters.
+  errorStyle?: "stop" | "warning" | "information"
+  errorTitle?: string
+  error?: string
+}
+
+type ColumnDef = {
+  header?: string
+  width?: number
+}
+
+type WorksheetLike = {
+  columns: ColumnDef[]
+  getCell(addr: string): CellLike
+  getRow(n: number): RowLike
+  mergeCells(range: string): void
+  addRow(values: unknown[]): void
+  dataValidations: { add(range: string, opts: DataValidationOptions): void }
+}
+
+type WorksheetOptions = {
+  views?: Array<{ state: "frozen"; ySplit: number }>
+}
+
+type WorkbookLike = {
+  creator: string
+  created: Date
+  addWorksheet(name: string, opts?: WorksheetOptions): WorksheetLike
+  xlsx: { writeBuffer(): Promise<ArrayBuffer> }
+}
+
+type ExcelJSModule = {
+  Workbook: new () => WorkbookLike
+}
+
+// Lazy-loaded singleton: avoids re-importing exceljs on every export call.
+// `??=` (ES2021 logical-assignment) caches the in-flight Promise so concurrent
+// exports share one network round-trip.
+let excelJSPromise: Promise<ExcelJSModule> | null = null
+const getExcelJS = (): Promise<ExcelJSModule> =>
+  (excelJSPromise ??= import("exceljs").then(
+    // exceljs is CJS; with esModuleInterop, `.default` is the namespace.
+    // Fall back to the module itself when no default is present.
+    m => (m as unknown as { default?: ExcelJSModule }).default ?? (m as unknown as ExcelJSModule)
+  ))
 
 export type StatusInfo = {
   icon: typeof Clock
@@ -67,13 +168,11 @@ export const truncateText = (text: string, maxLength: number): string => {
   return text.slice(0, maxLength) + "..."
 }
 
-export const calculateRuleTypeDistribution = (mistakes: ThesisMistake[]): ChartDataItem[] => {
-  const counts: Record<string, number> = {}
-  mistakes.forEach(m => {
-    counts[m.rule_type] = (counts[m.rule_type] || 0) + 1
-  })
-  return Object.entries(counts).map(([name, value]) => ({ name, value }))
-}
+export const calculateRuleTypeDistribution = (mistakes: ThesisMistake[]): ChartDataItem[] =>
+  Object.entries(Object.groupBy(mistakes, m => m.rule_type)).map(([name, items]) => ({
+    name,
+    value: items?.length ?? 0,
+  }))
 
 // ─────────────────────────────────────────────────────────────────────────────
 // XLSX export
@@ -81,10 +180,19 @@ export const calculateRuleTypeDistribution = (mistakes: ThesisMistake[]): ChartD
 // Output is a workbook with two sheets:
 //   1. 標註資料  : one row per detected mistake, plus annotator columns
 //                  (TP/FP/NA dropdown, 格式轉換錯誤 mark).
-//   2. 統計指標  : pre-built summary tables. Counts use Excel COUNTIFS
-//                  referencing the 標註資料 sheet, so Precision / Adjusted
-//                  Precision / 不適用比例 update automatically as the
-//                  annotator fills in the dropdowns.
+//   2. 統計指標  : pre-built per-paper summary tables. Counts use Excel
+//                  COUNTIFS referencing the 標註資料 sheet, so values update
+//                  automatically as the annotator fills in the dropdowns.
+//
+// Metric alignment (thesis outline §4.2.1, dual metric):
+//   - TP Count : raw |W_correct| count, reported per system / per category.
+//   - Macro Precision : within-rule micro pool then across-rule macro average.
+//     Per-paper Macro = average of per-rule P_r within this paper. The final
+//     paper-level Macro Precision (pooled TP/FP across N papers per rule, then
+//     macro across rules) is computed by a separate aggregation script that
+//     reads the 標註資料 sheet — NOT by this workbook.
+//   - 格式轉換錯誤 mark : retained for §5.3 construct-validity discussion and
+//     §4.7 qualitative attribution; no longer drives any automatic metric.
 //
 // Category mapping is taken from thesis/標註.md §七.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -102,7 +210,7 @@ const CATEGORY_LABELS = {
   unknown: "未分類",
 } as const
 
-const RULE_TO_CATEGORY: Record<string, string> = {
+const RULE_TO_CATEGORY = {
   // 類別一：格式與排版 (11)
   字體格式: CATEGORY_LABELS.one,
   Reference格式: CATEGORY_LABELS.one,
@@ -142,37 +250,68 @@ const RULE_TO_CATEGORY: Record<string, string> = {
   完整描述比較對象: CATEGORY_LABELS.four,
   比較執行速度需放上硬體資訊: CATEGORY_LABELS.four,
   實驗設計要提及實驗次數: CATEGORY_LABELS.four,
-}
+} as const satisfies Record<string, string>
 
+// Literal-union of all 35 rule names; useful for compile-time typo detection
+// when consumers wire up rule-specific behavior.
+export type RuleName = keyof typeof RULE_TO_CATEGORY
+
+// Backend may emit rule_type strings outside the 35-rule list (legacy rules,
+// experimental rules); accept any string but fall back to "未分類".
 const getCategory = (ruleType: string): string =>
-  RULE_TO_CATEGORY[ruleType] ?? CATEGORY_LABELS.unknown
+  (RULE_TO_CATEGORY as Record<string, string>)[ruleType] ?? CATEGORY_LABELS.unknown
+
+// All 35 rules in canonical order — matches thesis/8-appendix/rules.md exactly
+// (insertion order of RULE_TO_CATEGORY mirrors the rules.md table).
+const ALL_RULES = Object.keys(RULE_TO_CATEGORY) as RuleName[]
+
+// Index lookups for stable sorting of detected mistakes in Sheet 1. Anchored
+// to rules.md so reviewers always see the same rule sequence regardless of
+// the backend's emission order.
+const RULE_ORDER_INDEX: Record<string, number> = Object.fromEntries(
+  ALL_RULES.map((name, i) => [name, i]),
+)
+const UNKNOWN_RULE_INDEX = ALL_RULES.length // rules outside the 35-list sink to the end
 
 const DATA_SHEET = "標註資料"
 const METRICS_SHEET = "統計指標"
 
-// Sheet 1 column layout (1-indexed for Excel formulas):
-//   A: 規則名稱     B: 違規位置     C: 說明
-//   D: 修改建議     E: 來源         F: 類別
-//   G: TP/FP/NA    H: 格式轉換錯誤
-const COL = {
-  source: "E",
-  category: "F",
-  annotation: "G",
-  conversionError: "H",
-} as const
-
-const DATA_HEADERS = [
-  "規則名稱",
-  "違規位置",
-  "說明",
-  "修改建議",
-  "來源",
-  "類別",
-  "TP/FP/NA",
-  "格式轉換錯誤",
+// Sheet 1 (標註資料) column schema — single source of truth.
+// Column letters are derived from order via String.fromCharCode, so reordering
+// here automatically updates COL, DATA_HEADERS and DATA_COLUMN_WIDTHS.
+const DATA_COLUMNS = [
+  { key: "ruleType", header: "規則名稱", width: 24 },
+  { key: "location", header: "違規位置", width: 28 },
+  { key: "explanation", header: "說明", width: 60 },
+  { key: "suggestion", header: "修改建議", width: 60 },
+  { key: "source", header: "來源", width: 8 },
+  { key: "category", header: "類別", width: 22 },
+  { key: "annotation", header: "TP/FP/NA", width: 12 },
+  { key: "conversionError", header: "格式轉換錯誤", width: 14 },
 ] as const
 
-const DATA_COLUMN_WIDTHS = [24, 28, 60, 60, 8, 22, 12, 14]
+type DataColumnKey = (typeof DATA_COLUMNS)[number]["key"]
+
+const COL = Object.fromEntries(
+  DATA_COLUMNS.map((c, i) => [c.key, String.fromCharCode(65 + i)])
+) as Record<DataColumnKey, string>
+
+const DATA_HEADERS = DATA_COLUMNS.map(c => c.header)
+const DATA_COLUMN_WIDTHS = DATA_COLUMNS.map(c => c.width)
+
+// Sheet 2 (統計指標) Section 3 column schema. Section 2's AVERAGEIFS formula
+// uses these constants — keep semantics aligned with the ruleHeaders array
+// in buildMetricsSheet.
+const RULE_COL = {
+  name: "A",
+  category: "B",
+  source: "C",
+  tp: "D",
+  fp: "E",
+  na: "F",
+  conversionError: "G",
+  pr: "H",
+} as const
 
 const ALL_CATEGORIES = [
   CATEGORY_LABELS.one,
@@ -183,20 +322,51 @@ const ALL_CATEGORIES = [
 
 const ALL_SOURCES = ["AGENT", "LLM"] as const
 
+const SOURCE_ORDER_INDEX: Record<string, number> = Object.fromEntries(
+  ALL_SOURCES.map((s, i) => [s, i]),
+)
+const UNKNOWN_SOURCE_INDEX = ALL_SOURCES.length
+
+// Sentinel for the H column when "格式轉換錯誤" doesn't apply (LLM rows: LLM
+// reads PDF via multimodal, bypassing PDF→Markdown conversion entirely; see
+// outline §4.1.3 / §5.3).
+const NOT_APPLICABLE = "—"
+
+const toSourceLabel = (rawSource: string): string =>
+  SOURCE_LABEL[rawSource] ?? rawSource
+
+// Stable-sort comparator: primary key = rule's position in rules.md, secondary
+// = source (AGENT before LLM). Used by Sheet 1 so reviewers always see the
+// 35-rule sequence regardless of the backend's emission order.
+const compareMistakes = (a: ThesisMistake, b: ThesisMistake): number => {
+  const ra = RULE_ORDER_INDEX[a.rule_type] ?? UNKNOWN_RULE_INDEX
+  const rb = RULE_ORDER_INDEX[b.rule_type] ?? UNKNOWN_RULE_INDEX
+  if (ra !== rb) return ra - rb
+
+  const sa = SOURCE_ORDER_INDEX[toSourceLabel(a.source)] ?? UNKNOWN_SOURCE_INDEX
+  const sb = SOURCE_ORDER_INDEX[toSourceLabel(b.source)] ?? UNKNOWN_SOURCE_INDEX
+  return sa - sb
+}
+
 const ANNOTATION_VALUES = ["TP", "FP", "NA"]
 const CONVERSION_ERROR_VALUES = ["", "v"]
 
 // COUNTIFS helpers. ref(col) → "'標註資料'!{col}:{col}".
 const ref = (col: string): string => `'${DATA_SHEET}'!${col}:${col}`
 
-// Build a COUNTIFS formula. Each pair is [columnLetter, criteria].
-// criteria can be a literal string (will be quoted) or a cell reference
-// (already-formatted formula fragment like "A5").
-type Criterion = readonly [string, { literal: string } | { cell: string }]
+// Tagged discriminated union — narrowing via `kind` is more idiomatic than
+// `"literal" in c` and works better with IDE refactoring / autocomplete.
+type CriterionValue = { kind: "literal"; value: string } | { kind: "cell"; ref: string }
+
+const lit = (value: string): CriterionValue => ({ kind: "literal", value })
+const cellRef = (ref: string): CriterionValue => ({ kind: "cell", ref })
+
+type Criterion = { readonly col: string; readonly value: CriterionValue }
+
 const countifs = (criteria: readonly Criterion[]): string => {
-  const parts = criteria.map(([col, c]) => {
-    const value = "literal" in c ? `"${c.literal}"` : c.cell
-    return `${ref(col)},${value}`
+  const parts = criteria.map(({ col, value }) => {
+    const v = value.kind === "literal" ? `"${value.value}"` : value.ref
+    return `${ref(col)},${v}`
   })
   return `COUNTIFS(${parts.join(",")})`
 }
@@ -221,8 +391,7 @@ const computeCoverage = (mistakes: ThesisMistake[]): CoverageStats => {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const buildDataSheet = (workbook: any, mistakes: ThesisMistake[]): void => {
+const buildDataSheet = (workbook: WorkbookLike, mistakes: ThesisMistake[]): void => {
   const sheet = workbook.addWorksheet(DATA_SHEET, {
     views: [{ state: "frozen", ySplit: 1 }],
   })
@@ -232,8 +401,7 @@ const buildDataSheet = (workbook: any, mistakes: ThesisMistake[]): void => {
     width: DATA_COLUMN_WIDTHS[i],
   }))
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const headerRow = sheet.getRow(1) as any
+  const headerRow = sheet.getRow(1)
   headerRow.font = { bold: true }
   headerRow.alignment = { vertical: "middle", horizontal: "center" }
   headerRow.fill = {
@@ -242,42 +410,83 @@ const buildDataSheet = (workbook: any, mistakes: ThesisMistake[]): void => {
     fgColor: { argb: "FFEFEFEF" },
   }
 
-  mistakes.forEach(m => {
+  // Sort mistakes by canonical rules.md order (then AGENT before LLM) so
+  // reviewers always see the same rule sequence. Stable sort preserves the
+  // backend's relative order for duplicate (rule, source) pairs.
+  const sorted = [...mistakes].sort(compareMistakes)
+
+  for (const m of sorted) {
+    const sourceLabel = toSourceLabel(m.source)
+    // LLM Baseline bypasses PDF→Markdown conversion, so the 格式轉換錯誤 cell
+    // is structurally inapplicable — pre-fill with "—" and lock via per-row
+    // data validation below.
+    const conversionInitial = sourceLabel === "LLM" ? NOT_APPLICABLE : ""
     sheet.addRow([
       m.rule_type,
       m.location,
       m.explanation,
       m.suggestion,
-      SOURCE_LABEL[m.source] ?? m.source,
+      sourceLabel,
       getCategory(m.rule_type),
       "",
-      "",
+      conversionInitial,
     ])
-  })
+  }
 
-  for (let r = 2; r <= mistakes.length + 1; r++) {
+  for (let r = 2; r <= sorted.length + 1; r++) {
     sheet.getCell(`C${r}`).alignment = { wrapText: true, vertical: "top" }
     sheet.getCell(`D${r}`).alignment = { wrapText: true, vertical: "top" }
   }
 
-  if (mistakes.length > 0) {
-    const lastRow = mistakes.length + 1
+  if (sorted.length > 0) {
+    const lastRow = sorted.length + 1
+
+    // TP/FP/NA dropdown is identical across all rows — one range validation.
+    // Explicit errorStyle: "stop" so Excel blocks typed-in invalid values
+    // rather than warning + accepting.
     sheet.dataValidations.add(`${COL.annotation}2:${COL.annotation}${lastRow}`, {
       type: "list",
       allowBlank: true,
       formulae: [`"${ANNOTATION_VALUES.join(",")}"`],
       showErrorMessage: true,
+      errorStyle: "stop",
       errorTitle: "標註值不合法",
       error: "請從下拉選單選擇 TP / FP / NA",
     })
-    sheet.dataValidations.add(
-      `${COL.conversionError}2:${COL.conversionError}${lastRow}`,
-      {
-        type: "list",
-        allowBlank: true,
-        formulae: [`"${CONVERSION_ERROR_VALUES.join(",")}"`],
-      },
-    )
+
+    // 格式轉換錯誤 dropdown differs by source — write per-cell via
+    // `cell.dataValidation =` (ExcelJS's idiomatic per-cell API; the
+    // `dataValidations.add(range, ...)` form is unreliable when many
+    // single-cell ranges overlap during serialization).
+    //   - AGENT rows: dropdown ("", "v") — annotator may mark FPs caused
+    //     by PDF→Markdown conversion artifacts.
+    //   - LLM rows: dropdown locked to "—" only with stop-style error so
+    //     the cell genuinely cannot accept "v" or anything else.
+    for (const [i, m] of sorted.entries()) {
+      const rowIndex = i + 2 // i=0 → row 2 (row 1 is header)
+      const cell = sheet.getCell(`${COL.conversionError}${rowIndex}`)
+      const isLLM = toSourceLabel(m.source) === "LLM"
+
+      cell.dataValidation = isLLM
+        ? {
+            type: "list",
+            allowBlank: false,
+            formulae: [`"${NOT_APPLICABLE}"`],
+            showErrorMessage: true,
+            errorStyle: "stop",
+            errorTitle: "此欄不適用於 LLM Baseline",
+            error: "LLM Baseline 走 PDF multimodal 介面，不經 PDF→Markdown 轉換，故格式轉換錯誤標記不適用（詳 outline §4.1.3 / §5.3）。",
+          }
+        : {
+            type: "list",
+            allowBlank: true,
+            formulae: [`"${CONVERSION_ERROR_VALUES.join(",")}"`],
+            showErrorMessage: true,
+            errorStyle: "stop",
+            errorTitle: "標記不合法",
+            error: "請從下拉選單選擇空白或 v",
+          }
+    }
   }
 }
 
@@ -292,154 +501,285 @@ const SUMMARY_ROWS: readonly SummaryRowSpec[] = [
   { category: null, source: "LLM" },
 ]
 
-const overallLabel = "整體"
+const OVERALL_LABEL = "整體"
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const buildMetricsSheet = (workbook: any, mistakes: ThesisMistake[]): void => {
-  const sheet = workbook.addWorksheet(METRICS_SHEET)
-  const coverage = computeCoverage(mistakes)
+const METRICS_COLUMN_WIDTHS = [30, 14, 10, 8, 8, 14, 22, 14]
 
-  sheet.columns = [
-    { width: 30 },
-    { width: 14 },
-    { width: 8 },
-    { width: 8 },
-    { width: 8 },
-    { width: 14 },
-    { width: 14 },
-    { width: 18 },
-    { width: 14 },
-  ]
+// ─────────────────────────────────────────────────────────────────────────────
+// Metrics sheet layout — single source of truth for row math.
+//
+// Section 2's Macro Precision formula references Section 3's per-rule P_r
+// values, so Section 3's data-row range must be known before Section 2 is
+// built. Hoisting the math to module level avoids stateful "where am I?"
+// bookkeeping during sub-builder coordination.
+//
+//   Section 1 (coverage)         : rows 1 to COVERAGE_ROWS                (= 6)
+//   spacer                       : 1 row
+//   Section 2 (dual metric)      : SECTION_HEADER + TABLE_HEADER + 10     (= 12)
+//   spacer                       : 1 row
+//   Section 3 (rule breakdown)   : SECTION_HEADER + TABLE_HEADER + 70     (data: rows 23-92)
+//   spacer                       : 1 row
+//   Section 4 (formula notes)    : SECTION_HEADER + N notes
+// ─────────────────────────────────────────────────────────────────────────────
+const SECTION_HEADER_ROWS = 1
+const TABLE_HEADER_ROWS = 1
+const SPACER_ROWS = 1
+const COVERAGE_ROWS = SECTION_HEADER_ROWS + 5 // 5 static stats
 
-  let row = 1
-  // ─ Section 1: pre-computed coverage (snapshot at export time)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const sectionHeader = (text: string): void => {
-    const cell = sheet.getCell(`A${row}`)
-    cell.value = text
-    cell.font = { bold: true, size: 12 }
-    sheet.mergeCells(`A${row}:I${row}`)
-    row++
+const RULE_BREAKDOWN_DATA_START_ROW =
+  COVERAGE_ROWS +
+  SPACER_ROWS +
+  SECTION_HEADER_ROWS +
+  TABLE_HEADER_ROWS +
+  SUMMARY_ROWS.length +
+  SPACER_ROWS +
+  SECTION_HEADER_ROWS +
+  TABLE_HEADER_ROWS +
+  1
+const RULE_BREAKDOWN_DATA_END_ROW =
+  RULE_BREAKDOWN_DATA_START_ROW + ALL_RULES.length * ALL_SOURCES.length - 1
+
+// Helper for Section 2 AVERAGEIFS formulas: produces a range over Section 3.
+// Pass RULE_COL.pr / RULE_COL.category / RULE_COL.source to stay self-
+// documenting; raw letters would silently mis-target if Section 3 columns
+// are ever reordered.
+const ruleRange = (col: string): string =>
+  `${col}${RULE_BREAKDOWN_DATA_START_ROW}:${col}${RULE_BREAKDOWN_DATA_END_ROW}`
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Section builders — each is self-contained and returns the next row index
+// (including trailing spacer where appropriate). The orchestrator below never
+// touches row math itself.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const HEADER_FILL: Fill = {
+  type: "pattern",
+  pattern: "solid",
+  fgColor: { argb: "FFEFEFEF" },
+}
+
+const writeSectionHeader = (sheet: WorksheetLike, row: number, text: string): void => {
+  const cell = sheet.getCell(`A${row}`)
+  cell.value = text
+  cell.font = { bold: true, size: 12 }
+  sheet.mergeCells(`A${row}:H${row}`)
+}
+
+const writeTableHeader = (sheet: WorksheetLike, row: number, headers: readonly string[]): void => {
+  const headerRow = sheet.getRow(row)
+  for (const [i, h] of headers.entries()) {
+    headerRow.getCell(i + 1).value = h
   }
+  headerRow.font = { bold: true }
+  headerRow.alignment = { horizontal: "center" }
+  headerRow.fill = HEADER_FILL
+}
 
-  sectionHeader("=== 規則觸發覆蓋率（系統匯出當下統計，不隨標註變動） ===")
+const buildCoverageSection = (
+  sheet: WorksheetLike,
+  coverage: CoverageStats,
+  startRow: number
+): number => {
+  let row = startRow
+  writeSectionHeader(sheet, row++, "=== 規則觸發覆蓋率（系統匯出當下統計，不隨標註變動） ===")
   const staticRows: Array<[string, string | number]> = [
     ["SAGE 觸發唯一規則數 |R_SAGE|", coverage.sageRules],
     ["Naive LLM 觸發唯一規則數 |R_Naive|", coverage.llmRules],
     [
       "Rule Coverage (|R_Naive| / |R_SAGE|)",
-      coverage.sageRules > 0
-        ? Number((coverage.llmRules / coverage.sageRules).toFixed(4))
-        : "N/A",
+      coverage.sageRules > 0 ? Number((coverage.llmRules / coverage.sageRules).toFixed(4)) : "N/A",
     ],
     ["SAGE 總項目數", coverage.sageTotal],
     ["Naive LLM 總項目數", coverage.llmTotal],
   ]
-  staticRows.forEach(([label, value]) => {
+  for (const [label, value] of staticRows) {
     sheet.getCell(`A${row}`).value = label
     sheet.getCell(`B${row}`).value = value
     row++
-  })
-
-  row++ // blank spacer
-
-  // ─ Section 2: main summary with live formulas
-  sectionHeader("=== 主要指標彙整（公式自動計算，請於『標註資料』填入 TP/FP/NA） ===")
-
-  const headers = [
-    "類別",
-    "來源",
-    "TP",
-    "FP",
-    "N/A",
-    "格式轉換錯誤",
-    "Precision",
-    "Adjusted Precision",
-    "不適用比例",
-  ]
-  const headerRow = sheet.getRow(row)
-  headers.forEach((h, i) => {
-    headerRow.getCell(i + 1).value = h
-  })
-  headerRow.font = { bold: true }
-  headerRow.alignment = { horizontal: "center" }
-  headerRow.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: "FFEFEFEF" },
   }
-  row++
+  return row + SPACER_ROWS
+}
 
-  SUMMARY_ROWS.forEach(spec => {
+const DUAL_METRIC_HEADERS = [
+  "類別",
+  "來源",
+  "TP Count",
+  "FP",
+  "N/A",
+  "格式轉換錯誤",
+  "本篇 Macro Precision",
+  "不適用比例",
+] as const
+
+const buildDualMetricSection = (sheet: WorksheetLike, startRow: number): number => {
+  let row = startRow
+  writeSectionHeader(sheet, row++, "=== 本篇雙指標（單篇自查；跨篇 Macro 由彙整 script 計算） ===")
+  writeTableHeader(sheet, row++, DUAL_METRIC_HEADERS)
+
+  for (const spec of SUMMARY_ROWS) {
     const r = row
     const isOverall = spec.category === null
-    sheet.getCell(`A${r}`).value = isOverall ? overallLabel : spec.category!
+    sheet.getCell(`A${r}`).value = isOverall ? OVERALL_LABEL : spec.category!
     sheet.getCell(`B${r}`).value = spec.source
 
     const buildCriteria = (extra: readonly Criterion[]): readonly Criterion[] => {
-      const base: Criterion[] = [[COL.source, { cell: `B${r}` }]]
-      if (!isOverall) base.push([COL.category, { cell: `A${r}` }])
+      const base: Criterion[] = [{ col: COL.source, value: cellRef(`B${r}`) }]
+      if (!isOverall) base.push({ col: COL.category, value: cellRef(`A${r}`) })
       return [...base, ...extra]
     }
 
     sheet.getCell(`C${r}`).value = {
-      formula: countifs(buildCriteria([[COL.annotation, { literal: "TP" }]])),
+      formula: countifs(buildCriteria([{ col: COL.annotation, value: lit("TP") }])),
     }
     sheet.getCell(`D${r}`).value = {
-      formula: countifs(buildCriteria([[COL.annotation, { literal: "FP" }]])),
+      formula: countifs(buildCriteria([{ col: COL.annotation, value: lit("FP") }])),
     }
     sheet.getCell(`E${r}`).value = {
-      formula: countifs(buildCriteria([[COL.annotation, { literal: "NA" }]])),
+      formula: countifs(buildCriteria([{ col: COL.annotation, value: lit("NA") }])),
     }
+    // 格式轉換錯誤 only applies to AGENT (Sage) — LLM rows display "—".
+    // B column on this row holds the source label, so we branch on it.
+    const conversionFormula = countifs(
+      buildCriteria([
+        { col: COL.annotation, value: lit("FP") },
+        { col: COL.conversionError, value: lit("v") },
+      ]),
+    )
     sheet.getCell(`F${r}`).value = {
-      formula: countifs(
-        buildCriteria([
-          [COL.annotation, { literal: "FP" }],
-          [COL.conversionError, { literal: "v" }],
-        ]),
-      ),
+      formula: `IF(B${r}="LLM","${NOT_APPLICABLE}",${conversionFormula})`,
     }
+    // 本篇 Macro Precision = AVG of per-rule P_r values (from Section 3),
+    // filtered by source (always) and category (when not overall).
+    // P_r cells return "" when TP+FP=0, which AVERAGEIFS skips automatically.
+    const macroArgs = isOverall
+      ? `${ruleRange(RULE_COL.pr)},${ruleRange(RULE_COL.source)},B${r}`
+      : `${ruleRange(RULE_COL.pr)},${ruleRange(RULE_COL.category)},A${r},${ruleRange(RULE_COL.source)},B${r}`
     sheet.getCell(`G${r}`).value = {
-      formula: `IFERROR(C${r}/(C${r}+D${r}),"")`,
+      formula: `IFERROR(AVERAGEIFS(${macroArgs}),"")`,
     }
     sheet.getCell(`G${r}`).numFmt = "0.0000"
     sheet.getCell(`H${r}`).value = {
-      formula: `IFERROR(C${r}/(C${r}+D${r}-F${r}),"")`,
-    }
-    sheet.getCell(`H${r}`).numFmt = "0.0000"
-    sheet.getCell(`I${r}`).value = {
       formula: `IFERROR(E${r}/(C${r}+D${r}+E${r}),"")`,
     }
-    sheet.getCell(`I${r}`).numFmt = "0.0000"
+    sheet.getCell(`H${r}`).numFmt = "0.0000"
 
     if (isOverall) {
       sheet.getRow(r).font = { bold: true }
     }
     row++
-  })
+  }
+  return row + SPACER_ROWS
+}
 
-  row++ // blank
-  sectionHeader("=== 指標計算公式說明 ===")
-  const formulaNotes: string[] = [
-    "Precision = TP / (TP + FP)",
-    "Adjusted Precision = TP / (TP + FP − 格式轉換錯誤)  ← 排除前處理誤差",
-    "不適用比例 = N/A / (TP + FP + N/A)",
-    "格式轉換錯誤：請在標註為 FP 的列上，於『格式轉換錯誤』欄填入 v；屬於格式類規則且錯誤起因於 Markdown 轉換時。",
-    "未分類規則（不在 35 條規則清單內）不會計入任何類別小計，但會出現在『整體』列中。",
-  ]
-  formulaNotes.forEach(text => {
+const RULE_BREAKDOWN_HEADERS = [
+  "規則名稱",
+  "類別",
+  "來源",
+  "TP",
+  "FP",
+  "N/A",
+  "格式轉換錯誤",
+  "本篇 P_r",
+] as const
+
+const buildRuleBreakdownSection = (sheet: WorksheetLike, startRow: number): number => {
+  let row = startRow
+  writeSectionHeader(
+    sheet,
+    row++,
+    "=== 本篇規則明細（35 條規則 × 2 來源；驅動 Section 2 Macro） ==="
+  )
+  writeTableHeader(sheet, row++, RULE_BREAKDOWN_HEADERS)
+
+  for (const ruleName of ALL_RULES) {
+    for (const src of ALL_SOURCES) {
+      const r = row
+      sheet.getCell(`${RULE_COL.name}${r}`).value = ruleName
+      sheet.getCell(`${RULE_COL.category}${r}`).value = getCategory(ruleName)
+      sheet.getCell(`${RULE_COL.source}${r}`).value = src
+
+      const buildRuleCriteria = (extra: readonly Criterion[]): readonly Criterion[] => [
+        { col: COL.ruleType, value: cellRef(`${RULE_COL.name}${r}`) },
+        { col: COL.source, value: cellRef(`${RULE_COL.source}${r}`) },
+        ...extra,
+      ]
+
+      sheet.getCell(`${RULE_COL.tp}${r}`).value = {
+        formula: countifs(buildRuleCriteria([{ col: COL.annotation, value: lit("TP") }])),
+      }
+      sheet.getCell(`${RULE_COL.fp}${r}`).value = {
+        formula: countifs(buildRuleCriteria([{ col: COL.annotation, value: lit("FP") }])),
+      }
+      sheet.getCell(`${RULE_COL.na}${r}`).value = {
+        formula: countifs(buildRuleCriteria([{ col: COL.annotation, value: lit("NA") }])),
+      }
+      // 格式轉換錯誤 only applies to AGENT — LLM rows display "—".
+      // C column (RULE_COL.source) on this row holds the source label.
+      const conversionFormula = countifs(
+        buildRuleCriteria([
+          { col: COL.annotation, value: lit("FP") },
+          { col: COL.conversionError, value: lit("v") },
+        ]),
+      )
+      sheet.getCell(`${RULE_COL.conversionError}${r}`).value = {
+        formula: `IF(${RULE_COL.source}${r}="LLM","${NOT_APPLICABLE}",${conversionFormula})`,
+      }
+      const prCell = sheet.getCell(`${RULE_COL.pr}${r}`)
+      prCell.value = {
+        formula: `IFERROR(${RULE_COL.tp}${r}/(${RULE_COL.tp}${r}+${RULE_COL.fp}${r}),"")`,
+      }
+      prCell.numFmt = "0.0000"
+      row++
+    }
+  }
+  return row + SPACER_ROWS
+}
+
+const FORMULA_NOTES: readonly string[] = [
+  "本工作簿輸出為「單篇」結果。論文最終雙指標（跨 N 篇）由獨立彙整 script 讀取『標註資料』表計算，不取自本表。",
+  "指標 A：TP Count = 該分組 TP 個數；單篇直接看 C 欄、跨篇加總由 script 處理。",
+  "指標 B（單篇）：規則明細之『本篇 P_r』= TP/(TP+FP)（規則內單篇只有一筆，micro pool 退化為此式）。",
+  "指標 B（單篇 Macro）：類別概覽之『本篇 Macro Precision』= AVERAGEIFS 對應分組的 P_r 等權平均；未觸發規則（P_r 為空）自動排除。",
+  "指標 B（跨篇 Macro，論文最終值）：先對每條規則跨 N 篇加總 TP/FP 得規則層 P_r，再對所有檢出規則取算術平均；由 script 計算、不在本表呈現。",
+  "不適用比例 = N/A / (TP+FP+N/A)；輔助標註者觀察規則適用性，非主指標。",
+  "格式轉換錯誤標記：僅 AGENT 列可標。請在標為 FP 的 AGENT 列上於 H 欄填 v（FP 起因於 PDF→Markdown 跑版時）；本標記僅供 §5.3 構念效度與 §4.7 歸因分析使用，不驅動本表任何自動公式。",
+  "格式轉換錯誤對 LLM 不適用：LLM Baseline 走 PDF multimodal 介面、不經 PDF→Markdown 轉換（詳 outline §4.1.3 / §5.3），故 LLM 列 H 欄預填「—」並鎖定；類別概覽 / 規則明細之格式轉換錯誤統計欄對 LLM 列亦顯示「—」。",
+  "Sheet 1 排序：規則依 thesis/8-appendix/rules.md 順序排列（類別一 11 條 → 二 10 條 → 三 9 條 → 四 5 條），同規則內 AGENT 排在 LLM 之前；穩定排序保留後端原始相對順序。",
+  "規則子集分析（實驗四 §4.6）：由 script 在跨篇彙整時剔除 10 條格式類規則重算雙指標，不在本表計算。",
+  "未分類規則（不在 35 條規則清單內）不會出現在『規則明細』，但仍計入『類別概覽』之『整體』列 TP/FP/NA 計數。",
+]
+
+const buildFormulaNotesSection = (sheet: WorksheetLike, startRow: number): number => {
+  let row = startRow
+  writeSectionHeader(sheet, row++, "=== 指標計算公式說明（對齊 outline §4.2.1 雙指標設計） ===")
+  for (const text of FORMULA_NOTES) {
     sheet.getCell(`A${row}`).value = text
-    sheet.mergeCells(`A${row}:I${row}`)
+    sheet.mergeCells(`A${row}:H${row}`)
     row++
-  })
+  }
+  return row
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Orchestrator: sequences the four section builders. Each builder returns the
+// next available row (including trailing spacer where appropriate), so the
+// orchestrator never touches row math itself.
+// ─────────────────────────────────────────────────────────────────────────────
+const buildMetricsSheet = (workbook: WorkbookLike, mistakes: ThesisMistake[]): void => {
+  const sheet = workbook.addWorksheet(METRICS_SHEET)
+  sheet.columns = METRICS_COLUMN_WIDTHS.map(width => ({ width }))
+
+  const coverage = computeCoverage(mistakes)
+
+  let row = 1
+  row = buildCoverageSection(sheet, coverage, row)
+  row = buildDualMetricSection(sheet, row)
+  row = buildRuleBreakdownSection(sheet, row)
+  buildFormulaNotesSection(sheet, row)
 }
 
 export const generateXLSX = async (mistakes: ThesisMistake[]): Promise<Blob> => {
-  // Dynamic import keeps ~700KB of exceljs out of the main bundle until
-  // the user actually exports.
-  const ExcelJSModule = await import("exceljs")
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const ExcelJS: any = (ExcelJSModule as any).default ?? ExcelJSModule
+  const ExcelJS = await getExcelJS()
   const workbook = new ExcelJS.Workbook()
   workbook.creator = "SAGE"
   workbook.created = new Date()
