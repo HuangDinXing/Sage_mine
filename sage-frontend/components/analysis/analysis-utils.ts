@@ -200,6 +200,7 @@ export const calculateRuleTypeDistribution = (mistakes: ThesisMistake[]): ChartD
 const SOURCE_LABEL: Record<string, string> = {
   agent: "AGENT",
   pure_llm: "LLM",
+  liang_adapted_baseline: "LIANG-ADAPTED",
 }
 
 const CATEGORY_LABELS = {
@@ -320,17 +321,23 @@ const ALL_CATEGORIES = [
   CATEGORY_LABELS.four,
 ] as const
 
-const ALL_SOURCES = ["AGENT", "LLM"] as const
+const ALL_SOURCES = ["AGENT", "LLM", "LIANG-ADAPTED"] as const
 
 const SOURCE_ORDER_INDEX: Record<string, number> = Object.fromEntries(
   ALL_SOURCES.map((s, i) => [s, i]),
 )
 const UNKNOWN_SOURCE_INDEX = ALL_SOURCES.length
 
-// Sentinel for the H column when "格式轉換錯誤" doesn't apply (LLM rows: LLM
-// reads PDF via multimodal, bypassing PDF→Markdown conversion entirely; see
-// outline §4.1.3 / §5.3).
+// Sentinel for the H column when "格式轉換錯誤" doesn't apply. Only AGENT goes
+// through the PDF→Markdown pipeline; LLM and Liang-adapted baselines read PDF
+// directly via multimodal, so the conversion-error mark is structurally
+// inapplicable for them (see outline §4.1.3 / §5.3).
 const NOT_APPLICABLE = "—"
+
+// Only AGENT (Sage) consumes the PDF→Markdown conversion artifact; all other
+// sources read PDF directly via multimodal, so 格式轉換錯誤 cannot occur there.
+// Source-label predicate (not raw value) so callers can stay in label space.
+const isPdfMarkdownPipeline = (sourceLabel: string): boolean => sourceLabel === "AGENT"
 
 const toSourceLabel = (rawSource: string): string =>
   SOURCE_LABEL[rawSource] ?? rawSource
@@ -376,18 +383,23 @@ const countifs = (criteria: readonly Criterion[]): string => {
 interface CoverageStats {
   sageTotal: number
   llmTotal: number
+  liangAdaptedBaselineTotal: number
   sageRules: number
   llmRules: number
+  liangAdaptedBaselineRules: number
 }
 
 const computeCoverage = (mistakes: ThesisMistake[]): CoverageStats => {
   const sage = mistakes.filter(m => m.source === "agent")
   const llm = mistakes.filter(m => m.source === "pure_llm")
+  const liangAdaptedBaseline = mistakes.filter(m => m.source === "liang_adapted_baseline")
   return {
     sageTotal: sage.length,
     llmTotal: llm.length,
+    liangAdaptedBaselineTotal: liangAdaptedBaseline.length,
     sageRules: new Set(sage.map(m => m.rule_type)).size,
     llmRules: new Set(llm.map(m => m.rule_type)).size,
+    liangAdaptedBaselineRules: new Set(liangAdaptedBaseline.map(m => m.rule_type)).size,
   }
 }
 
@@ -417,10 +429,10 @@ const buildDataSheet = (workbook: WorkbookLike, mistakes: ThesisMistake[]): void
 
   for (const m of sorted) {
     const sourceLabel = toSourceLabel(m.source)
-    // LLM Baseline bypasses PDF→Markdown conversion, so the 格式轉換錯誤 cell
-    // is structurally inapplicable — pre-fill with "—" and lock via per-row
-    // data validation below.
-    const conversionInitial = sourceLabel === "LLM" ? NOT_APPLICABLE : ""
+    // Only AGENT goes through PDF→Markdown; LLM and Liang-adapted baselines
+    // bypass conversion, so the 格式轉換錯誤 cell is structurally inapplicable
+    // for them — pre-fill with "—" and lock via per-row data validation below.
+    const conversionInitial = isPdfMarkdownPipeline(sourceLabel) ? "" : NOT_APPLICABLE
     sheet.addRow([
       m.rule_type,
       m.location,
@@ -460,24 +472,15 @@ const buildDataSheet = (workbook: WorkbookLike, mistakes: ThesisMistake[]): void
     // single-cell ranges overlap during serialization).
     //   - AGENT rows: dropdown ("", "v") — annotator may mark FPs caused
     //     by PDF→Markdown conversion artifacts.
-    //   - LLM rows: dropdown locked to "—" only with stop-style error so
-    //     the cell genuinely cannot accept "v" or anything else.
+    //   - LLM / LIANG-ADAPTED rows: dropdown locked to "—" only with stop-style
+    //     error so the cell genuinely cannot accept "v" or anything else.
     for (const [i, m] of sorted.entries()) {
       const rowIndex = i + 2 // i=0 → row 2 (row 1 is header)
       const cell = sheet.getCell(`${COL.conversionError}${rowIndex}`)
-      const isLLM = toSourceLabel(m.source) === "LLM"
+      const isAgent = isPdfMarkdownPipeline(toSourceLabel(m.source))
 
-      cell.dataValidation = isLLM
+      cell.dataValidation = isAgent
         ? {
-            type: "list",
-            allowBlank: false,
-            formulae: [`"${NOT_APPLICABLE}"`],
-            showErrorMessage: true,
-            errorStyle: "stop",
-            errorTitle: "此欄不適用於 LLM Baseline",
-            error: "LLM Baseline 走 PDF multimodal 介面，不經 PDF→Markdown 轉換，故格式轉換錯誤標記不適用（詳 outline §4.1.3 / §5.3）。",
-          }
-        : {
             type: "list",
             allowBlank: true,
             formulae: [`"${CONVERSION_ERROR_VALUES.join(",")}"`],
@@ -485,6 +488,15 @@ const buildDataSheet = (workbook: WorkbookLike, mistakes: ThesisMistake[]): void
             errorStyle: "stop",
             errorTitle: "標記不合法",
             error: "請從下拉選單選擇空白或 v",
+          }
+        : {
+            type: "list",
+            allowBlank: false,
+            formulae: [`"${NOT_APPLICABLE}"`],
+            showErrorMessage: true,
+            errorStyle: "stop",
+            errorTitle: "此欄僅適用於 AGENT (Sage)",
+            error: "LLM / Liang-adapted Baseline 皆走 PDF multimodal 介面，不經 PDF→Markdown 轉換，故格式轉換錯誤標記不適用（詳 outline §4.1.3 / §5.3）。",
           }
     }
   }
@@ -499,6 +511,7 @@ const SUMMARY_ROWS: readonly SummaryRowSpec[] = [
   ...ALL_CATEGORIES.flatMap(cat => ALL_SOURCES.map(src => ({ category: cat, source: src }))),
   { category: null, source: "AGENT" },
   { category: null, source: "LLM" },
+  { category: null, source: "LIANG-ADAPTED" },
 ]
 
 const OVERALL_LABEL = "整體"
@@ -524,7 +537,7 @@ const METRICS_COLUMN_WIDTHS = [30, 14, 10, 8, 8, 14, 22, 14]
 const SECTION_HEADER_ROWS = 1
 const TABLE_HEADER_ROWS = 1
 const SPACER_ROWS = 1
-const COVERAGE_ROWS = SECTION_HEADER_ROWS + 5 // 5 static stats
+const COVERAGE_ROWS = SECTION_HEADER_ROWS + 8 // 8 static stats (3 sources × counts + 2 coverage ratios)
 
 const RULE_BREAKDOWN_DATA_START_ROW =
   COVERAGE_ROWS +
@@ -585,12 +598,18 @@ const buildCoverageSection = (
   const staticRows: Array<[string, string | number]> = [
     ["SAGE 觸發唯一規則數 |R_SAGE|", coverage.sageRules],
     ["Naive LLM 觸發唯一規則數 |R_Naive|", coverage.llmRules],
+    ["Liang-adapted Baseline 觸發唯一規則數 |R_Liang|", coverage.liangAdaptedBaselineRules],
     [
       "Rule Coverage (|R_Naive| / |R_SAGE|)",
       coverage.sageRules > 0 ? Number((coverage.llmRules / coverage.sageRules).toFixed(4)) : "N/A",
     ],
+    [
+      "Rule Coverage (|R_Liang| / |R_SAGE|)",
+      coverage.sageRules > 0 ? Number((coverage.liangAdaptedBaselineRules / coverage.sageRules).toFixed(4)) : "N/A",
+    ],
     ["SAGE 總項目數", coverage.sageTotal],
     ["Naive LLM 總項目數", coverage.llmTotal],
+    ["Liang-adapted Baseline 總項目數", coverage.liangAdaptedBaselineTotal],
   ]
   for (const [label, value] of staticRows) {
     sheet.getCell(`A${row}`).value = label
@@ -637,7 +656,7 @@ const buildDualMetricSection = (sheet: WorksheetLike, startRow: number): number 
     sheet.getCell(`E${r}`).value = {
       formula: countifs(buildCriteria([{ col: COL.annotation, value: lit("NA") }])),
     }
-    // 格式轉換錯誤 only applies to AGENT (Sage) — LLM rows display "—".
+    // 格式轉換錯誤 only applies to AGENT (Sage) — LLM / LIANG-ADAPTED rows display "—".
     // B column on this row holds the source label, so we branch on it.
     const conversionFormula = countifs(
       buildCriteria([
@@ -646,7 +665,7 @@ const buildDualMetricSection = (sheet: WorksheetLike, startRow: number): number 
       ]),
     )
     sheet.getCell(`F${r}`).value = {
-      formula: `IF(B${r}="LLM","${NOT_APPLICABLE}",${conversionFormula})`,
+      formula: `IF(B${r}="AGENT",${conversionFormula},"${NOT_APPLICABLE}")`,
     }
     // 本篇 Macro Precision = AVG of per-rule P_r values (from Section 3),
     // filtered by source (always) and category (when not overall).
@@ -713,7 +732,7 @@ const buildRuleBreakdownSection = (sheet: WorksheetLike, startRow: number): numb
       sheet.getCell(`${RULE_COL.na}${r}`).value = {
         formula: countifs(buildRuleCriteria([{ col: COL.annotation, value: lit("NA") }])),
       }
-      // 格式轉換錯誤 only applies to AGENT — LLM rows display "—".
+      // 格式轉換錯誤 only applies to AGENT — LLM / LIANG-ADAPTED rows display "—".
       // C column (RULE_COL.source) on this row holds the source label.
       const conversionFormula = countifs(
         buildRuleCriteria([
@@ -722,7 +741,7 @@ const buildRuleBreakdownSection = (sheet: WorksheetLike, startRow: number): numb
         ]),
       )
       sheet.getCell(`${RULE_COL.conversionError}${r}`).value = {
-        formula: `IF(${RULE_COL.source}${r}="LLM","${NOT_APPLICABLE}",${conversionFormula})`,
+        formula: `IF(${RULE_COL.source}${r}="AGENT",${conversionFormula},"${NOT_APPLICABLE}")`,
       }
       const prCell = sheet.getCell(`${RULE_COL.pr}${r}`)
       prCell.value = {
@@ -743,8 +762,8 @@ const FORMULA_NOTES: readonly string[] = [
   "指標 B（跨篇 Macro，論文最終值）：先對每條規則跨 N 篇加總 TP/FP 得規則層 P_r，再對所有檢出規則取算術平均；由 script 計算、不在本表呈現。",
   "不適用比例 = N/A / (TP+FP+N/A)；輔助標註者觀察規則適用性，非主指標。",
   "格式轉換錯誤標記：僅 AGENT 列可標。請在標為 FP 的 AGENT 列上於 H 欄填 v（FP 起因於 PDF→Markdown 跑版時）；本標記僅供 §5.3 構念效度與 §4.7 歸因分析使用，不驅動本表任何自動公式。",
-  "格式轉換錯誤對 LLM 不適用：LLM Baseline 走 PDF multimodal 介面、不經 PDF→Markdown 轉換（詳 outline §4.1.3 / §5.3），故 LLM 列 H 欄預填「—」並鎖定；類別概覽 / 規則明細之格式轉換錯誤統計欄對 LLM 列亦顯示「—」。",
-  "Sheet 1 排序：規則依 thesis/8-appendix/rules.md 順序排列（類別一 11 條 → 二 10 條 → 三 9 條 → 四 5 條），同規則內 AGENT 排在 LLM 之前；穩定排序保留後端原始相對順序。",
+  "格式轉換錯誤對 LLM / Liang-adapted Baseline 皆不適用：兩者皆走 PDF multimodal 介面、不經 PDF→Markdown 轉換（詳 outline §4.1.3 / §5.3），故 LLM / LIANG-ADAPTED 列 H 欄預填「—」並鎖定；類別概覽 / 規則明細之格式轉換錯誤統計欄對該兩列亦顯示「—」。",
+  "Sheet 1 排序：規則依 thesis/8-appendix/rules.md 順序排列（類別一 11 條 → 二 10 條 → 三 9 條 → 四 5 條），同規則內依 AGENT → LLM → LIANG-ADAPTED 順序排列；穩定排序保留後端原始相對順序。",
   "規則子集分析（實驗四 §4.6）：由 script 在跨篇彙整時剔除 10 條格式類規則重算雙指標，不在本表計算。",
   "未分類規則（不在 35 條規則清單內）不會出現在『規則明細』，但仍計入『類別概覽』之『整體』列 TP/FP/NA 計數。",
 ]

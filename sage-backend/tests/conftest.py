@@ -147,6 +147,7 @@ async def review_service(
         database=mock_database,
         review_orchestrator=mock_reviewer,
         pure_llm_reviewer=AsyncMock(),
+        liang_adapted_baseline_reviewer=AsyncMock(),
         checkpoint_manager=mock_checkpoint_manager,
     )
     service = ReviewService(

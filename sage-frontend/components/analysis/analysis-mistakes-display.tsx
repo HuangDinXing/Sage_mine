@@ -1,6 +1,6 @@
 import React, { useMemo } from "react"
 
-import { AlertCircle, Bot, Brain, Search } from "lucide-react"
+import { AlertCircle, Bot, Brain, GraduationCap, Search } from "lucide-react"
 
 import {
   Accordion,
@@ -34,6 +34,12 @@ const SOURCE_CONFIG: Record<
     icon: <Brain className="h-3 w-3" />,
     className:
       "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950 dark:text-purple-300",
+  },
+  liang_adapted_baseline: {
+    label: "Liang-adapted",
+    icon: <GraduationCap className="h-3 w-3" />,
+    className:
+      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
   },
 }
 

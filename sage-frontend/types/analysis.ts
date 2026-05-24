@@ -6,7 +6,7 @@ export type ReviewTaskStatus =
   | "paused"
   | "stopped"
 
-export type MistakeSource = "agent" | "pure_llm"
+export type MistakeSource = "agent" | "pure_llm" | "liang_adapted_baseline"
 
 export interface ThesisMistake {
   rule_type: string
