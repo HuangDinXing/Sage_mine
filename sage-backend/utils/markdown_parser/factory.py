@@ -23,7 +23,7 @@ class MarkdownParserFactory:
     def get_parser(
         self,
         file_extension: str,
-        conversion_mode: ConversionMode = ConversionMode.DOCLING,
+        conversion_mode: ConversionMode = ConversionMode.MARKER,
     ) -> MarkdownParser:
         """Select the appropriate parser based on file type and user preference.
 

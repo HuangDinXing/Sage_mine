@@ -46,7 +46,7 @@ class UserConfig(Base):
     conversion_mode: Mapped[str] = mapped_column(
         String(10),
         nullable=False,
-        default="docling",
+        default="marker",
     )
 
     created_at: Mapped[datetime] = mapped_column(
