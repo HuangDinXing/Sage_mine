@@ -14,9 +14,9 @@ export {
   truncateText,
   calculateRuleTypeDistribution,
   getStatusInfo,
-  exportToCSV,
-  generateCSV,
-  downloadFile,
+  exportToXLSX,
+  generateXLSX,
+  downloadBlob,
   STATUS_CONFIG,
 } from "./analysis-utils"
 

@@ -328,8 +328,12 @@ export default function UserConfigPage() {
     resetListModelsError,
   } = useUserConfig()
 
-  const { affiliation, isLoading: isLoadingAffiliation, upsertAffiliation, isUpserting } =
-    useAffiliation()
+  const {
+    affiliation,
+    isLoading: isLoadingAffiliation,
+    upsertAffiliation,
+    isUpserting,
+  } = useAffiliation()
 
   // Language state
   const [language, setLanguage] = useState<Language>(userConfig?.language ?? Language.EN)
@@ -584,11 +588,7 @@ export default function UserConfigPage() {
                 </Card>
               </div>
 
-              <Button
-                className="w-full"
-                disabled={isProcessing || !canSave}
-                onClick={handleSave}
-              >
+              <Button className="w-full" disabled={isProcessing || !canSave} onClick={handleSave}>
                 {isUpdatingUserConfig ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -636,11 +636,7 @@ export default function UserConfigPage() {
             onChange={setCustomRulesState}
           />
 
-          <Button
-            className="w-full"
-            disabled={isProcessing || !canSave}
-            onClick={handleSave}
-          >
+          <Button className="w-full" disabled={isProcessing || !canSave} onClick={handleSave}>
             {isUpdatingUserConfig ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />

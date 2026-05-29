@@ -126,3 +126,27 @@ The thesis is Markdown. Empty lines between elements (e.g., image and caption) a
 - **Ambiguity favors reporting.** When a rule's application is genuinely unclear, record a violation with the ambiguity explained.
   Why: silently skipping ambiguous cases hides rule drift from the user.
 """
+
+
+LIANG_ADAPTED_BASELINE_REVIEWER_PROMPT = """\
+All responses and reports MUST be in {language_label}.
+
+You are Gemini, a large language model trained by Google. Answer as concisely as possible.
+"""
+
+
+LIANG_ADAPTED_BASELINE_USER_PROMPT = """\
+Your task now is to draft a high-quality review outline for a thesis rule compliance audit for a submission titled "{title}":
+
+<rules>{rules}</rules>
+
+
+======
+Your task:
+Compose a high-quality peer review of a thesis submitted for rule compliance audit.
+
+"1. Potential rule violations", List the key rule violations. For each rule violation, use **>=2 sub bullet points** to further clarify and support your arguments in painstaking details.
+"2. Suggestions for improvement", List the key suggestions.
+
+Be thoughtful and constructive.
+"""

@@ -51,7 +51,7 @@ class UserConfigUpdateRequest(BaseModel):
     )
 
     conversion_mode: ConversionMode = Field(
-        ConversionMode.DOCLING,
+        ConversionMode.MARKER,
         description="File conversion backend (docling, marker). Only applies to PDF files; DOCX always uses docling.",
     )
 
@@ -70,7 +70,7 @@ class UserConfigUpdateData(BaseModel):
     language: Language
     custom_rules: str | None = None
     provider_config: dict[str, Any]
-    conversion_mode: ConversionMode = ConversionMode.DOCLING
+    conversion_mode: ConversionMode = ConversionMode.MARKER
 
 
 class UserConfigResponse(BaseModel):
@@ -88,7 +88,7 @@ class UserConfigResponse(BaseModel):
         description="LLM provider configuration",
     )
     conversion_mode: ConversionMode = Field(
-        ConversionMode.DOCLING,
+        ConversionMode.MARKER,
         description="File conversion backend (docling, marker)",
     )
     created_at: datetime.datetime

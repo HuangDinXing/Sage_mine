@@ -35,7 +35,13 @@ interface TabConfig<T extends string> {
 
 const leftTabs: TabConfig<LeftSideTab>[] = [
   { value: "editor", icon: Edit, label: "Content", showLabel: true },
-  { value: "thesis-info", icon: FileText, label: "Overview", showLabel: true, errorTypes: ["title"] },
+  {
+    value: "thesis-info",
+    icon: FileText,
+    label: "Overview",
+    showLabel: true,
+    errorTypes: ["title"],
+  },
   { value: "metadata", icon: GraduationCap, label: "Metadata", showLabel: true },
   { value: "authors", icon: Users, label: "Authors", errorTypes: ["authors"] },
   { value: "keywords", icon: Tag, label: "Keywords", errorTypes: ["keywords"] },

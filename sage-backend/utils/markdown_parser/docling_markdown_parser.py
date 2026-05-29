@@ -4,7 +4,10 @@ from io import BytesIO
 from pathlib import Path
 
 import structlog
-from docling.backend.docling_parse_backend import DoclingParseDocumentBackend
+from docling.backend.docling_parse_backend import (
+    DoclingParseDocumentBackend,
+    DoclingParsePageBackend,
+)
 from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
 from docling.datamodel.base_models import DocumentStream, InputFormat
 from docling.datamodel.layout_model_specs import DOCLING_LAYOUT_EGRET_XLARGE
@@ -26,12 +29,51 @@ from docling_core.types.doc import (
     PictureItem,
     Size,
 )
+from docling_parse.pdf_parsers import DecodePageConfig as _DecodePageConfig
 from hierarchical.postprocessor import ResultPostprocessor
 
 from utils.file_util import FileUtil
 from utils.markdown_parser.base import MarkdownParser
 
 logger = structlog.get_logger()
+
+
+def _ensure_parsed_without_font_split(self: DoclingParsePageBackend) -> None:
+    """Rebind of DoclingParsePageBackend._ensure_parsed with enforce_same_font=False.
+
+    The stock backend hardcodes ``config.enforce_same_font = True``, which splits a
+    single visual line at font/script boundaries (CJK vs Latin) into separate
+    cells; docling then joins those cells with spaces, injecting spurious spaces
+    around full-width punctuation, e.g. a stray space inserted just inside a
+    full-width parenthesis pair or before a full-width period.
+    docling-parse exposes no converter-level hook for this flag, so we rebind the
+    method with the single flag flipped to False. Verified to remove the cell-join
+    spaces while keeping layout intact. Pinned to docling==2.75.0 — revisit this
+    copy if the upstream method changes.
+    """
+    if self._dpage is not None:
+        return
+
+    config = _DecodePageConfig()
+    config.keep_char_cells = True
+    config.keep_shapes = False
+    config.keep_bitmaps = True
+    config.create_word_cells = self._create_words
+    config.create_line_cells = self._create_textlines
+    config.enforce_same_font = False
+
+    seg_page = self._dp_doc.get_page(self._page_no + 1, config=config)
+    for tc in seg_page.textline_cells:
+        tc.to_top_left_origin(seg_page.dimension.height)
+    for tc in seg_page.char_cells:
+        tc.to_top_left_origin(seg_page.dimension.height)
+    for tc in seg_page.word_cells:
+        tc.to_top_left_origin(seg_page.dimension.height)
+
+    self._dpage = seg_page
+
+
+DoclingParsePageBackend._ensure_parsed = _ensure_parsed_without_font_split  # type: ignore[method-assign]  # noqa: SLF001
 
 
 class DoclingMarkdownParser(MarkdownParser):

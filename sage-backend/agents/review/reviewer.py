@@ -217,7 +217,7 @@ Audit the thesis for violations of this rule.
             response_format=RuleAnalysisResponse,
             context_schema=AgentContext,
             store=self._store,
-        ).with_config({"recursion_limit": 100})
+        ).with_config({"recursion_limit": 200})
 
     async def ainvoke(
         self,

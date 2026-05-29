@@ -2,7 +2,7 @@ import { useCallback } from "react"
 
 import type { ThesisMistake } from "@/types/analysis"
 import { handleAnalysisError } from "@/lib/error-handler"
-import { exportToCSV } from "@/components/analysis/analysis-utils"
+import { exportToXLSX } from "@/components/analysis/analysis-utils"
 
 interface UseAccordionActionsOptions {
   expandedAccordions: string[]
@@ -32,11 +32,7 @@ export const useAccordionActions = ({
   }, [setExpandedAccordions])
 
   const handleExport = useCallback((mistakes: ThesisMistake[]) => {
-    try {
-      exportToCSV(mistakes)
-    } catch (error) {
-      handleAnalysisError(error, "Export CSV")
-    }
+    exportToXLSX(mistakes).catch(error => handleAnalysisError(error, "Export XLSX"))
   }, [])
 
   return {

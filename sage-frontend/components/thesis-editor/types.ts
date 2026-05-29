@@ -1,6 +1,15 @@
 import type { Thesis } from "@/types"
 
-export type LeftSideTab = "editor" | "thesis-info" | "metadata" | "authors" | "keywords" | "references" | "settings" | "images" | "optimize"
+export type LeftSideTab =
+  | "editor"
+  | "thesis-info"
+  | "metadata"
+  | "authors"
+  | "keywords"
+  | "references"
+  | "settings"
+  | "images"
+  | "optimize"
 export type RightSideTab = "preview" | "docx" | "chat"
 
 export interface ThesisEditorState {

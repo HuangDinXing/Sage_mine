@@ -132,13 +132,7 @@ export function useThesisApi() {
 
   // Update thesis settings mutation
   const updateThesisSettingsMutation = useMutation({
-    mutationFn: async ({
-      id,
-      settingsData,
-    }: {
-      id: string
-      settingsData: ThesisSettingsUpdate
-    }) =>
+    mutationFn: async ({ id, settingsData }: { id: string; settingsData: ThesisSettingsUpdate }) =>
       await sendApiRequest<null>(
         `${BASE_URL}/${id}/settings/`,
         {
@@ -155,13 +149,7 @@ export function useThesisApi() {
 
   // Update thesis metadata mutation
   const updateThesisMetadataMutation = useMutation({
-    mutationFn: async ({
-      id,
-      metadataData,
-    }: {
-      id: string
-      metadataData: ThesisMetadataUpdate
-    }) =>
+    mutationFn: async ({ id, metadataData }: { id: string; metadataData: ThesisMetadataUpdate }) =>
       await sendApiRequest<null>(
         `${BASE_URL}/${id}/metadata/`,
         {

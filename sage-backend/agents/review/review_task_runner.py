@@ -23,6 +23,9 @@ if TYPE_CHECKING:
     from uuid import UUID
 
     from agents.common.checkpoint_manager import CheckpointManager
+    from agents.review.liang_adapted_baseline_reviewer import (
+        LiangAdaptedBaselineReviewer,
+    )
     from agents.review.pure_llm_reviewer import PureLLMReviewer
     from agents.review.review_orchestrator import ReviewOrchestrator
     from db.database import Database
@@ -50,6 +53,7 @@ class _Inflight:
 @dataclass
 class _DispatchPlan:
     preserved_pure: list[ReviewIssue]
+    preserved_liang_adapted_baseline: list[ReviewIssue]
     carry_result: list[ReviewIssue] | None
     clear_checkpoint: bool
 
@@ -76,11 +80,13 @@ class ReviewTaskRunner:
         database: Database,
         review_orchestrator: ReviewOrchestrator,
         pure_llm_reviewer: PureLLMReviewer,
+        liang_adapted_baseline_reviewer: LiangAdaptedBaselineReviewer,
         checkpoint_manager: CheckpointManager,
     ) -> None:
         self._database = database
         self._review_orchestrator = review_orchestrator
         self._pure_llm_reviewer = pure_llm_reviewer
+        self._liang_adapted_baseline_reviewer = liang_adapted_baseline_reviewer
         self._checkpoint_manager = checkpoint_manager
         self._inflight: dict[UUID, _Inflight] = {}
 
@@ -126,6 +132,7 @@ class ReviewTaskRunner:
                 thesis_id=thesis_id,
                 user_id=user_id,
                 preserved_pure=plan.preserved_pure,
+                preserved_liang_adapted_baseline=plan.preserved_liang_adapted_baseline,
             ),
             name=f"review-runner:{task_id}",
         )
@@ -200,13 +207,21 @@ class ReviewTaskRunner:
                 [ReviewIssue(**d) for d in task.result] if task.result else None
             )
             return _DispatchPlan(
-                preserved_pure=self._extract_preserved_pure_llm(task.result),
+                preserved_pure=self._extract_preserved_by_source(
+                    task.result,
+                    "pure_llm",
+                ),
+                preserved_liang_adapted_baseline=self._extract_preserved_by_source(
+                    task.result,
+                    "liang_adapted_baseline",
+                ),
                 carry_result=carry_result,
                 clear_checkpoint=False,
             )
         # Fresh start: pending / completed / failed / stopped / new row.
         return _DispatchPlan(
             preserved_pure=[],
+            preserved_liang_adapted_baseline=[],
             carry_result=None,
             clear_checkpoint=task.status in _FRESH_START_STATUSES,
         )
@@ -249,6 +264,7 @@ class ReviewTaskRunner:
         thesis_id: UUID,
         user_id: UUID,
         preserved_pure: list[ReviewIssue],
+        preserved_liang_adapted_baseline: list[ReviewIssue],
     ) -> None:
         try:
             await self._run(
@@ -256,6 +272,7 @@ class ReviewTaskRunner:
                 thesis_id=thesis_id,
                 user_id=user_id,
                 preserved_pure=preserved_pure,
+                preserved_liang_adapted_baseline=preserved_liang_adapted_baseline,
             )
         except asyncio.CancelledError:
             logger.info(
@@ -285,25 +302,38 @@ class ReviewTaskRunner:
         thesis_id: UUID,
         user_id: UUID,
         preserved_pure: list[ReviewIssue],
+        preserved_liang_adapted_baseline: list[ReviewIssue],
     ) -> None:
         thesis, user_config = await self._load_thesis_and_user_config(
             thesis_id, user_id
         )
         buffers = _RunBuffers()
 
-        agent_task, pure_task = self._launch_review_tasks(
-            task_id=task_id,
-            thesis=thesis,
-            user_config=user_config,
-            thesis_id=thesis_id,
-            preserved_pure=preserved_pure,
-            buffers=buffers,
+        agent_task, pure_task, liang_adapted_baseline_task = (
+            self._launch_review_tasks(
+                task_id=task_id,
+                thesis=thesis,
+                user_config=user_config,
+                thesis_id=thesis_id,
+                preserved_pure=preserved_pure,
+                preserved_liang_adapted_baseline=preserved_liang_adapted_baseline,
+                buffers=buffers,
+            )
         )
 
         try:
             agent_issues = await agent_task
             pure_issues = await pure_task if pure_task is not None else preserved_pure
-            merged = self._merge(agent_issues, pure_issues)
+            liang_adapted_baseline_issues = (
+                await liang_adapted_baseline_task
+                if liang_adapted_baseline_task is not None
+                else preserved_liang_adapted_baseline
+            )
+            merged = self._merge(
+                agent_issues,
+                pure_issues,
+                liang_adapted_baseline_issues,
+            )
 
             await self._write_status(
                 thesis_id,
@@ -324,8 +354,10 @@ class ReviewTaskRunner:
                 thesis_id=thesis_id,
                 agent_task=agent_task,
                 pure_task=pure_task,
+                liang_adapted_baseline_task=liang_adapted_baseline_task,
                 agent_issues_so_far=buffers.agent_issues_so_far,
                 preserved_pure=preserved_pure,
+                preserved_liang_adapted_baseline=preserved_liang_adapted_baseline,
             )
 
     async def _load_thesis_and_user_config(
@@ -351,9 +383,11 @@ class ReviewTaskRunner:
         user_config: Any,
         thesis_id: UUID,
         preserved_pure: list[ReviewIssue],
+        preserved_liang_adapted_baseline: list[ReviewIssue],
         buffers: _RunBuffers,
     ) -> tuple[
         asyncio.Task[list[ReviewIssue]],
+        asyncio.Task[list[ReviewIssue]] | None,
         asyncio.Task[list[ReviewIssue]] | None,
     ]:
         async def on_partial(new_issues: list[ReviewIssue]) -> None:
@@ -361,7 +395,11 @@ class ReviewTaskRunner:
             await self._write_status(
                 thesis_id,
                 ReviewTaskStatus.PROCESSING,
-                result=self._merge(buffers.agent_issues_so_far, preserved_pure),
+                result=self._merge(
+                    buffers.agent_issues_so_far,
+                    preserved_pure,
+                    preserved_liang_adapted_baseline,
+                ),
             )
 
         agent_task = asyncio.create_task(
@@ -386,7 +424,19 @@ class ReviewTaskRunner:
             )
         )
 
-        return agent_task, pure_task
+        liang_adapted_baseline_task: asyncio.Task[list[ReviewIssue]] | None = (
+            None
+            if preserved_liang_adapted_baseline
+            else asyncio.create_task(
+                self._liang_adapted_baseline_reviewer.ainvoke(
+                    thesis=thesis,
+                    user_config=user_config,
+                ),
+                name=f"review-liang-adapted-baseline:{task_id}",
+            )
+        )
+
+        return agent_task, pure_task, liang_adapted_baseline_task
 
     async def _handle_cancel(  # noqa: PLR0913
         self,
@@ -394,17 +444,26 @@ class ReviewTaskRunner:
         thesis_id: UUID,
         agent_task: asyncio.Task[list[ReviewIssue]],
         pure_task: asyncio.Task[list[ReviewIssue]] | None,
+        liang_adapted_baseline_task: asyncio.Task[list[ReviewIssue]] | None,
         agent_issues_so_far: list[ReviewIssue],
         preserved_pure: list[ReviewIssue],
+        preserved_liang_adapted_baseline: list[ReviewIssue],
     ) -> None:
         finished_pure = _try_result(pure_task) or []
+        finished_liang_adapted_baseline = (
+            _try_result(liang_adapted_baseline_task) or []
+        )
 
-        for t in (agent_task, pure_task):
+        for t in (agent_task, pure_task, liang_adapted_baseline_task):
             if t is not None and not t.done():
                 t.cancel()
 
         await asyncio.gather(
-            *(t for t in (agent_task, pure_task) if t is not None),
+            *(
+                t
+                for t in (agent_task, pure_task, liang_adapted_baseline_task)
+                if t is not None
+            ),
             return_exceptions=True,
         )
 
@@ -418,7 +477,11 @@ class ReviewTaskRunner:
                 await self._review_orchestrator.get_partial_result(task_id),
             )
 
-        merged = self._merge(agent_issues_so_far, finished_pure or preserved_pure)
+        merged = self._merge(
+            agent_issues_so_far,
+            finished_pure or preserved_pure,
+            finished_liang_adapted_baseline or preserved_liang_adapted_baseline,
+        )
         terminal = (
             ReviewTaskStatus.STOPPED if intent == "stop" else ReviewTaskStatus.PAUSED
         )
@@ -442,21 +505,28 @@ class ReviewTaskRunner:
         self,
         agent_issues: list[ReviewIssue],
         pure_issues: list[ReviewIssue],
+        liang_adapted_baseline_issues: list[ReviewIssue],
     ) -> list[ReviewIssue]:
-        return [i.model_copy(update={"source": "agent"}) for i in agent_issues] + [
-            i.model_copy(update={"source": "pure_llm"}) for i in pure_issues
-        ]
+        return (
+            [i.model_copy(update={"source": "agent"}) for i in agent_issues]
+            + [i.model_copy(update={"source": "pure_llm"}) for i in pure_issues]
+            + [
+                i.model_copy(update={"source": "liang_adapted_baseline"})
+                for i in liang_adapted_baseline_issues
+            ]
+        )
 
-    def _extract_preserved_pure_llm(
+    def _extract_preserved_by_source(
         self,
         existing_result: list[dict[str, Any]] | None,
+        source: str,
     ) -> list[ReviewIssue]:
         if not existing_result:
             return []
         return [
             issue
             for d in existing_result
-            if (issue := ReviewIssue(**d)).source == "pure_llm"
+            if (issue := ReviewIssue(**d)).source == source
         ]
 
     async def _write_status(

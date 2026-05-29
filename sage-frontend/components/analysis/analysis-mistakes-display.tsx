@@ -1,6 +1,6 @@
 import React, { useMemo } from "react"
 
-import { AlertCircle, Bot, Brain, Search } from "lucide-react"
+import { AlertCircle, Bot, Brain, GraduationCap, Search } from "lucide-react"
 
 import {
   Accordion,
@@ -19,23 +19,36 @@ const getMistakeKey = (mistake: ThesisMistake, index: number): string => {
   return `${mistake.rule_type}-${mistake.location}-${index}`
 }
 
-const SOURCE_CONFIG: Record<MistakeSource, { label: string; icon: React.ReactNode; className: string }> = {
+const SOURCE_CONFIG: Record<
+  MistakeSource,
+  { label: string; icon: React.ReactNode; className: string }
+> = {
   agent: {
     label: "Agent",
     icon: <Bot className="h-3 w-3" />,
-    className: "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
+    className:
+      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
   },
   pure_llm: {
     label: "LLM",
     icon: <Brain className="h-3 w-3" />,
-    className: "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950 dark:text-purple-300",
+    className:
+      "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950 dark:text-purple-300",
+  },
+  liang_adapted_baseline: {
+    label: "Liang-adapted",
+    icon: <GraduationCap className="h-3 w-3" />,
+    className:
+      "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
   },
 }
 
 const SourceBadge = ({ source }: { source: MistakeSource }) => {
   const config = SOURCE_CONFIG[source]
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${config.className}`}>
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${config.className}`}
+    >
       {config.icon}
       {config.label}
     </span>

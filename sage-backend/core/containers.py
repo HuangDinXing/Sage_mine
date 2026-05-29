@@ -13,6 +13,9 @@ if TYPE_CHECKING:
     from agents.common.notification import Notification
     from agents.common.task_manager import TaskManager
     from agents.parser.thesis_parser import ThesisParser
+    from agents.review.liang_adapted_baseline_reviewer import (
+        LiangAdaptedBaselineReviewer,
+    )
     from agents.review.pure_llm_reviewer import PureLLMReviewer
     from agents.review.review_orchestrator import ReviewOrchestrator
     from agents.review.review_task_runner import ReviewTaskRunner
@@ -170,6 +173,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "agents.review.pure_llm_reviewer.PureLLMReviewer",
         config=config,
     )
+    liang_adapted_baseline_reviewer: providers.Factory[LiangAdaptedBaselineReviewer] = (
+        providers.Factory(
+            "agents.review.liang_adapted_baseline_reviewer.LiangAdaptedBaselineReviewer",
+            config=config,
+        )
+    )
 
     # ==========================================================================
     # Background Services (manage their own sessions)
@@ -188,6 +197,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         database=database,
         review_orchestrator=review_orchestrator,
         pure_llm_reviewer=pure_llm_reviewer,
+        liang_adapted_baseline_reviewer=liang_adapted_baseline_reviewer,
         checkpoint_manager=checkpoint_manager,
     )
 

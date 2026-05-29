@@ -27,7 +27,7 @@ const nextConfig = {
       "@": "./src",
     },
   },
-  output: 'standalone',
+  output: "standalone",
 }
 
 export default nextConfig

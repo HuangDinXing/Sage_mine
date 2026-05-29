@@ -1,5 +1,14 @@
 import { AlertCircle, BarChart3, Calculator, TrendingUp } from "lucide-react"
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts"
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -86,7 +95,10 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         <CardContent>
           <div className="space-y-1">
             {stats.topRuleTypes.slice(0, 3).map((item, idx) => (
-              <div key={`top-${item.name}-${idx}`} className="flex items-center justify-between text-sm">
+              <div
+                key={`top-${item.name}-${idx}`}
+                className="flex items-center justify-between text-sm"
+              >
                 <span className="truncate">{item.name}</span>
                 <Badge variant="secondary" className="ml-2">
                   {item.count}
