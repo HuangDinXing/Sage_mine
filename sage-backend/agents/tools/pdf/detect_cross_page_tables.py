@@ -1,3 +1,11 @@
+"""Detect tables in a thesis PDF that span a page boundary (rule B-7).
+
+A table is cross-page when its first part is cut off at the page's body bottom
+and its continuation resumes at the next page's body top. The body edges are
+learned from the PDF's own text layout (see _learn_body_margins) rather than
+assumed, so detection adapts to the document's margins without tuning.
+"""
+
 import asyncio
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -20,8 +28,22 @@ If the response reports no cross-page tables, the PDF has none. Do not attempt t
 _X_TOLERANCE: float = 10.0
 _COL_WIDTH_TOLERANCE: float = 5.0
 
-_BOTTOM_BAND_RATIO = 0.7
-_TOP_BAND_RATIO = 0.3
+# Fallback body margins (as a fraction of page height) used only when the PDF has
+# no usable text layer to learn from, e.g. a scanned/image-only document.
+_EDGE_MARGIN_RATIO: float = 0.15
+
+# Ignore the running-header / footer / page-number band at the very top and
+# bottom of each page when learning where the body text region begins and ends.
+_HEADER_FOOTER_BAND_RATIO: float = 0.06
+
+# Slack allowed when testing whether a table "reaches" a learned body edge, to
+# absorb the gap between a table's bounding box and the deepest/topmost text line.
+_FLUSH_TOLERANCE_RATIO: float = 0.03
+
+# block_type value for text blocks in page.get_text("blocks").
+_TEXT_BLOCK_TYPE: int = 0
+# Folios (page numbers) are short; longer numeric-looking text is treated as body.
+_MAX_FOLIO_CHARS: int = 12
 
 _NO_CROSS_PAGE_TMPL = (
     "No cross-page tables found in PDF (scanned {total} table(s) total). "
@@ -48,8 +70,6 @@ class TableInfo:
 class CrossPageElement:
     start_page: int
     end_page: int
-    bbox_start: tuple[float, float, float, float]
-    bbox_end: tuple[float, float, float, float]
     description: str = ""
 
 
@@ -81,6 +101,70 @@ def _extract_all_tables(doc: pymupdf.Document) -> list[TableInfo]:
             for table in page.find_tables()
         )
     return result
+
+
+def _is_folio_text(text: str) -> bool:
+    """Return True for short page-number-like text (digits or roman numerals).
+
+    Folios sit in the bottom (or top) margin and must not be mistaken for body
+    content when learning where the text region ends.
+    """
+    core = text.strip().strip(".-–—()[] ")
+    if not core or len(core) > _MAX_FOLIO_CHARS:
+        return False
+    return core.isdigit() or all(c in "ivxlcdmIVXLCDM" for c in core)
+
+
+def _page_body_bounds_ratio(page: pymupdf.Page) -> tuple[float, float] | None:
+    """Return (top_ratio, bottom_ratio) of the page's body text region.
+
+    Ratios are relative to page height so they can be aggregated across pages of
+    differing size. Header/footer bands and isolated page-number blocks are
+    excluded. Returns None when the page has no usable body text.
+    """
+    height = page.rect.height
+    if height <= 0:
+        return None
+
+    band = height * _HEADER_FOOTER_BAND_RATIO
+    tops: list[float] = []
+    bottoms: list[float] = []
+    for block in page.get_text("blocks"):
+        # "blocks" yields (x0, y0, x1, y1, text, block_no, block_type).
+        _x0, y0, _x1, y1, text, _no, block_type = block
+        if block_type != _TEXT_BLOCK_TYPE:
+            continue
+        if not text or not text.strip() or _is_folio_text(text):
+            continue
+        if y1 <= band or y0 >= height - band:  # lives entirely in header/footer
+            continue
+        tops.append(y0)
+        bottoms.append(y1)
+
+    if not tops:
+        return None
+    return min(tops) / height, max(bottoms) / height
+
+
+def _learn_body_margins(doc: pymupdf.Document) -> tuple[float, float]:
+    """Learn (top_ratio, bottom_ratio) of the document's body text region.
+
+    The top ratio is the highest any body text starts across pages and the bottom
+    ratio is the lowest any body text ends, i.e. the true text-region edges of a
+    full page. Falls back to the fixed edge margin when no page yields usable text
+    (e.g. an image-only scanned PDF).
+    """
+    tops: list[float] = []
+    bottoms: list[float] = []
+    for page_num in range(len(doc)):
+        bounds = _page_body_bounds_ratio(doc.load_page(page_num))
+        if bounds is not None:
+            tops.append(bounds[0])
+            bottoms.append(bounds[1])
+
+    if not tops:
+        return _EDGE_MARGIN_RATIO, 1.0 - _EDGE_MARGIN_RATIO
+    return min(tops), max(bottoms)
 
 
 def _columns_aligned(
@@ -115,6 +199,8 @@ def _is_cross_page_table(
             col_width_tolerance,
         )
 
+    # No per-column positions available: fall back to matching column count and
+    # left-edge alignment alone (both already checked above).
     return True
 
 
@@ -122,24 +208,28 @@ def _find_matching_tables(
     current_page_tables: list[TableInfo],
     next_page_tables: list[TableInfo],
     page_height: float,
-    x_tolerance: float = _X_TOLERANCE,
-    col_width_tolerance: float = _COL_WIDTH_TOLERANCE,
+    top_margin_ratio: float = _EDGE_MARGIN_RATIO,
+    bottom_margin_ratio: float = 1.0 - _EDGE_MARGIN_RATIO,
 ) -> list[tuple[TableInfo, TableInfo]]:
     matches: list[tuple[TableInfo, TableInfo]] = []
-    bottom_threshold = page_height * _BOTTOM_BAND_RATIO
-    top_threshold = page_height * _TOP_BAND_RATIO
+    flush_tolerance = page_height * _FLUSH_TOLERANCE_RATIO
+    bottom_threshold = page_height * bottom_margin_ratio - flush_tolerance
+    top_threshold = page_height * top_margin_ratio + flush_tolerance
 
     for curr_tbl in current_page_tables:
+        # Current table must reach the body's bottom edge; if it ends higher
+        # (blank space or other content remains below it) it did not overflow, so
+        # it cannot be cross-page.
         if curr_tbl.bbox[3] < bottom_threshold:
             continue
 
         for next_tbl in next_page_tables:
+            # Continuation must start at the body's top edge. A new captioned
+            # table fails this because its caption sits above the grid.
             if next_tbl.bbox[1] > top_threshold:
                 continue
 
-            if _is_cross_page_table(
-                curr_tbl, next_tbl, x_tolerance, col_width_tolerance
-            ):
+            if _is_cross_page_table(curr_tbl, next_tbl):
                 matches.append((curr_tbl, next_tbl))
 
     return matches
@@ -148,42 +238,42 @@ def _find_matching_tables(
 def _find_cross_page_tables(
     tables: list[TableInfo],
     doc: pymupdf.Document,
-    x_tolerance: float = _X_TOLERANCE,
-    col_width_tolerance: float = _COL_WIDTH_TOLERANCE,
 ) -> list[CrossPageElement]:
-    cross_page_elements: list[CrossPageElement] = []
-
     tables_by_page: dict[int, list[TableInfo]] = defaultdict(list)
     for tbl in tables:
         tables_by_page[tbl.page].append(tbl)
 
-    for page_num in sorted(tables_by_page.keys()):
-        next_page = page_num + 1
-        if next_page not in tables_by_page:
-            continue
+    # Only a page whose immediate successor also holds a table can host a
+    # cross-page table; with no such pair, skip the whole-document margin scan.
+    candidate_pages = [p for p in sorted(tables_by_page) if p + 1 in tables_by_page]
+    if not candidate_pages:
+        return []
 
+    top_margin_ratio, bottom_margin_ratio = _learn_body_margins(doc)
+
+    cross_page_elements: list[CrossPageElement] = []
+    for page_num in candidate_pages:
+        next_page = page_num + 1
         page_height = doc.load_page(page_num - 1).rect.height
         matches = _find_matching_tables(
             tables_by_page[page_num],
             tables_by_page[next_page],
             page_height,
-            x_tolerance,
-            col_width_tolerance,
+            top_margin_ratio,
+            bottom_margin_ratio,
         )
 
         cross_page_elements.extend(
             CrossPageElement(
                 start_page=page_num,
                 end_page=next_page,
-                bbox_start=curr_tbl.bbox,
-                bbox_end=next_tbl.bbox,
                 description=_CROSS_PAGE_DESC_TMPL.format(
                     start_page=page_num,
                     end_page=next_page,
                     col_count=curr_tbl.col_count,
                 ),
             )
-            for curr_tbl, next_tbl in matches
+            for curr_tbl, _next_tbl in matches
         )
 
     return cross_page_elements
