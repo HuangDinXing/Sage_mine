@@ -24,6 +24,9 @@ from agents.tools.pdf.detect_cross_page_tables import (
 _PAGE_HEIGHT = 842.0
 _MIN_OVERFLOW_PAGES = 2
 
+# PyMuPDF's get_text("blocks") tuple: (x0, y0, x1, y1, text, no, type)
+_TextBlock = tuple[float, float, float, float, str, int, int]
+
 
 def _table_info(
     page: int,
@@ -61,15 +64,14 @@ def _text_block(
     text: str = "body",
     x0: float = 100.0,
     x1: float = 400.0,
-) -> tuple[float, float, float, float, str, int, int]:
-    # Mirrors PyMuPDF's get_text("blocks") tuple: (x0, y0, x1, y1, text, no, type)
+) -> _TextBlock:
     return (x0, y0, x1, y1, text, 0, 0)
 
 
 def _mock_page(
     tables: list[MagicMock],
     height: float = _PAGE_HEIGHT,
-    blocks: list[tuple] | None = None,
+    blocks: list[_TextBlock] | None = None,
 ) -> MagicMock:
     page = MagicMock()
     page.find_tables.return_value = tables
