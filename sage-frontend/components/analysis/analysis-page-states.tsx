@@ -166,7 +166,7 @@ export const LoadingState = ({ thesis }: { thesis: Thesis | null | undefined }) 
 // ─── Results section ──────────────────────────────────────────────────────────
 
 const ResultsSection = () => {
-  const { analysisResult } = useAnalysisData()
+  const { thesis, analysisResult } = useAnalysisData()
   const { filterState, setFilterState, expandedAccordions, setExpandedAccordions } =
     useAnalysisUIState()
 
@@ -239,8 +239,8 @@ const ResultsSection = () => {
 
   const handleCollapseAll = useCallback(() => setExpandedAccordions([]), [setExpandedAccordions])
   const handleExport = useCallback(() => {
-    void exportToXLSX(filteredMistakes)
-  }, [filteredMistakes])
+    void exportToXLSX(filteredMistakes, thesis?.title)
+  }, [filteredMistakes, thesis?.title])
   const handleClearFilters = useCallback(
     () => setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" })),
     [setFilterState]
