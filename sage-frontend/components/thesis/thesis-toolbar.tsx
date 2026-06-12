@@ -53,7 +53,7 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
   const { filters, setFilters } = useThesisFilters()
 
   const uploadTrigger = (
-    <Button className="gap-2" variant="outline">
+    <Button className="shrink-0 gap-2" variant="outline">
       <Upload className="h-4 w-4" />
       {t("upload")}
     </Button>
@@ -61,8 +61,8 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <InputGroup className="h-10 sm:max-w-xs">
+      <div className="flex flex-col gap-2 @3xl:flex-row @3xl:items-center">
+        <InputGroup className="h-10 @3xl:max-w-xs">
           <InputGroupInput
             placeholder={t("searchPlaceholder")}
             value={filters.q}
@@ -84,26 +84,29 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
           )}
         </InputGroup>
 
-        <Select
-          value={filters.sort}
-          onValueChange={async value => await setFilters({ sort: value as ThesisSortOption })}
-        >
-          <SelectTrigger aria-label={t("sortAria")} className="w-full gap-2 sm:w-44">
-            <ArrowUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {THESIS_SORT_OPTIONS.map(option => (
-              <SelectItem key={option} value={option}>
-                {t(SORT_LABEL_KEYS[option])}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex flex-wrap items-center gap-2 @3xl:ml-auto">
+          <Select
+            value={filters.sort}
+            onValueChange={async value => await setFilters({ sort: value as ThesisSortOption })}
+          >
+            <SelectTrigger
+              aria-label={t("sortAria")}
+              className="min-w-0 flex-1 gap-2 @3xl:w-44 @3xl:flex-none"
+            >
+              <ArrowUpDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {THESIS_SORT_OPTIONS.map(option => (
+                <SelectItem key={option} value={option}>
+                  {t(SORT_LABEL_KEYS[option])}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        <div className="flex gap-2 sm:ml-auto">
           <ThesisUpload trigger={uploadTrigger} />
-          <Button className="gap-2" disabled={isCreateLoading} onClick={onCreate}>
+          <Button className="shrink-0 gap-2" disabled={isCreateLoading} onClick={onCreate}>
             <Plus className="h-4 w-4" />
             {isCreateLoading ? t("creating") : t("newThesis")}
           </Button>

@@ -55,7 +55,7 @@ export function ThesisList() {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 @container">
       {triggeringThesisId ? (
         <div aria-live="polite" className="sr-only">
           {t("analysisStartedSr", { thesisId: triggeringThesisId })}
@@ -67,7 +67,7 @@ export function ThesisList() {
           <ThesisToolbar isCreateLoading={isCreateLoading} onCreate={handleCreateThesis} />
 
           {displayedList.length > 0 ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 @2xl:grid-cols-2 @2xl:gap-6 @5xl:grid-cols-3">
               {displayedList.map((thesis: Thesis) => (
                 <ThesisCard
                   key={thesis.id}

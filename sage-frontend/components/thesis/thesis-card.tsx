@@ -3,7 +3,7 @@
 import React from "react"
 
 import { formatDistanceToNow } from "date-fns"
-import { FileText, Loader2 } from "lucide-react"
+import { FileText, Loader2, Users } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import Link from "next/link"
@@ -23,6 +23,7 @@ import AnalysisStatusBadge from "./analysis-status-badge"
 import ThesisCardActions from "./thesis-card-actions"
 
 const CONTENT_PREVIEW_LENGTH = 100
+const MAX_VISIBLE_KEYWORDS = 3
 
 export interface ThesisCardProps {
   onDelete: (id: string) => void
@@ -30,32 +31,6 @@ export interface ThesisCardProps {
   onViewAnalysis: (id: string) => void
   thesis: Thesis
   triggeringThesisId: string | null
-}
-
-function MetaBadgeList({ label, items }: { label: string; items: string[] }) {
-  if (items.length === 0) {
-    return null
-  }
-
-  const names = items.join(", ")
-
-  return (
-    <div className="space-y-1.5">
-      <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      <div aria-label={`${label}: ${names}`} className="flex flex-wrap items-center gap-2">
-        {items.map(item => (
-          <Badge
-            key={item}
-            className="text-xs text-muted-foreground"
-            title={item}
-            variant="secondary"
-          >
-            {item}
-          </Badge>
-        ))}
-      </div>
-    </div>
-  )
 }
 
 export const ThesisCard = ({
@@ -67,13 +42,16 @@ export const ThesisCard = ({
 }: ThesisCardProps) => {
   const t = useTranslations("home")
 
-  // Filter out empty author/keyword names to avoid rendering blank badges
+  // Filter out empty author/keyword names to avoid rendering blank entries
   const authors: string[] = thesis.authors.filter(a => a.name.trim() !== "").map(a => a.name)
   const keywords: string[] = thesis.keywords.filter(k => k.name.trim() !== "").map(k => k.name)
 
+  const visibleKeywords = keywords.slice(0, MAX_VISIBLE_KEYWORDS)
+  const hiddenKeywords = keywords.slice(MAX_VISIBLE_KEYWORDS)
+
   return (
     <Card className="group relative flex h-full flex-col overflow-hidden rounded-lg transition-shadow duration-200 hover:shadow-lg">
-      <div className="absolute right-3 top-3 z-20">
+      <div className="absolute right-2 top-2 z-20">
         <ThesisCardActions
           thesis={thesis}
           onDelete={onDelete}
@@ -88,13 +66,13 @@ export const ThesisCard = ({
         </div>
       )}
 
-      <CardHeader>
+      <CardHeader className="p-4 pb-2">
         <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-primary/10 p-2">
-            <FileText className="h-6 w-6 text-primary" />
+          <div className="rounded-md bg-primary/10 p-2">
+            <FileText className="h-5 w-5 text-primary" />
           </div>
-          <div className="min-w-0 flex-1 pr-10">
-            <CardTitle className="line-clamp-2 text-lg leading-tight md:text-xl">
+          <div className="min-w-0 flex-1 pr-8">
+            <CardTitle className="line-clamp-2 text-base font-semibold leading-snug">
               {/* Stretched link: the after-overlay makes the whole card clickable
                   while other interactive elements stay above it via z-index */}
               <Link
@@ -115,23 +93,50 @@ export const ThesisCard = ({
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-1 flex-col justify-between space-y-3 pt-0">
-        <MetaBadgeList items={authors} label={t("authorsLabel")} />
-
-        <MetaBadgeList items={keywords} label={t("keywordsLabel")} />
+      <CardContent className="flex flex-1 flex-col gap-2 p-4 pt-1">
+        {authors.length > 0 && (
+          <div
+            className="flex items-center gap-1.5 text-xs text-muted-foreground"
+            title={authors.join(", ")}
+          >
+            <Users aria-label={t("authorsLabel")} className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{authors.join(", ")}</span>
+          </div>
+        )}
+        {keywords.length > 0 && (
+          <div aria-label={t("keywordsLabel")} className="flex flex-wrap items-center gap-1.5">
+            {visibleKeywords.map(keyword => (
+              <Badge
+                key={keyword}
+                className="px-2 py-0.5 text-xs font-normal text-muted-foreground"
+                title={keyword}
+                variant="secondary"
+              >
+                {keyword}
+              </Badge>
+            ))}
+            {hiddenKeywords.length > 0 && (
+              <Badge
+                className="px-2 py-0.5 text-xs font-normal text-muted-foreground"
+                title={hiddenKeywords.join(", ")}
+                variant="outline"
+              >
+                +{hiddenKeywords.length}
+              </Badge>
+            )}
+          </div>
+        )}
       </CardContent>
 
-      <CardFooter className="mt-auto flex flex-col items-start justify-between gap-2 bg-background sm:flex-row sm:items-center">
-        <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-          <span className="min-w-0 truncate">
-            {t("updatedTimeAgo", {
-              timeAgo: formatDistanceToNow(new Date(thesis.updated_at ?? new Date()), {
-                addSuffix: true,
-              }),
-            })}
-          </span>
-        </div>
-        <div className="relative z-[5] flex-shrink-0">
+      <CardFooter className="mt-auto flex items-center justify-between gap-2 border-t bg-muted/30 px-4 py-2.5">
+        <span className="min-w-0 truncate text-xs text-muted-foreground">
+          {t("updatedTimeAgo", {
+            timeAgo: formatDistanceToNow(new Date(thesis.updated_at ?? new Date()), {
+              addSuffix: true,
+            }),
+          })}
+        </span>
+        <div className="relative z-[5] shrink-0">
           <AnalysisStatusBadge
             reviewTask={thesis.review_task}
             thesisId={thesis.id}
