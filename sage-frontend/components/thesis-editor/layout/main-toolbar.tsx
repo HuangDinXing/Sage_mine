@@ -15,8 +15,7 @@ import {
   Users,
 } from "lucide-react"
 
-import { AuthButton } from "@/components/auth/auth-button"
-import { ThemeToggle } from "@/components/theme/theme-toggle"
+import { UserMenuButton } from "@/components/layout/user-menu-button"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import type { LeftSideTab, RightSideTab } from "@/components/thesis-editor/types"
 import { ActionButton } from "@/components/ui/action-button"
@@ -98,7 +97,7 @@ export function MainToolbar() {
                           {tabErrorCount}
                         </Badge>
                       ) : null}
-                      {showLabel && <span className="text-xs">{label}</span>}
+                      {showLabel ? <span className="text-xs">{label}</span> : null}
                     </span>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
@@ -122,9 +121,7 @@ export function MainToolbar() {
       />
 
       <div className="ml-auto flex items-center gap-2">
-        <ThemeToggle />
-
-        <AuthButton />
+        <UserMenuButton />
       </div>
 
       {/* Right side tabs */}
@@ -142,7 +139,7 @@ export function MainToolbar() {
                 <TooltipTrigger asChild>
                   <span className="flex items-center gap-1.5">
                     <Icon className="h-4 w-4" />
-                    {showLabel && <span className="text-xs">{label}</span>}
+                    {showLabel ? <span className="text-xs">{label}</span> : null}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
