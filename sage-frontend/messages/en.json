@@ -332,6 +332,8 @@
       "noPdfAvailable": "No PDF available for this thesis.",
       "generatePdf": "Generate PDF",
       "loadingPdf": "Loading PDF...",
+      "pdfLoadFailed": "Failed to load the PDF. The file may no longer exist — please regenerate it.",
+      "regeneratePdf": "Regenerate PDF",
       "reloadPdf": "Reload PDF",
       "downloading": "Downloading...",
       "downloadDocx": "Download DOCX",

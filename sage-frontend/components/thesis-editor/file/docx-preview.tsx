@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import "react-pdf/dist/Page/AnnotationLayer.css"
 import "react-pdf/dist/Page/TextLayer.css"
@@ -19,15 +19,15 @@ import type { Thesis } from "@/types"
 // Dynamically imported to prevent `DOMMatrix is not defined` during SSR —
 // react-pdf relies on browser-only Canvas/DOM APIs unavailable in Node.js.
 const Document = dynamic(
-  () =>
-    import("react-pdf").then(mod => {
-      mod.pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${mod.pdfjs.version}/build/pdf.worker.min.mjs`
-      return mod.Document
-    }),
+  async () => {
+    const mod = await import("react-pdf")
+    mod.pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${mod.pdfjs.version}/build/pdf.worker.min.mjs`
+    return mod.Document
+  },
   { ssr: false }
 )
 
-const Page = dynamic(() => import("react-pdf").then(mod => mod.Page), { ssr: false })
+const Page = dynamic(async () => (await import("react-pdf")).Page, { ssr: false })
 
 interface DocxPreviewProps {
   thesis: Thesis
@@ -39,6 +39,7 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
   const t = useTranslations(PREVIEW_NAMESPACE)
   const [numPages, setNumPages] = useState<number>(0)
   const [loading, setLoading] = useState<boolean>(true)
+  const [loadError, setLoadError] = useState<boolean>(false)
   const { generatePdf, isGeneratePdfLoading } = useThesisApi()
 
   const pdfFileUrl = useMemo(
@@ -46,21 +47,31 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
     [thesis.pdf_path]
   )
 
-  useEffect(() => {
+  // Reset viewer state when the PDF path changes (render-time reset instead
+  // of an effect, per react-hooks/set-state-in-effect)
+  const [prevPdfPath, setPrevPdfPath] = useState<string | undefined>(thesis.pdf_path)
+  if (prevPdfPath !== thesis.pdf_path) {
+    setPrevPdfPath(thesis.pdf_path)
     setNumPages(0)
     setLoading(true)
-  }, [thesis.pdf_path])
+    setLoadError(false)
+  }
 
   const onDocumentLoadSuccess = useCallback(({ numPages }: { numPages: number }) => {
     setLoading(false)
     setNumPages(numPages)
   }, [])
 
+  const onDocumentLoadError = useCallback(() => {
+    setLoading(false)
+    setLoadError(true)
+  }, [])
+
   const handleReloadPdf = async () => {
     await generatePdf(thesis.id)
   }
 
-  if (!pdfFileUrl) {
+  if (!pdfFileUrl || loadError) {
     if (isGeneratePdfLoading) {
       return (
         <div className="flex h-full items-center justify-center p-8">
@@ -75,7 +86,9 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
     return (
       <div className="flex h-full items-center justify-center p-8">
         <div className="flex flex-col items-center space-y-4">
-          <p className="text-sm text-muted-foreground">{t("noPdfAvailable")}</p>
+          <p className="text-sm text-muted-foreground">
+            {loadError ? t("pdfLoadFailed") : t("noPdfAvailable")}
+          </p>
           <Button
             disabled={isGeneratePdfLoading}
             size="sm"
@@ -83,7 +96,7 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
             variant="outline"
             onClick={handleReloadPdf}
           >
-            {t("generatePdf")}
+            {loadError ? t("regeneratePdf") : t("generatePdf")}
           </Button>
         </div>
       </div>
@@ -97,6 +110,7 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
           <Document
             file={pdfFileUrl}
             loading={<LoadingPdf />}
+            onLoadError={onDocumentLoadError}
             onLoadSuccess={onDocumentLoadSuccess}
           >
             {Array.from({ length: numPages }, (_, index) => (

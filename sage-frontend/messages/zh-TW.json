@@ -332,6 +332,8 @@
       "noPdfAvailable": "此論文尚無可用的 PDF。",
       "generatePdf": "產生 PDF",
       "loadingPdf": "載入 PDF 中…",
+      "pdfLoadFailed": "PDF 載入失敗，檔案可能已不存在，請重新產生。",
+      "regeneratePdf": "重新產生 PDF",
       "reloadPdf": "重新載入 PDF",
       "downloading": "下載中…",
       "downloadDocx": "下載 DOCX",
