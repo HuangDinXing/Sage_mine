@@ -71,12 +71,63 @@ class ThesisCreateData(ThesisCreateRequest):
     user_id: UUID
 
 
-class ThesisUpdateRequest(Thesis):
-    pass
+class ThesisUpdateRequest(BaseModel):
+    """Partial update payload from clients.
+
+    Deliberately excludes pdf_path: it is owned by the export flow and must
+    not be writable through the generic save endpoint, otherwise a stale
+    client state can point the thesis at an already-deleted PDF file.
+    """
+
+    title: str | None = Field(default=None, min_length=1)
+    content: str | None = None
+    abstract: str | None = None
+    acknowledgement: str | None = None
+    authors: list[Author] | None = None
+    keywords: list[Keyword] | None = None
+    references: list[Reference] | None = None
+
+    @model_validator(mode="after")
+    def validate_no_duplicates(self) -> "ThesisUpdateRequest":
+        errors: list[str] = []
+
+        authors = self.authors or []
+        keywords = self.keywords or []
+        references = self.references or []
+
+        author_names = [a.name.strip().lower() for a in authors if a.name.strip()]
+        author_emails = [a.email for a in authors if a.email]
+        keyword_names = [k.name.strip().lower() for k in keywords if k.name.strip()]
+        cite_keys = [r.cite_key for r in references]
+
+        errors.extend(
+            f"Author name '{n}' is duplicated"
+            for n in {n for n in author_names if author_names.count(n) > 1}
+        )
+        errors.extend(
+            f"Author email '{e}' is duplicated"
+            for e in {e for e in author_emails if author_emails.count(e) > 1}
+        )
+        errors.extend(
+            f"Keyword '{n}' is duplicated"
+            for n in {n for n in keyword_names if keyword_names.count(n) > 1}
+        )
+        errors.extend(
+            f"Reference cite_key '{k}' is duplicated"
+            for k in {k for k in cite_keys if cite_keys.count(k) > 1}
+        )
+
+        if errors:
+            msg = f"Validation errors: {'; '.join(errors)}"
+            raise ValueError(msg)
+
+        return self
 
 
 class ThesisUpdateData(ThesisUpdateRequest):
     thesis_id: UUID
+    # Only set by server-side flows (export / docx upload), never by clients.
+    pdf_path: str | None = None
 
 
 class ThesisResponse(BaseModel):

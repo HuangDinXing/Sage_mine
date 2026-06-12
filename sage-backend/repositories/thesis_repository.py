@@ -197,14 +197,20 @@ class ThesisRepository:
             exclude_none=True,
         )
 
-        stmt = (
-            sqlalchemy_update(DBThesis)
-            .where(DBThesis.id == data.thesis_id)
-            .values(**update_data)
-            .returning(DBThesis)
-        )
-        result = await self.session.execute(stmt)
-        thesis = result.scalar_one_or_none()
+        if update_data:
+            stmt = (
+                sqlalchemy_update(DBThesis)
+                .where(DBThesis.id == data.thesis_id)
+                .values(**update_data)
+                .returning(DBThesis)
+            )
+            result = await self.session.execute(stmt)
+            thesis = result.scalar_one_or_none()
+        else:
+            result = await self.session.execute(
+                select(DBThesis).where(DBThesis.id == data.thesis_id),
+            )
+            thesis = result.scalar_one_or_none()
         if not thesis:
             return None
 

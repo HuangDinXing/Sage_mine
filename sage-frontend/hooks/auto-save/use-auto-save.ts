@@ -39,7 +39,8 @@ export const useAutoSave = ({ onSave, defaultContent }: AutoSaveOptions) => {
     [enqueueSave, clearTimer]
   )
 
-  useEffect(() => clearTimer(), [clearTimer])
+  // Clear any pending auto-save on unmount
+  useEffect(() => () => clearTimer(), [clearTimer])
 
   return { onChange, onBlur }
 }

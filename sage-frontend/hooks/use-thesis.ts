@@ -25,9 +25,11 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
 
   const { data, error, isLoading } = useGetThesis(thesisId ?? "")
 
-  // Load thesis data when it changes from API
+  // Load thesis data when it changes from API.
+  // Skip while there are unsaved local edits — a background revalidation
+  // must not overwrite content the user is still typing.
   useEffect(() => {
-    if (data != null) {
+    if (data != null && !useThesisStore.getState().hasUnsavedChanges) {
       setCurrentThesis(data)
     }
   }, [data, setCurrentThesis])
@@ -39,14 +41,10 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
     [setContent]
   )
 
-  const handleSave = useCallback(async (): Promise<boolean> => {
-    if (
-      currentThesis == null ||
-      thesisId == null ||
-      isUpdateLoading ||
-      isLoading ||
-      !hasUnsavedChanges
-    ) {
+  const isSaveBlocked = isUpdateLoading || isLoading || !hasUnsavedChanges
+
+  const handleSave = useCallback(async (contentOverride?: string): Promise<boolean> => {
+    if (currentThesis == null || thesisId == null || isSaveBlocked) {
       return false
     }
 
@@ -60,9 +58,19 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
     }
 
     try {
-      const formattedContent = await formatThesis(currentThesis.content)
+      const formattedContent = await formatThesis(contentOverride ?? currentThesis.content)
       updateContent(formattedContent)
-      const success = await updateThesis(thesisId, { ...currentThesis, content: formattedContent })
+      // Send only editable fields — never pdf_path, which is owned by the
+      // PDF export flow and would otherwise be reverted by a stale save.
+      const success = await updateThesis(thesisId, {
+        title: currentThesis.title,
+        content: formattedContent,
+        abstract: currentThesis.abstract,
+        acknowledgement: currentThesis.acknowledgement,
+        authors: currentThesis.authors,
+        keywords: currentThesis.keywords,
+        references: currentThesis.references,
+      })
 
       if (!success) {
         toast({
@@ -92,9 +100,7 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
   }, [
     currentThesis,
     thesisId,
-    isUpdateLoading,
-    isLoading,
-    hasUnsavedChanges,
+    isSaveBlocked,
     hasErrors,
     toast,
     tToasts,

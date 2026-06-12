@@ -19,6 +19,11 @@ interface UseSaveQueueOptions {
 }
 
 export const useSaveQueue = ({ onSave, defaultContent = "" }: UseSaveQueueOptions) => {
+  // Keep the latest onSave in a ref: a save scheduled 60s ago must not run a
+  // stale closure (old thesis state / dirty flag) captured at scheduling time.
+  const onSaveRef = useRef(onSave)
+  onSaveRef.current = onSave
+
   const stateRef = useRef<SaveQueueState>({
     queue: [],
     isProcessing: false,
@@ -38,9 +43,11 @@ export const useSaveQueue = ({ onSave, defaultContent = "" }: UseSaveQueueOption
 
         if (saveItem.content === state.lastSavedContent) continue
 
-        const success = await onSave(saveItem.content)
+        const success = await onSaveRef.current(saveItem.content)
         if (!success) {
-          state.queue.unshift(saveItem)
+          // Drop the item instead of re-queueing: retrying it later could
+          // overwrite a newer manual save with this older content. The next
+          // edit will schedule a fresh save anyway.
           break
         }
 
@@ -52,7 +59,7 @@ export const useSaveQueue = ({ onSave, defaultContent = "" }: UseSaveQueueOption
     } finally {
       state.isProcessing = false
     }
-  }, [onSave])
+  }, [])
 
   const enqueueSave = useCallback(
     (content: string) => {

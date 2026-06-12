@@ -121,12 +121,9 @@ class UploadService:
         try:
             async with self._database.get_session() as session:
                 uow = UnitOfWork(session)
-                update_data = ThesisUpdateData.model_validate(
-                    {
-                        **result.model_dump(),
-                        "thesis_id": result.id,
-                        "pdf_path": pdf_url,
-                    },
+                update_data = ThesisUpdateData(
+                    thesis_id=result.id,
+                    pdf_path=pdf_url,
                 )
                 thesis_service = ThesisService(
                     uow=uow,

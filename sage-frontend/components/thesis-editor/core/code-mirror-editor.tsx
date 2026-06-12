@@ -62,14 +62,15 @@ const createEditorTheme = () =>
   })
 
 const createKeyboardShortcuts = (
-  handleSave: () => void,
+  handleSave: (liveContent: string) => void,
   insertContent: EditorCommands["insertContent"]
 ) => [
   {
     key: "Ctrl-s",
     mac: "Cmd-s",
-    run: () => {
-      handleSave()
+    run: (view: EditorView) => {
+      // Save the live document from the view, not a possibly stale prop
+      handleSave(view.state.doc.toString())
       return true
     },
   },
@@ -141,10 +142,13 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
       [onChange, autoSaveOnChange, isLoading]
     )
 
-    const handleSave = useCallback(() => {
-      if (isLoading) return
-      onBlur(content)
-    }, [onBlur, content, isLoading])
+    const handleSave = useCallback(
+      (liveContent: string) => {
+        if (isLoading) return
+        onBlur(liveContent)
+      },
+      [onBlur, isLoading]
+    )
 
     const extensions = useMemo(() => {
       const editorTheme = createEditorTheme()
