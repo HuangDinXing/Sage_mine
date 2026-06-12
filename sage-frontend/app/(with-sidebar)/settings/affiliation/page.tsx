@@ -2,9 +2,9 @@
 
 import { Building2 } from "lucide-react"
 
+import AffiliationForm from "@/components/settings/affiliation-form"
 import { SettingsPageShell } from "@/components/settings/settings-page-shell"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import AffiliationForm from "@/components/user-config/affiliation-form"
 import { useAffiliation } from "@/hooks/use-affiliation"
 
 export default function AffiliationSettingsPage() {

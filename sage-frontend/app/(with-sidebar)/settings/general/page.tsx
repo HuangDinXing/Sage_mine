@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { Settings } from "lucide-react"
 
+import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
 import { ConversionModeSection } from "@/components/settings/conversion-mode-section"
 import { LanguageSection } from "@/components/settings/language-section"
 import { ProviderRequiredAlert } from "@/components/settings/provider-required-alert"
@@ -31,6 +32,8 @@ const GeneralSettingsForm = ({
   const [conversionMode, setConversionMode] = useState<ConversionMode>(userConfig.conversion_mode)
 
   const hasProviderConfig = Boolean(userConfig.provider_config)
+  const isDirty = language !== userConfig.language || conversionMode !== userConfig.conversion_mode
+  useUnsavedChangesGuard(isDirty)
 
   const handleSave = async () => {
     const update = buildConfigUpdate(userConfig, {

@@ -28,7 +28,6 @@ import type { Rule } from "@/types/user-config"
 interface Props {
   rules?: Rule[]
   defaultRules?: Rule[]
-  isSaving?: boolean
   isLoadingDefaults?: boolean
   onChange?: (rules: Rule[]) => void
 }
@@ -36,7 +35,6 @@ interface Props {
 export default function CustomRulesEditor({
   rules = [],
   defaultRules,
-  isSaving = false,
   isLoadingDefaults = false,
   onChange,
 }: Props) {

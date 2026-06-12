@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 
 import { Bot } from "lucide-react"
 
+import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
 import { ProviderSection } from "@/components/settings/provider-section"
 import { SaveButton } from "@/components/settings/save-button"
 import { SettingsPageShell } from "@/components/settings/settings-page-shell"
@@ -166,6 +167,7 @@ const ProviderSettingsForm = ({
     })
 
     await updateUserConfig(buildProviderUpdate(userConfig, providerConfig))
+    setApiKey("")
   }
 
   const toggleApiKeyVisibility = () => {
@@ -175,6 +177,13 @@ const ProviderSettingsForm = ({
   const isProcessing = isUpdating || isListingModels
   const hasModels = models.length > 0
   const canSave = hasModels && chatModelLarge && chatModelSmall
+  const isDirty =
+    apiKey !== "" ||
+    provider !== initialState.provider ||
+    endpoint !== initialState.endpoint ||
+    chatModelLarge !== initialState.chatModelLarge ||
+    chatModelSmall !== initialState.chatModelSmall
+  useUnsavedChangesGuard(isDirty)
 
   return (
     <div className="space-y-6">
