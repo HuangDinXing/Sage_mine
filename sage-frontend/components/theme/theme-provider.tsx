@@ -9,7 +9,7 @@ export const ThemeProvider = ({ children, ...props }: ThemeProviderProps) => (
     disableTransitionOnChange
     enableSystem
     attribute="class"
-    defaultTheme="system"
+    defaultTheme="light"
     {...props}
   >
     {children}
