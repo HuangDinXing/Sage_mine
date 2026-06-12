@@ -66,6 +66,8 @@
   "home": {
     "analysisStartedSr": "Analysis started for thesis {thesisId}",
     "noThesesFound": "No theses found.",
+    "emptyTitle": "No theses yet",
+    "emptyDescription": "Upload an existing DOCX or PDF file, or start writing a new thesis from scratch.",
     "upload": "Upload",
     "newThesis": "New",
     "creating": "Creating...",

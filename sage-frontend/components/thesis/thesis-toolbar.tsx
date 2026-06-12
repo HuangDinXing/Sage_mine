@@ -16,23 +16,18 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
   const t = useTranslations("home")
 
   const uploadTrigger = (
-    <Button className="w-full gap-2 sm:w-auto" size="default" variant="outline">
+    <Button className="w-full gap-2 sm:w-auto" variant="outline">
       <Upload className="h-4 w-4" />
-      <span className="inline">{t("upload")}</span>
+      {t("upload")}
     </Button>
   )
 
   return (
     <div className="flex w-full flex-wrap items-center gap-2">
       <ThesisUpload trigger={uploadTrigger} />
-      <Button
-        className="w-full gap-2 sm:w-auto"
-        disabled={isCreateLoading}
-        size="lg"
-        onClick={onCreate}
-      >
+      <Button className="w-full gap-2 sm:w-auto" disabled={isCreateLoading} onClick={onCreate}>
         <Plus className="h-4 w-4" />
-        <span className="inline">{isCreateLoading ? t("creating") : t("newThesis")}</span>
+        {isCreateLoading ? t("creating") : t("newThesis")}
       </Button>
     </div>
   )

@@ -66,6 +66,8 @@
   "home": {
     "analysisStartedSr": "已開始分析論文 {thesisId}",
     "noThesesFound": "找不到任何論文。",
+    "emptyTitle": "尚無論文",
+    "emptyDescription": "上傳現有的 DOCX 或 PDF 檔案，或從頭開始撰寫新論文。",
     "upload": "上傳",
     "newThesis": "新增",
     "creating": "建立中…",

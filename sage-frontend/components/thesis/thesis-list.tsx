@@ -13,6 +13,7 @@ import type { Thesis } from "@/types"
 
 import DeleteDialog from "./delete-dialog"
 import ThesisCard from "./thesis-card"
+import ThesisEmptyState from "./thesis-empty-state"
 import ThesisListSkeleton from "./thesis-list-skeleton"
 import ThesisToolbar from "./thesis-toolbar"
 
@@ -98,53 +99,43 @@ export function ThesisList() {
   )
 
   if (isListLoading) {
-    return (
-      <div className="container mx-auto py-12">
-        <ThesisListSkeleton count={SKELETON_ITEMS_COUNT} />
-      </div>
-    )
+    return <ThesisListSkeleton count={SKELETON_ITEMS_COUNT} />
   }
 
   return (
-    <div className="container mx-auto space-y-8 sm:mx-0">
+    <div className="space-y-8">
       {triggeringThesisId ? (
         <div aria-live="polite" className="sr-only">
           {t("analysisStartedSr", { thesisId: triggeringThesisId })}
         </div>
       ) : null}
-      <div className="space-y-6">
-        <ThesisToolbar isCreateLoading={isCreateLoading} onCreate={handleCreateThesis} />
-      </div>
 
-      {thesisList && thesisList.length > 0 ? (
+      {displayedList.length > 0 ? (
         <>
-          {displayedList.length > 0 ? (
-            <div className="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-              {displayedList.map((thesis: Thesis) => (
-                <ThesisCard
-                  key={thesis.id}
-                  thesis={thesis}
-                  triggeringThesisId={triggeringThesisId}
-                  onDelete={handleOpenDeleteDialog}
-                  onTriggerAnalysis={handleTriggerAnalysis}
-                  onViewAnalysis={handleViewAnalysis}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-lg border border-dashed border-muted-foreground/30 py-16 text-center">
-              <p className="text-lg text-muted-foreground">{t("noThesesFound")}</p>
-            </div>
-          )}
-
-          <DeleteDialog
-            isDeleting={isDeleteLoading}
-            open={deleteDialogOpen}
-            onConfirm={handleConfirmDelete}
-            onOpenChange={setDeleteDialogOpen}
-          />
+          <ThesisToolbar isCreateLoading={isCreateLoading} onCreate={handleCreateThesis} />
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {displayedList.map((thesis: Thesis) => (
+              <ThesisCard
+                key={thesis.id}
+                thesis={thesis}
+                triggeringThesisId={triggeringThesisId}
+                onDelete={handleOpenDeleteDialog}
+                onTriggerAnalysis={handleTriggerAnalysis}
+                onViewAnalysis={handleViewAnalysis}
+              />
+            ))}
+          </div>
         </>
-      ) : null}
+      ) : (
+        <ThesisEmptyState isCreateLoading={isCreateLoading} onCreate={handleCreateThesis} />
+      )}
+
+      <DeleteDialog
+        isDeleting={isDeleteLoading}
+        open={deleteDialogOpen}
+        onConfirm={handleConfirmDelete}
+        onOpenChange={setDeleteDialogOpen}
+      />
     </div>
   )
 }
