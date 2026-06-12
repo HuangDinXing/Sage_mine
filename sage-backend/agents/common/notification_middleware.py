@@ -2,47 +2,26 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
-from langchain.agents.middleware import (
-    AgentMiddleware,
-    AgentState,
-)
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain.agents.middleware import AgentMiddleware
+from langchain_core.messages import ToolMessage
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.prebuilt.tool_node import ToolCallRequest
-from langgraph.runtime import Runtime
 from langgraph.types import Command
 
 from agents.common.notification import Notification
 
 
 class NotificationMiddleware(AgentMiddleware):
+    """Forwards tool results to the client's event stream.
+
+    LLM token streaming is handled by Agent via astream(stream_mode="messages");
+    this middleware only covers tool outputs, which don't stream token-by-token.
+    """
+
     def __init__(self, notification: Notification, client_id: UUID) -> None:
         super().__init__()
         self._notification = notification
         self._client_id = client_id
-
-    async def aafter_model(
-        self,
-        state: AgentState[Any],
-        runtime: Runtime[None],  # noqa: ARG002
-    ) -> dict[str, Any] | None:
-        messages = state.get("messages", [])
-        if not messages:
-            return None
-
-        latest_message = messages[-1]
-
-        if not isinstance(latest_message, AIMessage):
-            return None
-
-        parser = StrOutputParser()
-
-        await self._notification.send_message(
-            self._client_id,
-            await parser.ainvoke(latest_message),
-        )
-
-        return None
 
     async def awrap_tool_call(
         self,

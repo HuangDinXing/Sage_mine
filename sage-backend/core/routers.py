@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from routers import (
+    agent_router,
     auth_router,
     conversation_router,
     export_router,
@@ -12,7 +13,6 @@ from routers import (
     image_router,
     models_router,
     review_router,
-    system_router,
     thesis_router,
     user_affiliation_router,
     user_config_router,
@@ -57,7 +57,7 @@ class RouterRegistry:
                 review_router.router,
                 auth_router.router,
                 image_router.router,
-                system_router.router,
+                agent_router.router,
                 user_config_router.router,
                 user_affiliation_router.router,
                 models_router.router,

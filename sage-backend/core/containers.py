@@ -11,7 +11,6 @@ if TYPE_CHECKING:
     from agents.agent import Agent
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
-    from agents.common.task_manager import TaskManager
     from agents.parser.thesis_parser import ThesisParser
     from agents.review.liang_adapted_baseline_reviewer import (
         LiangAdaptedBaselineReviewer,
@@ -30,7 +29,6 @@ if TYPE_CHECKING:
         MarkdownParserFactory,
         MarkerMarkdownParser,
     )
-    from websocket import ConnectionManager, MethodRegistry
 
 
 class ApplicationContainer(containers.DeclarativeContainer):
@@ -92,17 +90,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "utils.converter.pdf_converter.PdfConverter",
     )
 
-    # ==========================================================================
-    # WebSocket Services
-    # ==========================================================================
-    method_registry: providers.Singleton[MethodRegistry] = providers.Singleton(
-        "websocket.method_registry.MethodRegistry",
-    )
-    connection_manager: providers.Singleton[ConnectionManager] = providers.Singleton(
-        "websocket.connection_manager.ConnectionManager",
-        method_registry=method_registry,
-    )
-
     # Model name providers for runtime per-user model creation
     large_model_name: providers.Callable[str] = providers.Callable(
         lambda cfg: cfg.large_llm_model,
@@ -122,14 +109,10 @@ class ApplicationContainer(containers.DeclarativeContainer):
     )
 
     # ==========================================================================
-    # Notification & Task Manager
+    # Notification
     # ==========================================================================
     notification: providers.Singleton[Notification] = providers.Singleton(
         "agents.common.notification.Notification",
-        connection_manager=connection_manager,
-    )
-    task_manager: providers.Singleton[TaskManager] = providers.Singleton(
-        "agents.common.task_manager.TaskManager",
     )
 
     # ==========================================================================

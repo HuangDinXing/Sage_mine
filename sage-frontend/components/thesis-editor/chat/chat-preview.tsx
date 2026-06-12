@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { AlertCircle, Loader2, MessageSquare, Plus, Send, Trash2, WifiOff } from "lucide-react"
+import { AlertCircle, Loader2, MessageSquare, Plus, Send, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { Message as MessageComponent } from "@/components/thesis-editor/chat/message"
@@ -18,11 +18,11 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { useChat } from "@/hooks/chat/use-chat"
 import { useConversationApi } from "@/hooks/conversation/use-conversation-api"
 import { useAutoScroll } from "@/hooks/use-auto-scroll"
-import { useWebSocket } from "@/hooks/websocket/use-unified-websocket"
+import { TaskStatus } from "@/lib/chat/sse-client"
 import { cn } from "@/lib/utils"
-import { TaskStatus } from "@/lib/websocket/types"
 import type { Conversation, Message, Thesis } from "@/types/models"
 
 interface ChatPreviewProps {
@@ -39,10 +39,7 @@ const STATUS_MESSAGES = {
   PREPARING: "preparing",
   AI_THINKING: "aiThinking",
   RESPONSE_FAILED: "responseFailed",
-  TASK_FAILED: "taskFailed",
-  CONNECTION_LOST: "connectionLost",
   ASK_THESIS: "askThesisPlaceholder",
-  CONNECTING: "connecting",
   SEND_MESSAGE: "sendMessage",
 } as const
 
@@ -241,16 +238,10 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     behavior: "smooth",
   })
 
-  // 使用統一的 WebSocket
-  const {
-    isConnecting,
-    isDisconnected,
-    taskStatus,
-    canSendMessage,
-    sendChatMessage,
-    onChatMessage,
-    onChatError,
-  } = useWebSocket()
+  // 透過 SSE 與 agent 溝通
+  const { taskStatus, canSendMessage, sendChatMessage, onChatMessage, onChatStream, onChatError } =
+    useChat()
+  const [isStreaming, setIsStreaming] = useState(false)
 
   // Keep REST API for other operations
   const {
@@ -305,7 +296,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     }
   }, [conversationHistory, selectedConversationId, scrollToBottom])
 
-  // Listen for WebSocket messages from backend
+  // Listen for streamed agent messages from backend
   useEffect(() => {
     const unsubscribeMessage = onChatMessage((message: string) => {
       const aiMessage: Message = { type: "ai", content: message }
@@ -316,40 +307,43 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       }, 0) // 等待 DOM 更新
     })
 
+    const unsubscribeStream = onChatStream(update => {
+      if (update.type === "start") {
+        setIsStreaming(true)
+        setMessages(prev => [...prev, { type: "ai", content: "" }])
+      } else if (update.type === "chunk") {
+        setMessages(prev => {
+          const next = [...prev]
+          const last = next[next.length - 1]
+          next[next.length - 1] = { ...last, content: last.content + update.text }
+          return next
+        })
+      } else {
+        setIsStreaming(false)
+      }
+      setTimeout(() => {
+        scrollToBottom(true)
+      }, 0)
+    })
+
     const unsubscribeError = onChatError((errorMessage: string) => {
       setError(errorMessage)
     })
 
     return () => {
       unsubscribeMessage()
+      unsubscribeStream()
       unsubscribeError()
     }
-  }, [onChatMessage, onChatError, scrollToBottom])
-
-  // Helper function to get input placeholder text
-  const getInputPlaceholder = (): string => {
-    if (isDisconnected) return t(STATUS_MESSAGES.CONNECTION_LOST)
-    return t(STATUS_MESSAGES.ASK_THESIS)
-  }
-
-  // Helper function to determine input styles
-  const getInputStyles = (): string =>
-    isDisconnected ? "border-destructive bg-destructive/10" : ""
+  }, [onChatMessage, onChatStream, onChatError, scrollToBottom])
 
   // Helper function to determine if button should be disabled
   const isButtonDisabled = (): boolean => !canSendMessage || input.trim() === ""
 
-  // Helper function to determine if input should be disabled
-  const isInputDisabled = (): boolean => isDisconnected || taskStatus === TaskStatus.FAILED
-
   const handleSendMessage = async (message: string = input) => {
-    // Check if we can send message (WebSocket connected and task completed or null)
+    // Check if we can send message (no task currently in flight)
     if (!canSendMessage) {
-      if (isDisconnected) {
-        setError(t("waitForReconnection"))
-      } else if (taskStatus && taskStatus !== TaskStatus.COMPLETED) {
-        setError(t("waitForTask"))
-      }
+      setError(t("waitForTask"))
       return
     }
 
@@ -364,7 +358,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     }, 0) // 等待 DOM 更新
 
     try {
-      // Send message via WebSocket (will start polling task status automatically)
+      // Send message and stream the agent response via SSE
       await sendChatMessage(thesis.id, selectedConversationId, message)
     } catch (err) {
       console.error("Error sending message:", err)
@@ -477,20 +471,12 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
             </div>
           )}
 
-          {/* Show messages */}
-          {messages.length > 0 && <MessageList messages={messages} taskStatus={taskStatus} />}
+          {/* Show messages（串流輸出中不顯示等待動畫） */}
+          {messages.length > 0 && (
+            <MessageList messages={messages} taskStatus={isStreaming ? null : taskStatus} />
+          )}
         </div>
       </ScrollArea>
-
-      {/* Connection Status */}
-      {Boolean(isDisconnected) && (
-        <div className="px-4">
-          <Alert className="mb-4" variant="destructive">
-            <WifiOff className="h-4 w-4" />
-            <AlertDescription>{t("reconnecting")}</AlertDescription>
-          </Alert>
-        </div>
-      )}
 
       {/* Error Display */}
       {Boolean(error) && (
@@ -513,9 +499,8 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
             }}
           >
             <Textarea
-              className={cn("flex-1 min-h-[40px] max-h-[120px]", getInputStyles())}
-              disabled={isInputDisabled()}
-              placeholder={getInputPlaceholder()}
+              className="max-h-[120px] min-h-[40px] flex-1"
+              placeholder={t(STATUS_MESSAGES.ASK_THESIS)}
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => {
@@ -528,33 +513,18 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button
-                    disabled={isButtonDisabled()}
-                    size="icon"
-                    type="submit"
-                    variant={isDisconnected ? "destructive" : "default"}
-                  >
-                    {(() => {
-                      if (isConnecting) {
-                        return <Loader2 className="h-4 w-4 animate-spin" />
-                      }
-                      if (isDisconnected) {
-                        return <WifiOff className="h-4 w-4" />
-                      }
-                      return <Send className="h-4 w-4" />
-                    })()}
+                  <Button disabled={isButtonDisabled()} size="icon" type="submit">
+                    {taskStatus === TaskStatus.PENDING || taskStatus === TaskStatus.RUNNING ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
                     <span className="sr-only">{t(STATUS_MESSAGES.SEND_MESSAGE)}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
                   <p>
                     {(() => {
-                      if (isConnecting) {
-                        return t(STATUS_MESSAGES.CONNECTING)
-                      }
-                      if (isDisconnected) {
-                        return t("connectionLostTooltip")
-                      }
                       if (taskStatus === TaskStatus.PENDING) {
                         return t(STATUS_MESSAGES.PREPARING)
                       }
