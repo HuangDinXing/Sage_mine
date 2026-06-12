@@ -6,6 +6,7 @@ import mermaid from "mermaid"
 import { NextIntlClientProvider } from "next-intl"
 import { getLocale, getTranslations } from "next-intl/server"
 import NextTopLoader from "nextjs-toploader"
+import { NuqsAdapter } from "nuqs/adapters/next/app"
 
 import "highlight.js/styles/github.css"
 import "katex/dist/katex.min.css"
@@ -44,8 +45,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html suppressHydrationWarning lang={locale}>
       <body className={`${inter.variable} font-sans`}>
-        <NextIntlClientProvider>
-          <ReactQueryProvider>
+        <NuqsAdapter>
+          <NextIntlClientProvider>
+            <ReactQueryProvider>
             <ThemeProvider enableSystem attribute="class" defaultTheme="light">
               <NextTopLoader />
               <AuthProvider>
@@ -53,8 +55,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </AuthProvider>
               <Toaster />
             </ThemeProvider>
-          </ReactQueryProvider>
-        </NextIntlClientProvider>
+            </ReactQueryProvider>
+          </NextIntlClientProvider>
+        </NuqsAdapter>
       </body>
     </html>
   )
