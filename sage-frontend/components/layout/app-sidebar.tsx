@@ -1,11 +1,12 @@
 "use client"
 
-import { Bot, Building2, Home, ListChecks, Settings } from "lucide-react"
+import { GraduationCap, Home } from "lucide-react"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { NavUser } from "@/components/layout/nav-user"
+import { SETTINGS_NAV_ITEMS } from "@/components/layout/settings-nav"
 import {
   Sidebar,
   SidebarContent,
@@ -20,13 +21,6 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 
-const SETTINGS_ITEMS = [
-  { title: "General", href: "/settings/general", icon: Settings },
-  { title: "LLM Provider", href: "/settings/provider", icon: Bot },
-  { title: "Affiliation", href: "/settings/affiliation", icon: Building2 },
-  { title: "Custom Rules", href: "/settings/rules", icon: ListChecks },
-]
-
 export function AppSidebar() {
   const pathname = usePathname()
 
@@ -35,9 +29,15 @@ export function AppSidebar() {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="font-semibold" size="lg" tooltip="Sage">
+            <SidebarMenuButton asChild size="lg" tooltip="Sage">
               <Link href="/">
-                <span className="text-lg">Sage</span>
+                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                  <GraduationCap className="size-4" />
+                </div>
+                <div className="grid flex-1 text-left text-sm leading-tight">
+                  <span className="truncate font-semibold">Sage</span>
+                  <span className="truncate text-xs">Academic AI Agent</span>
+                </div>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -64,7 +64,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Settings</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {SETTINGS_ITEMS.map(item => (
+              {SETTINGS_NAV_ITEMS.map(item => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={item.title}>
                     <Link href={item.href}>

@@ -1,8 +1,6 @@
 "use client"
 
-import { useForm } from "react-hook-form"
-
-import { Form, FormControl, FormDescription, FormItem, FormLabel } from "@/components/ui/form"
+import { Label } from "@/components/ui/label"
 import {
   Select,
   SelectContent,
@@ -17,46 +15,36 @@ import {
   isConversionMode,
 } from "@/types/user-config"
 
-export function ConversionModeSection({
+export const ConversionModeSection = ({
   conversionMode,
   setConversionMode,
 }: {
   conversionMode: ConversionMode
   setConversionMode: (m: ConversionMode) => void
-}) {
-  const form = useForm()
-
-  return (
-    <Form {...form}>
-      <div className="space-y-4">
-        <FormItem>
-          <FormLabel>File Conversion Mode</FormLabel>
-          <FormControl>
-            <Select
-              value={conversionMode}
-              onValueChange={v => {
-                if (isConversionMode(v)) {
-                  setConversionMode(v)
-                }
-              }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {CONVERSION_MODE_OPTIONS.map(key => (
-                  <SelectItem key={key} value={key}>
-                    {CONVERSION_MODE_LABELS[key as ConversionMode]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormControl>
-          <FormDescription>
-            Select the backend used to convert PDF files (DOCX always uses Docling)
-          </FormDescription>
-        </FormItem>
-      </div>
-    </Form>
-  )
-}
+}) => (
+  <div className="space-y-2">
+    <Label htmlFor="conversion-mode-select">File Conversion Mode</Label>
+    <Select
+      value={conversionMode}
+      onValueChange={v => {
+        if (isConversionMode(v)) {
+          setConversionMode(v)
+        }
+      }}
+    >
+      <SelectTrigger className="w-full" id="conversion-mode-select">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {CONVERSION_MODE_OPTIONS.map(key => (
+          <SelectItem key={key} value={key}>
+            {CONVERSION_MODE_LABELS[key as ConversionMode]}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+    <p className="text-sm text-muted-foreground">
+      Select the backend used to convert PDF files (DOCX always uses Docling)
+    </p>
+  </div>
+)

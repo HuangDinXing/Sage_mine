@@ -2,13 +2,11 @@
 
 import { useState } from "react"
 
-import { AlertCircle, ListChecks, Loader2, Save } from "lucide-react"
+import { ListChecks } from "lucide-react"
 
-import Link from "next/link"
-
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { ProviderRequiredAlert } from "@/components/settings/provider-required-alert"
+import { SaveButton } from "@/components/settings/save-button"
+import { SettingsPageShell } from "@/components/settings/settings-page-shell"
 import CustomRulesEditor from "@/components/user-config/custom-rules-editor"
 import { buildConfigUpdate, useUserConfig } from "@/hooks/use-user-config"
 import type { Rule, UserConfigResponse, UserConfigUpdate } from "@/types/user-config"
@@ -39,18 +37,7 @@ const CustomRulesForm = ({
 
   return (
     <div className="space-y-6">
-      {!hasProviderConfig ? (
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Configure your{" "}
-            <Link className="underline" href="/settings/provider">
-              LLM provider
-            </Link>{" "}
-            first to enable saving rules.
-          </AlertDescription>
-        </Alert>
-      ) : null}
+      {!hasProviderConfig ? <ProviderRequiredAlert /> : null}
 
       <CustomRulesEditor
         defaultRules={defaultRules}
@@ -60,19 +47,11 @@ const CustomRulesForm = ({
         onChange={setCustomRules}
       />
 
-      <Button className="w-full" disabled={isUpdating || !hasProviderConfig} onClick={handleSave}>
-        {isUpdating ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Saving...
-          </>
-        ) : (
-          <>
-            <Save className="mr-2 h-4 w-4" />
-            Save Configuration
-          </>
-        )}
-      </Button>
+      <SaveButton
+        disabled={isUpdating || !hasProviderConfig}
+        isSaving={isUpdating}
+        onClick={handleSave}
+      />
     </div>
   )
 }
@@ -88,28 +67,21 @@ export default function CustomRulesSettingsPage() {
   } = useUserConfig()
 
   return (
-    <div className="container mx-auto max-w-4xl p-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-2 text-lg font-semibold">
-          <ListChecks className="h-5 w-5" />
-          <span>Custom Rules</span>
-        </div>
-        <p className="text-sm text-muted-foreground">Manage your thesis review rules</p>
-      </div>
-
-      {isLoading || isLoadingDefaultRules || !userConfig ? (
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-32" />
-        </div>
-      ) : (
+    <SettingsPageShell
+      description="Manage your thesis review rules"
+      icon={ListChecks}
+      isLoading={isLoading || isLoadingDefaultRules || !userConfig}
+      title="Custom Rules"
+      widthClassName="max-w-4xl"
+    >
+      {userConfig ? (
         <CustomRulesForm
           defaultRules={defaultRules}
           isUpdating={isUpdatingUserConfig}
           updateUserConfig={updateUserConfig}
           userConfig={userConfig}
         />
-      )}
-    </div>
+      ) : null}
+    </SettingsPageShell>
   )
 }

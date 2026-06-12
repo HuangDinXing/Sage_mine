@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react"
 
-import { Bot, Loader2, Save } from "lucide-react"
+import { Bot } from "lucide-react"
 
 import { ProviderSection } from "@/components/settings/provider-section"
-import { Button } from "@/components/ui/button"
+import { SaveButton } from "@/components/settings/save-button"
+import { SettingsPageShell } from "@/components/settings/settings-page-shell"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
 import { buildConfigUpdate, useUserConfig } from "@/hooks/use-user-config"
 import type {
   ListModelsRequest,
@@ -55,8 +55,7 @@ const getInitialFormState = (existingConfig: ProviderConfig | null | undefined) 
   endpoint: existingConfig && "endpoint" in existingConfig ? existingConfig.endpoint : "",
   chatModelLarge: existingConfig?.chat_model_large ?? "",
   chatModelSmall: existingConfig?.chat_model_small ?? "",
-  maskedApiKey:
-    existingConfig && "api_key" in existingConfig ? existingConfig.api_key : undefined,
+  maskedApiKey: existingConfig && "api_key" in existingConfig ? existingConfig.api_key : undefined,
 })
 
 // This page must stay savable for new users whose provider_config is still
@@ -208,19 +207,7 @@ const ProviderSettingsForm = ({
         </CardContent>
       </Card>
 
-      <Button className="w-full" disabled={isProcessing || !canSave} onClick={handleSave}>
-        {isUpdating ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Saving...
-          </>
-        ) : (
-          <>
-            <Save className="mr-2 h-4 w-4" />
-            Save Configuration
-          </>
-        )}
-      </Button>
+      <SaveButton disabled={isProcessing || !canSave} isSaving={isUpdating} onClick={handleSave} />
     </div>
   )
 }
@@ -238,21 +225,13 @@ export default function ProviderSettingsPage() {
   } = useUserConfig()
 
   return (
-    <div className="container mx-auto max-w-2xl p-6">
-      <div className="mb-6">
-        <div className="flex items-center gap-2 text-lg font-semibold">
-          <Bot className="h-5 w-5" />
-          <span>LLM Provider</span>
-        </div>
-        <p className="text-sm text-muted-foreground">Configure your AI model provider</p>
-      </div>
-
-      {isLoading || !userConfig ? (
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-32" />
-        </div>
-      ) : (
+    <SettingsPageShell
+      description="Configure your AI model provider"
+      icon={Bot}
+      isLoading={isLoading || !userConfig}
+      title="LLM Provider"
+    >
+      {userConfig ? (
         <ProviderSettingsForm
           isListingModels={isListingModels}
           isUpdating={isUpdatingUserConfig}
@@ -262,7 +241,7 @@ export default function ProviderSettingsPage() {
           updateUserConfig={updateUserConfig}
           userConfig={userConfig}
         />
-      )}
-    </div>
+      ) : null}
+    </SettingsPageShell>
   )
 }

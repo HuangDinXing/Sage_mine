@@ -5,6 +5,7 @@ import { Fragment } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
+import { SETTINGS_NAV_ITEMS } from "@/components/layout/settings-nav"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -19,16 +20,9 @@ interface Crumb {
   href?: string
 }
 
-const SETTINGS_PAGE_LABELS: Record<string, string> = {
-  "/settings/general": "General",
-  "/settings/provider": "LLM Provider",
-  "/settings/affiliation": "Affiliation",
-  "/settings/rules": "Custom Rules",
-}
-
 const getCrumbs = (pathname: string): Crumb[] => {
-  const settingsLabel = SETTINGS_PAGE_LABELS[pathname]
-  if (settingsLabel) {
+  const settingsLabel = SETTINGS_NAV_ITEMS.find(item => item.href === pathname)?.title
+  if (settingsLabel !== undefined) {
     return [{ label: "Home", href: "/" }, { label: "Settings" }, { label: settingsLabel }]
   }
   return [{ label: "Home" }]
