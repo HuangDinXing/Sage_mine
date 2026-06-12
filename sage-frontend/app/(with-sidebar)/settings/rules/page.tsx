@@ -41,7 +41,7 @@ const CustomRulesForm = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {!hasProviderConfig ? <ProviderRequiredAlert /> : null}
 
       <CustomRulesEditor
@@ -71,10 +71,7 @@ export default function CustomRulesSettingsPage() {
   } = useUserConfig()
 
   return (
-    <SettingsPageShell
-      isLoading={isLoading || isLoadingDefaultRules || !userConfig}
-      widthClassName="max-w-4xl"
-    >
+    <SettingsPageShell isLoading={isLoading || isLoadingDefaultRules || !userConfig}>
       {userConfig ? (
         <CustomRulesForm
           defaultRules={defaultRules}

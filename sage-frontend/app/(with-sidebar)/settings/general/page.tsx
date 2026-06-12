@@ -8,7 +8,7 @@ import { LanguageSection } from "@/components/settings/language-section"
 import { ProviderRequiredAlert } from "@/components/settings/provider-required-alert"
 import { SaveButton } from "@/components/settings/save-button"
 import { SettingsPageShell } from "@/components/settings/settings-page-shell"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Field, FieldGroup, FieldSeparator } from "@/components/ui/field"
 import { buildConfigUpdate, useUserConfig } from "@/hooks/use-user-config"
 import type {
   ConversionMode,
@@ -44,29 +44,24 @@ const GeneralSettingsForm = ({
   }
 
   return (
-    <div className="space-y-6">
+    <FieldGroup>
       {!hasProviderConfig ? <ProviderRequiredAlert /> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>User Profile</CardTitle>
-          <CardDescription>Update your user settings</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <LanguageSection language={language} setLanguage={setLanguage} />
-          <ConversionModeSection
-            conversionMode={conversionMode}
-            setConversionMode={setConversionMode}
-          />
-        </CardContent>
-      </Card>
-
-      <SaveButton
-        disabled={isUpdating || !hasProviderConfig}
-        isSaving={isUpdating}
-        onClick={handleSave}
+      <LanguageSection language={language} setLanguage={setLanguage} />
+      <FieldSeparator />
+      <ConversionModeSection
+        conversionMode={conversionMode}
+        setConversionMode={setConversionMode}
       />
-    </div>
+
+      <Field orientation="horizontal">
+        <SaveButton
+          disabled={isUpdating || !hasProviderConfig}
+          isSaving={isUpdating}
+          onClick={handleSave}
+        />
+      </Field>
+    </FieldGroup>
   )
 }
 

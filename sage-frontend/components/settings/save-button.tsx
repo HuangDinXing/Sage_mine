@@ -11,7 +11,7 @@ export const SaveButton = ({
   isSaving: boolean
   onClick: () => void
 }) => (
-  <Button className="w-full" disabled={disabled} onClick={onClick}>
+  <Button disabled={disabled} onClick={onClick}>
     {isSaving ? (
       <>
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />

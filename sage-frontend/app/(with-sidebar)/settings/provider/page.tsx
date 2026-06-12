@@ -6,7 +6,6 @@ import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guar
 import { ProviderSection } from "@/components/settings/provider-section"
 import { SaveButton } from "@/components/settings/save-button"
 import { SettingsPageShell } from "@/components/settings/settings-page-shell"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { buildConfigUpdate, useUserConfig } from "@/hooks/use-user-config"
 import type {
   ListModelsRequest,
@@ -184,37 +183,35 @@ const ProviderSettingsForm = ({
   useUnsavedChangesGuard(isDirty)
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>LLM Provider</CardTitle>
-          <CardDescription>Configure your AI model provider</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <ProviderSection
-            apiKey={apiKey}
-            chatModelLarge={chatModelLarge}
-            chatModelSmall={chatModelSmall}
-            endpoint={endpoint}
-            hasExistingConfig={Boolean(existingConfig)}
-            isListingModels={isListingModels}
-            listModelsError={listModelsError}
-            maskedApiKey={maskedApiKey}
-            models={models}
-            provider={provider}
-            setApiKey={setApiKey}
-            setChatModelLarge={setChatModelLarge}
-            setChatModelSmall={setChatModelSmall}
-            setEndpoint={setEndpoint}
-            setProvider={handleProviderChange}
-            showApiKey={showApiKey}
-            toggleApiKeyVisibility={toggleApiKeyVisibility}
-            onFetchModels={handleFetchModels}
-          />
-        </CardContent>
-      </Card>
+    <div className="space-y-8">
+      <ProviderSection
+        apiKey={apiKey}
+        chatModelLarge={chatModelLarge}
+        chatModelSmall={chatModelSmall}
+        endpoint={endpoint}
+        hasExistingConfig={Boolean(existingConfig)}
+        isListingModels={isListingModels}
+        listModelsError={listModelsError}
+        maskedApiKey={maskedApiKey}
+        models={models}
+        provider={provider}
+        setApiKey={setApiKey}
+        setChatModelLarge={setChatModelLarge}
+        setChatModelSmall={setChatModelSmall}
+        setEndpoint={setEndpoint}
+        setProvider={handleProviderChange}
+        showApiKey={showApiKey}
+        toggleApiKeyVisibility={toggleApiKeyVisibility}
+        onFetchModels={handleFetchModels}
+      />
 
-      <SaveButton disabled={isProcessing || !canSave} isSaving={isUpdating} onClick={handleSave} />
+      <div>
+        <SaveButton
+          disabled={isProcessing || !canSave}
+          isSaving={isUpdating}
+          onClick={handleSave}
+        />
+      </div>
     </div>
   )
 }

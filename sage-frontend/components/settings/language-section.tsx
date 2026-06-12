@@ -1,6 +1,6 @@
 "use client"
 
-import { Label } from "@/components/ui/label"
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
 import {
   Select,
   SelectContent,
@@ -18,8 +18,11 @@ export const LanguageSection = ({
   language: Language
   setLanguage: (l: Language) => void
 }) => (
-  <div className="space-y-2">
-    <Label htmlFor="language-select">AI Agent Output Language</Label>
+  <Field orientation="responsive">
+    <FieldContent>
+      <FieldLabel htmlFor="language-select">Output Language</FieldLabel>
+      <FieldDescription>The language the AI Agent will use for responses</FieldDescription>
+    </FieldContent>
     <Select
       value={language}
       onValueChange={v => {
@@ -28,7 +31,7 @@ export const LanguageSection = ({
         }
       }}
     >
-      <SelectTrigger className="w-full" id="language-select">
+      <SelectTrigger className="min-w-[180px]" id="language-select">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -39,8 +42,5 @@ export const LanguageSection = ({
         ))}
       </SelectContent>
     </Select>
-    <p className="text-sm text-muted-foreground">
-      Select the language the AI Agent will use for responses
-    </p>
-  </div>
+  </Field>
 )

@@ -1,13 +1,15 @@
 "use client"
 
-import { Label } from "@/components/ui/label"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "@/components/ui/field"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import type { ConversionMode } from "@/types/user-config"
 import {
   CONVERSION_MODE_LABELS,
@@ -15,6 +17,12 @@ import {
   isConversionMode,
 } from "@/types/user-config"
 
+const CONVERSION_MODE_DESCRIPTIONS: Record<ConversionMode, string> = {
+  docling: "Default backend for PDF conversion. DOCX files always use Docling.",
+  marker: "Alternative PDF backend optimized for academic papers.",
+}
+
+// Choice cards (selectable bordered fields) following the shadcn field docs.
 export const ConversionModeSection = ({
   conversionMode,
   setConversionMode,
@@ -22,9 +30,10 @@ export const ConversionModeSection = ({
   conversionMode: ConversionMode
   setConversionMode: (m: ConversionMode) => void
 }) => (
-  <div className="space-y-2">
-    <Label htmlFor="conversion-mode-select">File Conversion Mode</Label>
-    <Select
+  <FieldSet>
+    <FieldLegend variant="label">File Conversion Mode</FieldLegend>
+    <FieldDescription>Select the backend used to convert PDF files</FieldDescription>
+    <RadioGroup
       value={conversionMode}
       onValueChange={v => {
         if (isConversionMode(v)) {
@@ -32,19 +41,17 @@ export const ConversionModeSection = ({
         }
       }}
     >
-      <SelectTrigger className="w-full" id="conversion-mode-select">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {CONVERSION_MODE_OPTIONS.map(key => (
-          <SelectItem key={key} value={key}>
-            {CONVERSION_MODE_LABELS[key as ConversionMode]}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-    <p className="text-sm text-muted-foreground">
-      Select the backend used to convert PDF files (DOCX always uses Docling)
-    </p>
-  </div>
+      {CONVERSION_MODE_OPTIONS.map(mode => (
+        <FieldLabel key={mode} htmlFor={`conversion-mode-${mode}`}>
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldTitle>{CONVERSION_MODE_LABELS[mode]}</FieldTitle>
+              <FieldDescription>{CONVERSION_MODE_DESCRIPTIONS[mode]}</FieldDescription>
+            </FieldContent>
+            <RadioGroupItem id={`conversion-mode-${mode}`} value={mode} />
+          </Field>
+        </FieldLabel>
+      ))}
+    </RadioGroup>
+  </FieldSet>
 )

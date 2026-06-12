@@ -1,11 +1,26 @@
 "use client"
 
-import { AlertCircle, Eye, EyeOff, Loader2, RefreshCw } from "lucide-react"
+import { AlertCircle, Eye, EyeOff, RefreshCw } from "lucide-react"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { ButtonGroup } from "@/components/ui/button-group"
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+} from "@/components/ui/field"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import {
   Select,
   SelectContent,
@@ -13,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
 import type { LLMProvider, ModelInfo } from "@/types/user-config"
 import {
   isLLMProvider,
@@ -21,72 +37,113 @@ import {
   providerRequiresApiKey,
 } from "@/types/user-config"
 
+const FetchModelsButton = ({
+  disabled,
+  isListingModels,
+  onFetchModels,
+}: {
+  disabled: boolean
+  isListingModels: boolean
+  onFetchModels: () => void
+}) => (
+  <Button disabled={disabled} type="button" variant="outline" onClick={onFetchModels}>
+    {isListingModels ? <Spinner /> : <RefreshCw />}
+    {isListingModels ? "Fetching..." : "Fetch Models"}
+  </Button>
+)
+
 const ApiKeyField = ({
   apiKey,
   setApiKey,
   showApiKey,
   toggleApiKeyVisibility,
   maskedApiKey,
+  fetchDisabled,
+  isListingModels,
+  onFetchModels,
 }: {
   apiKey: string
   setApiKey: (v: string) => void
   showApiKey: boolean
   toggleApiKeyVisibility: () => void
   maskedApiKey?: string
+  fetchDisabled: boolean
+  isListingModels: boolean
+  onFetchModels: () => void
 }) => (
-  <div className="space-y-2">
-    <Label htmlFor="api-key">API Key</Label>
-    <div className="relative">
-      <Input
-        className="pr-10"
-        id="api-key"
-        placeholder={maskedApiKey === undefined || maskedApiKey === "" ? "Enter your API key" : maskedApiKey}
-        type={showApiKey ? "text" : "password"}
-        value={apiKey}
-        onChange={e => setApiKey(e.target.value)}
+  <Field>
+    <FieldLabel htmlFor="api-key">API Key</FieldLabel>
+    <ButtonGroup className="w-full">
+      <InputGroup className="h-10">
+        <InputGroupInput
+          id="api-key"
+          type={showApiKey ? "text" : "password"}
+          value={apiKey}
+          placeholder={
+            maskedApiKey === undefined || maskedApiKey === "" ? "Enter your API key" : maskedApiKey
+          }
+          onChange={e => setApiKey(e.target.value)}
+        />
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            aria-label={showApiKey ? "Hide API key" : "Show API key"}
+            size="icon-xs"
+            onClick={toggleApiKeyVisibility}
+          >
+            {showApiKey ? <EyeOff /> : <Eye />}
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+      <FetchModelsButton
+        disabled={fetchDisabled}
+        isListingModels={isListingModels}
+        onFetchModels={onFetchModels}
       />
-      <Button
-        className="absolute right-0 top-0 h-full px-3"
-        size="icon"
-        type="button"
-        variant="ghost"
-        onClick={toggleApiKeyVisibility}
-      >
-        {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </Button>
-    </div>
-    {maskedApiKey && !apiKey ? (
-      <p className="text-xs text-muted-foreground">
-        Current key: {maskedApiKey} (enter new key to update)
-      </p>
-    ) : (
-      <p className="text-xs text-muted-foreground">
-        Your API key will be securely stored and encrypted
-      </p>
-    )}
-  </div>
+    </ButtonGroup>
+    <FieldDescription>
+      {maskedApiKey && !apiKey
+        ? `Current key: ${maskedApiKey} (enter a new key to update)`
+        : "Your API key is stored encrypted"}
+    </FieldDescription>
+  </Field>
 )
 
 const EndpointField = ({
   endpoint,
   setEndpoint,
+  fetchDisabled,
+  isListingModels,
+  onFetchModels,
 }: {
   endpoint: string
   setEndpoint: (v: string) => void
+  fetchDisabled: boolean
+  isListingModels: boolean
+  onFetchModels: () => void
 }) => (
-  <div className="space-y-2">
-    <Label htmlFor="endpoint">Endpoint</Label>
-    <Input
-      id="endpoint"
-      placeholder="http://localhost:11434"
-      value={endpoint}
-      onChange={e => setEndpoint(e.target.value)}
-    />
-    <p className="text-xs text-muted-foreground">Enter your Ollama server endpoint</p>
-  </div>
+  <Field>
+    <FieldLabel htmlFor="endpoint">Endpoint</FieldLabel>
+    <ButtonGroup className="w-full">
+      <InputGroup className="h-10">
+        <InputGroupInput
+          id="endpoint"
+          placeholder="http://localhost:11434"
+          value={endpoint}
+          onChange={e => setEndpoint(e.target.value)}
+        />
+      </InputGroup>
+      <FetchModelsButton
+        disabled={fetchDisabled}
+        isListingModels={isListingModels}
+        onFetchModels={onFetchModels}
+      />
+    </ButtonGroup>
+    <FieldDescription>Your Ollama server endpoint</FieldDescription>
+  </Field>
 )
 
 const ModelSelect = ({
+  id,
   label,
   description,
   placeholder,
@@ -94,6 +151,7 @@ const ModelSelect = ({
   onChange,
   models,
 }: {
+  id: string
   label: string
   description: string
   placeholder: string
@@ -101,11 +159,10 @@ const ModelSelect = ({
   onChange: (v: string) => void
   models: ModelInfo[]
 }) => (
-  <div className="space-y-2">
-    <Label>{label}</Label>
-    <p className="text-xs text-muted-foreground">{description}</p>
+  <Field>
+    <FieldLabel htmlFor={id}>{label}</FieldLabel>
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-full">
+      <SelectTrigger id={id}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -116,7 +173,8 @@ const ModelSelect = ({
         ))}
       </SelectContent>
     </Select>
-  </div>
+    <FieldDescription>{description}</FieldDescription>
+  </Field>
 )
 
 export function ProviderSection({
@@ -160,11 +218,16 @@ export function ProviderSection({
 }) {
   const requiresApiKey = providerRequiresApiKey(provider)
   const hasModels = models.length > 0
+  const fetchDisabled =
+    isListingModels || (requiresApiKey ? !apiKey && !hasExistingConfig : !endpoint)
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label>Provider</Label>
+    <FieldGroup>
+      <Field orientation="responsive">
+        <FieldContent>
+          <FieldLabel htmlFor="provider-select">Provider</FieldLabel>
+          <FieldDescription>The LLM service that powers the AI agent</FieldDescription>
+        </FieldContent>
         <Select
           value={provider}
           onValueChange={v => {
@@ -173,7 +236,7 @@ export function ProviderSection({
             }
           }}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="min-w-[180px]" id="provider-select">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -184,39 +247,28 @@ export function ProviderSection({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Field>
 
       {requiresApiKey ? (
         <ApiKeyField
           apiKey={apiKey}
+          fetchDisabled={fetchDisabled}
+          isListingModels={isListingModels}
           maskedApiKey={maskedApiKey}
           setApiKey={setApiKey}
           showApiKey={showApiKey}
           toggleApiKeyVisibility={toggleApiKeyVisibility}
+          onFetchModels={onFetchModels}
         />
       ) : (
-        <EndpointField endpoint={endpoint} setEndpoint={setEndpoint} />
+        <EndpointField
+          endpoint={endpoint}
+          fetchDisabled={fetchDisabled}
+          isListingModels={isListingModels}
+          setEndpoint={setEndpoint}
+          onFetchModels={onFetchModels}
+        />
       )}
-
-      <Button
-        className="w-full"
-        disabled={isListingModels || (requiresApiKey ? !apiKey && !hasExistingConfig : !endpoint)}
-        type="button"
-        variant="outline"
-        onClick={onFetchModels}
-      >
-        {isListingModels ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Fetching Models...
-          </>
-        ) : (
-          <>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Fetch Available Models
-          </>
-        )}
-      </Button>
 
       {listModelsError ? (
         <Alert variant="destructive">
@@ -230,24 +282,35 @@ export function ProviderSection({
 
       {hasModels ? (
         <>
-          <ModelSelect
-            description="Used for agent conversations, rule review, and full-text extraction"
-            label="Large Model"
-            models={models}
-            placeholder="Select a large model"
-            value={chatModelLarge}
-            onChange={setChatModelLarge}
-          />
-          <ModelSelect
-            description="Used for section classification, metadata/references extraction, and image analysis"
-            label="Small Model"
-            models={models}
-            placeholder="Select a small model"
-            value={chatModelSmall}
-            onChange={setChatModelSmall}
-          />
+          <FieldSeparator />
+          <FieldSet>
+            <FieldLegend variant="label">Models</FieldLegend>
+            <FieldDescription>
+              Choose which of the fetched models to use for each kind of task
+            </FieldDescription>
+            <div className="grid gap-6 md:grid-cols-2">
+              <ModelSelect
+                description="Agent conversations, rule review, and full-text extraction"
+                id="chat-model-large"
+                label="Large Model"
+                models={models}
+                placeholder="Select a large model"
+                value={chatModelLarge}
+                onChange={setChatModelLarge}
+              />
+              <ModelSelect
+                description="Section classification, metadata/references extraction, and image analysis"
+                id="chat-model-small"
+                label="Small Model"
+                models={models}
+                placeholder="Select a small model"
+                value={chatModelSmall}
+                onChange={setChatModelSmall}
+              />
+            </div>
+          </FieldSet>
         </>
       ) : null}
-    </div>
+    </FieldGroup>
   )
 }

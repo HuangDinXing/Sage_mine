@@ -1,18 +1,16 @@
 import { Skeleton } from "@/components/ui/skeleton"
-import { cn } from "@/lib/utils"
 
-// Width-constrained container for settings pages with a loading skeleton.
-// The page title lives in the layout header (PageTitle), not here.
+// Settings page scaffold (dashboard-01 style): the page title lives in the
+// layout header bar, so content starts directly with the form. All settings
+// pages share the same column width so navigation never shifts the layout.
 export const SettingsPageShell = ({
   children,
   isLoading,
-  widthClassName = "max-w-2xl",
 }: {
   children: React.ReactNode
   isLoading: boolean
-  widthClassName?: string
 }) => (
-  <div className={cn("container mx-auto p-6", widthClassName)}>
+  <div className="container mx-auto max-w-2xl p-6">
     {isLoading ? (
       <div className="space-y-4">
         <Skeleton className="h-10 w-full" />

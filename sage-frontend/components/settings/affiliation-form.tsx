@@ -7,14 +7,7 @@ import { useForm } from "react-hook-form"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { AffiliationResponse, AffiliationUpdateRequest } from "@/types/affiliation"
@@ -39,7 +32,12 @@ export default function AffiliationForm({
   upsertAffiliation,
   isUpserting,
 }: AffiliationFormProps) {
-  const form = useForm<AffiliationFormValues>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AffiliationFormValues>({
     defaultValues: {
       institution: "",
       college: "",
@@ -47,13 +45,6 @@ export default function AffiliationForm({
       student_id: "",
     },
   })
-
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = form
 
   useEffect(() => {
     if (affiliation) {
@@ -88,83 +79,84 @@ export default function AffiliationForm({
   }
 
   return (
-    <Form {...form}>
-      <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
-        {!affiliation && (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <FieldGroup>
+        {!affiliation ? (
           <Alert>
             <AlertDescription>
               You haven&apos;t set up your affiliation yet. Fill in the form below to add your
               institution information.
             </AlertDescription>
           </Alert>
-        )}
-        <FormItem>
-          <FormLabel>Institution</FormLabel>
-          <FormControl>
-            <Input
-              placeholder="e.g. National Taiwan University"
-              {...register("institution", { required: "Institution is required" })}
-            />
-          </FormControl>
+        ) : null}
+
+        <Field data-invalid={errors.institution ? true : undefined}>
+          <FieldLabel htmlFor="institution">Institution</FieldLabel>
+          <Input
+            aria-invalid={Boolean(errors.institution)}
+            id="institution"
+            placeholder="e.g. National Taiwan University"
+            {...register("institution", { required: "Institution is required" })}
+          />
           {errors.institution ? (
-            <FormMessage>{errors.institution.message}</FormMessage>
+            <FieldError errors={[errors.institution]} />
           ) : (
-            <FormDescription>The name of your school or organization</FormDescription>
+            <FieldDescription>The name of your school or organization</FieldDescription>
           )}
-        </FormItem>
+        </Field>
 
-        <FormItem>
-          <FormLabel>College</FormLabel>
-          <FormControl>
-            <Input
-              placeholder="e.g. College of Electrical Engineering and Computer Science"
-              {...register("college", { required: "College is required" })}
-            />
-          </FormControl>
+        <Field data-invalid={errors.college ? true : undefined}>
+          <FieldLabel htmlFor="college">College</FieldLabel>
+          <Input
+            aria-invalid={Boolean(errors.college)}
+            id="college"
+            placeholder="e.g. College of Electrical Engineering and Computer Science"
+            {...register("college", { required: "College is required" })}
+          />
           {errors.college ? (
-            <FormMessage>{errors.college.message}</FormMessage>
+            <FieldError errors={[errors.college]} />
           ) : (
-            <FormDescription>The college or faculty you belong to</FormDescription>
+            <FieldDescription>The college or faculty you belong to</FieldDescription>
           )}
-        </FormItem>
+        </Field>
 
-        <FormItem>
-          <FormLabel>Department</FormLabel>
-          <FormControl>
-            <Input
-              placeholder="e.g. Department of Computer Science and Information Engineering"
-              {...register("department", { required: "Department is required" })}
-            />
-          </FormControl>
+        <Field data-invalid={errors.department ? true : undefined}>
+          <FieldLabel htmlFor="department">Department</FieldLabel>
+          <Input
+            aria-invalid={Boolean(errors.department)}
+            id="department"
+            placeholder="e.g. Department of Computer Science and Information Engineering"
+            {...register("department", { required: "Department is required" })}
+          />
           {errors.department ? (
-            <FormMessage>{errors.department.message}</FormMessage>
+            <FieldError errors={[errors.department]} />
           ) : (
-            <FormDescription>Your department or research group</FormDescription>
+            <FieldDescription>Your department or research group</FieldDescription>
           )}
-        </FormItem>
+        </Field>
 
-        <FormItem>
-          <FormLabel>Student ID (optional)</FormLabel>
-          <FormControl>
-            <Input placeholder="e.g. B10902001" {...register("student_id")} />
-          </FormControl>
-          <FormDescription>Leave blank if you are not a student</FormDescription>
-        </FormItem>
+        <Field>
+          <FieldLabel htmlFor="student-id">Student ID (optional)</FieldLabel>
+          <Input id="student-id" placeholder="e.g. B10902001" {...register("student_id")} />
+          <FieldDescription>Leave blank if you are not a student</FieldDescription>
+        </Field>
 
-        <Button className="w-full" disabled={isUpserting} type="submit">
-          {isUpserting ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Saving...
-            </>
-          ) : (
-            <>
-              <Save className="mr-2 h-4 w-4" />
-              Save Affiliation
-            </>
-          )}
-        </Button>
-      </form>
-    </Form>
+        <Field orientation="horizontal">
+          <Button disabled={isUpserting} type="submit">
+            {isUpserting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <Save className="mr-2 h-4 w-4" />
+                Save Affiliation
+              </>
+            )}
+          </Button>
+        </Field>
+      </FieldGroup>
+    </form>
   )
 }

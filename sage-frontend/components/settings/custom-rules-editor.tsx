@@ -2,17 +2,9 @@
 
 import { useEffect, useState } from "react"
 
-import { Edit, Plus, RefreshCcw, Trash2 } from "lucide-react"
+import { Edit, ListChecks, Plus, RefreshCcw, Search, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Command,
-  CommandEmpty,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command"
 import {
   Dialog,
   DialogContent,
@@ -20,8 +12,25 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemTitle,
+} from "@/components/ui/item"
 import { Textarea } from "@/components/ui/textarea"
 import type { Rule } from "@/types/user-config"
 
@@ -39,6 +48,7 @@ export default function CustomRulesEditor({
   onChange,
 }: Props) {
   const [items, setItems] = useState<Rule[]>(rules)
+  const [query, setQuery] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingIndex, setEditingIndex] = useState<number | null>(null)
   const [form, setForm] = useState<Rule>({ name: "", description: "", additional: "" })
@@ -106,92 +116,115 @@ export default function CustomRulesEditor({
     if (typeof onChange === "function") onChange(defaultRules)
   }
 
+  const normalizedQuery = query.trim().toLowerCase()
+  const visibleRules = items
+    .map((rule, index) => ({ rule, index }))
+    .filter(
+      ({ rule }) =>
+        normalizedQuery === "" ||
+        `${rule.name} ${rule.description}`.toLowerCase().includes(normalizedQuery)
+    )
+
+  let listContent: React.ReactNode
+  if (items.length === 0) {
+    listContent = (
+      <Empty className="border border-dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ListChecks />
+          </EmptyMedia>
+          <EmptyTitle>No custom rules</EmptyTitle>
+          <EmptyDescription>Add your first rule or reset to the default rule set.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button size="sm" onClick={openNewRuleDialog}>
+            <Plus /> Add Rule
+          </Button>
+        </EmptyContent>
+      </Empty>
+    )
+  } else if (visibleRules.length === 0) {
+    listContent = (
+      <Empty className="border border-dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <Search />
+          </EmptyMedia>
+          <EmptyTitle>No matching rules</EmptyTitle>
+          <EmptyDescription>No rules match your search. Try different keywords.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    )
+  } else {
+    listContent = (
+      <ItemGroup className="gap-2">
+        {visibleRules.map(({ rule, index }) => (
+          <Item key={`${rule.name || "unnamed"}-${index}`} variant="outline">
+            <ItemContent>
+              <ItemTitle>
+                {rule.name || <span className="text-muted-foreground">(unnamed)</span>}
+              </ItemTitle>
+              {rule.description ? <ItemDescription>{rule.description}</ItemDescription> : null}
+            </ItemContent>
+            <ItemActions>
+              <Button
+                aria-label="Edit rule"
+                className="h-8 w-8"
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  openEditRuleDialog(index)
+                }}
+              >
+                <Edit />
+              </Button>
+              <Button
+                aria-label="Delete rule"
+                className="h-8 w-8 text-destructive hover:text-destructive"
+                size="icon"
+                variant="ghost"
+                onClick={() => {
+                  deleteRule(index)
+                }}
+              >
+                <Trash2 />
+              </Button>
+            </ItemActions>
+          </Item>
+        ))}
+      </ItemGroup>
+    )
+  }
+
   return (
-    <Card className="h-full">
-      <CardHeader>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle>Custom Rules</CardTitle>
-            <CardDescription>
-              Manage your custom rules (add, edit, remove or reset to defaults)
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
-            <Button
-              className="w-auto flex-shrink-0"
-              size="sm"
-              variant="ghost"
-              onClick={openNewRuleDialog}
-            >
-              <Plus className="mr-2 h-4 w-4" /> Add Rule
-            </Button>
-            <Button
-              className="w-auto flex-shrink-0"
-              disabled={!defaultRules || isLoadingDefaults}
-              size="sm"
-              variant="outline"
-              onClick={resetToDefaults}
-            >
-              <RefreshCcw className="mr-2 h-4 w-4" /> Reset
-            </Button>
-          </div>
+    <div className="space-y-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <InputGroup className="h-9 sm:max-w-xs">
+          <InputGroupInput
+            placeholder="Search rules..."
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+          />
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+        </InputGroup>
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          <Button
+            disabled={!defaultRules || isLoadingDefaults}
+            size="sm"
+            variant="outline"
+            onClick={resetToDefaults}
+          >
+            <RefreshCcw /> Reset
+          </Button>
+          <Button size="sm" onClick={openNewRuleDialog}>
+            <Plus /> Add Rule
+          </Button>
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="space-y-4 p-4">
-        <div className="space-y-2">
-          <Command>
-            <CommandInput placeholder="Search rules..." />
-
-            <CommandList>
-              {items.length === 0 ? (
-                <CommandEmpty>No custom rules. Add a new rule or reset to defaults.</CommandEmpty>
-              ) : (
-                items.map((r, i) => (
-                  <CommandItem
-                    key={`${r.name || "unnamed"}-${r.description || ""}`}
-                    className="mt-2"
-                  >
-                    <div className="flex w-full items-center justify-between">
-                      <div className="min-w-0 truncate pr-4">
-                        <div className="font-medium">
-                          {r.name || <span className="text-muted-foreground">(unnamed)</span>}
-                        </div>
-                        {r.description ? (
-                          <div className="text-sm text-muted-foreground">{r.description}</div>
-                        ) : null}
-                      </div>
-
-                      <div className="flex flex-shrink-0 items-center gap-2">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={e => {
-                            e.stopPropagation()
-                            openEditRuleDialog(i)
-                          }}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={e => {
-                            e.stopPropagation()
-                            deleteRule(i)
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CommandItem>
-                ))
-              )}
-            </CommandList>
-          </Command>
-        </div>
-      </CardContent>
+      {listContent}
 
       {/* Dialog for add/edit */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -200,48 +233,47 @@ export default function CustomRulesEditor({
             <DialogTitle>{editingIndex === null ? "Add Rule" : "Edit Rule"}</DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-3 pt-2">
-            <div>
-              <Label className="mb-1">Name</Label>
+          <FieldGroup className="gap-4 pt-2">
+            <Field>
+              <FieldLabel htmlFor="rule-name">Name</FieldLabel>
               <Input
+                id="rule-name"
                 value={form.name}
                 onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
               />
-            </div>
+            </Field>
 
-            <div>
-              <Label className="mb-1">Description</Label>
+            <Field>
+              <FieldLabel htmlFor="rule-description">Description</FieldLabel>
               <Textarea
+                id="rule-description"
                 value={form.description}
                 onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
               />
-            </div>
+            </Field>
 
-            <div>
-              <Label className="mb-1">Additional</Label>
+            <Field>
+              <FieldLabel htmlFor="rule-additional">Additional</FieldLabel>
               <Textarea
+                id="rule-additional"
                 value={form.additional ?? ""}
                 onChange={e => setForm(prev => ({ ...prev, additional: e.target.value }))}
               />
-            </div>
-          </div>
+            </Field>
+          </FieldGroup>
 
           <DialogFooter>
             <div className="flex w-full flex-wrap justify-end gap-2 pt-4">
-              <Button className="w-auto flex-shrink-0" variant="outline" onClick={cancelDialog}>
+              <Button variant="outline" onClick={cancelDialog}>
                 Cancel
               </Button>
-              <Button
-                className="w-auto flex-shrink-0"
-                disabled={!form.name.trim()}
-                onClick={saveFromDialog}
-              >
+              <Button disabled={!form.name.trim()} onClick={saveFromDialog}>
                 {editingIndex === null ? "Add" : "Save"}
               </Button>
             </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   )
 }
