@@ -1,6 +1,7 @@
 "use client"
 
 import { AlertCircle, Eye, EyeOff, RefreshCw } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -45,12 +46,16 @@ const FetchModelsButton = ({
   disabled: boolean
   isListingModels: boolean
   onFetchModels: () => void
-}) => (
-  <Button disabled={disabled} type="button" variant="outline" onClick={onFetchModels}>
-    {isListingModels ? <Spinner /> : <RefreshCw />}
-    {isListingModels ? "Fetching..." : "Fetch Models"}
-  </Button>
-)
+}) => {
+  const t = useTranslations("settings.provider")
+
+  return (
+    <Button disabled={disabled} type="button" variant="outline" onClick={onFetchModels}>
+      {isListingModels ? <Spinner /> : <RefreshCw />}
+      {isListingModels ? t("fetching") : t("fetchModels")}
+    </Button>
+  )
+}
 
 const ApiKeyField = ({
   apiKey,
@@ -70,43 +75,49 @@ const ApiKeyField = ({
   fetchDisabled: boolean
   isListingModels: boolean
   onFetchModels: () => void
-}) => (
-  <Field>
-    <FieldLabel htmlFor="api-key">API Key</FieldLabel>
-    <ButtonGroup className="w-full">
-      <InputGroup className="h-10">
-        <InputGroupInput
-          id="api-key"
-          type={showApiKey ? "text" : "password"}
-          value={apiKey}
-          placeholder={
-            maskedApiKey === undefined || maskedApiKey === "" ? "Enter your API key" : maskedApiKey
-          }
-          onChange={e => setApiKey(e.target.value)}
+}) => {
+  const t = useTranslations("settings.provider")
+
+  return (
+    <Field>
+      <FieldLabel htmlFor="api-key">{t("apiKeyLabel")}</FieldLabel>
+      <ButtonGroup className="w-full">
+        <InputGroup className="h-10">
+          <InputGroupInput
+            id="api-key"
+            type={showApiKey ? "text" : "password"}
+            value={apiKey}
+            placeholder={
+              maskedApiKey === undefined || maskedApiKey === ""
+                ? t("apiKeyPlaceholder")
+                : maskedApiKey
+            }
+            onChange={e => setApiKey(e.target.value)}
+          />
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              aria-label={showApiKey ? t("hideApiKey") : t("showApiKey")}
+              size="icon-xs"
+              onClick={toggleApiKeyVisibility}
+            >
+              {showApiKey ? <EyeOff /> : <Eye />}
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+        <FetchModelsButton
+          disabled={fetchDisabled}
+          isListingModels={isListingModels}
+          onFetchModels={onFetchModels}
         />
-        <InputGroupAddon align="inline-end">
-          <InputGroupButton
-            aria-label={showApiKey ? "Hide API key" : "Show API key"}
-            size="icon-xs"
-            onClick={toggleApiKeyVisibility}
-          >
-            {showApiKey ? <EyeOff /> : <Eye />}
-          </InputGroupButton>
-        </InputGroupAddon>
-      </InputGroup>
-      <FetchModelsButton
-        disabled={fetchDisabled}
-        isListingModels={isListingModels}
-        onFetchModels={onFetchModels}
-      />
-    </ButtonGroup>
-    <FieldDescription>
-      {maskedApiKey && !apiKey
-        ? `Current key: ${maskedApiKey} (enter a new key to update)`
-        : "Your API key is stored encrypted"}
-    </FieldDescription>
-  </Field>
-)
+      </ButtonGroup>
+      <FieldDescription>
+        {maskedApiKey && !apiKey
+          ? t("apiKeyCurrent", { maskedKey: maskedApiKey })
+          : t("apiKeyStored")}
+      </FieldDescription>
+    </Field>
+  )
+}
 
 const EndpointField = ({
   endpoint,
@@ -120,27 +131,31 @@ const EndpointField = ({
   fetchDisabled: boolean
   isListingModels: boolean
   onFetchModels: () => void
-}) => (
-  <Field>
-    <FieldLabel htmlFor="endpoint">Endpoint</FieldLabel>
-    <ButtonGroup className="w-full">
-      <InputGroup className="h-10">
-        <InputGroupInput
-          id="endpoint"
-          placeholder="http://localhost:11434"
-          value={endpoint}
-          onChange={e => setEndpoint(e.target.value)}
+}) => {
+  const t = useTranslations("settings.provider")
+
+  return (
+    <Field>
+      <FieldLabel htmlFor="endpoint">{t("endpointLabel")}</FieldLabel>
+      <ButtonGroup className="w-full">
+        <InputGroup className="h-10">
+          <InputGroupInput
+            id="endpoint"
+            placeholder="http://localhost:11434"
+            value={endpoint}
+            onChange={e => setEndpoint(e.target.value)}
+          />
+        </InputGroup>
+        <FetchModelsButton
+          disabled={fetchDisabled}
+          isListingModels={isListingModels}
+          onFetchModels={onFetchModels}
         />
-      </InputGroup>
-      <FetchModelsButton
-        disabled={fetchDisabled}
-        isListingModels={isListingModels}
-        onFetchModels={onFetchModels}
-      />
-    </ButtonGroup>
-    <FieldDescription>Your Ollama server endpoint</FieldDescription>
-  </Field>
-)
+      </ButtonGroup>
+      <FieldDescription>{t("endpointDescription")}</FieldDescription>
+    </Field>
+  )
+}
 
 const ModelSelect = ({
   id,
@@ -216,6 +231,7 @@ export function ProviderSection({
   maskedApiKey?: string
   hasExistingConfig: boolean
 }) {
+  const t = useTranslations("settings.provider")
   const requiresApiKey = providerRequiresApiKey(provider)
   const hasModels = models.length > 0
   const fetchDisabled =
@@ -225,8 +241,8 @@ export function ProviderSection({
     <FieldGroup>
       <Field orientation="responsive">
         <FieldContent>
-          <FieldLabel htmlFor="provider-select">Provider</FieldLabel>
-          <FieldDescription>The LLM service that powers the AI agent</FieldDescription>
+          <FieldLabel htmlFor="provider-select">{t("providerLabel")}</FieldLabel>
+          <FieldDescription>{t("providerDescription")}</FieldDescription>
         </FieldContent>
         <Select
           value={provider}
@@ -274,8 +290,7 @@ export function ProviderSection({
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
-            Failed to fetch models. Please check your {requiresApiKey ? "API key" : "endpoint"} and
-            try again.
+            {requiresApiKey ? t("fetchModelsErrorApiKey") : t("fetchModelsErrorEndpoint")}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -284,26 +299,24 @@ export function ProviderSection({
         <>
           <FieldSeparator />
           <FieldSet>
-            <FieldLegend variant="label">Models</FieldLegend>
-            <FieldDescription>
-              Choose which of the fetched models to use for each kind of task
-            </FieldDescription>
+            <FieldLegend variant="label">{t("modelsLegend")}</FieldLegend>
+            <FieldDescription>{t("modelsDescription")}</FieldDescription>
             <div className="grid gap-6 md:grid-cols-2">
               <ModelSelect
-                description="Agent conversations, rule review, and full-text extraction"
+                description={t("largeModelDescription")}
                 id="chat-model-large"
-                label="Large Model"
+                label={t("largeModelLabel")}
                 models={models}
-                placeholder="Select a large model"
+                placeholder={t("largeModelPlaceholder")}
                 value={chatModelLarge}
                 onChange={setChatModelLarge}
               />
               <ModelSelect
-                description="Section classification, metadata/references extraction, and image analysis"
+                description={t("smallModelDescription")}
                 id="chat-model-small"
-                label="Small Model"
+                label={t("smallModelLabel")}
                 models={models}
-                placeholder="Select a small model"
+                placeholder={t("smallModelPlaceholder")}
                 value={chatModelSmall}
                 onChange={setChatModelSmall}
               />

@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { toast } from "sonner"
 
 import { useParams, useRouter } from "next/navigation"
@@ -12,6 +13,7 @@ import { handleAnalysisError } from "@/lib/error-handler"
 import type { AnalysisActions, AnalysisStatus } from "@/types/analysis"
 
 export default function ThesisAnalysisPage() {
+  const tToasts = useTranslations("toasts")
   const params = useParams()
   const router = useRouter()
   const thesisId = String(params.id)
@@ -36,37 +38,37 @@ export default function ThesisAnalysisPage() {
   const handleTriggerAnalysis = async () => {
     try {
       await triggerAnalysisMutation.mutateAsync(thesisId)
-      toast.success("Analysis started successfully")
+      toast.success(tToasts("analysisStarted"))
     } catch (error) {
-      handleAnalysisError(error, "Trigger Analysis")
+      handleAnalysisError(error, "Trigger Analysis", tToasts("unknownErrorRetry"))
     }
   }
 
   const handleStopAnalysis = async () => {
     try {
       await stopAnalysisMutation.mutateAsync(thesisId)
-      toast.success("Analysis stopped")
+      toast.success(tToasts("analysisStopped"))
     } catch (error) {
-      handleAnalysisError(error, "Stop Analysis")
+      handleAnalysisError(error, "Stop Analysis", tToasts("unknownErrorRetry"))
     }
   }
 
   const handlePauseAnalysis = async () => {
     try {
       await pauseAnalysisMutation.mutateAsync(thesisId)
-      toast.success("Analysis paused")
+      toast.success(tToasts("analysisPaused"))
     } catch (error) {
-      handleAnalysisError(error, "Pause Analysis")
+      handleAnalysisError(error, "Pause Analysis", tToasts("unknownErrorRetry"))
     }
   }
 
   const handleDeleteAnalysis = async () => {
     try {
       await deleteAnalysisMutation.mutateAsync(thesisId)
-      toast.success("Analysis deleted successfully")
+      toast.success(tToasts("analysisDeleted"))
       router.push("/")
     } catch (error) {
-      handleAnalysisError(error, "Delete Analysis")
+      handleAnalysisError(error, "Delete Analysis", tToasts("unknownErrorRetry"))
     }
   }
 

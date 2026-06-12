@@ -6,6 +6,7 @@ import { history, indentLess, indentMore, standardKeymap } from "@codemirror/com
 import { markdown } from "@codemirror/lang-markdown"
 import { githubDark, githubLight } from "@uiw/codemirror-theme-github"
 import ReactCodeMirror, { EditorView, keymap } from "@uiw/react-codemirror"
+import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
 
 import { citationHighlighting } from "@/components/thesis-editor/extensions/citation-highlighting"
@@ -29,7 +30,7 @@ const createEditorTheme = () =>
   EditorView.theme({
     ".cm-content, .cm-editor, .cm-line, .cm-scroller": {
       fontSize: "13px",
-      fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace",
+      fontFamily: "inherit",
       lineHeight: "2",
     },
     ".cm-editor": {
@@ -118,6 +119,8 @@ const createKeyboardShortcuts = (
 
 export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditorProps>(
   ({ content, onChange, onSave, className, isLoading = false }, ref) => {
+    const tCommon = useTranslations("common")
+    const tShared = useTranslations("thesisEditor.shared")
     const editorRef = useRef<ReactCodeMirrorRef | null>(null)
     const { resolvedTheme } = useTheme()
 
@@ -167,7 +170,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/50 backdrop-blur-sm">
             <div className="flex items-center space-x-2">
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <span className="text-sm text-muted-foreground">Saving...</span>
+              <span className="text-sm text-muted-foreground">{tCommon("saving")}</span>
             </div>
           </div>
         ) : null}
@@ -177,7 +180,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
           editable={!isLoading}
           extensions={extensions}
           height="100%"
-          placeholder="Type here..."
+          placeholder={tShared("typeHerePlaceholder")}
           style={{ height: "100%", width: "100%" }}
           theme={theme}
           value={content}

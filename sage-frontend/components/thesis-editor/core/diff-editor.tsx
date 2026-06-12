@@ -7,6 +7,7 @@ import { markdown } from "@codemirror/lang-markdown"
 import { githubDark, githubLight } from "@uiw/codemirror-theme-github"
 import { EditorView, keymap } from "@uiw/react-codemirror"
 import { Check, RotateCw, X } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
 import CodeMirrorMerge from "react-codemirror-merge"
 
@@ -19,7 +20,7 @@ const createEditorTheme = () =>
   EditorView.theme({
     ".cm-content, .cm-editor, .cm-line, .cm-scroller": {
       fontSize: "13px",
-      fontFamily: "'Monaco', 'Menlo', 'Ubuntu Mono', 'Consolas', 'source-code-pro', monospace",
+      fontFamily: "inherit",
       lineHeight: "2",
     },
     ".cm-editor": {
@@ -142,10 +143,19 @@ interface DiffHeaderProps {
   onReset: () => void
 }
 
-const DiffToolbar = ({ onSave, onCancel, onReset }: DiffHeaderProps) => (
-  <div className="flex flex-1 items-center justify-end gap-2 border-b p-2">
-    <ActionButton icon={<RotateCw className="h-4 w-4" />} label="Reset" onClick={onReset} />
-    <ActionButton icon={<X className="h-4 w-4" />} label="Cancel" onClick={onCancel} />
-    <ActionButton icon={<Check className="h-4 w-4" />} label="Save" onClick={onSave} />
-  </div>
-)
+const DiffToolbar = ({ onSave, onCancel, onReset }: DiffHeaderProps) => {
+  const t = useTranslations("common")
+  const tShared = useTranslations("thesisEditor.shared")
+
+  return (
+    <div className="flex flex-1 items-center justify-end gap-2 border-b p-2">
+      <ActionButton
+        icon={<RotateCw className="h-4 w-4" />}
+        label={tShared("reset")}
+        onClick={onReset}
+      />
+      <ActionButton icon={<X className="h-4 w-4" />} label={t("cancel")} onClick={onCancel} />
+      <ActionButton icon={<Check className="h-4 w-4" />} label={t("save")} onClick={onSave} />
+    </div>
+  )
+}

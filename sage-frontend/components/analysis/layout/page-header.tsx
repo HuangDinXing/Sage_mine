@@ -1,6 +1,6 @@
-import type { Thesis } from "@/types/models"
+import { useTranslations } from "next-intl"
 
-export const FALLBACK_TITLE = "Loading..."
+import type { Thesis } from "@/types/models"
 
 export interface AnalysisPageHeaderProps {
   /** Optional inline status indicator rendered next to the page title. */
@@ -16,15 +16,18 @@ export const AnalysisPageHeader = ({
   subtitle,
   children,
 }: AnalysisPageHeaderProps) => {
+  const t = useTranslations("analysis")
+  const tCommon = useTranslations("common")
+
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 pb-6">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">Thesis Mistake Analysis Report</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t("reportTitle")}</h1>
           {statusPill}
         </div>
         <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
-          {thesis?.title ?? FALLBACK_TITLE}
+          {thesis?.title ?? tCommon("loading")}
         </p>
         {subtitle}
       </div>

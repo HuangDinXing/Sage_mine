@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -11,13 +12,19 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useValidationStore } from "@/store"
 
-const titleSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-})
+type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
-type TitleFormData = z.infer<typeof titleSchema>
+const makeTitleSchema = (t: TranslateFn) =>
+  z.object({
+    title: z.string().min(1, t("titleRequired")),
+  })
+
+type TitleFormData = z.infer<ReturnType<typeof makeTitleSchema>>
 
 export function TitleForm() {
+  const t = useTranslations("thesisEditor.metadata")
+  const tValidation = useTranslations("validation")
+  const titleSchema = useMemo(() => makeTitleSchema(tValidation), [tValidation])
   const { thesis, setTitle } = useThesisDataContext()
   const { setErrors, clearErrors } = useValidationStore()
 
@@ -52,8 +59,13 @@ export function TitleForm() {
 
   const titleErrors = useMemo(() => {
     if (!formErrors.title) return []
-    return [{ type: "title", message: `Title: ${formErrors.title.message}` }]
-  }, [formErrors.title])
+    return [
+      {
+        type: "title",
+        message: tValidation("titlePrefix", { message: formErrors.title.message ?? "" }),
+      },
+    ]
+  }, [formErrors.title, tValidation])
 
   useEffect(() => {
     // 清除之前的 title 错误
@@ -70,12 +82,12 @@ export function TitleForm() {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <Label htmlFor="title">Title *</Label>
+        <Label htmlFor="title">{t("titleLabel")}</Label>
       </div>
       <div className="space-y-2">
         <Input
           id="title"
-          placeholder="Enter thesis title"
+          placeholder={t("titlePlaceholder")}
           {...register("title")}
           className={formErrors.title ? "border-red-500 focus:border-red-500" : ""}
           onBlur={handleBlur}

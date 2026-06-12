@@ -1,9 +1,8 @@
 import { ArrowLeft, Loader2, PauseCircle, RefreshCw, Square, Trash2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import type { ReviewTaskStatus } from "@/types/analysis"
-
-export const FALLBACK_TITLE = "Loading..."
 
 export interface HeaderActionsProps {
   status?: ReviewTaskStatus | null
@@ -18,11 +17,11 @@ export interface HeaderActionsProps {
   onBack: () => void
 }
 
-const getTriggerButtonText = (status?: ReviewTaskStatus | null, isTriggering?: boolean): string => {
-  if (isTriggering) return "Analyzing..."
-  if (status === "paused") return "Continue Analysis"
-  if (!status || status === "pending") return "Start Analysis"
-  return "Re-analyze"
+const getTriggerButtonKey = (status?: ReviewTaskStatus | null, isTriggering?: boolean): string => {
+  if (isTriggering) return "analyzing"
+  if (status === "paused") return "continueAnalysis"
+  if (!status || status === "pending") return "startAnalysis"
+  return "reanalyze"
 }
 
 export const HeaderActions = ({
@@ -37,6 +36,8 @@ export const HeaderActions = ({
   onDelete,
   onBack,
 }: HeaderActionsProps) => {
+  const t = useTranslations("analysis")
+  const tCommon = useTranslations("common")
   const isProcessing = status === "processing"
   const stopPauseDisabled = isStopping || isPausing
 
@@ -44,7 +45,7 @@ export const HeaderActions = ({
     <div className="flex flex-wrap gap-2">
       <Button size="sm" variant="outline" onClick={onBack}>
         <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to List
+        {t("backToList")}
       </Button>
 
       {isProcessing ? (
@@ -61,7 +62,7 @@ export const HeaderActions = ({
             ) : (
               <Square className="mr-2 h-4 w-4" />
             )}
-            {isStopping ? "Stopping..." : "Stop"}
+            {isStopping ? t("stopping") : t("stop")}
           </Button>
 
           <Button disabled={stopPauseDisabled} size="sm" variant="outline" onClick={onPause}>
@@ -70,7 +71,7 @@ export const HeaderActions = ({
             ) : (
               <PauseCircle className="mr-2 h-4 w-4" />
             )}
-            {isPausing ? "Pausing..." : "Pause"}
+            {isPausing ? t("pausing") : t("pause")}
           </Button>
         </>
       ) : (
@@ -86,7 +87,7 @@ export const HeaderActions = ({
             ) : (
               <RefreshCw className="mr-2 h-4 w-4" />
             )}
-            {getTriggerButtonText(status, isTriggering)}
+            {t(getTriggerButtonKey(status, isTriggering))}
           </Button>
 
           {status && status !== "pending" && (
@@ -100,12 +101,12 @@ export const HeaderActions = ({
               {isDeleting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Deleting...
+                  {tCommon("deleting")}
                 </>
               ) : (
                 <>
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {tCommon("delete")}
                 </>
               )}
             </Button>

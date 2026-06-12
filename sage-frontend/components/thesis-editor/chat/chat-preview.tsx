@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { AlertCircle, Loader2, MessageSquare, Plus, Send, Trash2, WifiOff } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Message as MessageComponent } from "@/components/thesis-editor/chat/message"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -31,17 +32,18 @@ interface ChatPreviewProps {
 // Constants
 const MESSAGE_PREVIEW_LENGTH = 10
 const CONVERSATION_ID_PREVIEW_LENGTH = 8
+const CHAT_NAMESPACE = "thesisEditor.chat"
 
-// Status message constants
+// Status message translation keys (resolved with t() inside components)
 const STATUS_MESSAGES = {
-  PREPARING: "Preparing...",
-  AI_THINKING: "AI is thinking...",
-  RESPONSE_FAILED: "Response failed, please try again",
-  TASK_FAILED: "Task failed, please try again",
-  CONNECTION_LOST: "Connection lost...",
-  ASK_THESIS: "Ask about your thesis...",
-  CONNECTING: "Connecting...",
-  SEND_MESSAGE: "Send message",
+  PREPARING: "preparing",
+  AI_THINKING: "aiThinking",
+  RESPONSE_FAILED: "responseFailed",
+  TASK_FAILED: "taskFailed",
+  CONNECTION_LOST: "connectionLost",
+  ASK_THESIS: "askThesisPlaceholder",
+  CONNECTING: "connecting",
+  SEND_MESSAGE: "sendMessage",
 } as const
 
 // Helper function to render welcome screen
@@ -51,31 +53,32 @@ const WelcomeScreen = ({
 }: {
   onStartConversation: () => void
   isLoading: boolean
-}) => (
-  <div className="flex h-full items-center justify-center">
-    <div className="flex flex-col items-center justify-center py-12 text-center">
-      <MessageSquare className="mb-6 h-16 w-16 text-muted-foreground" />
-      <h3 className="mb-2 text-xl font-semibold">Welcome to AI Chat</h3>
-      <p className="mb-6 max-w-md text-sm text-muted-foreground">
-        I&apos;m here to help you improve your thesis. Ask me anything about your research, writing,
-        methodology, or structure.
-      </p>
-      <Button className="mb-4" disabled={isLoading} onClick={onStartConversation}>
-        {isLoading ? (
-          <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Creating conversation...
-          </>
-        ) : (
-          <>
-            <Plus className="mr-2 h-4 w-4" />
-            Start New Conversation
-          </>
-        )}
-      </Button>
+}) => {
+  const t = useTranslations(CHAT_NAMESPACE)
+
+  return (
+    <div className="flex h-full items-center justify-center">
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <MessageSquare className="mb-6 h-16 w-16 text-muted-foreground" />
+        <h3 className="mb-2 text-xl font-semibold">{t("welcomeTitle")}</h3>
+        <p className="mb-6 max-w-md text-sm text-muted-foreground">{t("welcomeDescription")}</p>
+        <Button className="mb-4" disabled={isLoading} onClick={onStartConversation}>
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              {t("creatingConversation")}
+            </>
+          ) : (
+            <>
+              <Plus className="mr-2 h-4 w-4" />
+              {t("startNewConversation")}
+            </>
+          )}
+        </Button>
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 // Helper function to render conversation dropdown
 const ConversationDropdown = ({
@@ -91,6 +94,8 @@ const ConversationDropdown = ({
   onSelectConversation: (id: string) => void
   isDeleteLoading: boolean
 }) => {
+  const t = useTranslations(CHAT_NAMESPACE)
+
   const handleDeleteClick = (e: React.MouseEvent, conversationId: string): void => {
     e.stopPropagation()
     onDeleteConversation(conversationId)
@@ -106,7 +111,7 @@ const ConversationDropdown = ({
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuItem onClick={onNewConversation}>
           <Plus className="mr-2 h-4 w-4" />
-          New conversation
+          {t("newConversation")}
         </DropdownMenuItem>
         {conversations.length > 0 && <DropdownMenuSeparator />}
         {conversations.map(conversation => (
@@ -117,7 +122,9 @@ const ConversationDropdown = ({
           >
             <span className="flex-1 truncate">
               {conversation.name ||
-                `Conversation ${conversation.id.slice(0, CONVERSATION_ID_PREVIEW_LENGTH)}`}
+                t("conversationFallbackName", {
+                  id: conversation.id.slice(0, CONVERSATION_ID_PREVIEW_LENGTH),
+                })}
             </span>
             <Button
               className="ml-2 h-6 w-6 p-0 hover:bg-destructive/10 hover:text-destructive"
@@ -139,6 +146,8 @@ const ConversationDropdown = ({
 
 // Helper function to render placeholder message
 const PlaceholderMessage = ({ taskStatus }: { taskStatus: TaskStatus | null }) => {
+  const t = useTranslations(CHAT_NAMESPACE)
+
   const getPlaceholderContent = (
     status: TaskStatus | null
   ): {
@@ -149,19 +158,19 @@ const PlaceholderMessage = ({ taskStatus }: { taskStatus: TaskStatus | null }) =
     switch (status) {
       case TaskStatus.PENDING:
         return {
-          message: STATUS_MESSAGES.PREPARING,
+          message: t(STATUS_MESSAGES.PREPARING),
           icon: <Loader2 className="h-4 w-4 animate-spin" />,
           className: "text-muted-foreground",
         }
       case TaskStatus.RUNNING:
         return {
-          message: STATUS_MESSAGES.AI_THINKING,
+          message: t(STATUS_MESSAGES.AI_THINKING),
           icon: <Loader2 className="h-4 w-4 animate-spin" />,
           className: "text-muted-foreground",
         }
       case TaskStatus.FAILED:
         return {
-          message: STATUS_MESSAGES.RESPONSE_FAILED,
+          message: t(STATUS_MESSAGES.RESPONSE_FAILED),
           icon: <AlertCircle className="h-4 w-4 text-destructive" />,
           className: "text-destructive",
         }
@@ -219,6 +228,7 @@ const MessageList = ({
 
 // eslint-disable-next-line complexity
 export function ChatPreview({ thesis }: ChatPreviewProps) {
+  const t = useTranslations(CHAT_NAMESPACE)
   const [selectedConversationId, setSelectedConversationId] = useState<string>("")
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
@@ -318,8 +328,8 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
 
   // Helper function to get input placeholder text
   const getInputPlaceholder = (): string => {
-    if (isDisconnected) return STATUS_MESSAGES.CONNECTION_LOST
-    return STATUS_MESSAGES.ASK_THESIS
+    if (isDisconnected) return t(STATUS_MESSAGES.CONNECTION_LOST)
+    return t(STATUS_MESSAGES.ASK_THESIS)
   }
 
   // Helper function to determine input styles
@@ -336,9 +346,9 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     // Check if we can send message (WebSocket connected and task completed or null)
     if (!canSendMessage) {
       if (isDisconnected) {
-        setError("Connection lost. Please wait for reconnection.")
+        setError(t("waitForReconnection"))
       } else if (taskStatus && taskStatus !== TaskStatus.COMPLETED) {
-        setError("Please wait for current task to complete before sending another message")
+        setError(t("waitForTask"))
       }
       return
     }
@@ -358,7 +368,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       await sendChatMessage(thesis.id, selectedConversationId, message)
     } catch (err) {
       console.error("Error sending message:", err)
-      setError(err instanceof Error ? err.message : "Failed to send message")
+      setError(err instanceof Error ? err.message : t("sendMessageFailed"))
     }
   }
 
@@ -366,7 +376,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     setError(null)
     try {
       const newConversation = await createConversation({
-        name: `Conversation ${new Date().toLocaleString()}`,
+        name: t("newConversationName", { date: new Date().toLocaleString() }),
         thesis_id: thesis.id,
       })
       if (newConversation?.id) {
@@ -375,7 +385,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       }
     } catch (err) {
       console.error("Error creating conversation:", err)
-      setError("Failed to create new conversation. Please try again.")
+      setError(t("createConversationFailed"))
     }
   }
 
@@ -400,7 +410,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       <div className="flex h-full items-center justify-center">
         <div className="flex flex-col items-center space-y-4">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Loading conversations...</p>
+          <p className="text-sm text-muted-foreground">{t("loadingConversations")}</p>
         </div>
       </div>
     )
@@ -411,9 +421,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       <div className="flex h-full items-center justify-center p-4">
         <Alert className="max-w-md" variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Failed to load conversations. Please try refreshing the page.
-          </AlertDescription>
+          <AlertDescription>{t("loadConversationsFailed")}</AlertDescription>
         </Alert>
       </div>
     )
@@ -433,8 +441,10 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
             <h3 className="text-sm font-medium">
               {selectedConversationId
                 ? (conversations?.find(c => c.id === selectedConversationId)?.name ??
-                  `Conversation ${selectedConversationId.slice(0, CONVERSATION_ID_PREVIEW_LENGTH)}`)
-                : "Select a conversation"}
+                  t("conversationFallbackName", {
+                    id: selectedConversationId.slice(0, CONVERSATION_ID_PREVIEW_LENGTH),
+                  }))
+                : t("selectConversation")}
             </h3>
             <ConversationDropdown
               conversations={conversations ?? []}
@@ -462,10 +472,8 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
           {Boolean(showEmptyConversation) && (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <MessageSquare className="mb-4 h-12 w-12 text-muted-foreground" />
-              <p className="text-lg font-medium">Start a conversation</p>
-              <p className="text-sm text-muted-foreground">
-                Ask me anything about your thesis and I&apos;ll help you improve it.
-              </p>
+              <p className="text-lg font-medium">{t("startConversationTitle")}</p>
+              <p className="text-sm text-muted-foreground">{t("startConversationDescription")}</p>
             </div>
           )}
 
@@ -479,7 +487,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
         <div className="px-4">
           <Alert className="mb-4" variant="destructive">
             <WifiOff className="h-4 w-4" />
-            <AlertDescription>Connection lost. Reconnecting...</AlertDescription>
+            <AlertDescription>{t("reconnecting")}</AlertDescription>
           </Alert>
         </div>
       )}
@@ -535,28 +543,28 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
                       }
                       return <Send className="h-4 w-4" />
                     })()}
-                    <span className="sr-only">Send message</span>
+                    <span className="sr-only">{t(STATUS_MESSAGES.SEND_MESSAGE)}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
                   <p>
                     {(() => {
                       if (isConnecting) {
-                        return STATUS_MESSAGES.CONNECTING
+                        return t(STATUS_MESSAGES.CONNECTING)
                       }
                       if (isDisconnected) {
-                        return "Connection lost"
+                        return t("connectionLostTooltip")
                       }
                       if (taskStatus === TaskStatus.PENDING) {
-                        return STATUS_MESSAGES.PREPARING
+                        return t(STATUS_MESSAGES.PREPARING)
                       }
                       if (taskStatus === TaskStatus.RUNNING) {
-                        return STATUS_MESSAGES.AI_THINKING
+                        return t(STATUS_MESSAGES.AI_THINKING)
                       }
                       if (taskStatus === TaskStatus.FAILED) {
-                        return "Task failed"
+                        return t("taskFailedTooltip")
                       }
-                      return STATUS_MESSAGES.SEND_MESSAGE
+                      return t(STATUS_MESSAGES.SEND_MESSAGE)
                     })()}
                   </p>
                 </TooltipContent>

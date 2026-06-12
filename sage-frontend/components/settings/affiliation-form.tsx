@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 
 import { Loader2, Save } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -32,6 +33,8 @@ export default function AffiliationForm({
   upsertAffiliation,
   isUpserting,
 }: AffiliationFormProps) {
+  const t = useTranslations("settings.affiliation")
+  const tCommon = useTranslations("common")
   const {
     register,
     handleSubmit,
@@ -83,62 +86,63 @@ export default function AffiliationForm({
       <FieldGroup>
         {!affiliation ? (
           <Alert>
-            <AlertDescription>
-              You haven&apos;t set up your affiliation yet. Fill in the form below to add your
-              institution information.
-            </AlertDescription>
+            <AlertDescription>{t("notSetUpAlert")}</AlertDescription>
           </Alert>
         ) : null}
 
         <Field data-invalid={errors.institution ? true : undefined}>
-          <FieldLabel htmlFor="institution">Institution</FieldLabel>
+          <FieldLabel htmlFor="institution">{t("institutionLabel")}</FieldLabel>
           <Input
             aria-invalid={Boolean(errors.institution)}
             id="institution"
-            placeholder="e.g. National Taiwan University"
-            {...register("institution", { required: "Institution is required" })}
+            placeholder={t("institutionPlaceholder")}
+            {...register("institution", { required: t("institutionRequired") })}
           />
           {errors.institution ? (
             <FieldError errors={[errors.institution]} />
           ) : (
-            <FieldDescription>The name of your school or organization</FieldDescription>
+            <FieldDescription>{t("institutionDescription")}</FieldDescription>
           )}
         </Field>
 
         <Field data-invalid={errors.college ? true : undefined}>
-          <FieldLabel htmlFor="college">College</FieldLabel>
+          <FieldLabel htmlFor="college">{t("collegeLabel")}</FieldLabel>
           <Input
             aria-invalid={Boolean(errors.college)}
             id="college"
-            placeholder="e.g. College of Electrical Engineering and Computer Science"
-            {...register("college", { required: "College is required" })}
+            placeholder={t("collegePlaceholder")}
+            {...register("college", { required: t("collegeRequired") })}
           />
           {errors.college ? (
             <FieldError errors={[errors.college]} />
           ) : (
-            <FieldDescription>The college or faculty you belong to</FieldDescription>
+            <FieldDescription>{t("collegeDescription")}</FieldDescription>
           )}
         </Field>
 
         <Field data-invalid={errors.department ? true : undefined}>
-          <FieldLabel htmlFor="department">Department</FieldLabel>
+          <FieldLabel htmlFor="department">{t("departmentLabel")}</FieldLabel>
           <Input
             aria-invalid={Boolean(errors.department)}
             id="department"
-            placeholder="e.g. Department of Computer Science and Information Engineering"
-            {...register("department", { required: "Department is required" })}
+            placeholder={t("departmentPlaceholder")}
+            {...register("department", { required: t("departmentRequired") })}
           />
           {errors.department ? (
             <FieldError errors={[errors.department]} />
           ) : (
-            <FieldDescription>Your department or research group</FieldDescription>
+            <FieldDescription>{t("departmentDescription")}</FieldDescription>
           )}
         </Field>
 
         <Field>
-          <FieldLabel htmlFor="student-id">Student ID (optional)</FieldLabel>
-          <Input id="student-id" placeholder="e.g. B10902001" {...register("student_id")} />
-          <FieldDescription>Leave blank if you are not a student</FieldDescription>
+          <FieldLabel htmlFor="student-id">{t("studentIdLabel")}</FieldLabel>
+          <Input
+            id="student-id"
+            placeholder={t("studentIdPlaceholder")}
+            {...register("student_id")}
+          />
+          <FieldDescription>{t("studentIdDescription")}</FieldDescription>
         </Field>
 
         <Field orientation="horizontal">
@@ -146,12 +150,12 @@ export default function AffiliationForm({
             {isUpserting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
+                {tCommon("saving")}
               </>
             ) : (
               <>
                 <Save className="mr-2 h-4 w-4" />
-                Save Affiliation
+                {t("saveButton")}
               </>
             )}
           </Button>

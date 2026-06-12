@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { Edit, ListChecks, Plus, RefreshCcw, Search, Trash2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -47,6 +48,8 @@ export default function CustomRulesEditor({
   isLoadingDefaults = false,
   onChange,
 }: Props) {
+  const t = useTranslations("settings.rules")
+  const tCommon = useTranslations("common")
   const [items, setItems] = useState<Rule[]>(rules)
   const [query, setQuery] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -78,7 +81,7 @@ export default function CustomRulesEditor({
   }
 
   const deleteRule = (index: number) => {
-    const ok = confirm("Delete this rule? This cannot be undone.")
+    const ok = confirm(t("deleteConfirm"))
     if (!ok) return
     const newItems = items.filter((_, i) => i !== index)
     setItems(newItems)
@@ -109,7 +112,7 @@ export default function CustomRulesEditor({
       return
     }
 
-    const ok = confirm("Reset custom rules to defaults? This cannot be undone.")
+    const ok = confirm(t("resetConfirm"))
     if (!ok) return
 
     setItems(defaultRules)
@@ -133,12 +136,12 @@ export default function CustomRulesEditor({
           <EmptyMedia variant="icon">
             <ListChecks />
           </EmptyMedia>
-          <EmptyTitle>No custom rules</EmptyTitle>
-          <EmptyDescription>Add your first rule or reset to the default rule set.</EmptyDescription>
+          <EmptyTitle>{t("emptyTitle")}</EmptyTitle>
+          <EmptyDescription>{t("emptyDescription")}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button size="sm" onClick={openNewRuleDialog}>
-            <Plus /> Add Rule
+            <Plus /> {t("addRuleButton")}
           </Button>
         </EmptyContent>
       </Empty>
@@ -150,8 +153,8 @@ export default function CustomRulesEditor({
           <EmptyMedia variant="icon">
             <Search />
           </EmptyMedia>
-          <EmptyTitle>No matching rules</EmptyTitle>
-          <EmptyDescription>No rules match your search. Try different keywords.</EmptyDescription>
+          <EmptyTitle>{t("noMatchTitle")}</EmptyTitle>
+          <EmptyDescription>{t("noMatchDescription")}</EmptyDescription>
         </EmptyHeader>
       </Empty>
     )
@@ -162,13 +165,13 @@ export default function CustomRulesEditor({
           <Item key={`${rule.name || "unnamed"}-${index}`} variant="outline">
             <ItemContent>
               <ItemTitle>
-                {rule.name || <span className="text-muted-foreground">(unnamed)</span>}
+                {rule.name || <span className="text-muted-foreground">{t("unnamed")}</span>}
               </ItemTitle>
               {rule.description ? <ItemDescription>{rule.description}</ItemDescription> : null}
             </ItemContent>
             <ItemActions>
               <Button
-                aria-label="Edit rule"
+                aria-label={t("editRuleAria")}
                 className="h-8 w-8"
                 size="icon"
                 variant="ghost"
@@ -179,7 +182,7 @@ export default function CustomRulesEditor({
                 <Edit />
               </Button>
               <Button
-                aria-label="Delete rule"
+                aria-label={t("deleteRuleAria")}
                 className="h-8 w-8 text-destructive hover:text-destructive"
                 size="icon"
                 variant="ghost"
@@ -201,7 +204,7 @@ export default function CustomRulesEditor({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <InputGroup className="h-9 sm:max-w-xs">
           <InputGroupInput
-            placeholder="Search rules..."
+            placeholder={t("searchPlaceholder")}
             value={query}
             onChange={e => setQuery(e.target.value)}
           />
@@ -216,10 +219,10 @@ export default function CustomRulesEditor({
             variant="outline"
             onClick={resetToDefaults}
           >
-            <RefreshCcw /> Reset
+            <RefreshCcw /> {t("resetButton")}
           </Button>
           <Button size="sm" onClick={openNewRuleDialog}>
-            <Plus /> Add Rule
+            <Plus /> {t("addRuleButton")}
           </Button>
         </div>
       </div>
@@ -230,12 +233,14 @@ export default function CustomRulesEditor({
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{editingIndex === null ? "Add Rule" : "Edit Rule"}</DialogTitle>
+            <DialogTitle>
+              {editingIndex === null ? t("addRuleTitle") : t("editRuleTitle")}
+            </DialogTitle>
           </DialogHeader>
 
           <FieldGroup className="gap-4 pt-2">
             <Field>
-              <FieldLabel htmlFor="rule-name">Name</FieldLabel>
+              <FieldLabel htmlFor="rule-name">{t("nameLabel")}</FieldLabel>
               <Input
                 id="rule-name"
                 value={form.name}
@@ -244,7 +249,7 @@ export default function CustomRulesEditor({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="rule-description">Description</FieldLabel>
+              <FieldLabel htmlFor="rule-description">{t("descriptionLabel")}</FieldLabel>
               <Textarea
                 id="rule-description"
                 value={form.description}
@@ -253,7 +258,7 @@ export default function CustomRulesEditor({
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="rule-additional">Additional</FieldLabel>
+              <FieldLabel htmlFor="rule-additional">{t("additionalLabel")}</FieldLabel>
               <Textarea
                 id="rule-additional"
                 value={form.additional ?? ""}
@@ -265,10 +270,10 @@ export default function CustomRulesEditor({
           <DialogFooter>
             <div className="flex w-full flex-wrap justify-end gap-2 pt-4">
               <Button variant="outline" onClick={cancelDialog}>
-                Cancel
+                {tCommon("cancel")}
               </Button>
               <Button disabled={!form.name.trim()} onClick={saveFromDialog}>
-                {editingIndex === null ? "Add" : "Save"}
+                {editingIndex === null ? t("addButton") : tCommon("save")}
               </Button>
             </div>
           </DialogFooter>

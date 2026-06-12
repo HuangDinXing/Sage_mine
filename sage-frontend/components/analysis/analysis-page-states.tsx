@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from "react"
 
 import { AlertCircle, CheckCircle2, FileSearch, Loader2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { BorderBeam } from "@/components/magicui/border-beam"
 import {
@@ -24,41 +25,42 @@ import { AnalysisPageHeader } from "./layout/page-header"
 
 const PILL_CONFIG: Record<
   Exclude<ReviewTaskStatus, "completed">,
-  { dotClassName: string; label: string; pillClassName: string }
+  { dotClassName: string; labelKey: string; pillClassName: string }
 > = {
   pending: {
     dotClassName: "bg-slate-400",
-    label: "Queued",
+    labelKey: "status.queued",
     pillClassName:
       "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-300",
   },
   processing: {
     dotClassName: "bg-blue-500 animate-pulse",
-    label: "Analyzing",
+    labelKey: "status.analyzing",
     pillClassName:
       "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300",
   },
   paused: {
     dotClassName: "bg-amber-500",
-    label: "Paused",
+    labelKey: "status.paused",
     pillClassName:
       "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300",
   },
   stopped: {
     dotClassName: "bg-slate-400",
-    label: "Stopped",
+    labelKey: "status.stopped",
     pillClassName:
       "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900/40 dark:text-slate-300",
   },
   failed: {
     dotClassName: "bg-red-500",
-    label: "Failed",
+    labelKey: "status.failed",
     pillClassName:
       "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300",
   },
 }
 
 const StatusPill = () => {
+  const t = useTranslations("analysis")
   const { analysisResult } = useAnalysisData()
   const status = analysisResult?.status
 
@@ -68,7 +70,7 @@ const StatusPill = () => {
   let detail = ""
   if (status === "processing") {
     const count = analysisResult?.result?.length ?? 0
-    if (count > 0) detail = ` · ${count} found`
+    if (count > 0) detail = ` · ${t("foundCount", { count })}`
   }
 
   return (
@@ -76,7 +78,7 @@ const StatusPill = () => {
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${config.pillClassName}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${config.dotClassName}`} />
-      {config.label}
+      {t(config.labelKey)}
       {detail}
     </span>
   )
@@ -84,9 +86,10 @@ const StatusPill = () => {
 
 // Inline error message under header subtitle (only for `failed`)
 const HeaderErrorMessage = () => {
+  const t = useTranslations("analysis")
   const { analysisResult } = useAnalysisData()
   if (analysisResult?.status !== "failed") return null
-  const message = analysisResult.error_message ?? "An unknown error occurred."
+  const message = analysisResult.error_message ?? t("unknownError")
   return (
     <p className="mt-1 flex items-start gap-1.5 text-sm text-red-600 dark:text-red-400">
       <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -166,6 +169,7 @@ export const LoadingState = ({ thesis }: { thesis: Thesis | null | undefined }) 
 // ─── Results section ──────────────────────────────────────────────────────────
 
 const ResultsSection = () => {
+  const tToasts = useTranslations("toasts")
   const { thesis, analysisResult } = useAnalysisData()
   const { filterState, setFilterState, expandedAccordions, setExpandedAccordions } =
     useAnalysisUIState()
@@ -239,8 +243,11 @@ const ResultsSection = () => {
 
   const handleCollapseAll = useCallback(() => setExpandedAccordions([]), [setExpandedAccordions])
   const handleExport = useCallback(() => {
-    void exportToXLSX(filteredMistakes, thesis?.title)
-  }, [filteredMistakes, thesis?.title])
+    void exportToXLSX(filteredMistakes, thesis?.title, {
+      exportSuccess: tToasts("exportSuccess"),
+      exportFailed: tToasts("exportFailed"),
+    })
+  }, [filteredMistakes, thesis?.title, tToasts])
   const handleClearFilters = useCallback(
     () => setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" })),
     [setFilterState]
@@ -286,6 +293,7 @@ const ResultsSection = () => {
 // ─── Unified content component ────────────────────────────────────────────────
 
 export const AnalysisContent = () => {
+  const t = useTranslations("analysis")
   const { analysisResult } = useAnalysisData()
   const status = analysisResult?.status ?? null
   const isProcessing = status === "processing"
@@ -297,11 +305,8 @@ export const AnalysisContent = () => {
         <div className="flex min-h-[400px] items-center justify-center">
           <div className="max-w-md text-center">
             <FileSearch className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
-            <h3 className="mb-2 text-xl font-semibold">No Analysis Yet</h3>
-            <p className="text-muted-foreground">
-              Click &quot;Start Analysis&quot; to begin a comprehensive mistake detection analysis
-              of your thesis.
-            </p>
+            <h3 className="mb-2 text-xl font-semibold">{t("noAnalysisTitle")}</h3>
+            <p className="text-muted-foreground">{t("noAnalysisDescription")}</p>
           </div>
         </div>
       </AnalysisPageLayout>
@@ -316,8 +321,8 @@ export const AnalysisContent = () => {
         <div className="flex min-h-[300px] items-center justify-center">
           <div className="text-center">
             <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
-            <h3 className="mb-2 text-xl font-semibold">No issues found!</h3>
-            <p className="text-muted-foreground">Your thesis passed all checks.</p>
+            <h3 className="mb-2 text-xl font-semibold">{t("noIssuesTitle")}</h3>
+            <p className="text-muted-foreground">{t("noIssuesDescription")}</p>
           </div>
         </div>
       ) : null}

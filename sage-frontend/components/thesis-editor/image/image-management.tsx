@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react"
 
 import { AnimatePresence, motion } from "framer-motion"
 import { Check, Copy, Edit, ImageIcon, Loader2, Save } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import NextImage from "next/image"
 
@@ -26,6 +27,8 @@ const formatImageDate = (image: Image): string => {
 }
 
 export const ImageManagement = () => {
+  const t = useTranslations("thesisEditor.modes")
+  const tCommon = useTranslations("common")
   const { images, updateImage, isListLoading } = useImagesApi()
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [editingImageId, setEditingImageId] = useState<string | null>(null)
@@ -113,7 +116,7 @@ export const ImageManagement = () => {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Save</p>
+                      <p>{tCommon("save")}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -121,7 +124,7 @@ export const ImageManagement = () => {
             ) : (
               <div className="flex items-center justify-between">
                 <div className="truncate text-sm font-medium" title={image.alt}>
-                  {image.alt || "Untitled image"}
+                  {image.alt || t("untitledImage")}
                 </div>
                 <TooltipProvider>
                   <Tooltip>
@@ -136,7 +139,7 @@ export const ImageManagement = () => {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Edit name</p>
+                      <p>{t("editName")}</p>
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -144,7 +147,7 @@ export const ImageManagement = () => {
             )}
             <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
               <ImageIcon className="h-3 w-3" />
-              <span>Image</span>
+              <span>{t("imageLabel")}</span>
               <span className="mx-1">•</span>
               <span>{formatImageDate(image)}</span>
             </div>
@@ -164,11 +167,11 @@ export const ImageManagement = () => {
                     ) : (
                       <Copy className="mr-1 h-4 w-4" />
                     )}
-                    Copy Markdown
+                    {t("copyMarkdown")}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Copy markdown</p>
+                  <p>{t("copyMarkdown")}</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -190,8 +193,8 @@ export const ImageManagement = () => {
         initial={{ opacity: 0 }}
       >
         <ImageIcon className="mb-4 h-16 w-16" />
-        <p>No images in your collection yet</p>
-        <p className="mt-2 text-sm">Add images using the buttons above</p>
+        <p>{t("noImagesTitle")}</p>
+        <p className="mt-2 text-sm">{t("noImagesHint")}</p>
       </motion.div>
     )
   }
@@ -228,7 +231,7 @@ export const ImageManagement = () => {
   const renderLoadingOverlay = () => (
     <div className="flex items-center justify-center">
       <Loader2 className="h-4 w-4 animate-spin" />
-      <span className="ml-2 text-sm text-muted-foreground">Loading images...</span>
+      <span className="ml-2 text-sm text-muted-foreground">{t("loadingImages")}</span>
     </div>
   )
 
@@ -243,22 +246,14 @@ export const ImageManagement = () => {
   return (
     <div className="h-full flex-1 overflow-auto p-4">
       <div className="mx-auto max-w-4xl">
-        <h2 className="mb-4 text-xl font-bold">Image Management</h2>
-        <p className="mb-4 text-sm text-muted-foreground">
-          Manage all images used in your document. You can add new images and copy their markdown
-          syntax.
-        </p>
+        <h2 className="mb-4 text-xl font-bold">{t("imageManagementTitle")}</h2>
+        <p className="mb-4 text-sm text-muted-foreground">{t("imageManagementDescription")}</p>
 
         <div className="mb-4 flex items-center justify-between">
           <div className="text-sm text-muted-foreground">
-            {isListLoading ? (
-              renderLoadingOverlay()
-            ) : (
-              <>
-                {managedImages.length} image{managedImages.length !== 1 ? "s" : ""} in your
-                collection
-              </>
-            )}
+            {isListLoading
+              ? renderLoadingOverlay()
+              : t("imageCount", { count: managedImages.length })}
           </div>
           {renderActionButtons()}
         </div>

@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronsDown, ChevronsUp, Download, Filter, Search, X } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -52,28 +53,30 @@ export const FilterControls = ({
   onCollapseAll,
   onExport,
 }: FilterControlsProps) => {
+  const t = useTranslations("analysis")
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <h3 className="text-lg font-semibold">Mistake Details</h3>
+          <h3 className="text-lg font-semibold">{t("mistakeDetails")}</h3>
           <Badge variant="secondary">
-            Showing {filteredCount} / {totalCount}
+            {t("showingCount", { filtered: filteredCount, total: totalCount })}
           </Badge>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={onExport}>
             <Download className="mr-2 h-4 w-4" />
-            Export
+            {t("export")}
           </Button>
           <Button variant="outline" size="sm" onClick={onExpandAll}>
             <ChevronsDown className="mr-2 h-4 w-4" />
-            Expand All
+            {t("expandAll")}
           </Button>
           <Button variant="outline" size="sm" onClick={onCollapseAll}>
             <ChevronsUp className="mr-2 h-4 w-4" />
-            Collapse All
+            {t("collapseAll")}
           </Button>
         </div>
       </div>
@@ -86,16 +89,16 @@ export const FilterControls = ({
                 <span className="flex items-center gap-2">
                   <Filter className="h-4 w-4" />
                   {selectedTypes.length === 0
-                    ? "Filter Mistake Types"
-                    : `${selectedTypes.length} types selected`}
+                    ? t("filterMistakeTypes")
+                    : t("typesSelected", { count: selectedTypes.length })}
                 </span>
                 <ChevronDown className="h-4 w-4 opacity-50" />
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-[300px] p-0" align="start">
               <Command>
-                <CommandInput placeholder="Search mistake types..." />
-                <CommandEmpty>No types found</CommandEmpty>
+                <CommandInput placeholder={t("searchMistakeTypesPlaceholder")} />
+                <CommandEmpty>{t("noTypesFound")}</CommandEmpty>
                 <CommandGroup className="max-h-[300px] overflow-auto">
                   <CommandItem
                     onSelect={() => {
@@ -108,7 +111,7 @@ export const FilterControls = ({
                   >
                     <div className="flex items-center gap-2">
                       <Checkbox checked={selectedTypes.length === allRuleTypes.length} />
-                      <span className="font-semibold">Select All</span>
+                      <span className="font-semibold">{t("selectAll")}</span>
                     </div>
                   </CommandItem>
                   <Separator className="my-2" />
@@ -139,7 +142,7 @@ export const FilterControls = ({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search mistakes..."
+              placeholder={t("searchMistakesPlaceholder")}
               value={searchQuery}
               onChange={e => onSearch(e.target.value)}
               className="pl-9"
@@ -149,19 +152,19 @@ export const FilterControls = ({
 
         <Select value={sortBy} onValueChange={(value: any) => onSort(value)}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Sort by" />
+            <SelectValue placeholder={t("sortByPlaceholder")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="count">Sort by Count</SelectItem>
-            <SelectItem value="type">Sort by Type</SelectItem>
-            <SelectItem value="location">Sort by Location</SelectItem>
+            <SelectItem value="count">{t("sortByCount")}</SelectItem>
+            <SelectItem value="type">{t("sortByType")}</SelectItem>
+            <SelectItem value="location">{t("sortByLocation")}</SelectItem>
           </SelectContent>
         </Select>
 
         {(selectedTypes.length > 0 || searchQuery) && (
           <Button variant="ghost" size="sm" onClick={onClearFilters}>
             <X className="mr-2 h-4 w-4" />
-            Clear Filters
+            {t("clearFilters")}
           </Button>
         )}
       </div>

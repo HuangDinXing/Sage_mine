@@ -1,6 +1,9 @@
 "use client"
 
+import { useMemo } from "react"
+
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -26,19 +29,22 @@ import { useThesisApi } from "@/hooks/use-thesis-api"
 import { useToast } from "@/hooks/use-toast"
 import type { ThesisSettingsUpdate } from "@/types/models"
 
-const thesisSettingsSchema = z.object({
-  template_name: z.enum(["thesis", "conference"], {
-    required_error: "Please select a template",
-  }),
-  csl_style: z.enum(["ieee", "nature", "apa-numeric"], {
-    required_error: "Please select a citation style",
-  }),
-  language: z.enum(["en", "zh-TW"], {
-    required_error: "Please select a language",
-  }),
-})
+type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
-type ThesisSettingsFormData = z.infer<typeof thesisSettingsSchema>
+const makeThesisSettingsSchema = (t: TranslateFn) =>
+  z.object({
+    template_name: z.enum(["thesis", "conference"], {
+      required_error: t("selectTemplate"),
+    }),
+    csl_style: z.enum(["ieee", "nature", "apa-numeric"], {
+      required_error: t("selectCitationStyle"),
+    }),
+    language: z.enum(["en", "zh-TW"], {
+      required_error: t("selectLanguage"),
+    }),
+  })
+
+type ThesisSettingsFormData = z.infer<ReturnType<typeof makeThesisSettingsSchema>>
 
 const DEFAULT_SETTINGS: ThesisSettingsFormData = {
   template_name: "thesis",
@@ -47,6 +53,15 @@ const DEFAULT_SETTINGS: ThesisSettingsFormData = {
 }
 
 export function SettingsMode() {
+  const t = useTranslations("thesisEditor.modes")
+  const tShared = useTranslations("thesisEditor.shared")
+  const tCommon = useTranslations("common")
+  const tToasts = useTranslations("toasts")
+  const tValidation = useTranslations("validation")
+  const thesisSettingsSchema = useMemo(
+    () => makeThesisSettingsSchema(tValidation),
+    [tValidation]
+  )
   const { thesis } = useThesisDataContext()
   const { updateThesisSettings } = useThesisApi()
   const { toast } = useToast()
@@ -84,13 +99,13 @@ export function SettingsMode() {
 
     if (success) {
       toast({
-        title: "Settings Updated",
-        description: "Thesis settings have been successfully saved",
+        title: tToasts("settingsUpdatedTitle"),
+        description: tToasts("settingsUpdatedDescription"),
       })
     } else {
       toast({
-        title: "Update Failed",
-        description: "Unable to update settings, please try again later",
+        title: tToasts("updateFailedTitle"),
+        description: tToasts("settingsUpdateFailedDescription"),
         variant: "destructive",
       })
     }
@@ -100,7 +115,7 @@ export function SettingsMode() {
     return (
       <div className="h-full flex-1 overflow-auto p-4">
         <div className="mx-auto max-w-3xl py-12 text-center">
-          <p className="text-muted-foreground">No thesis loaded</p>
+          <p className="text-muted-foreground">{tShared("noThesisLoaded")}</p>
         </div>
       </div>
     )
@@ -116,21 +131,19 @@ export function SettingsMode() {
               name="template_name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Template Name</FormLabel>
+                  <FormLabel>{t("templateName")}</FormLabel>
                   <Select defaultValue={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select template" />
+                        <SelectValue placeholder={t("selectTemplate")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="thesis">Thesis Template</SelectItem>
-                      <SelectItem value="conference">Conference Template</SelectItem>
+                      <SelectItem value="thesis">{t("thesisTemplate")}</SelectItem>
+                      <SelectItem value="conference">{t("conferenceTemplate")}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <FormDescription>
-                    Choose the thesis layout design style for the thesis
-                  </FormDescription>
+                  <FormDescription>{t("templateDescription")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -141,22 +154,20 @@ export function SettingsMode() {
               name="csl_style"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Citation Style</FormLabel>
+                  <FormLabel>{t("citationStyle")}</FormLabel>
                   <Select defaultValue={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select citation style" />
+                        <SelectValue placeholder={t("selectCitationStyle")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="ieee">IEEE</SelectItem>
-                      <SelectItem value="nature">Nature</SelectItem>
-                      <SelectItem value="apa-numeric">APA Numeric</SelectItem>
+                      <SelectItem value="ieee">{t("citationStyleIeee")}</SelectItem>
+                      <SelectItem value="nature">{t("citationStyleNature")}</SelectItem>
+                      <SelectItem value="apa-numeric">{t("citationStyleApaNumeric")}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <FormDescription>
-                    Set the format standard for references and citations
-                  </FormDescription>
+                  <FormDescription>{t("citationStyleDescription")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -167,22 +178,19 @@ export function SettingsMode() {
               name="language"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Language</FormLabel>
+                  <FormLabel>{t("languageLabel")}</FormLabel>
                   <Select defaultValue={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select language" />
+                        <SelectValue placeholder={t("selectLanguage")} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="zh-TW">Chinese (Traditional)</SelectItem>
-                      <SelectItem value="en">English</SelectItem>
+                      <SelectItem value="zh-TW">{t("languageZhTw")}</SelectItem>
+                      <SelectItem value="en">{t("languageEn")}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <FormDescription>
-                    Controls predefined label text in the LaTeX template (e.g. Table of Contents vs
-                    目錄)
-                  </FormDescription>
+                  <FormDescription>{t("languageDescription")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -190,7 +198,7 @@ export function SettingsMode() {
 
             <div className="flex justify-end">
               <Button disabled={form.formState.isSubmitting} type="submit">
-                {form.formState.isSubmitting ? "Saving..." : "Save Settings"}
+                {form.formState.isSubmitting ? tCommon("saving") : t("saveSettings")}
               </Button>
             </div>
           </form>

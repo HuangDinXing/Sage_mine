@@ -8,6 +8,7 @@ import { LanguageSection } from "@/components/settings/language-section"
 import { ProviderRequiredAlert } from "@/components/settings/provider-required-alert"
 import { SaveButton } from "@/components/settings/save-button"
 import { SettingsPageShell } from "@/components/settings/settings-page-shell"
+import { UiLanguageSection } from "@/components/settings/ui-language-section"
 import { Field, FieldGroup, FieldSeparator } from "@/components/ui/field"
 import { buildConfigUpdate, useUserConfig } from "@/hooks/use-user-config"
 import type {
@@ -47,6 +48,8 @@ const GeneralSettingsForm = ({
     <FieldGroup>
       {!hasProviderConfig ? <ProviderRequiredAlert /> : null}
 
+      <UiLanguageSection />
+      <FieldSeparator />
       <LanguageSection language={language} setLanguage={setLanguage} />
       <FieldSeparator />
       <ConversionModeSection

@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { ActivityIcon as Function } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -33,6 +34,8 @@ export function LatexEditor({
   trigger,
   onInsert,
 }: LatexEditorProps) {
+  const t = useTranslations("thesisEditor.tools")
+  const tCommon = useTranslations("common")
   const [internalOpen, setInternalOpen] = useState(false)
   const [latexCode, setLatexCode] = useState("")
   const [isInline, setIsInline] = useState(false)
@@ -84,15 +87,15 @@ export function LatexEditor({
       {/* Use custom trigger if provided, otherwise use default */}
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button className="h-8 w-8 p-0" size="sm" title="Insert LaTeX" variant="ghost">
+          <Button className="h-8 w-8 p-0" size="sm" title={t("insertLatex")} variant="ghost">
             <Function className="h-4 w-4" />
-            <span className="sr-only">Insert LaTeX</span>
+            <span className="sr-only">{t("insertLatex")}</span>
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
-          <DialogTitle>Insert LaTeX Formula</DialogTitle>
+          <DialogTitle>{t("insertLatexFormula")}</DialogTitle>
         </DialogHeader>
         <Tabs
           className="mt-4"
@@ -101,14 +104,13 @@ export function LatexEditor({
           onValueChange={handleTabChange}
         >
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="inline">Inline Formula</TabsTrigger>
-            <TabsTrigger value="block">Block Formula</TabsTrigger>
+            <TabsTrigger value="inline">{t("inlineFormula")}</TabsTrigger>
+            <TabsTrigger value="block">{t("blockFormula")}</TabsTrigger>
           </TabsList>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="latex-code">LaTeX Code</Label>
+              <Label htmlFor="latex-code">{t("latexCode")}</Label>
               <Textarea
-                className="font-mono"
                 id="latex-code"
                 value={latexCode}
                 placeholder={
@@ -120,7 +122,7 @@ export function LatexEditor({
               />
             </div>
             <Button disabled={!latexCode.trim()} onClick={generatePreview}>
-              Preview
+              {t("previewButton")}
             </Button>
             {error ? (
               <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-500 dark:bg-red-900/20">
@@ -134,10 +136,10 @@ export function LatexEditor({
             ) : null}
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
+                {tCommon("cancel")}
               </Button>
               <Button disabled={!latexCode.trim() || Boolean(error)} onClick={handleInsert}>
-                Insert
+                {t("insert")}
               </Button>
             </div>
           </div>

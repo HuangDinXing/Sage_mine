@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, Save } from "lucide-react"
 import mermaid from "mermaid"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import Zoom from "react-medium-image-zoom"
 import { z } from "zod"
@@ -17,14 +18,20 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useImagesApi } from "@/hooks/images/use-images-api"
 
-const saveDiagramSchema = z.object({
-  alt: z.string().min(1, "Alt text is required"),
-})
+type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
-type SaveDiagramFormData = z.infer<typeof saveDiagramSchema>
+const makeSaveDiagramSchema = (t: TranslateFn) =>
+  z.object({
+    alt: z.string().min(1, t("altTextRequired")),
+  })
+
+type SaveDiagramFormData = z.infer<ReturnType<typeof makeSaveDiagramSchema>>
 
 export const MermaidDiagram = (props: { source: string; id: string }) => {
   const { source, id } = props
+  const t = useTranslations("thesisEditor.shared")
+  const tValidation = useTranslations("validation")
+  const saveDiagramSchema = useMemo(() => makeSaveDiagramSchema(tValidation), [tValidation])
   const [svgContent, setSvgContent] = useState<string>("")
   const [loading, setLoading] = useState<boolean>(true)
   const previewRef = useRef<HTMLDivElement>(null)
@@ -198,7 +205,7 @@ export const MermaidDiagram = (props: { source: string; id: string }) => {
           bindFunctions?.(previewRef.current)
         }
       } catch (err: unknown) {
-        setError(`Mermaid render error : ${err}`)
+        setError(t("mermaidRenderError", { error: String(err) }))
         setLoading(false)
       }
     }
@@ -208,7 +215,7 @@ export const MermaidDiagram = (props: { source: string; id: string }) => {
     return () => {
       isMounted = false
     }
-  }, [id, source])
+  }, [id, source, t])
 
   if (loading) {
     return (
@@ -270,44 +277,49 @@ export const SaveDiagramDialog = ({
   onSubmit,
   onClose,
   form,
-}: SaveDiagramDialogProps) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="sm:max-w-[500px]">
-      <DialogHeader>
-        <DialogTitle>Save Diagram</DialogTitle>
-      </DialogHeader>
-      <form className="space-y-4 py-4" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="space-y-2">
-          <Label htmlFor="save-alt">Alt Text *</Label>
-          <Input
-            id="save-alt"
-            placeholder="Description of the diagram"
-            {...form.register("alt")}
-            className={form.formState.errors.alt ? "border-red-500 focus:border-red-500" : ""}
-          />
-          {form.formState.errors.alt ? (
-            <p className="text-sm text-red-500">{form.formState.errors.alt.message}</p>
-          ) : null}
-        </div>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button disabled={isCreateLoading} type="button" variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button disabled={!form.formState.isValid || isCreateLoading} type="submit">
-            {isCreateLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="mr-2 h-4 w-4" />
-                Save Diagram
-              </>
-            )}
-          </Button>
-        </div>
-      </form>
-    </DialogContent>
-  </Dialog>
-)
+}: SaveDiagramDialogProps) => {
+  const t = useTranslations("thesisEditor.shared")
+  const tCommon = useTranslations("common")
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>{t("saveDiagram")}</DialogTitle>
+        </DialogHeader>
+        <form className="space-y-4 py-4" onSubmit={form.handleSubmit(onSubmit)}>
+          <div className="space-y-2">
+            <Label htmlFor="save-alt">{t("altTextLabel")}</Label>
+            <Input
+              id="save-alt"
+              placeholder={t("diagramAltPlaceholder")}
+              {...form.register("alt")}
+              className={form.formState.errors.alt ? "border-red-500 focus:border-red-500" : ""}
+            />
+            {form.formState.errors.alt ? (
+              <p className="text-sm text-red-500">{form.formState.errors.alt.message}</p>
+            ) : null}
+          </div>
+          <div className="mt-4 flex justify-end gap-2">
+            <Button disabled={isCreateLoading} type="button" variant="outline" onClick={onClose}>
+              {tCommon("cancel")}
+            </Button>
+            <Button disabled={!form.formState.isValid || isCreateLoading} type="submit">
+              {isCreateLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {tCommon("saving")}
+                </>
+              ) : (
+                <>
+                  <Save className="mr-2 h-4 w-4" />
+                  {t("saveDiagram")}
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

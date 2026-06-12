@@ -8,6 +8,7 @@ import {
   StopCircle,
   TrendingUp,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import type { ReviewTaskResult } from "@/types/analysis"
@@ -27,6 +28,7 @@ export function AnalysisStatusBadge({
   thesisId,
   triggeringThesisId,
 }: AnalysisStatusBadgeProps) {
+  const t = useTranslations("home")
   const baseClass = "h-7 gap-1 text-xs"
 
   // Helper to stop propagation and prevent default on click handlers
@@ -42,7 +44,7 @@ export function AnalysisStatusBadge({
 
     return (
       <Button
-        aria-label={isTriggering ? "Analyzing" : "Start Analysis"}
+        aria-label={isTriggering ? t("analyzing") : t("startAnalysis")}
         className={baseClass}
         disabled={isTriggering}
         size="sm"
@@ -52,12 +54,12 @@ export function AnalysisStatusBadge({
         {isTriggering ? (
           <>
             <Loader2 className="h-3 w-3 animate-spin" />
-            Analyzing
+            {t("analyzing")}
           </>
         ) : (
           <>
             <TrendingUp className="h-3 w-3" />
-            Start Analysis
+            {t("startAnalysis")}
           </>
         )}
       </Button>
@@ -70,14 +72,14 @@ export function AnalysisStatusBadge({
   if (status === "processing") {
     return (
       <Button
-        aria-label="Analyzing — click to manage"
+        aria-label={t("analyzingManageAria")}
         className={baseClass}
         size="sm"
         variant="outline"
         onClick={e => handleClick(e, onViewAnalysis)}
       >
         <Loader2 className="h-3 w-3 animate-spin" />
-        Analyzing
+        {t("analyzing")}
       </Button>
     )
   }
@@ -85,14 +87,14 @@ export function AnalysisStatusBadge({
   if (status === "completed") {
     return (
       <Button
-        aria-label="View Analysis"
+        aria-label={t("viewAnalysis")}
         className={baseClass}
         size="sm"
         variant="outline"
         onClick={e => handleClick(e, onViewAnalysis)}
       >
         <CheckCircle2 className="h-3 w-3 text-green-600" />
-        View Analysis
+        {t("viewAnalysis")}
       </Button>
     )
   }
@@ -100,14 +102,14 @@ export function AnalysisStatusBadge({
   if (status === "failed") {
     return (
       <Button
-        aria-label="View Analysis (failed)"
+        aria-label={t("viewAnalysisFailedAria")}
         className={baseClass}
         size="sm"
         variant="outline"
         onClick={e => handleClick(e, onViewAnalysis)}
       >
         <AlertCircle className="h-3 w-3 text-red-600" />
-        Failed
+        {t("failed")}
       </Button>
     )
   }
@@ -115,14 +117,14 @@ export function AnalysisStatusBadge({
   if (status === "paused") {
     return (
       <Button
-        aria-label="Analysis paused — click to resume"
+        aria-label={t("pausedAria")}
         className={baseClass}
         size="sm"
         variant="outline"
         onClick={e => handleClick(e, onViewAnalysis)}
       >
         <PauseCircle className="h-3 w-3 text-amber-500" />
-        Paused
+        {t("paused")}
       </Button>
     )
   }
@@ -130,23 +132,23 @@ export function AnalysisStatusBadge({
   if (status === "stopped") {
     return (
       <Button
-        aria-label="View partial analysis results"
+        aria-label={t("stoppedAria")}
         className={baseClass}
         size="sm"
         variant="outline"
         onClick={e => handleClick(e, onViewAnalysis)}
       >
         <StopCircle className="h-3 w-3 text-slate-500" />
-        Stopped
+        {t("stopped")}
       </Button>
     )
   }
 
   // Fallback (pending or unknown)
   return (
-    <Button disabled aria-label="Pending" className={baseClass} size="sm" variant="outline">
+    <Button disabled aria-label={t("pending")} className={baseClass} size="sm" variant="outline">
       <Loader2 className="h-3 w-3 animate-spin" />
-      Pending
+      {t("pending")}
     </Button>
   )
 }

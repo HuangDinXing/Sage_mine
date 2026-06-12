@@ -4,6 +4,7 @@ import { useState } from "react"
 
 import { motion } from "framer-motion"
 import { Loader2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { useRouter } from "next/navigation"
 
@@ -22,6 +23,8 @@ import { useAuth } from "@/hooks/auth/use-auth"
 import { validateEmail, validatePassword } from "@/lib/validation-utils"
 
 export default function RegisterPage() {
+  const t = useTranslations("auth")
+  const tValidation = useTranslations("validation")
   const [username, setUsername] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
@@ -56,26 +59,28 @@ export default function RegisterPage() {
 
     // 驗證 username
     if (!username.trim()) {
-      newErrors.username = "Username is required"
+      newErrors.username = t("usernameRequired")
       hasErrors = true
     }
 
     // 驗證 email 格式
     if (!validateEmail(email)) {
-      newErrors.email = "Please enter a valid email address"
+      newErrors.email = t("invalidEmail")
       hasErrors = true
     }
 
     // 驗證密碼強度
     const passwordValidation = validatePassword(password)
     if (!passwordValidation.isValid) {
-      newErrors.password = passwordValidation.errors.join(". ")
+      newErrors.password = passwordValidation.errors
+        .map(key => tValidation(key))
+        .join(tValidation("listSeparator"))
       hasErrors = true
     }
 
     // 驗證密碼確認
     if (password.length !== confirmPassword.length || password !== confirmPassword) {
-      newErrors.confirmPassword = "Passwords do not match"
+      newErrors.confirmPassword = t("passwordsDoNotMatch")
       hasErrors = true
     }
 
@@ -96,17 +101,17 @@ export default function RegisterPage() {
       >
         <Card className="w-[400px] shadow-lg">
           <CardHeader>
-            <CardTitle className="text-2xl">Create Account</CardTitle>
-            <CardDescription>Enter your details to create a new account</CardDescription>
+            <CardTitle className="text-2xl">{t("registerTitle")}</CardTitle>
+            <CardDescription>{t("registerDescription")}</CardDescription>
           </CardHeader>
           <form onSubmit={handleRegister}>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="username">{t("usernameLabel")}</Label>
                 <Input
                   className={errors.username ? "border-destructive" : ""}
                   id="username"
-                  placeholder="Your username"
+                  placeholder={t("usernamePlaceholder")}
                   type="text"
                   value={username}
                   onChange={e => setUsername(e.target.value)}
@@ -116,12 +121,12 @@ export default function RegisterPage() {
                 ) : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("emailLabel")}</Label>
                 <Input
                   required
                   className={errors.email ? "border-destructive" : ""}
                   id="email"
-                  placeholder="your.email@example.com"
+                  placeholder={t("registerEmailPlaceholder")}
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -129,12 +134,12 @@ export default function RegisterPage() {
                 {errors.email ? <p className="text-sm text-destructive">{errors.email}</p> : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">{t("passwordLabel")}</Label>
                 <Input
                   required
                   className={errors.password ? "border-destructive" : ""}
                   id="password"
-                  placeholder="Enter password (min. 8 characters)"
+                  placeholder={t("passwordPlaceholder")}
                   type="password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
@@ -144,12 +149,12 @@ export default function RegisterPage() {
                 ) : null}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm Password</Label>
+                <Label htmlFor="confirmPassword">{t("confirmPasswordLabel")}</Label>
                 <Input
                   required
                   className={errors.confirmPassword ? "border-destructive" : ""}
                   id="confirmPassword"
-                  placeholder="Confirm your password"
+                  placeholder={t("confirmPasswordPlaceholder")}
                   type="password"
                   value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
@@ -164,14 +169,14 @@ export default function RegisterPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating Account...
+                    {t("creatingAccount")}
                   </>
                 ) : (
-                  "Create Account"
+                  t("createAccountButton")
                 )}
               </Button>
               <div className="text-center text-sm">
-                <span className="text-muted-foreground">Already have an account?</span>{" "}
+                <span className="text-muted-foreground">{t("alreadyHaveAccount")}</span>{" "}
                 <Button
                   className="h-auto p-0"
                   size="sm"
@@ -179,7 +184,7 @@ export default function RegisterPage() {
                   variant="link"
                   onClick={() => router.push("/login")}
                 >
-                  Sign In
+                  {t("signIn")}
                 </Button>
               </div>
             </CardFooter>

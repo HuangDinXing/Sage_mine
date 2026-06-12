@@ -1,6 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -39,6 +40,10 @@ const DEFAULT_METADATA: ThesisMetadataFormData = {
 }
 
 export function ThesisMetadataMode() {
+  const t = useTranslations("thesisEditor.modes")
+  const tShared = useTranslations("thesisEditor.shared")
+  const tCommon = useTranslations("common")
+  const tToasts = useTranslations("toasts")
   const { thesis } = useThesisDataContext()
   const { updateThesisMetadata } = useThesisApi()
   const { toast } = useToast()
@@ -63,13 +68,13 @@ export function ThesisMetadataMode() {
 
     if (success) {
       toast({
-        title: "Metadata Updated",
-        description: "Thesis metadata has been successfully saved",
+        title: tToasts("metadataUpdatedTitle"),
+        description: tToasts("metadataUpdatedDescription"),
       })
     } else {
       toast({
-        title: "Update Failed",
-        description: "Unable to update metadata, please try again later",
+        title: tToasts("updateFailedTitle"),
+        description: tToasts("metadataUpdateFailedDescription"),
         variant: "destructive",
       })
     }
@@ -79,7 +84,7 @@ export function ThesisMetadataMode() {
     return (
       <div className="h-full flex-1 overflow-auto p-4">
         <div className="mx-auto max-w-3xl py-12 text-center">
-          <p className="text-muted-foreground">No thesis loaded</p>
+          <p className="text-muted-foreground">{tShared("noThesisLoaded")}</p>
         </div>
       </div>
     )
@@ -95,11 +100,11 @@ export function ThesisMetadataMode() {
               name="advisor"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Advisor</FormLabel>
+                  <FormLabel>{t("advisorLabel")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter advisor name" {...field} />
+                    <Input placeholder={t("advisorPlaceholder")} {...field} />
                   </FormControl>
-                  <FormDescription>The thesis advisor or supervisor</FormDescription>
+                  <FormDescription>{t("advisorDescription")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -110,11 +115,11 @@ export function ThesisMetadataMode() {
               name="doi"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>DOI</FormLabel>
+                  <FormLabel>{t("doiLabel")}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter DOI" {...field} />
+                    <Input placeholder={t("doiPlaceholder")} {...field} />
                   </FormControl>
-                  <FormDescription>Digital Object Identifier for the thesis</FormDescription>
+                  <FormDescription>{t("doiDescription")}</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -126,9 +131,9 @@ export function ThesisMetadataMode() {
                 name="defense_year"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Defense Year</FormLabel>
+                    <FormLabel>{t("defenseYearLabel")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. 2026" {...field} />
+                      <Input placeholder={t("defenseYearPlaceholder")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -140,9 +145,9 @@ export function ThesisMetadataMode() {
                 name="defense_month"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Defense Month</FormLabel>
+                    <FormLabel>{t("defenseMonthLabel")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. 6" {...field} />
+                      <Input placeholder={t("defenseMonthPlaceholder")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -154,9 +159,9 @@ export function ThesisMetadataMode() {
                 name="defense_day"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Defense Day</FormLabel>
+                    <FormLabel>{t("defenseDayLabel")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. 15" {...field} />
+                      <Input placeholder={t("defenseDayPlaceholder")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -166,7 +171,7 @@ export function ThesisMetadataMode() {
 
             <div className="flex justify-end">
               <Button disabled={form.formState.isSubmitting} type="submit">
-                {form.formState.isSubmitting ? "Saving..." : "Save Metadata"}
+                {form.formState.isSubmitting ? tCommon("saving") : t("saveMetadata")}
               </Button>
             </div>
           </form>

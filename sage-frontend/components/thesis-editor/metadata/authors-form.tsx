@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { GripVertical } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -16,20 +17,26 @@ import { Label } from "@/components/ui/label"
 import { useValidationStore } from "@/store"
 import type { Author } from "@/types/models"
 
-const authorSchema = z.object({
-  id: z.string(),
-  thesis_id: z.string(),
-  name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email").optional().or(z.literal("")),
-})
+type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
-const authorsSchema = z.object({
-  authors: z.array(authorSchema),
-})
+const makeAuthorsSchema = (t: TranslateFn) =>
+  z.object({
+    authors: z.array(
+      z.object({
+        id: z.string(),
+        thesis_id: z.string(),
+        name: z.string().min(1, t("nameRequired")),
+        email: z.string().email(t("invalidEmail")).optional().or(z.literal("")),
+      })
+    ),
+  })
 
-type AuthorsFormData = z.infer<typeof authorsSchema>
+type AuthorsFormData = z.infer<ReturnType<typeof makeAuthorsSchema>>
 
 export function AuthorsForm() {
+  const t = useTranslations("thesisEditor.metadata")
+  const tValidation = useTranslations("validation")
+  const authorsSchema = useMemo(() => makeAuthorsSchema(tValidation), [tValidation])
   const { thesis, addAuthor, removeAuthor, moveAuthor, updateAuthors } = useThesisDataContext()
   const { setErrors, clearErrors } = useValidationStore()
 
@@ -69,12 +76,21 @@ export function AuthorsForm() {
 
     return formErrors.authors.reduce((acc: { type: string; message: string }[], error, index) => {
       if (error?.name)
-        acc.push({ type: "authors", message: `Author ${index + 1}: ${error.name.message}` })
+        acc.push({
+          type: "authors",
+          message: tValidation("authorPrefix", { n: index + 1, message: error.name.message ?? "" }),
+        })
       if (error?.email)
-        acc.push({ type: "authors", message: `Author ${index + 1}: ${error.email.message}` })
+        acc.push({
+          type: "authors",
+          message: tValidation("authorPrefix", {
+            n: index + 1,
+            message: error.email.message ?? "",
+          }),
+        })
       return acc
     }, [])
-  }, [formErrors.authors])
+  }, [formErrors.authors, tValidation])
 
   useEffect(() => {
     // 清除之前的 authors 错误
@@ -98,12 +114,12 @@ export function AuthorsForm() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <GripVertical className="h-4 w-4 cursor-move text-muted-foreground" />
-              <span className="font-medium">Author {index + 1}</span>
+              <span className="font-medium">{t("authorN", { n: index + 1 })}</span>
             </div>
             <ItemActionButtons
               disableRemove={authors.length === 1}
               index={index}
-              removeTooltip="Remove author"
+              removeTooltip={t("removeAuthor")}
               totalItems={authors.length}
               onMoveDown={() => moveAuthor(author.id, "down")}
               onMoveUp={() => moveAuthor(author.id, "up")}
@@ -112,10 +128,10 @@ export function AuthorsForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={`author-name-${author.id}`}>Name *</Label>
+            <Label htmlFor={`author-name-${author.id}`}>{t("nameLabel")}</Label>
             <Input
               id={`author-name-${author.id}`}
-              placeholder="Author Name"
+              placeholder={t("authorNamePlaceholder")}
               {...register(`authors.${index}.name`)}
               className={nameError ? "border-red-500 focus:border-red-500" : ""}
               onBlur={handleBlur}
@@ -124,10 +140,10 @@ export function AuthorsForm() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={`author-email-${author.id}`}>Email</Label>
+            <Label htmlFor={`author-email-${author.id}`}>{t("emailLabel")}</Label>
             <Input
               id={`author-email-${author.id}`}
-              placeholder="author@example.com"
+              placeholder={t("authorEmailPlaceholder")}
               type="email"
               {...register(`authors.${index}.email`)}
               className={emailError ? "border-red-500 focus:border-red-500" : ""}
@@ -138,7 +154,7 @@ export function AuthorsForm() {
         </div>
       )
     },
-    [formErrors.authors, authors.length, register, moveAuthor, removeAuthor, handleBlur]
+    [formErrors.authors, authors.length, register, moveAuthor, removeAuthor, handleBlur, t]
   )
 
   return (
@@ -150,7 +166,7 @@ export function AuthorsForm() {
         renderItem={renderAuthorItem}
         onItemsReorder={updateAuthors}
       />
-      <AddItemButton label="Add Author" tooltip="Add a new author" onClick={addAuthor} />
+      <AddItemButton label={t("addAuthor")} tooltip={t("addAuthorTooltip")} onClick={addAuthor} />
     </div>
   )
 }

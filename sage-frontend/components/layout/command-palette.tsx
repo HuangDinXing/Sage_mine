@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react"
 
-import { Home, Moon, Monitor, Sun } from "lucide-react"
+import { Home, Languages, Moon, Monitor, Sun } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
+import { useRouter } from "next/navigation"
 
 import { SETTINGS_NAV_ITEMS } from "@/components/layout/settings-nav"
 import { useGuardedNavigate } from "@/components/layout/unsaved-changes-guard"
@@ -16,6 +18,8 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command"
+import { setUserLocale } from "@/i18n/actions"
+import { LOCALE_LABELS, locales } from "@/i18n/config"
 
 // Global Ctrl/Cmd+K palette for quick navigation and theme switching.
 // Navigation goes through useGuardedNavigate so the unsaved-changes
@@ -24,6 +28,9 @@ export const CommandPalette = () => {
   const [open, setOpen] = useState(false)
   const navigate = useGuardedNavigate()
   const { setTheme } = useTheme()
+  const router = useRouter()
+  const t = useTranslations("commandPalette")
+  const tNav = useTranslations()
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -45,10 +52,10 @@ export const CommandPalette = () => {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder="Type a command or search..." />
+      <CommandInput placeholder={t("inputPlaceholder")} />
       <CommandList>
-        <CommandEmpty>No results found.</CommandEmpty>
-        <CommandGroup heading="Navigation">
+        <CommandEmpty>{t("noResults")}</CommandEmpty>
+        <CommandGroup heading={t("navigationGroup")}>
           <CommandItem
             onSelect={() => {
               runCommand(() => {
@@ -57,7 +64,7 @@ export const CommandPalette = () => {
             }}
           >
             <Home className="mr-2 h-4 w-4" />
-            Home
+            {t("home")}
           </CommandItem>
           {SETTINGS_NAV_ITEMS.map(item => (
             <CommandItem
@@ -69,12 +76,12 @@ export const CommandPalette = () => {
               }}
             >
               <item.icon className="mr-2 h-4 w-4" />
-              {item.title}
+              {tNav(item.titleKey)}
             </CommandItem>
           ))}
         </CommandGroup>
         <CommandSeparator />
-        <CommandGroup heading="Theme">
+        <CommandGroup heading={t("themeGroup")}>
           <CommandItem
             onSelect={() => {
               runCommand(() => {
@@ -83,7 +90,7 @@ export const CommandPalette = () => {
             }}
           >
             <Sun className="mr-2 h-4 w-4" />
-            Light
+            {t("themeLight")}
           </CommandItem>
           <CommandItem
             onSelect={() => {
@@ -93,7 +100,7 @@ export const CommandPalette = () => {
             }}
           >
             <Moon className="mr-2 h-4 w-4" />
-            Dark
+            {t("themeDark")}
           </CommandItem>
           <CommandItem
             onSelect={() => {
@@ -103,8 +110,26 @@ export const CommandPalette = () => {
             }}
           >
             <Monitor className="mr-2 h-4 w-4" />
-            System
+            {t("themeSystem")}
           </CommandItem>
+        </CommandGroup>
+        <CommandSeparator />
+        <CommandGroup heading={t("language")}>
+          {locales.map(locale => (
+            <CommandItem
+              key={locale}
+              onSelect={() => {
+                runCommand(() => {
+                  void setUserLocale(locale).then(() => {
+                    router.refresh()
+                  })
+                })
+              }}
+            >
+              <Languages className="mr-2 h-4 w-4" />
+              {LOCALE_LABELS[locale]}
+            </CommandItem>
+          ))}
         </CommandGroup>
       </CommandList>
     </CommandDialog>

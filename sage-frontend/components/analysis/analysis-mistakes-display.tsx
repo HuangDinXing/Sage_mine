@@ -1,6 +1,7 @@
 import React, { useMemo } from "react"
 
 import { AlertCircle, Bot, Brain, GraduationCap, Search } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import {
   Accordion,
@@ -21,22 +22,22 @@ const getMistakeKey = (mistake: ThesisMistake, index: number): string => {
 
 const SOURCE_CONFIG: Record<
   MistakeSource,
-  { label: string; icon: React.ReactNode; className: string }
+  { labelKey: string; icon: React.ReactNode; className: string }
 > = {
   agent: {
-    label: "Agent",
+    labelKey: "sourceAgent",
     icon: <Bot className="h-3 w-3" />,
     className:
       "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
   },
   pure_llm: {
-    label: "LLM",
+    labelKey: "sourceLlm",
     icon: <Brain className="h-3 w-3" />,
     className:
       "border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800 dark:bg-purple-950 dark:text-purple-300",
   },
   liang_adapted_baseline: {
-    label: "Liang-adapted",
+    labelKey: "sourceLiangAdapted",
     icon: <GraduationCap className="h-3 w-3" />,
     className:
       "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
@@ -44,18 +45,20 @@ const SOURCE_CONFIG: Record<
 }
 
 const SourceBadge = ({ source }: { source: MistakeSource }) => {
+  const t = useTranslations("analysis")
   const config = SOURCE_CONFIG[source]
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${config.className}`}
     >
       {config.icon}
-      {config.label}
+      {t(config.labelKey)}
     </span>
   )
 }
 
 const MistakeList = ({ mistakes }: { mistakes: ThesisMistake[] }) => {
+  const t = useTranslations("analysis")
   return (
     <Accordion type="single" collapsible className="space-y-2">
       {mistakes.map((mistake, index) => {
@@ -66,7 +69,7 @@ const MistakeList = ({ mistakes }: { mistakes: ThesisMistake[] }) => {
               <div className="flex w-full items-center justify-between gap-3 text-left">
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="w-fit truncate font-mono text-xs">
+                    <Badge variant="outline" className="w-fit truncate text-xs">
                       {mistake.location}
                     </Badge>
                     <SourceBadge source={mistake.source} />
@@ -80,14 +83,14 @@ const MistakeList = ({ mistakes }: { mistakes: ThesisMistake[] }) => {
             <AccordionContent>
               <div className="space-y-4 border-t pt-4">
                 <div>
-                  <h4 className="mb-2 font-medium text-foreground">Explanation:</h4>
+                  <h4 className="mb-2 font-medium text-foreground">{t("explanationLabel")}</h4>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {mistake.explanation}
                   </p>
                 </div>
                 <Separator />
                 <div>
-                  <h4 className="mb-2 font-medium text-foreground">Suggestion:</h4>
+                  <h4 className="mb-2 font-medium text-foreground">{t("suggestionLabel")}</h4>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {mistake.suggestion}
                   </p>
@@ -114,6 +117,7 @@ export const MistakesByRuleType = ({
   expandedValues,
   onExpandedChange,
 }: MistakesByRuleTypeProps) => {
+  const t = useTranslations("analysis")
   const groupedMistakes = useMemo(() => {
     const groups: Record<string, ThesisMistake[]> = {}
     mistakes.forEach(mistake => {
@@ -138,7 +142,7 @@ export const MistakesByRuleType = ({
         <CardContent className="flex min-h-[200px] items-center justify-center p-6">
           <div className="text-center text-muted-foreground">
             <Search className="mx-auto mb-3 h-12 w-12" />
-            <p>No matching mistakes</p>
+            <p>{t("noMatchingMistakes")}</p>
           </div>
         </CardContent>
       </Card>

@@ -1,6 +1,7 @@
 "use client"
 
 import { GraduationCap, Home } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -22,6 +23,7 @@ import {
 
 export function AppSidebar() {
   const pathname = usePathname()
+  const t = useTranslations()
 
   return (
     <Sidebar collapsible="icon" variant="inset">
@@ -35,7 +37,7 @@ export function AppSidebar() {
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">Sage</span>
-                  <span className="truncate text-xs">Academic AI Agent</span>
+                  <span className="truncate text-xs">{t("nav.appSubtitle")}</span>
                 </div>
               </Link>
             </SidebarMenuButton>
@@ -48,10 +50,10 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton asChild isActive={pathname === "/"} tooltip="Home">
+                <SidebarMenuButton asChild isActive={pathname === "/"} tooltip={t("nav.home")}>
                   <Link href="/">
                     <Home />
-                    <span>Home</span>
+                    <span>{t("nav.home")}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -60,15 +62,19 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Settings</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("nav.settings")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {SETTINGS_NAV_ITEMS.map(item => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href} tooltip={item.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.href}
+                    tooltip={t(item.titleKey)}
+                  >
                     <Link href={item.href}>
                       <item.icon />
-                      <span>{item.title}</span>
+                      <span>{t(item.titleKey)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

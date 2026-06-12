@@ -1,9 +1,10 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, Upload } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -20,14 +21,22 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useImagesApi } from "@/hooks/images/use-images-api"
 
-const uploadImageSchema = z.object({
-  file: z.instanceof(File, { message: "Please select an image file" }),
-  alt: z.string().min(1, "Alt text is required"),
-})
+type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
-type UploadImageFormData = z.infer<typeof uploadImageSchema>
+const makeUploadImageSchema = (t: TranslateFn) =>
+  z.object({
+    file: z.instanceof(File, { message: t("selectImageFile") }),
+    alt: z.string().min(1, t("altTextRequired")),
+  })
+
+type UploadImageFormData = z.infer<ReturnType<typeof makeUploadImageSchema>>
 
 export const UploadImageDialog = () => {
+  const t = useTranslations("thesisEditor.modes")
+  const tShared = useTranslations("thesisEditor.shared")
+  const tCommon = useTranslations("common")
+  const tValidation = useTranslations("validation")
+  const uploadImageSchema = useMemo(() => makeUploadImageSchema(tValidation), [tValidation])
   const { thesis } = useThesisDataContext()
   const { createImage, isCreateLoading } = useImagesApi()
   const [open, setOpen] = useState(false)
@@ -86,16 +95,16 @@ export const UploadImageDialog = () => {
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
           <Upload className="mr-2 h-4 w-4" />
-          Upload Image
+          {t("uploadImage")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Upload Image</DialogTitle>
+          <DialogTitle>{t("uploadImage")}</DialogTitle>
         </DialogHeader>
         <form className="space-y-4 py-4" onSubmit={form.handleSubmit(handleSubmit)}>
           <div className="space-y-2">
-            <Label htmlFor="image-upload">Select Image File *</Label>
+            <Label htmlFor="image-upload">{t("selectImageFile")}</Label>
             <Input
               accept="image/*"
               className="cursor-pointer"
@@ -108,10 +117,10 @@ export const UploadImageDialog = () => {
             ) : null}
           </div>
           <div className="space-y-2">
-            <Label htmlFor="upload-alt">Alt Text *</Label>
+            <Label htmlFor="upload-alt">{tShared("altTextLabel")}</Label>
             <Input
               id="upload-alt"
-              placeholder="Description of the image"
+              placeholder={t("imageAltPlaceholder")}
               {...form.register("alt")}
               className={form.formState.errors.alt ? "border-red-500 focus:border-red-500" : ""}
             />
@@ -121,7 +130,7 @@ export const UploadImageDialog = () => {
           </div>
           {selectedFile ? (
             <div className="mt-4 text-sm text-muted-foreground">
-              Selected file: {selectedFile.name}
+              {t("selectedFile", { name: selectedFile.name })}
             </div>
           ) : null}
           <div className="mt-4 flex justify-end gap-2">
@@ -131,18 +140,18 @@ export const UploadImageDialog = () => {
               variant="outline"
               onClick={handleClose}
             >
-              Cancel
+              {tCommon("cancel")}
             </Button>
             <Button disabled={!isFormValid || isCreateLoading} type="submit">
               {isCreateLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Uploading...
+                  {t("uploading")}
                 </>
               ) : (
                 <>
                   <Upload className="mr-2 h-4 w-4" />
-                  Upload Image
+                  {t("uploadImage")}
                 </>
               )}
             </Button>

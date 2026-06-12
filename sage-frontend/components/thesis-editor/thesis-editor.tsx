@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo } from "react"
 
+import { useTranslations } from "next-intl"
+
 import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
 import { DiffEditor } from "@/components/thesis-editor/core/diff-editor"
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
@@ -33,6 +35,7 @@ export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
 )
 
 function ThesisEditorContent() {
+  const t = useTranslations("thesisEditor.shared")
   const { thesis, isLoading, error, handleSave } = useThesisDataContext()
   const { leftSideTab, rightSideTab } = useEditorStore()
 
@@ -86,7 +89,7 @@ function ThesisEditorContent() {
   }, [rightSideTab, thesis])
 
   if (isLoading && !thesis) {
-    return <LoadingState message="Loading thesis..." />
+    return <LoadingState message={t("loadingThesis")} />
   }
 
   if (error && !thesis) {
@@ -94,7 +97,7 @@ function ThesisEditorContent() {
   }
 
   if (!thesis) {
-    return <LoadingState message="Please select a thesis to edit" />
+    return <LoadingState message={t("selectThesisToEdit")} />
   }
 
   return (

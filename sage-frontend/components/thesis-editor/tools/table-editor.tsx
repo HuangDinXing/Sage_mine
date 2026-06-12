@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { AlignCenter, AlignLeft, AlignRight, Plus, TableIcon, Trash2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -37,18 +38,20 @@ export function TableEditor({
   trigger,
   onInsert,
 }: TableEditorProps) {
+  const t = useTranslations("thesisEditor.tools")
+  const tCommon = useTranslations("common")
   const [internalOpen, setInternalOpen] = useState(false)
   const [numRows, setNumRows] = useState(3)
   const [numCols, setNumCols] = useState(3)
   const [tableData, setTableData] = useState<TableData>({
-    headers: ["Header 1", "Header 2", "Header 3"],
+    headers: [t("headerN", { n: 1 }), t("headerN", { n: 2 }), t("headerN", { n: 3 })],
     rows: [
-      ["Cell 1", "Cell 2", "Cell 3"],
-      ["Cell 4", "Cell 5", "Cell 6"],
+      [t("cellN", { n: 1 }), t("cellN", { n: 2 }), t("cellN", { n: 3 })],
+      [t("cellN", { n: 4 }), t("cellN", { n: 5 }), t("cellN", { n: 6 })],
     ],
     alignments: ["left", "left", "left"],
   })
-  const [caption, setCaption] = useState("Table Caption")
+  const [caption, setCaption] = useState(t("tableCaptionDefault"))
   const [label, setLabel] = useState("table-1")
 
   // Use controlled open state if provided, otherwise use internal state
@@ -58,13 +61,13 @@ export function TableEditor({
   const initializeTable = () => {
     const headers = Array(numCols)
       .fill("")
-      .map((_, i) => `Header ${i + 1}`)
+      .map((_, i) => t("headerN", { n: i + 1 }))
     const rows = Array(numRows - 1)
       .fill("")
       .map((_, rowIndex) =>
         Array(numCols)
           .fill("")
-          .map((_, colIndex) => `Cell ${rowIndex * numCols + colIndex + 1}`)
+          .map((_, colIndex) => t("cellN", { n: rowIndex * numCols + colIndex + 1 }))
       )
     const alignments: Alignment[] = Array(numCols)
       .fill(0)
@@ -175,7 +178,7 @@ export function TableEditor({
         setOpen(newOpen)
         if (newOpen) {
           initializeTable()
-          setCaption("Table Caption")
+          setCaption(t("tableCaptionDefault"))
           setLabel("table-1")
         }
       }}
@@ -183,21 +186,21 @@ export function TableEditor({
       {/* Use custom trigger if provided, otherwise use default */}
       <DialogTrigger asChild>
         {trigger ?? (
-          <Button className="h-8 w-8 p-0" size="sm" title="Insert Table" variant="ghost">
+          <Button className="h-8 w-8 p-0" size="sm" title={t("insertTable")} variant="ghost">
             <TableIcon className="h-4 w-4" />
-            <span className="sr-only">Insert Table</span>
+            <span className="sr-only">{t("insertTable")}</span>
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-[700px]">
         <DialogHeader>
-          <DialogTitle>Insert Table</DialogTitle>
+          <DialogTitle>{t("insertTable")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div className="flex items-center gap-4">
             <div className="flex-1 space-y-2">
-              <Label htmlFor="num-rows">Rows</Label>
+              <Label htmlFor="num-rows">{t("rowsLabel")}</Label>
               <Input
                 id="num-rows"
                 max="10"
@@ -208,7 +211,7 @@ export function TableEditor({
               />
             </div>
             <div className="flex-1 space-y-2">
-              <Label htmlFor="num-cols">Columns</Label>
+              <Label htmlFor="num-cols">{t("columnsLabel")}</Label>
               <Input
                 id="num-cols"
                 max="10"
@@ -219,7 +222,7 @@ export function TableEditor({
               />
             </div>
             <Button className="mt-8" onClick={initializeTable}>
-              Initialize
+              {t("initialize")}
             </Button>
           </div>
 
@@ -327,7 +330,7 @@ export function TableEditor({
                     <td className="p-2" colSpan={tableData.headers.length + 2}>
                       <Button className="w-full" variant="ghost" onClick={addRow}>
                         <Plus className="mr-2 h-4 w-4" />
-                        Add Row
+                        {t("addRow")}
                       </Button>
                     </td>
                   </tr>
@@ -338,16 +341,16 @@ export function TableEditor({
 
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="table-caption">Caption</Label>
+              <Label htmlFor="table-caption">{t("captionLabel")}</Label>
               <Input
                 id="table-caption"
-                placeholder="Table Caption"
+                placeholder={t("tableCaptionDefault")}
                 value={caption}
                 onChange={e => setCaption(e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="table-label">Label</Label>
+              <Label htmlFor="table-label">{t("labelLabel")}</Label>
               <div className="flex items-center gap-1">
                 <span className="text-sm text-muted-foreground">tbl:</span>
                 <Input
@@ -362,9 +365,9 @@ export function TableEditor({
 
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={() => setOpen(false)}>
-              Cancel
+              {tCommon("cancel")}
             </Button>
-            <Button onClick={handleInsert}>Insert Table</Button>
+            <Button onClick={handleInsert}>{t("insertTable")}</Button>
           </div>
         </div>
       </DialogContent>

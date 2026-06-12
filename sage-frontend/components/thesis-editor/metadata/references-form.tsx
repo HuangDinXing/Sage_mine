@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
 import { GripVertical } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -24,31 +25,38 @@ import { Textarea } from "@/components/ui/textarea"
 import { useThesisStore, useValidationStore } from "@/store"
 import type { Reference } from "@/types/models"
 
-const referenceSchema = z.object({
-  id: z.string(),
-  thesis_id: z.string(),
-  cite_key: z.string().min(1, "Cite key is required"),
-  entry_type: z.string().min(1, "Entry type is required"),
-  title: z.string().optional(),
-  author: z.string().optional(),
-  year: z.number().optional(),
-  journal: z.string().optional(),
-  volume: z.string().optional(),
-  number: z.string().optional(),
-  pages: z.string().optional(),
-  publisher: z.string().optional(),
-  booktitle: z.string().optional(),
-  url: z.string().optional(),
-  note: z.string().optional(),
-})
+type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
-const referencesSchema = z.object({
-  references: z.array(referenceSchema),
-})
+const makeReferenceSchema = (t: TranslateFn) =>
+  z.object({
+    id: z.string(),
+    thesis_id: z.string(),
+    cite_key: z.string().min(1, t("citeKeyRequired")),
+    entry_type: z.string().min(1, t("entryTypeRequired")),
+    title: z.string().optional(),
+    author: z.string().optional(),
+    year: z.number().optional(),
+    journal: z.string().optional(),
+    volume: z.string().optional(),
+    number: z.string().optional(),
+    pages: z.string().optional(),
+    publisher: z.string().optional(),
+    booktitle: z.string().optional(),
+    url: z.string().optional(),
+    note: z.string().optional(),
+  })
 
-type ReferencesFormData = z.infer<typeof referencesSchema>
+const makeReferencesSchema = (t: TranslateFn) =>
+  z.object({
+    references: z.array(makeReferenceSchema(t)),
+  })
+
+type ReferencesFormData = z.infer<ReturnType<typeof makeReferencesSchema>>
 
 export function ReferencesForm() {
+  const t = useTranslations("thesisEditor.metadata")
+  const tValidation = useTranslations("validation")
+  const referencesSchema = useMemo(() => makeReferencesSchema(tValidation), [tValidation])
   const { thesis, addReference, removeReference, moveReference, updateReferences } =
     useThesisDataContext()
   const { setErrors, clearErrors } = useValidationStore()
@@ -128,18 +136,24 @@ export function ReferencesForm() {
         if (error?.cite_key)
           acc.push({
             type: "references",
-            message: `Reference ${index + 1}: ${error.cite_key.message}`,
+            message: tValidation("referencePrefix", {
+              n: index + 1,
+              message: error.cite_key.message ?? "",
+            }),
           })
         if (error?.entry_type)
           acc.push({
             type: "references",
-            message: `Reference ${index + 1}: ${error.entry_type.message}`,
+            message: tValidation("referencePrefix", {
+              n: index + 1,
+              message: error.entry_type.message ?? "",
+            }),
           })
         return acc
       },
       []
     )
-  }, [formErrors.references])
+  }, [formErrors.references, tValidation])
 
   useEffect(() => {
     // 清除之前的 references 错误
@@ -174,12 +188,12 @@ export function ReferencesForm() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <GripVertical className="h-4 w-4 cursor-move text-muted-foreground" />
-              <span className="font-medium">Reference {index + 1}</span>
+              <span className="font-medium">{t("referenceN", { n: index + 1 })}</span>
             </div>
             <ItemActionButtons
               disableRemove={references.length === 1}
               index={index}
-              removeTooltip="Remove reference"
+              removeTooltip={t("removeReference")}
               totalItems={references.length}
               onMoveDown={() => moveReference(reference.id, "down")}
               onMoveUp={() => moveReference(reference.id, "up")}
@@ -189,7 +203,7 @@ export function ReferencesForm() {
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor={`reference-entry-type-${reference.id}`}>Entry Type *</Label>
+              <Label htmlFor={`reference-entry-type-${reference.id}`}>{t("entryTypeLabel")}</Label>
               <Select
                 value={reference.entry_type || ""}
                 onValueChange={value => handleReferenceFieldChange(index, "entry_type", value)}
@@ -197,16 +211,16 @@ export function ReferencesForm() {
                 <SelectTrigger
                   className={entryTypeError ? "border-red-500 focus:border-red-500" : ""}
                 >
-                  <SelectValue placeholder="Select entry type" />
+                  <SelectValue placeholder={t("selectEntryType")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="article">Article</SelectItem>
-                  <SelectItem value="book">Book</SelectItem>
-                  <SelectItem value="inproceedings">Conference Paper</SelectItem>
-                  <SelectItem value="incollection">Book Chapter</SelectItem>
-                  <SelectItem value="thesis">Thesis</SelectItem>
-                  <SelectItem value="techreport">Technical Report</SelectItem>
-                  <SelectItem value="misc">Miscellaneous</SelectItem>
+                  <SelectItem value="article">{t("entryTypeArticle")}</SelectItem>
+                  <SelectItem value="book">{t("entryTypeBook")}</SelectItem>
+                  <SelectItem value="inproceedings">{t("entryTypeInproceedings")}</SelectItem>
+                  <SelectItem value="incollection">{t("entryTypeIncollection")}</SelectItem>
+                  <SelectItem value="thesis">{t("entryTypeThesis")}</SelectItem>
+                  <SelectItem value="techreport">{t("entryTypeTechreport")}</SelectItem>
+                  <SelectItem value="misc">{t("entryTypeMisc")}</SelectItem>
                 </SelectContent>
               </Select>
               {entryTypeError ? (
@@ -215,10 +229,10 @@ export function ReferencesForm() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-cite-key-${reference.id}`}>Citation Key *</Label>
+              <Label htmlFor={`reference-cite-key-${reference.id}`}>{t("citeKeyLabel")}</Label>
               <Input
                 id={`reference-cite-key-${reference.id}`}
-                placeholder="smith2023"
+                placeholder={t("citeKeyPlaceholder")}
                 {...register(`references.${index}.cite_key`)}
                 className={citeKeyError ? "border-red-500 focus:border-red-500" : ""}
                 onBlur={handleBlur}
@@ -229,30 +243,30 @@ export function ReferencesForm() {
             </div>
 
             <div className="col-span-full space-y-2">
-              <Label htmlFor={`reference-title-${reference.id}`}>Title</Label>
+              <Label htmlFor={`reference-title-${reference.id}`}>{t("refTitleLabel")}</Label>
               <Input
                 id={`reference-title-${reference.id}`}
-                placeholder="Title of the work"
+                placeholder={t("refTitlePlaceholder")}
                 value={reference.title ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "title", e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-author-${reference.id}`}>Author</Label>
+              <Label htmlFor={`reference-author-${reference.id}`}>{t("refAuthorLabel")}</Label>
               <Input
                 id={`reference-author-${reference.id}`}
-                placeholder="Author Name"
+                placeholder={t("authorNamePlaceholder")}
                 value={reference.author ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "author", e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-year-${reference.id}`}>Year</Label>
+              <Label htmlFor={`reference-year-${reference.id}`}>{t("yearLabel")}</Label>
               <Input
                 id={`reference-year-${reference.id}`}
-                placeholder="2023"
+                placeholder={t("yearPlaceholder")}
                 type="number"
                 value={reference.year ?? ""}
                 onChange={e =>
@@ -266,70 +280,70 @@ export function ReferencesForm() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-journal-${reference.id}`}>Journal</Label>
+              <Label htmlFor={`reference-journal-${reference.id}`}>{t("journalLabel")}</Label>
               <Input
                 id={`reference-journal-${reference.id}`}
-                placeholder="Journal Name"
+                placeholder={t("journalPlaceholder")}
                 value={reference.journal ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "journal", e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-volume-${reference.id}`}>Volume</Label>
+              <Label htmlFor={`reference-volume-${reference.id}`}>{t("volumeLabel")}</Label>
               <Input
                 id={`reference-volume-${reference.id}`}
-                placeholder="Volume number"
+                placeholder={t("volumePlaceholder")}
                 value={reference.volume ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "volume", e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-number-${reference.id}`}>Number</Label>
+              <Label htmlFor={`reference-number-${reference.id}`}>{t("numberLabel")}</Label>
               <Input
                 id={`reference-number-${reference.id}`}
-                placeholder="Issue number"
+                placeholder={t("numberPlaceholder")}
                 value={reference.number ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "number", e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-pages-${reference.id}`}>Pages</Label>
+              <Label htmlFor={`reference-pages-${reference.id}`}>{t("pagesLabel")}</Label>
               <Input
                 id={`reference-pages-${reference.id}`}
-                placeholder="1-10"
+                placeholder={t("pagesPlaceholder")}
                 value={reference.pages ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "pages", e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-publisher-${reference.id}`}>Publisher</Label>
+              <Label htmlFor={`reference-publisher-${reference.id}`}>{t("publisherLabel")}</Label>
               <Input
                 id={`reference-publisher-${reference.id}`}
-                placeholder="Publisher Name"
+                placeholder={t("publisherPlaceholder")}
                 value={reference.publisher ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "publisher", e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor={`reference-booktitle-${reference.id}`}>Book Title</Label>
+              <Label htmlFor={`reference-booktitle-${reference.id}`}>{t("booktitleLabel")}</Label>
               <Input
                 id={`reference-booktitle-${reference.id}`}
-                placeholder="Conference or book title"
+                placeholder={t("booktitlePlaceholder")}
                 value={reference.booktitle ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "booktitle", e.target.value)}
               />
             </div>
 
             <div className="col-span-full space-y-2">
-              <Label htmlFor={`reference-url-${reference.id}`}>URL</Label>
+              <Label htmlFor={`reference-url-${reference.id}`}>{t("urlLabel")}</Label>
               <Input
                 id={`reference-url-${reference.id}`}
-                placeholder="https://example.com"
+                placeholder={t("urlPlaceholder")}
                 type="url"
                 value={reference.url ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "url", e.target.value)}
@@ -337,10 +351,10 @@ export function ReferencesForm() {
             </div>
 
             <div className="col-span-full space-y-2">
-              <Label htmlFor={`reference-note-${reference.id}`}>Note</Label>
+              <Label htmlFor={`reference-note-${reference.id}`}>{t("noteLabel")}</Label>
               <Textarea
                 id={`reference-note-${reference.id}`}
-                placeholder="Additional notes or comments"
+                placeholder={t("notePlaceholder")}
                 value={reference.note ?? ""}
                 onChange={e => handleReferenceFieldChange(index, "note", e.target.value)}
               />
@@ -357,6 +371,7 @@ export function ReferencesForm() {
       moveReference,
       removeReference,
       handleReferenceFieldChange,
+      t,
     ]
   )
 
@@ -369,7 +384,11 @@ export function ReferencesForm() {
         renderItem={renderReferenceItem}
         onItemsReorder={updateReferences}
       />
-      <AddItemButton label="Add Reference" tooltip="Add a new reference" onClick={addReference} />
+      <AddItemButton
+        label={t("addReference")}
+        tooltip={t("addReferenceTooltip")}
+        onClick={addReference}
+      />
     </div>
   )
 }

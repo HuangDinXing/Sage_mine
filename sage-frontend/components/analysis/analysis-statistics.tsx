@@ -1,4 +1,5 @@
 import { AlertCircle, BarChart3, Calculator, TrendingUp } from "lucide-react"
+import { useTranslations } from "next-intl"
 import {
   Bar,
   BarChart,
@@ -32,13 +33,21 @@ interface CustomTooltipProps {
   payload?: TooltipPayloadItem[]
 }
 
+const renderTooltipStrong = (chunks: React.ReactNode): React.ReactNode => (
+  <span className="font-semibold text-foreground">{chunks}</span>
+)
+
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
+  const t = useTranslations("analysis")
   if (active && payload && payload.length > 0) {
     return (
       <div className="rounded-lg border bg-background p-3 shadow-lg">
         <p className="font-medium">{payload[0].payload.name}</p>
         <p className="text-sm text-muted-foreground">
-          Count: <span className="font-semibold text-foreground">{payload[0].value}</span>
+          {t.rich("chartTooltipCount", {
+            value: payload[0].value,
+            strong: renderTooltipStrong,
+          })}
         </p>
       </div>
     )
@@ -52,6 +61,7 @@ export interface StatisticsCardsProps {
 }
 
 export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) => {
+  const t = useTranslations("analysis")
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Card
@@ -61,12 +71,12 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         <CardHeader className="pb-3">
           <CardDescription className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4" />
-            Total Mistakes
+            {t("totalMistakes")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="text-3xl font-bold">{stats.totalMistakes}</div>
-          <p className="mt-1 text-xs text-muted-foreground">Click to view all</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("clickToViewAll")}</p>
         </CardContent>
       </Card>
 
@@ -74,7 +84,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         <CardHeader className="pb-3">
           <CardDescription className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
-            Mistake Types
+            {t("mistakeTypes")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -89,7 +99,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         <CardHeader className="pb-3">
           <CardDescription className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4" />
-            Most Common (Top 3)
+            {t("mostCommon")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -106,7 +116,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Click to filter these three</p>
+          <p className="mt-2 text-xs text-muted-foreground">{t("clickToFilterTopThree")}</p>
         </CardContent>
       </Card>
 
@@ -114,7 +124,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         <CardHeader className="pb-3">
           <CardDescription className="flex items-center gap-2">
             <Calculator className="h-4 w-4" />
-            Avg. per Type
+            {t("avgPerType")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -141,6 +151,7 @@ export const InteractiveBarChart = ({
   selectedTypes,
   onBarClick,
 }: InteractiveBarChartProps) => {
+  const t = useTranslations("analysis")
   const topData = data.slice(0, 10)
 
   const handleBarClick = (barData: BarClickData) => {
@@ -152,9 +163,9 @@ export const InteractiveBarChart = ({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <BarChart3 className="h-5 w-5" />
-          Top 10 Mistake Type Distribution
+          {t("topTenDistribution")}
         </CardTitle>
-        <CardDescription>Click on bars to filter by mistake type</CardDescription>
+        <CardDescription>{t("chartClickHint")}</CardDescription>
       </CardHeader>
       <CardContent>
         <ResponsiveContainer width="100%" height={400}>

@@ -1,6 +1,6 @@
 export { LoadingState, AnalysisContent } from "./analysis-page-states"
 
-export { HeaderActions, FALLBACK_TITLE } from "./analysis-header"
+export { HeaderActions } from "./analysis-header"
 
 export { AnalysisPageHeader } from "./layout/page-header"
 

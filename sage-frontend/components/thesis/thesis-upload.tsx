@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { FileText, Upload, X } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import {
   AlertDialog,
@@ -32,6 +33,9 @@ interface ThesisUploadProps {
 }
 
 export function ThesisUpload({ trigger }: ThesisUploadProps) {
+  const t = useTranslations("home")
+  const tCommon = useTranslations("common")
+  const tToasts = useTranslations("toasts")
   const [open, setOpen] = useState(false)
   const [showReminder, setShowReminder] = useState(false)
   const [countdown, setCountdown] = useState(0)
@@ -65,12 +69,12 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
     const fileExtension = `.${file.name.split(".").pop()?.toLowerCase()}`
 
     if (!acceptedTypes.includes(fileExtension)) {
-      return `Please select a valid file type (${acceptedTypes.join(", ")})`
+      return tToasts("invalidFileType", { types: acceptedTypes.join(", ") })
     }
 
     const maxSizeInBytes = maxSizeInMB * BYTES_PER_MB
     if (file.size > maxSizeInBytes) {
-      return `File size must be less than ${maxSizeInMB}MB`
+      return tToasts("fileTooLarge", { maxSize: maxSizeInMB })
     }
 
     return null
@@ -80,7 +84,7 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
     const error = validateFile(file)
     if (error) {
       toast({
-        title: "Invalid file",
+        title: tToasts("invalidFileTitle"),
         description: error,
         variant: "destructive",
       })
@@ -128,8 +132,8 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
       setShowReminder(true)
     } else {
       toast({
-        title: "Upload failed",
-        description: "There was an error uploading your thesis. Please try again.",
+        title: tToasts("uploadFailedTitle"),
+        description: tToasts("uploadFailedDescription"),
         variant: "destructive",
       })
     }
@@ -164,7 +168,7 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
   const defaultTrigger = (
     <Button className="gap-2" variant="outline">
       <Upload className="h-4 w-4" />
-      Upload Thesis
+      {t("uploadThesis")}
     </Button>
   )
 
@@ -173,16 +177,16 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
       <AlertDialog open={showReminder} onOpenChange={setShowReminder}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>論文轉換進行中</AlertDialogTitle>
+            <AlertDialogTitle>{t("conversionReminderTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              您的論文已成功上傳，目前正在背景進行格式轉換。
+              {t("conversionReminderLine1")}
               <br />
-              轉換完成後，請進入編輯器確認並手動修正可能因轉換產生的格式錯誤。
+              {t("conversionReminderLine2")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction disabled={countdown > 0} onClick={() => setShowReminder(false)}>
-              {countdown > 0 ? `我知道了 (${countdown})` : "我知道了"}
+              {countdown > 0 ? t("gotItCountdown", { countdown }) : t("gotIt")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -191,10 +195,9 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
         <DialogTrigger asChild>{trigger ?? defaultTrigger}</DialogTrigger>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Upload Thesis Document</DialogTitle>
+            <DialogTitle>{t("uploadDialogTitle")}</DialogTitle>
             <DialogDescription>
-              Upload a DOCX or PDF file to create a new thesis. Maximum file size is {maxSizeInMB}
-              MB.
+              {t("uploadDialogDescription", { maxSize: maxSizeInMB })}
             </DialogDescription>
           </DialogHeader>
 
@@ -256,10 +259,10 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
                   </div>
                   <div className="space-y-1">
                     <p className="text-sm font-medium">
-                      {isDragOver ? "Drop your file here" : "Choose a file or drag and drop"}
+                      {isDragOver ? t("dropFileHere") : t("chooseFile")}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Supports DOCX and PDF files up to {maxSizeInMB}MB
+                      {t("supportedFiles", { maxSize: maxSizeInMB })}
                     </p>
                   </div>
                 </div>
@@ -270,18 +273,20 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
             {isUploadLoading ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span>Uploading...</span>
+                  <span>{t("uploading")}</span>
                   {uploadProgress ? (
                     <span>{uploadProgress.percentage}%</span>
                   ) : (
-                    <span>Processing file</span>
+                    <span>{t("processingFile")}</span>
                   )}
                 </div>
                 <Progress className="w-full" value={uploadProgress?.percentage ?? 0} />
                 {uploadProgress ? (
                   <div className="text-xs text-muted-foreground">
-                    {formatFileSize(uploadProgress.loaded)} of{" "}
-                    {formatFileSize(uploadProgress.total)}
+                    {t("uploadedOfTotal", {
+                      loaded: formatFileSize(uploadProgress.loaded),
+                      total: formatFileSize(uploadProgress.total),
+                    })}
                   </div>
                 ) : null}
               </div>
@@ -290,7 +295,7 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
 
           <DialogFooter className="gap-2">
             <Button disabled={isUploadLoading} variant="outline" onClick={handleCancel}>
-              Cancel
+              {tCommon("cancel")}
             </Button>
             <Button
               className="gap-2"
@@ -300,12 +305,12 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
               {isUploadLoading ? (
                 <>
                   <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Uploading...
+                  {t("uploading")}
                 </>
               ) : (
                 <>
                   <Upload className="h-4 w-4" />
-                  Upload
+                  {t("upload")}
                 </>
               )}
             </Button>

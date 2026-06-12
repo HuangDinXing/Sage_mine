@@ -3,6 +3,8 @@
 import type { ReactNode } from "react"
 import { Component } from "react"
 
+import { useTranslations } from "next-intl"
+
 interface ErrorBoundaryProps {
   children: ReactNode
   fallback?: ReactNode
@@ -12,6 +14,26 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean
   error?: Error
+}
+
+// Functional fallback so we can use the useTranslations hook (not available in class components)
+function DefaultErrorFallback({ error, onRetry }: { error?: Error; onRetry: () => void }) {
+  const t = useTranslations("thesisEditor.shared")
+
+  return (
+    <div className="flex h-32 items-center justify-center rounded border border-red-200 bg-red-50 p-4">
+      <div className="text-center">
+        <p className="font-medium text-red-800">{t("somethingWentWrong")}</p>
+        <p className="text-sm text-red-600">{error?.message}</p>
+        <button
+          className="mt-2 rounded bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700"
+          onClick={onRetry}
+        >
+          {t("tryAgain")}
+        </button>
+      </div>
+    </div>
+  )
 }
 
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
@@ -35,18 +57,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       }
 
       return (
-        <div className="flex h-32 items-center justify-center rounded border border-red-200 bg-red-50 p-4">
-          <div className="text-center">
-            <p className="font-medium text-red-800">Something went wrong</p>
-            <p className="text-sm text-red-600">{this.state.error?.message}</p>
-            <button
-              className="mt-2 rounded bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700"
-              onClick={() => this.setState({ hasError: false, error: undefined })}
-            >
-              Try again
-            </button>
-          </div>
-        </div>
+        <DefaultErrorFallback
+          error={this.state.error}
+          onRetry={() => this.setState({ hasError: false, error: undefined })}
+        />
       )
     }
 

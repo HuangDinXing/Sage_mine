@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 
+import { useTranslations } from "next-intl"
+
 import { useRouter } from "next/navigation"
 
 import {
@@ -43,6 +45,7 @@ export const UnsavedChangesProvider = ({ children }: { children: React.ReactNode
   const dirtyRef = useRef(false)
   const [pendingHref, setPendingHref] = useState<string | null>(null)
   const router = useRouter()
+  const t = useTranslations("nav")
 
   useEffect(() => {
     const handleClickCapture = (event: MouseEvent) => {
@@ -107,14 +110,12 @@ export const UnsavedChangesProvider = ({ children }: { children: React.ReactNode
       <AlertDialog open={pendingHref != null} onOpenChange={open => !open && handleStay()}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Unsaved changes</AlertDialogTitle>
-            <AlertDialogDescription>
-              You have unsaved changes on this page. If you leave now, they will be discarded.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t("unsavedChangesTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("unsavedChangesDescription")}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={handleStay}>Stay</AlertDialogCancel>
-            <AlertDialogAction onClick={handleLeave}>Discard and leave</AlertDialogAction>
+            <AlertDialogCancel onClick={handleStay}>{t("unsavedChangesStay")}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleLeave}>{t("unsavedChangesLeave")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

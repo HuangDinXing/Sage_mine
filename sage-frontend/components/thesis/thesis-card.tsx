@@ -4,6 +4,7 @@ import React from "react"
 
 import { formatDistanceToNow } from "date-fns"
 import { FileText, Loader2 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -66,6 +67,7 @@ export const ThesisCard = ({
   thesis,
   triggeringThesisId,
 }: ThesisCardProps) => {
+  const t = useTranslations("home")
   const router = useRouter()
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -112,7 +114,7 @@ export const ThesisCard = ({
       )}
 
       <Link
-        aria-label={`Open thesis ${thesis.title || "Untitled"}`}
+        aria-label={t("openThesisAria", { title: thesis.title || t("untitled") })}
         className="flex flex-1 flex-col"
         href={`/thesis/${thesis.id}`}
       >
@@ -123,22 +125,22 @@ export const ThesisCard = ({
             </div>
             <div className="min-w-0 flex-1 pr-10">
               <CardTitle className="line-clamp-2 text-lg leading-tight md:text-xl">
-                {thesis.title || "Untitled"}
+                {thesis.title || t("untitled")}
               </CardTitle>
               <CardDescription className="mt-1 line-clamp-2 text-xs">
                 {thesis.content
                   ? thesis.content.replace(/[#*`[\]]/gu, "").substring(0, CONTENT_PREVIEW_LENGTH) +
                     (thesis.content.length > CONTENT_PREVIEW_LENGTH ? "..." : "")
-                  : "No content yet..."}
+                  : t("noContentYet")}
               </CardDescription>
             </div>
           </div>
         </CardHeader>
 
         <CardContent className="flex flex-1 flex-col justify-between space-y-3 pt-0">
-          <MetaBadgeList items={authors} label="Authors" />
+          <MetaBadgeList items={authors} label={t("authorsLabel")} />
 
-          <MetaBadgeList items={keywords} label="Keywords" />
+          <MetaBadgeList items={keywords} label={t("keywordsLabel")} />
         </CardContent>
       </Link>
 
@@ -149,8 +151,11 @@ export const ThesisCard = ({
       >
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           <span className="min-w-0 truncate">
-            Updated{" "}
-            {formatDistanceToNow(new Date(thesis.updated_at ?? new Date()), { addSuffix: true })}
+            {t("updatedTimeAgo", {
+              timeAgo: formatDistanceToNow(new Date(thesis.updated_at ?? new Date()), {
+                addSuffix: true,
+              }),
+            })}
           </span>
         </div>
         <div className="flex-shrink-0">

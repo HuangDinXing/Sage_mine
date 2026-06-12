@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo } from "react"
 
+import { useTranslations } from "next-intl"
+
 import { useThesisApi } from "@/hooks/use-thesis-api"
 import { useToast } from "@/hooks/use-toast"
 import { formatThesis } from "@/lib/thesis-formatter"
@@ -18,6 +20,7 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
     thesisStore
   const { hasErrors } = useValidationStore()
 
+  const tToasts = useTranslations("toasts")
   const { toast } = useToast()
 
   const { data, error, isLoading } = useGetThesis(thesisId ?? "")
@@ -49,8 +52,8 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
 
     if (hasErrors) {
       toast({
-        title: "Validation Error",
-        description: "Please fix validation errors before saving.",
+        title: tToasts("validationErrorTitle"),
+        description: tToasts("fixValidationErrorsDescription"),
         variant: "destructive",
       })
       return false
@@ -63,8 +66,8 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
 
       if (!success) {
         toast({
-          title: "Error",
-          description: "Failed to save thesis",
+          title: tToasts("errorTitle"),
+          description: tToasts("saveThesisFailedDescription"),
           variant: "destructive",
         })
         return false
@@ -73,15 +76,15 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
       setHasUnsavedChanges(false)
 
       toast({
-        title: "Success",
-        description: "Thesis saved successfully",
+        title: tToasts("successTitle"),
+        description: tToasts("thesisSavedDescription"),
       })
       return true
     } catch (error) {
       console.error("Save error:", error)
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Unknown error occurred",
+        title: tToasts("errorTitle"),
+        description: error instanceof Error ? error.message : tToasts("unknownError"),
         variant: "destructive",
       })
       return false
@@ -94,6 +97,7 @@ export function useThesis({ thesisId }: UseThesisOperationsOptions = {}) {
     hasUnsavedChanges,
     hasErrors,
     toast,
+    tToasts,
     updateThesis,
     updateContent,
     setHasUnsavedChanges,

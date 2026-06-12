@@ -1,6 +1,7 @@
 "use client"
 
 import { FileSearch, MoreVertical, Trash2, TrendingUp } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -25,51 +26,55 @@ export const ThesisCardActions = ({
   onTriggerAnalysis,
   onViewAnalysis,
   thesis,
-}: ThesisCardActionsProps) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button
-        aria-label="Open thesis actions"
-        className="h-8 w-8"
-        size="icon"
-        title="Actions"
-        variant="ghost"
-        onClick={e => {
-          e.preventDefault()
-          e.stopPropagation()
-        }}
-      >
-        <MoreVertical className="h-4 w-4" />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end">
-      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-      <DropdownMenuSeparator />
-      {thesis.review_task?.status === "completed" ? (
-        <DropdownMenuItem onClick={() => onViewAnalysis(thesis.id)}>
-          <FileSearch className="mr-2 h-4 w-4" />
-          View Analysis Results
+}: ThesisCardActionsProps) => {
+  const t = useTranslations("home")
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          aria-label={t("openThesisActionsAria")}
+          className="h-8 w-8"
+          size="icon"
+          title={t("actions")}
+          variant="ghost"
+          onClick={e => {
+            e.preventDefault()
+            e.stopPropagation()
+          }}
+        >
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>{t("actions")}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {thesis.review_task?.status === "completed" ? (
+          <DropdownMenuItem onClick={() => onViewAnalysis(thesis.id)}>
+            <FileSearch className="mr-2 h-4 w-4" />
+            {t("viewAnalysisResults")}
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem
+          disabled={
+            thesis.review_task?.status === "processing" || thesis.review_task?.status === "pending"
+          }
+          onClick={() => onTriggerAnalysis(thesis.id)}
+        >
+          <TrendingUp className="mr-2 h-4 w-4" />
+          {thesis.review_task ? t("reAnalyze") : t("startAnalysis")}
         </DropdownMenuItem>
-      ) : null}
-      <DropdownMenuItem
-        disabled={
-          thesis.review_task?.status === "processing" || thesis.review_task?.status === "pending"
-        }
-        onClick={() => onTriggerAnalysis(thesis.id)}
-      >
-        <TrendingUp className="mr-2 h-4 w-4" />
-        {thesis.review_task ? "Re-analyze" : "Start Analysis"}
-      </DropdownMenuItem>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem
-        className="text-destructive focus:text-destructive"
-        onClick={() => onDelete(thesis.id)}
-      >
-        <Trash2 className="mr-2 h-4 w-4" />
-        Delete Thesis
-      </DropdownMenuItem>
-    </DropdownMenuContent>
-  </DropdownMenu>
-)
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          className="text-destructive focus:text-destructive"
+          onClick={() => onDelete(thesis.id)}
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          {t("deleteThesis")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
 
 export default ThesisCardActions

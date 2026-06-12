@@ -1,6 +1,7 @@
 "use client"
 
 import { LogOut, Moon, Settings, Sun } from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
 
 import { useRouter } from "next/navigation"
@@ -33,6 +34,7 @@ export const UserMenuContent = ({
 }) => {
   const router = useRouter()
   const { setTheme } = useTheme()
+  const t = useTranslations("nav")
   const initials = getUserInitials(user.username)
 
   return (
@@ -57,19 +59,23 @@ export const UserMenuContent = ({
       <DropdownMenuGroup>
         <DropdownMenuItem onClick={() => router.push("/settings/general")}>
           <Settings className="mr-2 h-4 w-4" />
-          Settings
+          {t("settings")}
         </DropdownMenuItem>
         <DropdownMenuSub>
           <DropdownMenuSubTrigger>
             <Sun className="mr-2 h-4 w-4 dark:hidden" />
             <Moon className="mr-2 hidden h-4 w-4 dark:block" />
-            Theme
+            {t("theme")}
           </DropdownMenuSubTrigger>
           <DropdownMenuPortal>
             <DropdownMenuSubContent>
-              <DropdownMenuItem onClick={() => setTheme("light")}>Light</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("dark")}>Dark</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("system")}>System</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme("light")}>
+                {t("themeLight")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme("dark")}>{t("themeDark")}</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme("system")}>
+                {t("themeSystem")}
+              </DropdownMenuItem>
             </DropdownMenuSubContent>
           </DropdownMenuPortal>
         </DropdownMenuSub>
@@ -77,7 +83,7 @@ export const UserMenuContent = ({
       <DropdownMenuSeparator />
       <DropdownMenuItem onClick={logout}>
         <LogOut className="mr-2 h-4 w-4" />
-        Log out
+        {t("logOut")}
       </DropdownMenuItem>
     </DropdownMenuContent>
   )

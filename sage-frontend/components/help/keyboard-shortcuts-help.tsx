@@ -3,6 +3,7 @@
 import { useState } from "react"
 
 import { Keyboard } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -16,30 +17,31 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 export interface KeyboardShortcut {
   keys: string[]
-  description: string
+  descriptionId: string
   category: "formatting" | "navigation" | "editing" | "other"
 }
 
 export const KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
   // Formatting shortcuts (actually implemented in CodeMirror)
-  { keys: ["Ctrl", "B"], description: "Bold text", category: "formatting" },
-  { keys: ["Ctrl", "I"], description: "Italic text", category: "formatting" },
-  { keys: ["Ctrl", "1"], description: "Heading 1", category: "formatting" },
-  { keys: ["Ctrl", "2"], description: "Heading 2", category: "formatting" },
-  { keys: ["Ctrl", "3"], description: "Heading 3", category: "formatting" },
+  { keys: ["Ctrl", "B"], descriptionId: "shortcutBold", category: "formatting" },
+  { keys: ["Ctrl", "I"], descriptionId: "shortcutItalic", category: "formatting" },
+  { keys: ["Ctrl", "1"], descriptionId: "shortcutHeading1", category: "formatting" },
+  { keys: ["Ctrl", "2"], descriptionId: "shortcutHeading2", category: "formatting" },
+  { keys: ["Ctrl", "3"], descriptionId: "shortcutHeading3", category: "formatting" },
 
   // Editing shortcuts (actually implemented)
-  { keys: ["Ctrl", "S"], description: "Save document", category: "editing" },
-  { keys: ["Ctrl", "Z"], description: "Undo", category: "editing" },
-  { keys: ["Ctrl", "Y"], description: "Redo", category: "editing" },
-  { keys: ["Ctrl", "Shift", "Z"], description: "Redo (alternative)", category: "editing" },
-  { keys: ["Ctrl", "F"], description: "Find in document", category: "editing" },
-  { keys: ["Tab"], description: "Indent", category: "editing" },
-  { keys: ["Shift", "Tab"], description: "Unindent", category: "editing" },
+  { keys: ["Ctrl", "S"], descriptionId: "shortcutSave", category: "editing" },
+  { keys: ["Ctrl", "Z"], descriptionId: "shortcutUndo", category: "editing" },
+  { keys: ["Ctrl", "Y"], descriptionId: "shortcutRedo", category: "editing" },
+  { keys: ["Ctrl", "Shift", "Z"], descriptionId: "shortcutRedoAlt", category: "editing" },
+  { keys: ["Ctrl", "F"], descriptionId: "shortcutFind", category: "editing" },
+  { keys: ["Tab"], descriptionId: "shortcutIndent", category: "editing" },
+  { keys: ["Shift", "Tab"], descriptionId: "shortcutUnindent", category: "editing" },
 ]
 
 export function KeyboardShortcutsHelp() {
   const [open, setOpen] = useState(false)
+  const t = useTranslations("thesisEditor.shared")
 
   // Group shortcuts by category
   const formatShortcuts = KEYBOARD_SHORTCUTS.filter(s => s.category === "formatting")
@@ -52,28 +54,28 @@ export function KeyboardShortcutsHelp() {
           <DialogTrigger asChild>
             <Button className="h-8 w-8" size="icon" variant="ghost">
               <Keyboard className="h-4 w-4" />
-              <span className="sr-only">Keyboard Shortcuts</span>
+              <span className="sr-only">{t("keyboardShortcutsTitle")}</span>
             </Button>
           </DialogTrigger>
         </TooltipTrigger>
         <TooltipContent>
-          <p>Keyboard Shortcuts</p>
+          <p>{t("keyboardShortcutsTitle")}</p>
         </TooltipContent>
       </Tooltip>
 
       <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Keyboard Shortcuts</DialogTitle>
+          <DialogTitle>{t("keyboardShortcutsTitle")}</DialogTitle>
         </DialogHeader>
 
         <div className="py-4">
           {formatShortcuts.length > 0 && (
             <>
-              <h3 className="mb-2 text-lg font-medium">Formatting</h3>
+              <h3 className="mb-2 text-lg font-medium">{t("shortcutsFormattingHeading")}</h3>
               <div className="mb-6 grid grid-cols-1 gap-2">
                 {formatShortcuts.map((shortcut, index) => (
                   <div key={index} className="flex items-center justify-between">
-                    <span>{shortcut.description}</span>
+                    <span>{t(shortcut.descriptionId)}</span>
                     <div className="flex gap-1">
                       {shortcut.keys.map((key, keyIndex) => (
                         <kbd
@@ -92,11 +94,11 @@ export function KeyboardShortcutsHelp() {
 
           {editShortcuts.length > 0 && (
             <>
-              <h3 className="mb-2 text-lg font-medium">Editing</h3>
+              <h3 className="mb-2 text-lg font-medium">{t("shortcutsEditingHeading")}</h3>
               <div className="mb-6 grid grid-cols-1 gap-2">
                 {editShortcuts.map((shortcut, index) => (
                   <div key={index} className="flex items-center justify-between">
-                    <span>{shortcut.description}</span>
+                    <span>{t(shortcut.descriptionId)}</span>
                     <div className="flex gap-1">
                       {shortcut.keys.map((key, keyIndex) => (
                         <kbd
@@ -115,14 +117,18 @@ export function KeyboardShortcutsHelp() {
 
           <div className="mt-6 text-sm text-muted-foreground">
             <p>
-              Note: On macOS, use{" "}
-              <kbd className="rounded-md border border-gray-200 bg-gray-100 px-1 py-0.5 text-xs font-semibold dark:border-gray-600 dark:bg-gray-700">
-                ⌘
-              </kbd>{" "}
-              (Command) instead of{" "}
-              <kbd className="rounded-md border border-gray-200 bg-gray-100 px-1 py-0.5 text-xs font-semibold dark:border-gray-600 dark:bg-gray-700">
-                Ctrl
-              </kbd>
+              {t.rich("shortcutsMacNote", {
+                cmd: chunks => (
+                  <kbd className="rounded-md border border-gray-200 bg-gray-100 px-1 py-0.5 text-xs font-semibold dark:border-gray-600 dark:bg-gray-700">
+                    {chunks}
+                  </kbd>
+                ),
+                ctrl: chunks => (
+                  <kbd className="rounded-md border border-gray-200 bg-gray-100 px-1 py-0.5 text-xs font-semibold dark:border-gray-600 dark:bg-gray-700">
+                    {chunks}
+                  </kbd>
+                ),
+              })}
             </p>
           </div>
         </div>

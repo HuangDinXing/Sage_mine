@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react"
 
 import { zodResolver } from "@hookform/resolvers/zod"
+import { useTranslations } from "next-intl"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -18,15 +19,22 @@ function resizeTextarea(el: HTMLTextAreaElement | null) {
   el.style.height = `${el.scrollHeight}px`
 }
 
-const thesisInfoSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  abstract: z.string(),
-  acknowledgement: z.string(),
-})
+type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
-type ThesisInfoFormData = z.infer<typeof thesisInfoSchema>
+const makeThesisInfoSchema = (t: TranslateFn) =>
+  z.object({
+    title: z.string().min(1, t("titleRequired")),
+    abstract: z.string(),
+    acknowledgement: z.string(),
+  })
+
+type ThesisInfoFormData = z.infer<ReturnType<typeof makeThesisInfoSchema>>
 
 export function ThesisInfoMode() {
+  const tMeta = useTranslations("thesisEditor.metadata")
+  const tShared = useTranslations("thesisEditor.shared")
+  const tValidation = useTranslations("validation")
+  const thesisInfoSchema = useMemo(() => makeThesisInfoSchema(tValidation), [tValidation])
   const { thesis, setTitle, setAbstract, setAcknowledgement } = useThesisDataContext()
   const { setErrors, clearErrors } = useValidationStore()
 
@@ -87,8 +95,13 @@ export function ThesisInfoMode() {
 
   const titleErrors = useMemo(() => {
     if (!formErrors.title) return []
-    return [{ type: "title", message: `Title: ${formErrors.title.message}` }]
-  }, [formErrors.title])
+    return [
+      {
+        type: "title",
+        message: tValidation("titlePrefix", { message: formErrors.title.message ?? "" }),
+      },
+    ]
+  }, [formErrors.title, tValidation])
 
   useEffect(() => {
     clearErrors("title")
@@ -106,7 +119,7 @@ export function ThesisInfoMode() {
     return (
       <div className="h-full flex-1 overflow-auto p-4">
         <div className="mx-auto max-w-3xl py-12 text-center">
-          <p className="text-muted-foreground">No thesis loaded</p>
+          <p className="text-muted-foreground">{tShared("noThesisLoaded")}</p>
         </div>
       </div>
     )
@@ -116,10 +129,10 @@ export function ThesisInfoMode() {
     <div className="h-full flex-1 overflow-auto p-4">
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="space-y-2">
-          <Label htmlFor="title">Title *</Label>
+          <Label htmlFor="title">{tMeta("titleLabel")}</Label>
           <Input
             id="title"
-            placeholder="Enter thesis title"
+            placeholder={tMeta("titlePlaceholder")}
             {...register("title")}
             className={formErrors.title ? "border-red-500 focus:border-red-500" : ""}
             onBlur={() => handleBlur("title")}
@@ -130,10 +143,10 @@ export function ThesisInfoMode() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="abstract">Abstract</Label>
+          <Label htmlFor="abstract">{tMeta("abstractLabel")}</Label>
           <Textarea
             id="abstract"
-            placeholder="Enter thesis abstract"
+            placeholder={tMeta("abstractPlaceholder")}
             rows={8}
             {...abstractProps}
             ref={el => {
@@ -147,10 +160,10 @@ export function ThesisInfoMode() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="acknowledgement">Acknowledgement</Label>
+          <Label htmlFor="acknowledgement">{tMeta("acknowledgementLabel")}</Label>
           <Textarea
             id="acknowledgement"
-            placeholder="Enter acknowledgement"
+            placeholder={tMeta("acknowledgementPlaceholder")}
             rows={8}
             {...ackProps}
             ref={el => {

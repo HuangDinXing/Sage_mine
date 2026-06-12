@@ -2,6 +2,8 @@
 
 import { useCallback, useState } from "react"
 
+import { useTranslations } from "next-intl"
+
 import { useRouter } from "next/navigation"
 
 import { useAnalysisApi } from "@/hooks/analysis/use-analysis-api"
@@ -17,6 +19,7 @@ import ThesisToolbar from "./thesis-toolbar"
 const SKELETON_ITEMS_COUNT = 6
 
 export function ThesisList() {
+  const t = useTranslations("home")
   const router = useRouter()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [thesisToDelete, setThesisToDelete] = useState<string | null>(null)
@@ -106,7 +109,7 @@ export function ThesisList() {
     <div className="container mx-auto space-y-8 sm:mx-0">
       {triggeringThesisId ? (
         <div aria-live="polite" className="sr-only">
-          Analysis started for thesis {triggeringThesisId}
+          {t("analysisStartedSr", { thesisId: triggeringThesisId })}
         </div>
       ) : null}
       <div className="space-y-6">
@@ -130,7 +133,7 @@ export function ThesisList() {
             </div>
           ) : (
             <div className="rounded-lg border border-dashed border-muted-foreground/30 py-16 text-center">
-              <p className="text-lg text-muted-foreground">No theses found.</p>
+              <p className="text-lg text-muted-foreground">{t("noThesesFound")}</p>
             </div>
           )}
 

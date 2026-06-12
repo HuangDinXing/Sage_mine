@@ -14,6 +14,7 @@ import {
   Tag,
   Users,
 } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { UserMenuButton } from "@/components/layout/user-menu-button"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
@@ -27,35 +28,38 @@ import { useEditorStore, useValidationStore } from "@/store"
 interface TabConfig<T extends string> {
   value: T
   icon: React.ElementType
-  label: string
+  labelKey: string
   showLabel?: boolean
   errorTypes?: string[]
 }
 
+// labelKey is resolved with t() inside the component (thesisEditor.shared namespace)
 const leftTabs: TabConfig<LeftSideTab>[] = [
-  { value: "editor", icon: Edit, label: "Content", showLabel: true },
+  { value: "editor", icon: Edit, labelKey: "tabContent", showLabel: true },
   {
     value: "thesis-info",
     icon: FileText,
-    label: "Overview",
+    labelKey: "tabOverview",
     showLabel: true,
     errorTypes: ["title"],
   },
-  { value: "metadata", icon: GraduationCap, label: "Metadata", showLabel: true },
-  { value: "authors", icon: Users, label: "Authors", errorTypes: ["authors"] },
-  { value: "keywords", icon: Tag, label: "Keywords", errorTypes: ["keywords"] },
-  { value: "references", icon: BookOpen, label: "References", errorTypes: ["references"] },
-  { value: "settings", icon: Settings, label: "Settings" },
-  { value: "images", icon: ImageIcon, label: "Images" },
+  { value: "metadata", icon: GraduationCap, labelKey: "tabMetadata", showLabel: true },
+  { value: "authors", icon: Users, labelKey: "tabAuthors", errorTypes: ["authors"] },
+  { value: "keywords", icon: Tag, labelKey: "tabKeywords", errorTypes: ["keywords"] },
+  { value: "references", icon: BookOpen, labelKey: "tabReferences", errorTypes: ["references"] },
+  { value: "settings", icon: Settings, labelKey: "tabSettings" },
+  { value: "images", icon: ImageIcon, labelKey: "tabImages" },
 ]
 
 const rightTabs: TabConfig<RightSideTab>[] = [
-  { value: "preview", icon: Eye, label: "Preview", showLabel: true },
-  { value: "docx", icon: FileOutput, label: "File", showLabel: true },
-  { value: "chat", icon: MessageSquare, label: "Chat", showLabel: true },
+  { value: "preview", icon: Eye, labelKey: "tabPreview", showLabel: true },
+  { value: "docx", icon: FileOutput, labelKey: "tabFile", showLabel: true },
+  { value: "chat", icon: MessageSquare, labelKey: "tabChat", showLabel: true },
 ]
 
 export function MainToolbar() {
+  const t = useTranslations("thesisEditor.shared")
+  const tCommon = useTranslations("common")
   const { hasUnsavedChanges, handleSave, isLoading } = useThesisDataContext()
   const {
     handleLeftSideChange: handleModeChange,
@@ -77,7 +81,7 @@ export function MainToolbar() {
         }}
       >
         <TabsList>
-          {leftTabs.map(({ value, icon: Icon, label, showLabel, errorTypes }) => {
+          {leftTabs.map(({ value, icon: Icon, labelKey, showLabel, errorTypes }) => {
             const tabErrorCount = errorTypes
               ? errors.filter(e => errorTypes.includes(e.type)).length
               : 0
@@ -97,11 +101,11 @@ export function MainToolbar() {
                           {tabErrorCount}
                         </Badge>
                       ) : null}
-                      {showLabel ? <span className="text-xs">{label}</span> : null}
+                      {showLabel ? <span className="text-xs">{t(labelKey)}</span> : null}
                     </span>
                   </TooltipTrigger>
                   <TooltipContent side="bottom">
-                    <p>{label}</p>
+                    <p>{t(labelKey)}</p>
                   </TooltipContent>
                 </Tooltip>
               </TabsTrigger>
@@ -116,7 +120,7 @@ export function MainToolbar() {
         icon={<Save className="h-4 w-4" />}
         indicator={Boolean(hasUnsavedChanges && !isLoading)}
         isLoading={isLoading}
-        label="Save"
+        label={tCommon("save")}
         onClick={async () => await handleSave()}
       />
 
@@ -133,17 +137,17 @@ export function MainToolbar() {
         }}
       >
         <TabsList>
-          {rightTabs.map(({ value, icon: Icon, label, showLabel }) => (
+          {rightTabs.map(({ value, icon: Icon, labelKey, showLabel }) => (
             <TabsTrigger key={value} value={value}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="flex items-center gap-1.5">
                     <Icon className="h-4 w-4" />
-                    {showLabel ? <span className="text-xs">{label}</span> : null}
+                    {showLabel ? <span className="text-xs">{t(labelKey)}</span> : null}
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  <p>{label}</p>
+                  <p>{t(labelKey)}</p>
                 </TooltipContent>
               </Tooltip>
             </TabsTrigger>

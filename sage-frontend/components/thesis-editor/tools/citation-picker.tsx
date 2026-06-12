@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 
 import { Search } from "lucide-react"
+import { useTranslations } from "next-intl"
 
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -16,6 +17,7 @@ interface CitationPickerProps {
 }
 
 export function CitationPicker({ trigger, references, onSelect }: CitationPickerProps) {
+  const t = useTranslations("thesisEditor.tools")
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState("")
 
@@ -46,7 +48,7 @@ export function CitationPicker({ trigger, references, onSelect }: CitationPicker
           <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
           <Input
             className="h-auto border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-            placeholder="Search references..."
+            placeholder={t("searchReferencesPlaceholder")}
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -54,7 +56,7 @@ export function CitationPicker({ trigger, references, onSelect }: CitationPicker
         <div className="max-h-64 overflow-y-auto overscroll-contain">
           {filteredReferences.length === 0 ? (
             <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-              {references.length === 0 ? "No references added yet" : "No matching references"}
+              {references.length === 0 ? t("noReferencesYet") : t("noMatchingReferences")}
             </div>
           ) : (
             filteredReferences.map(ref => (

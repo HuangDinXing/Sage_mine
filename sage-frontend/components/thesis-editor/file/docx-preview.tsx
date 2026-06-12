@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 
-import dynamic from "next/dynamic"
 import "react-pdf/dist/Page/AnnotationLayer.css"
 import "react-pdf/dist/Page/TextLayer.css"
 
 import { Download, ExternalLink, Loader2, RefreshCw } from "lucide-react"
+import { useTranslations } from "next-intl"
+
+import dynamic from "next/dynamic"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -31,7 +33,10 @@ interface DocxPreviewProps {
   thesis: Thesis
 }
 
+const PREVIEW_NAMESPACE = "thesisEditor.preview"
+
 export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
+  const t = useTranslations(PREVIEW_NAMESPACE)
   const [numPages, setNumPages] = useState<number>(0)
   const [loading, setLoading] = useState<boolean>(true)
   const { generatePdf, isGeneratePdfLoading } = useThesisApi()
@@ -61,7 +66,7 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
         <div className="flex h-full items-center justify-center p-8">
           <div className="flex flex-col items-center space-y-4">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <p className="text-sm text-muted-foreground">Generating PDF...</p>
+            <p className="text-sm text-muted-foreground">{t("generatingPdf")}</p>
           </div>
         </div>
       )
@@ -70,15 +75,15 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
     return (
       <div className="flex h-full items-center justify-center p-8">
         <div className="flex flex-col items-center space-y-4">
-          <p className="text-sm text-muted-foreground">No PDF available for this thesis.</p>
+          <p className="text-sm text-muted-foreground">{t("noPdfAvailable")}</p>
           <Button
             disabled={isGeneratePdfLoading}
             size="sm"
-            title="Generate PDF"
+            title={t("generatePdf")}
             variant="outline"
             onClick={handleReloadPdf}
           >
-            Generate PDF
+            {t("generatePdf")}
           </Button>
         </div>
       </div>
@@ -122,12 +127,16 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
   )
 }
 
-const LoadingPdf = () => (
-  <div className="flex min-h-[600px] flex-col items-center justify-center space-y-4 p-8">
-    <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-    <p className="text-sm text-muted-foreground">Loading PDF...</p>
-  </div>
-)
+const LoadingPdf = () => {
+  const t = useTranslations(PREVIEW_NAMESPACE)
+
+  return (
+    <div className="flex min-h-[600px] flex-col items-center justify-center space-y-4 p-8">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      <p className="text-sm text-muted-foreground">{t("loadingPdf")}</p>
+    </div>
+  )
+}
 
 const DocxActions = ({
   pdfUrl,
@@ -140,6 +149,7 @@ const DocxActions = ({
   onReload: () => Promise<void>
   isReloading: boolean
 }) => {
+  const t = useTranslations(PREVIEW_NAMESPACE)
   const { downloadDocx } = useThesisApi()
   const [isDownloading, setIsDownloading] = useState(false)
 
@@ -170,7 +180,7 @@ const DocxActions = ({
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          <p>Reload PDF</p>
+          <p>{t("reloadPdf")}</p>
         </TooltipContent>
       </Tooltip>
       <Tooltip>
@@ -191,7 +201,7 @@ const DocxActions = ({
           </span>
         </TooltipTrigger>
         <TooltipContent>
-          <p>{isDownloading ? "Downloading..." : "Download DOCX"}</p>
+          <p>{isDownloading ? t("downloading") : t("downloadDocx")}</p>
         </TooltipContent>
       </Tooltip>
       <Tooltip>
@@ -201,7 +211,7 @@ const DocxActions = ({
           </Button>
         </TooltipTrigger>
         <TooltipContent>
-          <p>Open in New Window</p>
+          <p>{t("openInNewWindow")}</p>
         </TooltipContent>
       </Tooltip>
     </div>

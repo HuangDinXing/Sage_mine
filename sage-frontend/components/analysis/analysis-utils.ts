@@ -108,7 +108,8 @@ export type StatusInfo = {
   icon: typeof Clock
   color: string
   bg: string
-  label: string
+  /** Translation key in the `analysis` namespace — resolve with t(labelKey) in components. */
+  labelKey: string
 }
 
 export const STATUS_CONFIG: Record<string, StatusInfo> = {
@@ -116,37 +117,37 @@ export const STATUS_CONFIG: Record<string, StatusInfo> = {
     icon: Clock,
     color: "text-slate-500",
     bg: "bg-slate-500/10",
-    label: "Queued",
+    labelKey: "status.queued",
   },
   processing: {
     icon: Loader2,
     color: "text-blue-500",
     bg: "bg-blue-500/10",
-    label: "Analyzing",
+    labelKey: "status.analyzing",
   },
   completed: {
     icon: CheckCircle2,
     color: "text-green-500",
     bg: "bg-green-500/10",
-    label: "Completed",
+    labelKey: "status.completed",
   },
   failed: {
     icon: AlertCircle,
     color: "text-red-500",
     bg: "bg-red-500/10",
-    label: "Failed",
+    labelKey: "status.failed",
   },
   paused: {
     icon: PauseCircle,
     color: "text-amber-500",
     bg: "bg-amber-500/10",
-    label: "Paused",
+    labelKey: "status.paused",
   },
   stopped: {
     icon: StopCircle,
     color: "text-slate-500",
     bg: "bg-slate-500/10",
-    label: "Stopped",
+    labelKey: "status.stopped",
   },
 }
 
@@ -159,7 +160,7 @@ export const getStatusInfo = (status?: string): StatusInfo => {
     icon: Info,
     color: "text-gray-500",
     bg: "bg-gray-500/10",
-    label: "Unknown",
+    labelKey: "status.unknown",
   }
 }
 
@@ -269,7 +270,7 @@ const ALL_RULES = Object.keys(RULE_TO_CATEGORY) as RuleName[]
 // to rules.md so reviewers always see the same rule sequence regardless of
 // the backend's emission order.
 const RULE_ORDER_INDEX: Record<string, number> = Object.fromEntries(
-  ALL_RULES.map((name, i) => [name, i]),
+  ALL_RULES.map((name, i) => [name, i])
 )
 const UNKNOWN_RULE_INDEX = ALL_RULES.length // rules outside the 35-list sink to the end
 
@@ -299,16 +300,12 @@ const COL = Object.fromEntries(
 const DATA_HEADERS = DATA_COLUMNS.map(c => c.header)
 const DATA_COLUMN_WIDTHS = DATA_COLUMNS.map(c => c.width)
 
-const ALL_CATEGORIES = [
-  CATEGORY_LABELS.one,
-  CATEGORY_LABELS.two,
-  CATEGORY_LABELS.three,
-] as const
+const ALL_CATEGORIES = [CATEGORY_LABELS.one, CATEGORY_LABELS.two, CATEGORY_LABELS.three] as const
 
 const ALL_SOURCES = ["AGENT", "LLM", "LIANG-ADAPTED"] as const
 
 const SOURCE_ORDER_INDEX: Record<string, number> = Object.fromEntries(
-  ALL_SOURCES.map((s, i) => [s, i]),
+  ALL_SOURCES.map((s, i) => [s, i])
 )
 const UNKNOWN_SOURCE_INDEX = ALL_SOURCES.length
 
@@ -323,8 +320,7 @@ const NOT_APPLICABLE = "—"
 // Source-label predicate (not raw value) so callers can stay in label space.
 const isPdfMarkdownPipeline = (sourceLabel: string): boolean => sourceLabel === "AGENT"
 
-const toSourceLabel = (rawSource: string): string =>
-  SOURCE_LABEL[rawSource] ?? rawSource
+const toSourceLabel = (rawSource: string): string => SOURCE_LABEL[rawSource] ?? rawSource
 
 // Stable-sort comparator: primary key = rule's position in rules.md, secondary
 // = source (AGENT before LLM). Used by Sheet 1 so reviewers always see the
@@ -457,7 +453,8 @@ const buildDataSheet = (workbook: WorkbookLike, mistakes: ThesisMistake[]): void
             showErrorMessage: true,
             errorStyle: "stop",
             errorTitle: "此欄僅適用於 AGENT (Sage)",
-            error: "LLM / Liang-adapted Baseline 皆走 PDF multimodal 介面，不經 PDF→Markdown 轉換，故格式轉換錯誤標記不適用（詳 outline §4.1.3 / §5.3）。",
+            error:
+              "LLM / Liang-adapted Baseline 皆走 PDF multimodal 介面，不經 PDF→Markdown 轉換，故格式轉換錯誤標記不適用（詳 outline §4.1.3 / §5.3）。",
           }
     }
   }
@@ -512,15 +509,7 @@ const writeTableHeader = (sheet: WorksheetLike, row: number, headers: readonly s
   headerRow.fill = HEADER_FILL
 }
 
-const SUMMARY_HEADERS = [
-  "類別",
-  "來源",
-  "TP Count",
-  "FP",
-  "N/A",
-  "格式轉換錯誤",
-  "精確率",
-] as const
+const SUMMARY_HEADERS = ["類別", "來源", "TP Count", "FP", "N/A", "格式轉換錯誤", "精確率"] as const
 
 const buildSummarySection = (sheet: WorksheetLike, startRow: number): number => {
   let row = startRow
@@ -554,7 +543,7 @@ const buildSummarySection = (sheet: WorksheetLike, startRow: number): number => 
       buildCriteria([
         { col: COL.annotation, value: lit("FP") },
         { col: COL.conversionError, value: lit("v") },
-      ]),
+      ])
     )
     sheet.getCell(`F${r}`).value = {
       formula: `IF(B${r}="AGENT",${conversionFormula},"${NOT_APPLICABLE}")`,
@@ -619,7 +608,10 @@ const sanitizeFilename = (name: string): string =>
 
 export const exportToXLSX = async (
   mistakes: ThesisMistake[],
-  thesisName?: string
+  thesisName?: string,
+  // Toast texts are passed in by the calling component (module-level code
+  // cannot call useTranslations); falls back to English when omitted.
+  messages?: { exportSuccess: string; exportFailed: string }
 ): Promise<void> => {
   try {
     const blob = await generateXLSX(mistakes)
@@ -627,9 +619,9 @@ export const exportToXLSX = async (
     const base = thesisName ? sanitizeFilename(thesisName) : ""
     const filename = `${base || "thesis-analysis"}-${date}.xlsx`
     downloadBlob(blob, filename)
-    toast.success("Excel 報告匯出成功")
+    toast.success(messages?.exportSuccess ?? "Excel report exported successfully")
   } catch (error) {
     console.error("[Export XLSX]", error)
-    toast.error("Excel 報告匯出失敗")
+    toast.error(messages?.exportFailed ?? "Failed to export Excel report")
   }
 }
