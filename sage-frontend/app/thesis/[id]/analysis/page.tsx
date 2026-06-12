@@ -1,7 +1,8 @@
 "use client"
 
-import { useParams, useRouter } from "next/navigation"
 import { toast } from "sonner"
+
+import { useParams, useRouter } from "next/navigation"
 
 import { AnalysisContent, LoadingState } from "@/components/analysis"
 import { AnalysisProvider } from "@/contexts/analysis-context"
@@ -94,11 +95,11 @@ export default function ThesisAnalysisPage() {
 
   return (
     <AnalysisProvider
-      thesis={thesis}
+      actions={actions}
       analysisResult={analysisResult}
       isLoading={isLoading}
-      actions={actions}
       status={status}
+      thesis={thesis}
     >
       <AnalysisContent />
     </AnalysisProvider>

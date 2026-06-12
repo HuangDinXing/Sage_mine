@@ -3,16 +3,10 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals"
 import nextTypescript from "eslint-config-next/typescript"
 import { fixupPluginRules } from "@eslint/compat"
 import js from "@eslint/js"
-import nextPlugin from "@next/eslint-plugin-next"
-import typescript from "@typescript-eslint/eslint-plugin"
 import typescriptParser from "@typescript-eslint/parser"
-import importPlugin from "eslint-plugin-import"
-import jsxA11y from "eslint-plugin-jsx-a11y"
 import preferArrow from "eslint-plugin-prefer-arrow"
 import prettier from "eslint-plugin-prettier"
 import promise from "eslint-plugin-promise"
-import react from "eslint-plugin-react"
-import reactHooks from "eslint-plugin-react-hooks"
 import security from "eslint-plugin-security"
 import sonarjs from "eslint-plugin-sonarjs"
 import tailwindcss from "eslint-plugin-tailwindcss"
@@ -94,12 +88,10 @@ export default [
       },
     },
     plugins: {
-      "@typescript-eslint": typescript,
-      "@next/next": fixupPluginRules(nextPlugin),
-      react: fixupPluginRules(react),
-      "react-hooks": fixupPluginRules(reactHooks),
-      "jsx-a11y": fixupPluginRules(jsxA11y),
-      import: fixupPluginRules(importPlugin),
+      // @typescript-eslint, @next/next, react, react-hooks, jsx-a11y, and import
+      // are already registered by the eslint-config-next spreads above; redefining
+      // them here throws "Cannot redefine plugin" under flat config. Only register
+      // the extra plugins next does not provide.
       "unused-imports": fixupPluginRules(unusedImports),
       "prefer-arrow": fixupPluginRules(preferArrow),
       tailwindcss: fixupPluginRules(tailwindcss),
