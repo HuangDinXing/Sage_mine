@@ -2,6 +2,7 @@ import { cookies } from "next/headers"
 
 import { AppBreadcrumb } from "@/components/layout/app-breadcrumb"
 import { AppSidebar } from "@/components/layout/app-sidebar"
+import { CommandPalette } from "@/components/layout/command-palette"
 import { UnsavedChangesProvider } from "@/components/layout/unsaved-changes-guard"
 import { Separator } from "@/components/ui/separator"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -12,6 +13,7 @@ export default async function WithSidebarLayout({ children }: { children: React.
 
   return (
     <UnsavedChangesProvider>
+      <CommandPalette />
       <SidebarProvider defaultOpen={defaultOpen}>
         <AppSidebar />
         <SidebarInset>

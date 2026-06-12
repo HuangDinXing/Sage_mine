@@ -1,7 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
-import type { MutableRefObject } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 
 import { useRouter } from "next/navigation"
 
@@ -16,7 +15,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 
-const UnsavedChangesContext = createContext<MutableRefObject<boolean> | null>(null)
+interface UnsavedChangesContextValue {
+  setDirty: (isDirty: boolean) => void
+  navigate: (href: string) => void
+}
+
+const UnsavedChangesContext = createContext<UnsavedChangesContextValue | null>(null)
 
 const findBlockedHref = (target: EventTarget | null): string | null => {
   if (!(target instanceof Element)) {
@@ -80,8 +84,25 @@ export const UnsavedChangesProvider = ({ children }: { children: React.ReactNode
     setPendingHref(null)
   }, [])
 
+  const navigate = useCallback(
+    (href: string) => {
+      if (dirtyRef.current) {
+        setPendingHref(href)
+      } else {
+        router.push(href)
+      }
+    },
+    [router]
+  )
+
+  const setDirty = useCallback((isDirty: boolean) => {
+    dirtyRef.current = isDirty
+  }, [])
+
+  const contextValue = useMemo(() => ({ setDirty, navigate }), [setDirty, navigate])
+
   return (
-    <UnsavedChangesContext.Provider value={dirtyRef}>
+    <UnsavedChangesContext.Provider value={contextValue}>
       {children}
       <AlertDialog open={pendingHref != null} onOpenChange={open => !open && handleStay()}>
         <AlertDialogContent>
@@ -101,18 +122,28 @@ export const UnsavedChangesProvider = ({ children }: { children: React.ReactNode
   )
 }
 
-// Forms report their dirty state through this hook; writing to a ref avoids
-// re-rendering the provider on every keystroke.
+// Forms report their dirty state through this hook; the provider stores it in
+// a ref so typing never re-renders the whole layout.
 export const useUnsavedChangesGuard = (isDirty: boolean) => {
-  const dirtyRef = useContext(UnsavedChangesContext)
+  const context = useContext(UnsavedChangesContext)
+  const setDirty = context?.setDirty
 
   useEffect(() => {
-    if (dirtyRef == null) {
+    if (setDirty == null) {
       return
     }
-    dirtyRef.current = isDirty
+    setDirty(isDirty)
     return () => {
-      dirtyRef.current = false
+      setDirty(false)
     }
-  }, [dirtyRef, isDirty])
+  }, [setDirty, isDirty])
+}
+
+// Programmatic navigation that still respects the unsaved-changes dialog
+// (plain router.push would bypass the link-click interception).
+export const useGuardedNavigate = () => {
+  const context = useContext(UnsavedChangesContext)
+  const router = useRouter()
+
+  return context?.navigate ?? ((href: string) => router.push(href))
 }
