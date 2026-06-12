@@ -244,29 +244,24 @@ export const ImageManagement = () => {
   )
 
   return (
-    <div className="h-full flex-1 overflow-auto p-4">
-      <div className="mx-auto max-w-4xl">
-        <h2 className="mb-4 text-xl font-bold">{t("imageManagementTitle")}</h2>
-        <p className="mb-4 text-sm text-muted-foreground">{t("imageManagementDescription")}</p>
-
-        <div className="mb-4 flex items-center justify-between">
-          <div className="text-sm text-muted-foreground">
-            {isListLoading
-              ? renderLoadingOverlay()
-              : t("imageCount", { count: managedImages.length })}
-          </div>
-          {renderActionButtons()}
+    <div>
+      <div className="mb-4 flex items-center justify-between">
+        <div className="text-sm text-muted-foreground">
+          {isListLoading
+            ? renderLoadingOverlay()
+            : t("imageCount", { count: managedImages.length })}
         </div>
+        {renderActionButtons()}
+      </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <AnimatePresence>
-            {isListLoading
-              ? renderLoadingState()
-              : managedImages.length === 0
-                ? renderEmptyState()
-                : managedImages.map(renderImageCard)}
-          </AnimatePresence>
-        </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <AnimatePresence>
+          {isListLoading
+            ? renderLoadingState()
+            : managedImages.length === 0
+              ? renderEmptyState()
+              : managedImages.map(renderImageCard)}
+        </AnimatePresence>
       </div>
     </div>
   )

@@ -99,7 +99,6 @@
     "marked-highlight": "^2.2.2",
     "marked-katex-extension": "^5.1.5",
     "mermaid": "^11.10.1",
-    "monaco-editor": "^0.52.2",
     "next": "16.1.1",
     "next-intl": "^4.13.0",
     "next-themes": "latest",

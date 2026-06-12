@@ -1,17 +1,23 @@
 "use client"
 
+import { create } from "zustand"
+
 import { createFullAuthor, createFullKeyword, createFullReference } from "@/lib/factories"
 import type { Author, Keyword, Reference, Thesis } from "@/types"
-import { create } from "zustand"
+
+export type SaveStatus = "idle" | "saving" | "saved" | "error"
 
 export interface ThesisState {
   // Data
   currentThesis: Thesis | null
   hasUnsavedChanges: boolean
+  saveStatus: SaveStatus
+  lastSavedAt: number | null
 
   // Actions
   setCurrentThesis: (thesis: Thesis | null) => void
   setHasUnsavedChanges: (hasChanges: boolean) => void
+  setSaveStatus: (status: SaveStatus) => void
   updateThesis: (updater: (thesis: Thesis) => Thesis) => void
 
   // Content operations
@@ -43,6 +49,8 @@ export const useThesisStore = create<ThesisState>()((set, get) => ({
   // Initial state
   currentThesis: null,
   hasUnsavedChanges: false,
+  saveStatus: "idle",
+  lastSavedAt: null,
 
   // Basic setters
   setCurrentThesis: thesis => {
@@ -53,9 +61,15 @@ export const useThesisStore = create<ThesisState>()((set, get) => ({
     set({ hasUnsavedChanges: hasChanges })
   },
 
+  setSaveStatus: status => {
+    set(
+      status === "saved" ? { saveStatus: status, lastSavedAt: Date.now() } : { saveStatus: status }
+    )
+  },
+
   updateThesis: updater => {
     const { currentThesis } = get()
-    if (!currentThesis) return
+    if (currentThesis == null) return
 
     const updatedThesis = updater(currentThesis)
     set({
@@ -84,7 +98,7 @@ export const useThesisStore = create<ThesisState>()((set, get) => ({
   // Author operations
   addAuthor: () => {
     const { currentThesis } = get()
-    if (!currentThesis) return
+    if (currentThesis == null) return
 
     get().updateThesis(thesis => ({
       ...thesis,
@@ -127,7 +141,7 @@ export const useThesisStore = create<ThesisState>()((set, get) => ({
   // Keyword operations
   addKeyword: () => {
     const { currentThesis } = get()
-    if (!currentThesis) return
+    if (currentThesis == null) return
 
     get().updateThesis(thesis => ({
       ...thesis,
@@ -170,7 +184,7 @@ export const useThesisStore = create<ThesisState>()((set, get) => ({
   // Reference operations
   addReference: () => {
     const { currentThesis } = get()
-    if (!currentThesis) return
+    if (currentThesis == null) return
 
     get().updateThesis(thesis => ({
       ...thesis,

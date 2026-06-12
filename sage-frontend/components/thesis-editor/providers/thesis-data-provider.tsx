@@ -14,7 +14,7 @@ interface ThesisDataProviderProps {
 }
 
 export function ThesisDataProvider({ thesisId, children }: ThesisDataProviderProps) {
-  const thesisOperationsHook = useThesis({ thesisId })
+  const thesisOperationsHook = useThesis({ thesisId, autoSave: true })
 
   return (
     <ThesisDataContext.Provider value={thesisOperationsHook}>{children}</ThesisDataContext.Provider>

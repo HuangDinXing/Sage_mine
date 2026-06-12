@@ -8,7 +8,7 @@ import { EditorToolbar } from "@/components/thesis-editor/core/editor-toolbar"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 
 export const MarkdownEditor = () => {
-  const { currentThesis, updateContent, handleSave, isLoading } = useThesisDataContext()
+  const { currentThesis, updateContent, handleSave } = useThesisDataContext()
   const editorRef = useRef<CodeMirrorEditorRef>(null)
 
   const content = currentThesis?.content ?? ""
@@ -20,9 +20,14 @@ export const MarkdownEditor = () => {
         ref={editorRef}
         className="flex-1 overflow-auto"
         content={content}
-        isLoading={isLoading}
+        // Never lock the editor while a background save is in flight —
+        // typing must stay responsive; only the initial load gates rendering
+        // (handled by the parent's loading state).
+        isLoading={false}
         onChange={updateContent}
-        onSave={handleSave}
+        onSave={() => {
+          handleSave()
+        }}
       />
     </div>
   )

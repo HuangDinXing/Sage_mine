@@ -1,93 +1,42 @@
 "use client"
 
-import React, { useEffect, useRef, useState } from "react"
+import { GripVertical } from "lucide-react"
+import * as ResizablePrimitive from "react-resizable-panels"
 
 import { cn } from "@/lib/utils"
 
-// Constants for resizable panel configuration
-const DEFAULT_LEFT_SIZE = 50
-const DEFAULT_RIGHT_SIZE = 50
-const MIN_PANEL_SIZE = 33.33
-const FULL_WIDTH_PERCENT = 100
-
-interface ResizablePanelProps {
-  children: [React.ReactNode, React.ReactNode]
-  className?: string
-  defaultSizes?: [number, number]
-  minSizes?: [number, number]
-}
-
-export function ResizablePanel({
-  children,
+const ResizablePanelGroup = ({
   className,
-  defaultSizes = [DEFAULT_LEFT_SIZE, DEFAULT_RIGHT_SIZE],
-  minSizes = [MIN_PANEL_SIZE, MIN_PANEL_SIZE],
-}: ResizablePanelProps) {
-  const [sizes, setSizes] = useState(defaultSizes)
-  const containerRef = useRef<HTMLDivElement>(null)
-  const resizeHandleRef = useRef<HTMLDivElement>(null)
-  const isDragging = useRef(false)
-  const startX = useRef(0)
-  const startSizes = useRef(sizes)
+  ...props
+}: React.ComponentProps<typeof ResizablePrimitive.PanelGroup>) => (
+  <ResizablePrimitive.PanelGroup
+    className={cn("flex h-full w-full data-[panel-group-direction=vertical]:flex-col", className)}
+    {...props}
+  />
+)
 
-  useEffect(() => {
-    const container = containerRef.current
-    const resizeHandle = resizeHandleRef.current
-    if (!container || !resizeHandle) return
+const ResizablePanel = ResizablePrimitive.Panel
 
-    const onMouseDown = (e: MouseEvent) => {
-      isDragging.current = true
-      startX.current = e.clientX
-      startSizes.current = sizes
-      document.body.style.cursor = "col-resize"
-      document.body.style.userSelect = "none"
-    }
-
-    const onMouseMove = (e: MouseEvent) => {
-      if (!isDragging.current) return
-
-      const containerWidth = container.getBoundingClientRect().width
-      const deltaX = e.clientX - startX.current
-      const deltaPercentage = (deltaX / containerWidth) * FULL_WIDTH_PERCENT
-
-      const newLeftSize = Math.max(
-        minSizes[0],
-        Math.min(FULL_WIDTH_PERCENT - minSizes[1], startSizes.current[0] + deltaPercentage)
-      )
-      const newRightSize = FULL_WIDTH_PERCENT - newLeftSize
-
-      setSizes([newLeftSize, newRightSize])
-    }
-
-    const onMouseUp = () => {
-      isDragging.current = false
-      document.body.style.removeProperty("cursor")
-      document.body.style.removeProperty("user-select")
-    }
-
-    resizeHandle.addEventListener("mousedown", onMouseDown)
-    document.addEventListener("mousemove", onMouseMove)
-    document.addEventListener("mouseup", onMouseUp)
-
-    return () => {
-      resizeHandle.removeEventListener("mousedown", onMouseDown)
-      document.removeEventListener("mousemove", onMouseMove)
-      document.removeEventListener("mouseup", onMouseUp)
-    }
-  }, [sizes, minSizes])
-
-  return (
-    <div ref={containerRef} className={cn("flex h-full", className)}>
-      <div className="overflow-auto" style={{ width: `${sizes[0]}%` }}>
-        {children[0]}
+const ResizableHandle = ({
+  withHandle,
+  className,
+  ...props
+}: React.ComponentProps<typeof ResizablePrimitive.PanelResizeHandle> & {
+  withHandle?: boolean
+}) => (
+  <ResizablePrimitive.PanelResizeHandle
+    className={cn(
+      "relative flex w-px items-center justify-center bg-border after:absolute after:inset-y-0 after:left-1/2 after:w-1 after:-translate-x-1/2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-offset-1 data-[panel-group-direction=vertical]:h-px data-[panel-group-direction=vertical]:w-full data-[panel-group-direction=vertical]:after:left-0 data-[panel-group-direction=vertical]:after:h-1 data-[panel-group-direction=vertical]:after:w-full data-[panel-group-direction=vertical]:after:-translate-y-1/2 data-[panel-group-direction=vertical]:after:translate-x-0 [&[data-panel-group-direction=vertical]>div]:rotate-90",
+      className
+    )}
+    {...props}
+  >
+    {withHandle ? (
+      <div className="z-10 flex h-4 w-3 items-center justify-center rounded-sm border bg-border">
+        <GripVertical className="h-2.5 w-2.5" />
       </div>
-      <div
-        ref={resizeHandleRef}
-        className="w-1 cursor-col-resize bg-border transition-colors hover:w-1 hover:bg-primary"
-      />
-      <div className="overflow-auto" style={{ width: `${sizes[1]}%` }}>
-        {children[1]}
-      </div>
-    </div>
-  )
-}
+    ) : null}
+  </ResizablePrimitive.PanelResizeHandle>
+)
+
+export { ResizableHandle, ResizablePanel, ResizablePanelGroup }

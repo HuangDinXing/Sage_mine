@@ -53,11 +53,7 @@ const createEditorTheme = () =>
 
 export const DiffEditor = () => {
   const { updateContent, currentThesis } = useThesis()
-  const {
-    handleLeftSideChange: handleModeChange,
-    pendingOperations,
-    clearOperations,
-  } = useEditorStore()
+  const { pendingOperations, clearOperations } = useEditorStore()
 
   const [original, setOriginal] = useState(currentThesis?.content ?? "")
   const modified = useMemo(() => {
@@ -72,14 +68,12 @@ export const DiffEditor = () => {
 
   const handleSave = useCallback(() => {
     updateContent(currentContent)
-    handleModeChange("editor")
     clearOperations()
-  }, [updateContent, currentContent, handleModeChange, clearOperations])
+  }, [updateContent, currentContent, clearOperations])
 
   const handleCancel = useCallback(() => {
-    handleModeChange("editor")
     clearOperations()
-  }, [clearOperations, handleModeChange])
+  }, [clearOperations])
 
   const handleReset = useCallback(() => {
     if (modified) {

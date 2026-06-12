@@ -10,7 +10,6 @@ import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
 
 import { citationHighlighting } from "@/components/thesis-editor/extensions/citation-highlighting"
-import { useAutoSave } from "@/hooks/auto-save"
 import type { EditorCommands } from "@/hooks/use-editor-commands"
 import { useEditorCommands } from "@/hooks/use-editor-commands"
 
@@ -19,7 +18,7 @@ import type { ReactCodeMirrorRef } from "@uiw/react-codemirror"
 export interface CodeMirrorEditorProps {
   content: string
   onChange: (value: string) => void
-  onSave: (content: string) => Promise<boolean>
+  onSave: () => void
   className?: string
   isLoading?: boolean
 }
@@ -62,15 +61,14 @@ const createEditorTheme = () =>
   })
 
 const createKeyboardShortcuts = (
-  handleSave: (liveContent: string) => void,
+  handleSave: () => void,
   insertContent: EditorCommands["insertContent"]
 ) => [
   {
     key: "Ctrl-s",
     mac: "Cmd-s",
-    run: (view: EditorView) => {
-      // Save the live document from the view, not a possibly stale prop
-      handleSave(view.state.doc.toString())
+    run: () => {
+      handleSave()
       return true
     },
   },
@@ -120,39 +118,23 @@ const createKeyboardShortcuts = (
 
 export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditorProps>(
   ({ content, onChange, onSave, className, isLoading = false }, ref) => {
-    const tCommon = useTranslations("common")
     const tShared = useTranslations("thesisEditor.shared")
     const editorRef = useRef<ReactCodeMirrorRef | null>(null)
     const { resolvedTheme } = useTheme()
-
-    const { onChange: autoSaveOnChange, onBlur } = useAutoSave({
-      onSave,
-      defaultContent: content,
-    })
 
     const { insertContent } = useEditorCommands(editorRef)
 
     const handleChange = useCallback(
       (value: string) => {
         if (isLoading) return
-
         onChange(value)
-        autoSaveOnChange(value)
       },
-      [onChange, autoSaveOnChange, isLoading]
-    )
-
-    const handleSave = useCallback(
-      (liveContent: string) => {
-        if (isLoading) return
-        onBlur(liveContent)
-      },
-      [onBlur, isLoading]
+      [onChange, isLoading]
     )
 
     const extensions = useMemo(() => {
       const editorTheme = createEditorTheme()
-      const shortcuts = createKeyboardShortcuts(handleSave, insertContent)
+      const shortcuts = createKeyboardShortcuts(onSave, insertContent)
 
       return [
         markdown(),
@@ -162,7 +144,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
         EditorView.lineWrapping,
         citationHighlighting,
       ]
-    }, [handleSave, insertContent])
+    }, [onSave, insertContent])
 
     const theme = resolvedTheme === "dark" ? githubDark : githubLight
 
@@ -170,14 +152,6 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
 
     return (
       <div className="relative h-full w-full overflow-hidden">
-        {isLoading ? (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/50 backdrop-blur-sm">
-            <div className="flex items-center space-x-2">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <span className="text-sm text-muted-foreground">{tCommon("saving")}</span>
-            </div>
-          </div>
-        ) : null}
         <ReactCodeMirror
           ref={editorRef}
           className={className}
@@ -188,7 +162,6 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
           style={{ height: "100%", width: "100%" }}
           theme={theme}
           value={content}
-          // onBlur={handleSave}
           onChange={handleChange}
         />
       </div>

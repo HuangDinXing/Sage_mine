@@ -1,24 +1,16 @@
 import type { Thesis } from "@/types"
 
-export type LeftSideTab =
-  | "editor"
-  | "thesis-info"
-  | "metadata"
-  | "authors"
-  | "keywords"
-  | "references"
-  | "settings"
-  | "images"
-  | "optimize"
-export type RightSideTab = "preview" | "docx" | "chat"
+// Right-hand panel views; "off" collapses the panel entirely.
+export const SIDE_VIEWS = ["preview", "docx", "chat", "off"] as const
+export type SideView = (typeof SIDE_VIEWS)[number]
 
-export interface ThesisEditorState {
-  activeTab: RightSideTab
-  editorMode: LeftSideTab
-  isChangingMode: boolean
-  isChangingTab: boolean
-  isAiOptimizeMode: boolean
-}
+export const isSideView = (value: string): value is SideView =>
+  (SIDE_VIEWS as readonly string[]).includes(value)
+
+// What the main (left) pane shows: the markdown editor or one of the
+// thesis-property forms, switched from the icon rail.
+export const EDITOR_PANES = ["editor", "info", "references", "images", "output"] as const
+export type EditorPane = (typeof EDITOR_PANES)[number]
 
 export interface KeyboardShortcutConfig {
   key: string
@@ -63,5 +55,5 @@ export interface EditorComponentProps {
 export interface PreviewComponentProps {
   thesis: Thesis
   content: string
-  activeTab: RightSideTab
+  activeTab: SideView
 }

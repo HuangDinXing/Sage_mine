@@ -1,3 +1,3 @@
 // Export all Layout components
-export { AnimatedContainer } from "./animated-container"
-export { MainToolbar } from "./main-toolbar"
+export { IconRail } from "./icon-rail"
+export { TopBar } from "./top-bar"
