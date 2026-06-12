@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react"
 
-import { Bot } from "lucide-react"
-
 import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
 import { ProviderSection } from "@/components/settings/provider-section"
 import { SaveButton } from "@/components/settings/save-button"
@@ -234,12 +232,7 @@ export default function ProviderSettingsPage() {
   } = useUserConfig()
 
   return (
-    <SettingsPageShell
-      description="Configure your AI model provider"
-      icon={Bot}
-      isLoading={isLoading || !userConfig}
-      title="LLM Provider"
-    >
+    <SettingsPageShell isLoading={isLoading || !userConfig}>
       {userConfig ? (
         <ProviderSettingsForm
           isListingModels={isListingModels}

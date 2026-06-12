@@ -2,8 +2,6 @@
 
 import { useState } from "react"
 
-import { Settings } from "lucide-react"
-
 import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
 import { ConversionModeSection } from "@/components/settings/conversion-mode-section"
 import { LanguageSection } from "@/components/settings/language-section"
@@ -76,12 +74,7 @@ export default function GeneralSettingsPage() {
   const { userConfig, isLoading, updateUserConfig, isUpdatingUserConfig } = useUserConfig()
 
   return (
-    <SettingsPageShell
-      description="Update your user settings"
-      icon={Settings}
-      isLoading={isLoading || !userConfig}
-      title="General"
-    >
+    <SettingsPageShell isLoading={isLoading || !userConfig}>
       {userConfig ? (
         <GeneralSettingsForm
           isUpdating={isUpdatingUserConfig}

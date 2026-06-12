@@ -1,7 +1,5 @@
 "use client"
 
-import { Building2 } from "lucide-react"
-
 import AffiliationForm from "@/components/settings/affiliation-form"
 import { SettingsPageShell } from "@/components/settings/settings-page-shell"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,12 +9,7 @@ export default function AffiliationSettingsPage() {
   const { affiliation, isLoading, upsertAffiliation, isUpserting } = useAffiliation()
 
   return (
-    <SettingsPageShell
-      description="Manage your institution details"
-      icon={Building2}
-      isLoading={false}
-      title="Affiliation"
-    >
+    <SettingsPageShell isLoading={false}>
       <Card>
         <CardHeader>
           <CardTitle>Affiliation</CardTitle>

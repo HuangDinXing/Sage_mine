@@ -2,8 +2,6 @@
 
 import { useState } from "react"
 
-import { ListChecks } from "lucide-react"
-
 import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
 import CustomRulesEditor from "@/components/settings/custom-rules-editor"
 import { ProviderRequiredAlert } from "@/components/settings/provider-required-alert"
@@ -74,10 +72,7 @@ export default function CustomRulesSettingsPage() {
 
   return (
     <SettingsPageShell
-      description="Manage your thesis review rules"
-      icon={ListChecks}
       isLoading={isLoading || isLoadingDefaultRules || !userConfig}
-      title="Custom Rules"
       widthClassName="max-w-4xl"
     >
       {userConfig ? (
