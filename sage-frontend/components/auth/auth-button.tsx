@@ -19,7 +19,7 @@ export function AuthButton() {
   const { isAuthenticated, user, logout } = useAuth()
 
   const handleNavigateToConfig = () => {
-    router.push("/user-config")
+    router.push("/settings/general")
   }
 
   if (!isAuthenticated) {
@@ -38,7 +38,7 @@ export function AuthButton() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleNavigateToConfig}>
           <Settings className="mr-2 h-4 w-4" />
-          User Config
+          Settings
         </DropdownMenuItem>
         <DropdownMenuItem onClick={logout}>
           <LogOut className="mr-2 h-4 w-4" />

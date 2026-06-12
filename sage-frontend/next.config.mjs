@@ -3,6 +3,12 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
+  async redirects() {
+    return [
+      { source: "/user-config", destination: "/settings/general", permanent: false },
+      { source: "/settings", destination: "/settings/general", permanent: false },
+    ]
+  },
   images: {
     unoptimized: true,
   },
