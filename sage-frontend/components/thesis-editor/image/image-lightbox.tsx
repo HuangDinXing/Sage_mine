@@ -101,11 +101,13 @@ export const ImageLightbox = ({
             <DialogTitle className="truncate text-base">
               {image.alt || t("untitledImage")}
             </DialogTitle>
-            <DialogDescription className="mt-1 flex items-center gap-2 text-xs">
-              {date ? <span>{date}</span> : null}
-              <Badge variant={isReferenced ? "secondary" : "outline"}>
-                {isReferenced ? t("referenced") : t("unreferenced")}
-              </Badge>
+            <DialogDescription asChild>
+              <div className="mt-1 flex items-center gap-2 text-xs">
+                {date ? <span>{date}</span> : null}
+                <Badge variant={isReferenced ? "secondary" : "outline"}>
+                  {isReferenced ? t("referenced") : t("unreferenced")}
+                </Badge>
+              </div>
             </DialogDescription>
           </div>
         </div>
