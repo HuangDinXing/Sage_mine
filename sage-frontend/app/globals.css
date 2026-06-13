@@ -47,38 +47,44 @@
     --sidebar-ring: 150 30% 33%;
   }
   .dark {
-    --background: 160 12% 7%;
-    --foreground: 145 12% 92%;
-    --card: 158 11% 9%;
-    --card-foreground: 145 12% 92%;
-    --popover: 158 11% 9%;
-    --popover-foreground: 145 12% 92%;
-    --primary: 150 30% 62%;
-    --primary-foreground: 160 30% 10%;
-    --secondary: 155 9% 15%;
-    --secondary-foreground: 145 10% 90%;
-    --muted: 155 9% 15%;
-    --muted-foreground: 145 8% 64%;
-    --accent: 152 12% 19%;
-    --accent-foreground: 145 12% 92%;
+    /* Neutrals adopt the Radix "Sage" dark scale (perceptually-tuned grey-green),
+       shifted up one step so the base sits at sage-3 rather than the near-black
+       sage-2 Radix ships. Fixed ~3-4% lightness steps give clear elevation:
+       bg(sage-3) → card(sage-4) → popover(sage-5). Brand green is kept as the
+       solid accent (primary/ring) with light text on top. Foreground rides just
+       under sage-12 to avoid glare. */
+    --background: 150 3% 13%;
+    --foreground: 150 5% 90%;
+    --card: 155 4% 16%;
+    --card-foreground: 150 5% 90%;
+    --popover: 155 3% 19%;
+    --popover-foreground: 150 5% 90%;
+    --primary: 150 42% 43%;
+    --primary-foreground: 150 12% 96%;
+    --secondary: 155 4% 16%;
+    --secondary-foreground: 150 5% 90%;
+    --muted: 155 4% 16%;
+    --muted-foreground: 155 5% 69%;
+    --accent: 155 3% 19%;
+    --accent-foreground: 150 5% 90%;
     --destructive: 0 62% 42%;
     --destructive-foreground: 0 0% 98%;
-    --border: 153 9% 17%;
-    --input: 153 9% 17%;
-    --ring: 150 30% 62%;
+    --border: 150 4% 22%;
+    --input: 150 4% 22%;
+    --ring: 150 42% 43%;
     --chart-1: 150 45% 55%;
     --chart-2: 95 38% 58%;
     --chart-3: 180 38% 50%;
     --chart-4: 38 70% 60%;
     --chart-5: 15 60% 60%;
-    --sidebar-background: 160 13% 5.5%;
-    --sidebar-foreground: 145 10% 88%;
-    --sidebar-primary: 150 30% 62%;
-    --sidebar-primary-foreground: 160 30% 10%;
-    --sidebar-accent: 152 11% 13%;
-    --sidebar-accent-foreground: 145 10% 90%;
-    --sidebar-border: 153 9% 15%;
-    --sidebar-ring: 150 30% 62%;
+    --sidebar-background: 150 4% 10%;
+    --sidebar-foreground: 150 5% 84%;
+    --sidebar-primary: 150 42% 43%;
+    --sidebar-primary-foreground: 150 12% 96%;
+    --sidebar-accent: 155 4% 16%;
+    --sidebar-accent-foreground: 150 5% 90%;
+    --sidebar-border: 150 4% 19%;
+    --sidebar-ring: 150 42% 43%;
   }
 }
 

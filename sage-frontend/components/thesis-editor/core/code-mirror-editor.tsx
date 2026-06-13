@@ -4,7 +4,12 @@ import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } from "r
 
 import { history, indentLess, indentMore, standardKeymap } from "@codemirror/commands"
 import { markdown } from "@codemirror/lang-markdown"
-import { githubDark, githubLight } from "@uiw/codemirror-theme-github"
+import {
+  defaultSettingsGithubDark,
+  githubDarkInit,
+  githubDarkStyle,
+  githubLight,
+} from "@uiw/codemirror-theme-github"
 import ReactCodeMirror, { EditorView, keymap } from "@uiw/react-codemirror"
 import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
@@ -24,6 +29,49 @@ export interface CodeMirrorEditorProps {
 }
 
 export type CodeMirrorEditorRef = EditorCommands
+
+// The GitHub dark highlight style paints markdown prose markers — headings,
+// **bold** and *italic* — in purple (#d2a8ff), which reads like syntax noise
+// rather than formatted text. Recolour just those tags to the editor's normal
+// text colour (keeping their weight/slant); code-block tokens (keywords,
+// strings, comments…) keep GitHub's original colours. We pull the tag objects
+// straight out of githubDarkStyle because @lezer/highlight's `tags` can't be
+// imported under pnpm's strict node_modules. githubDarkInit appends our
+// overrides after the defaults, so they win.
+const githubDarkTags = githubDarkStyle.flatMap((style) =>
+  Array.isArray(style.tag) ? style.tag : [style.tag]
+)
+
+const findTag = (name: string) =>
+  githubDarkTags.find((tag) => tag?.toString?.() === name)
+
+const proseStyleOverrides = (
+  [
+    { name: "heading", fontWeight: "bold" },
+    { name: "strong", fontWeight: "bold" },
+    { name: "emphasis", fontStyle: "italic" },
+  ] as const
+).flatMap(({ name, ...style }) => {
+  const tag = findTag(name)
+  return tag ? [{ tag, color: defaultSettingsGithubDark.foreground, ...style }] : []
+})
+
+const githubDarkNoPurpleHeadings = githubDarkInit({
+  settings: {
+    // GitHub's hard-coded near-black (#0d1117) read darker than the rest of the
+    // dark UI. Mirror the light theme instead: there the writing surface is pure
+    // white (card) sitting a step above the off-white panel (background). So pin
+    // the editor to --card (one step lighter than the panel's --background),
+    // giving the same subtle "lifted paper" separation in dark mode.
+    background: "hsl(var(--card))",
+    gutterBackground: "hsl(var(--card))",
+    // GitHub's navy selection (#003d73) clashes with the sage palette; use a
+    // translucent brand green that stays legible over the inherited background.
+    selection: "hsla(150, 30%, 45%, 0.30)",
+    selectionMatch: "hsla(150, 30%, 45%, 0.30)",
+  },
+  styles: proseStyleOverrides,
+})
 
 const createEditorTheme = () =>
   EditorView.theme({
@@ -146,7 +194,7 @@ export const CodeMirrorEditor = forwardRef<CodeMirrorEditorRef, CodeMirrorEditor
       ]
     }, [onSave, insertContent])
 
-    const theme = resolvedTheme === "dark" ? githubDark : githubLight
+    const theme = resolvedTheme === "dark" ? githubDarkNoPurpleHeadings : githubLight
 
     useImperativeHandle(ref, () => ({ insertContent }), [insertContent])
 
