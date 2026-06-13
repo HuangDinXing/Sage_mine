@@ -1,14 +1,16 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useEffect, useRef } from "react"
 
+import { useQueryClient } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
+import { useShallow } from "zustand/react/shallow"
 
 import { useThesisApi } from "@/hooks/use-thesis-api"
 import { useToast } from "@/hooks/use-toast"
 import { formatThesis } from "@/lib/thesis-formatter"
 import { useThesisStore, useValidationStore } from "@/store"
-import type { Thesis, ThesisUpdate } from "@/types"
+import type { Author, Keyword, Reference, Thesis, ThesisUpdate } from "@/types"
 
 interface UseThesisOperationsOptions {
   thesisId?: string
@@ -26,70 +28,193 @@ interface SaveOptions {
   silent?: boolean
 }
 
+// Setters accept either a new value or an updater function, so callers can
+// derive from the latest cached value without reading the store directly.
+type Updater<T> = T | ((prev: T) => T)
+const resolve = <T>(value: Updater<T>, prev: T): T =>
+  value instanceof Function ? value(prev) : value
+
+type ThesisKey = readonly ["thesis", string]
+const thesisKey = (id: string): ThesisKey => ["thesis", id]
+
+type MutateThesis = (updater: (current: Thesis) => Thesis) => void
+
 const resolveErrorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message : fallback
 
-// Format the markdown and push the editable fields to the API. Never send
-// pdf_path — it is owned by the PDF export flow and would otherwise be
-// reverted by a stale save.
+// Push the editable fields to the API. Never send pdf_path, settings, or
+// metadata — those are owned by their own endpoints and would be reverted by
+// a stale save.
 const persistThesis = async (
   updateThesis: (id: string, data: ThesisUpdate) => Promise<boolean>,
   thesisId: string,
-  currentThesis: Thesis,
-  contentOverride?: string
-): Promise<{ success: boolean; content: string }> => {
-  const content = await formatThesis(contentOverride ?? currentThesis.content)
-  const success = await updateThesis(thesisId, {
-    title: currentThesis.title,
+  thesis: Thesis,
+  content: string
+): Promise<boolean> =>
+  await updateThesis(thesisId, {
+    title: thesis.title,
     content,
-    abstract: currentThesis.abstract,
-    acknowledgement: currentThesis.acknowledgement,
-    authors: currentThesis.authors,
-    keywords: currentThesis.keywords,
-    references: currentThesis.references,
+    abstract: thesis.abstract,
+    acknowledgement: thesis.acknowledgement,
+    authors: thesis.authors,
+    keywords: thesis.keywords,
+    references: thesis.references,
   })
-  return { success, content }
+
+// Editable-field setters, all routed through a single cache mutator.
+function useThesisSetters(mutateThesis: MutateThesis) {
+  const updateContent = useCallback(
+    (value: Updater<string>) => {
+      mutateThesis(current => ({ ...current, content: resolve(value, current.content) }))
+    },
+    [mutateThesis]
+  )
+
+  const setTitle = useCallback(
+    (value: Updater<string>) => {
+      mutateThesis(current => ({ ...current, title: resolve(value, current.title) }))
+    },
+    [mutateThesis]
+  )
+
+  const setAbstract = useCallback(
+    (value: Updater<string>) => {
+      mutateThesis(current => ({ ...current, abstract: resolve(value, current.abstract) }))
+    },
+    [mutateThesis]
+  )
+
+  const setAcknowledgement = useCallback(
+    (value: Updater<string>) => {
+      mutateThesis(current => ({
+        ...current,
+        acknowledgement: resolve(value, current.acknowledgement),
+      }))
+    },
+    [mutateThesis]
+  )
+
+  const updateAuthors = useCallback(
+    (value: Updater<Author[]>) => {
+      mutateThesis(current => ({ ...current, authors: resolve(value, current.authors) }))
+    },
+    [mutateThesis]
+  )
+
+  const removeAuthor = useCallback(
+    (id: string) => {
+      updateAuthors(prev => prev.filter(author => author.id !== id))
+    },
+    [updateAuthors]
+  )
+
+  const updateKeywords = useCallback(
+    (value: Updater<Keyword[]>) => {
+      mutateThesis(current => ({ ...current, keywords: resolve(value, current.keywords) }))
+    },
+    [mutateThesis]
+  )
+
+  const removeKeyword = useCallback(
+    (id: string) => {
+      updateKeywords(prev => prev.filter(keyword => keyword.id !== id))
+    },
+    [updateKeywords]
+  )
+
+  const updateReferences = useCallback(
+    (value: Updater<Reference[]>) => {
+      mutateThesis(current => ({ ...current, references: resolve(value, current.references) }))
+    },
+    [mutateThesis]
+  )
+
+  const removeReference = useCallback(
+    (id: string) => {
+      updateReferences(prev => prev.filter(reference => reference.id !== id))
+    },
+    [updateReferences]
+  )
+
+  return {
+    updateContent,
+    setTitle,
+    setAbstract,
+    setAcknowledgement,
+    updateAuthors,
+    removeAuthor,
+    updateKeywords,
+    removeKeyword,
+    updateReferences,
+    removeReference,
+  }
 }
 
 export function useThesis({ thesisId, autoSave = false }: UseThesisOperationsOptions = {}) {
+  const queryClient = useQueryClient()
   const { useGetThesis, updateThesis, isUpdateLoading } = useThesisApi()
-  const thesisStore = useThesisStore()
-  const { currentThesis, setCurrentThesis, setHasUnsavedChanges, setContent, setSaveStatus } =
-    thesisStore
+  const { data, error, isLoading } = useGetThesis(thesisId ?? "")
+
+  const { saveStatus, lastSavedAt, hasUnsavedChanges, setSaveStatus, setHasUnsavedChanges } =
+    useThesisStore(
+      useShallow(state => ({
+        saveStatus: state.saveStatus,
+        lastSavedAt: state.lastSavedAt,
+        hasUnsavedChanges: state.hasUnsavedChanges,
+        setSaveStatus: state.setSaveStatus,
+        setHasUnsavedChanges: state.setHasUnsavedChanges,
+      }))
+    )
 
   const tToasts = useTranslations("toasts")
   const { toast } = useToast()
 
-  const { data, error, isLoading } = useGetThesis(thesisId ?? "")
+  const thesis = data ?? null
 
-  // Load thesis data when it changes from API.
-  // Skip while there are unsaved local edits — a background revalidation
-  // must not overwrite content the user is still typing.
-  useEffect(() => {
-    if (data != null && !useThesisStore.getState().hasUnsavedChanges) {
-      setCurrentThesis(data)
-    }
-  }, [data, setCurrentThesis])
-
-  const updateContent = useCallback(
-    (newContent: string) => {
-      setContent(newContent)
+  // The query cache is the single source of truth. Edits write straight into
+  // it; zustand only tracks the dirty flag and save status. Stable identity
+  // (depends only on queryClient/id) keeps the CodeMirror keymap from
+  // rebuilding on every keystroke.
+  const mutateThesis = useCallback<MutateThesis>(
+    updater => {
+      if (thesisId == null) return
+      queryClient.setQueryData<Thesis>(thesisKey(thesisId), current =>
+        current == null ? current : updater(current)
+      )
+      setHasUnsavedChanges(true)
     },
-    [setContent]
+    [queryClient, thesisId, setHasUnsavedChanges]
   )
 
-  // Read the latest state inside the callback (instead of closing over it)
-  // so handleSave stays referentially stable across keystrokes — consumers
-  // like the CodeMirror keymap don't need to rebuild on every content change.
+  const setters = useThesisSetters(mutateThesis)
+
   const isBusy = isUpdateLoading || isLoading
 
-  const handleSave = useCallback(
-    async (options: SaveOptions = {}): Promise<boolean> => {
-      const { contentOverride, silent = false } = options
-      const { currentThesis, hasUnsavedChanges } = useThesisStore.getState()
+  // Clear the dirty flag only when no edit landed while the request was in
+  // flight (every edit replaces the cached object). Manual saves additionally
+  // write the formatted markdown back; silent saves never touch the editor (it
+  // would jump the cursor mid-typing).
+  const settleSave = useCallback(
+    (key: ThesisKey, before: Thesis, content: string, silent: boolean) => {
+      if (queryClient.getQueryData<Thesis>(key) !== before) return
+      if (!silent) {
+        queryClient.setQueryData<Thesis>(key, prev => (prev == null ? prev : { ...prev, content }))
+      }
+      setHasUnsavedChanges(false)
+    },
+    [queryClient, setHasUnsavedChanges]
+  )
 
-      // Auto-save reports through the save-status indicator; manual saves
-      // additionally raise a toast.
+  // Format + persist the editable fields, then settle the dirty/save state.
+  const runSave = useCallback(
+    async (
+      key: ThesisKey,
+      before: Thesis,
+      contentOverride: string | undefined,
+      silent: boolean
+    ): Promise<boolean> => {
+      // Auto-save reports through the save-status indicator; manual saves also
+      // raise a toast.
       const fail = (title: string, description: string): false => {
         setSaveStatus("error")
         if (!silent) {
@@ -98,71 +223,50 @@ export function useThesis({ thesisId, autoSave = false }: UseThesisOperationsOpt
         return false
       }
 
-      const finalize = (formattedContent: string): void => {
-        if (silent) {
-          // Auto-save must not touch the editor: writing the formatted text
-          // back would move the cursor mid-typing, and edits made while the
-          // request was in flight must stay marked as unsaved (the next
-          // auto-save cycle picks them up).
-          if (useThesisStore.getState().currentThesis === currentThesis) {
-            setHasUnsavedChanges(false)
-          }
-          return
-        }
-        updateContent(formattedContent)
-        setHasUnsavedChanges(false)
-      }
-
-      if (currentThesis == null || thesisId == null || isBusy || !hasUnsavedChanges) {
-        return false
-      }
-
       if (useValidationStore.getState().hasErrors) {
         return fail(tToasts("validationErrorTitle"), tToasts("fixValidationErrorsDescription"))
       }
 
       setSaveStatus("saving")
-
       try {
-        const { success, content } = await persistThesis(
-          updateThesis,
-          thesisId,
-          currentThesis,
-          contentOverride
-        )
-
+        const content = await formatThesis(contentOverride ?? before.content)
+        const success = await persistThesis(updateThesis, before.id, before, content)
         if (!success) {
           return fail(tToasts("errorTitle"), tToasts("saveThesisFailedDescription"))
         }
 
-        finalize(content)
+        settleSave(key, before, content, silent)
         setSaveStatus("saved")
         return true
-      } catch (error) {
-        console.error("Save error:", error)
-        return fail(tToasts("errorTitle"), resolveErrorMessage(error, tToasts("unknownError")))
+      } catch (saveError) {
+        console.error("Save error:", saveError)
+        return fail(tToasts("errorTitle"), resolveErrorMessage(saveError, tToasts("unknownError")))
       }
     },
-    [
-      thesisId,
-      isBusy,
-      toast,
-      tToasts,
-      updateThesis,
-      updateContent,
-      setHasUnsavedChanges,
-      setSaveStatus,
-    ]
+    [updateThesis, settleSave, toast, tToasts, setSaveStatus]
+  )
+
+  const handleSave = useCallback(
+    async (options: SaveOptions = {}): Promise<boolean> => {
+      const { contentOverride, silent = false } = options
+      if (thesisId == null || isBusy || !hasUnsavedChanges) return false
+
+      const key = thesisKey(thesisId)
+      const before = queryClient.getQueryData<Thesis>(key)
+      if (before == null) return false
+
+      return await runSave(key, before, contentOverride, silent)
+    },
+    [thesisId, isBusy, hasUnsavedChanges, queryClient, runSave]
   )
 
   const handleSaveRef = useRef(handleSave)
   handleSaveRef.current = handleSave
 
-  // Auto-save: any unsaved change (content or metadata) schedules a silent
-  // save after a short pause. Each further edit replaces currentThesis,
-  // which resets the timer — a classic trailing debounce. When a save was
-  // skipped because a request was in flight, the isBusy flip re-arms it.
-  const { hasUnsavedChanges } = thesisStore
+  // Auto-save: any unsaved change schedules a silent save after a short pause.
+  // Each edit replaces the cached thesis (new `data` identity), which resets
+  // the timer — a trailing debounce. A skipped save (request in flight) re-arms
+  // when isBusy flips back.
   useEffect(() => {
     if (!autoSave || !hasUnsavedChanges || isBusy) return
 
@@ -171,22 +275,22 @@ export function useThesis({ thesisId, autoSave = false }: UseThesisOperationsOpt
     }, AUTO_SAVE_DELAY)
 
     return () => clearTimeout(timer)
-  }, [autoSave, hasUnsavedChanges, isBusy, currentThesis])
-
-  // Computed loading state
-  const combinedIsLoading = useMemo(
-    () => isUpdateLoading || isLoading,
-    [isUpdateLoading, isLoading]
-  )
+  }, [autoSave, hasUnsavedChanges, isBusy, data])
 
   return {
-    ...thesisStore,
-
-    thesis: currentThesis,
-    isLoading: combinedIsLoading,
+    thesis,
+    // Backwards-compatible alias for consumers that still read currentThesis.
+    currentThesis: thesis,
+    isLoading: isBusy,
     error,
 
-    updateContent,
+    saveStatus,
+    lastSavedAt,
+    hasUnsavedChanges,
+    setSaveStatus,
+    setHasUnsavedChanges,
+
+    ...setters,
 
     handleSave,
   }

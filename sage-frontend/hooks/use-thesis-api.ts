@@ -46,7 +46,10 @@ export function useThesisApi() {
       }),
   })
 
-  // Query for single thesis
+  // Query for single thesis. This cache entry is the single source of truth
+  // for the editor, so we disable background refetches that would clobber the
+  // user's unsaved edits; it is refreshed only via explicit cache writes after
+  // a save (see hooks/use-thesis and the mutations below).
   const useGetThesis = (id: string) =>
     useQuery({
       queryKey: ["thesis", id],
@@ -55,6 +58,9 @@ export function useThesisApi() {
           method: "GET",
         }),
       enabled: Boolean(id),
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
     })
 
   // Create thesis mutation
@@ -73,7 +79,9 @@ export function useThesisApi() {
     },
   })
 
-  // Update thesis mutation
+  // Update thesis mutation. The editor save flow owns the single-thesis cache
+  // entry (it writes formatted content back itself, guarding against clobbering
+  // in-flight edits), so here we only refresh the list query.
   const updateThesisMutation = useMutation({
     mutationFn: async ({ id, ...thesisData }: ThesisUpdate & { id: string }) =>
       await sendApiRequest<Thesis>(
@@ -84,8 +92,8 @@ export function useThesisApi() {
         },
         true
       ),
-    onSuccess: data => {
-      queryClient.invalidateQueries({ queryKey: ["thesis", data.id] })
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["thesis"], exact: true })
     },
   })
 
@@ -130,7 +138,9 @@ export function useThesisApi() {
     }
   }
 
-  // Update thesis settings mutation
+  // Update thesis settings mutation. Patch the cached thesis in place rather
+  // than invalidating the single-thesis query, so any unsaved editor content
+  // survives; the list query is refreshed for the home page.
   const updateThesisSettingsMutation = useMutation({
     mutationFn: async ({ id, settingsData }: { id: string; settingsData: ThesisSettingsUpdate }) =>
       await sendApiRequest<null>(
@@ -141,13 +151,15 @@ export function useThesisApi() {
         },
         true
       ),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: ["thesis", id] })
-      queryClient.invalidateQueries({ queryKey: ["thesis"] })
+    onSuccess: (_, { id, settingsData }) => {
+      queryClient.setQueryData<Thesis>(["thesis", id], old =>
+        old == null ? old : { ...old, thesis_settings: { ...old.thesis_settings, ...settingsData } }
+      )
+      queryClient.invalidateQueries({ queryKey: ["thesis"], exact: true })
     },
   })
 
-  // Update thesis metadata mutation
+  // Update thesis metadata mutation (same in-place patch strategy as settings).
   const updateThesisMetadataMutation = useMutation({
     mutationFn: async ({ id, metadataData }: { id: string; metadataData: ThesisMetadataUpdate }) =>
       await sendApiRequest<null>(
@@ -158,9 +170,12 @@ export function useThesisApi() {
         },
         true
       ),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: ["thesis", id] })
-      queryClient.invalidateQueries({ queryKey: ["thesis"] })
+    onSuccess: (_, { id, metadataData }) => {
+      queryClient.setQueryData<Thesis>(["thesis", id], old => {
+        if (old?.thesis_metadata == null) return old
+        return { ...old, thesis_metadata: { ...old.thesis_metadata, ...metadataData } }
+      })
+      queryClient.invalidateQueries({ queryKey: ["thesis"], exact: true })
     },
   })
 
@@ -176,8 +191,12 @@ export function useThesisApi() {
       ),
     retry: false,
     onSuccess: data => {
-      queryClient.invalidateQueries({ queryKey: ["thesis", data.id] })
-      queryClient.invalidateQueries({ queryKey: ["thesis"] })
+      // Only the PDF path changed server-side; patch it in to avoid discarding
+      // unsaved editor content that a full refetch would overwrite.
+      queryClient.setQueryData<Thesis>(["thesis", data.id], old =>
+        old == null ? old : { ...old, pdf_path: data.pdf_path }
+      )
+      queryClient.invalidateQueries({ queryKey: ["thesis"], exact: true })
     },
   })
 

@@ -188,10 +188,8 @@ function AuthorsSection() {
 
   const updateAuthorField = useCallback(
     (id: string, field: "name" | "email", value: string) => {
-      updateAuthors(
-        (useThesisStore.getState().currentThesis?.authors ?? []).map(author =>
-          author.id === id ? { ...author, [field]: value } : author
-        )
+      updateAuthors(prev =>
+        prev.map(author => (author.id === id ? { ...author, [field]: value } : author))
       )
     },
     [updateAuthors]

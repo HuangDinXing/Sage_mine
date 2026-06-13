@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
-import { useThesisStore, useValidationStore } from "@/store"
+import { useValidationStore } from "@/store"
 import type { Reference } from "@/types/models"
 
 const ENTRY_TYPES = [
@@ -99,7 +99,7 @@ const matchesQuery = (reference: Reference, query: string): boolean => {
 export function ReferencesPane() {
   const t = useTranslations(METADATA_NS)
   const tValidation = useTranslations("validation")
-  const { thesis, removeReference, updateReferences } = useThesisDataContext()
+  const { thesis, removeReference, updateReferences, updateContent } = useThesisDataContext()
   const { setErrors, clearErrors } = useValidationStore()
 
   const references = useMemo(() => thesis?.references ?? [], [thesis?.references])
@@ -149,28 +149,25 @@ export function ReferencesPane() {
 
   const updateField = useCallback(
     (id: string, field: keyof Reference, value: string | number | undefined) => {
-      updateReferences(
-        (useThesisStore.getState().currentThesis?.references ?? []).map(reference =>
-          reference.id === id ? { ...reference, [field]: value } : reference
-        )
+      updateReferences(prev =>
+        prev.map(reference => (reference.id === id ? { ...reference, [field]: value } : reference))
       )
     },
     [updateReferences]
   )
 
-  const commitCiteKey = useCallback((reference: Reference) => {
-    const oldKey = committedKeys.current[reference.id] ?? ""
-    const newKey = reference.cite_key.trim()
-    if (oldKey.length === 0 || newKey.length === 0 || oldKey === newKey) return
+  const commitCiteKey = useCallback(
+    (reference: Reference) => {
+      const oldKey = committedKeys.current[reference.id] ?? ""
+      const newKey = reference.cite_key.trim()
+      if (oldKey.length === 0 || newKey.length === 0 || oldKey === newKey) return
 
-    const { currentThesis, setContent } = useThesisStore.getState()
-    const content = currentThesis?.content ?? ""
-    const updated = content.split(`[@${oldKey}]`).join(`[@${newKey}]`)
-    if (updated !== content) {
-      setContent(updated)
-    }
-    committedKeys.current[reference.id] = newKey
-  }, [])
+      // Rewrite [@oldKey] citations in the body to the new key.
+      updateContent(content => content.split(`[@${oldKey}]`).join(`[@${newKey}]`))
+      committedKeys.current[reference.id] = newKey
+    },
+    [updateContent]
+  )
 
   const addReferenceEntry = useCallback(() => {
     if (thesis == null) return
