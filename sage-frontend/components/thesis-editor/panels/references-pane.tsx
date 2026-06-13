@@ -301,7 +301,7 @@ function ReferenceRow({
           ) : (
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
           )}
-          <Badge className="shrink-0 font-mono text-xs font-normal" variant="outline">
+          <Badge className="shrink-0 text-xs font-normal" variant="outline">
             {entryTypeLabel(t, reference.entry_type)}
           </Badge>
           <span className="shrink-0 font-mono text-xs text-muted-foreground">
