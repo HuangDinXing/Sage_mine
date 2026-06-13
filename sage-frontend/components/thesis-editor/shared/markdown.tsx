@@ -14,9 +14,12 @@ import type { CitationStyle } from "@/components/thesis-editor/shared/citation"
 import { MermaidDiagram } from "@/components/thesis-editor/shared/mermaid-diagram"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { createApiEndpoint } from "@/lib/api/core"
+import type { CrossRefLabels, CrossRefMap } from "@/lib/markdown/crossref"
+import { buildCrossRefMap, crossRefLabels } from "@/lib/markdown/crossref"
 import { normalizeMath } from "@/lib/markdown/normalize-math"
 import type { HastNode } from "@/lib/markdown/rehype-citations"
 import { citeKeysInOrder, isCrossRefKey, rehypeCitations } from "@/lib/markdown/rehype-citations"
+import { rehypeCrossRef } from "@/lib/markdown/rehype-crossref"
 import { rehypeHeadingAttrs } from "@/lib/markdown/rehype-heading-attrs"
 import { cn } from "@/lib/utils"
 import type { Reference } from "@/types"
@@ -34,12 +37,6 @@ const toCitationStyle = (value: string | undefined): CitationStyle =>
   CITATION_STYLES.find(style => style === value) ?? "ieee"
 
 const REMARK_PLUGINS = [remarkGfm, remarkMath] satisfies Options["remarkPlugins"]
-const REHYPE_PLUGINS = [
-  rehypeHeadingAttrs,
-  rehypeKatex,
-  [rehypeHighlight, { ignoreMissing: true }],
-  rehypeCitations,
-] satisfies Options["rehypePlugins"]
 
 // Concatenate the text of a hast subtree — recovers the raw source of a code
 // fence even after rehype-highlight has wrapped tokens in spans.
@@ -108,6 +105,8 @@ interface CitationContextValue {
   refMap: Map<string, Reference>
   numbers: Map<string, number>
   style: CitationStyle
+  crossRef: CrossRefMap
+  labels: CrossRefLabels
   // Citations only resolve when the consumer supplies references (the preview).
   // Chat leaves them as plain text.
   enabled: boolean
@@ -119,16 +118,27 @@ const CitationContext = createContext<CitationContextValue>({
   refMap: new Map(),
   numbers: new Map(),
   style: "ieee",
+  crossRef: new Map(),
+  labels: crossRefLabels("en"),
   enabled: false,
 })
 
 const CiteAdapter = ({ node, children }: CiteProps) => {
-  const { refMap, numbers, style, enabled } = useContext(CitationContext)
+  const { refMap, numbers, style, crossRef, labels, enabled } = useContext(CitationContext)
   const keys = node?.properties?.dataCiteKeys
   if (!enabled || typeof keys !== "string" || keys === "") {
     return <>{children}</>
   }
-  return <Citation citeKeys={keys} numbers={numbers} refMap={refMap} style={style} />
+  return (
+    <Citation
+      citeKeys={keys}
+      crossRef={crossRef}
+      labels={labels}
+      numbers={numbers}
+      refMap={refMap}
+      style={style}
+    />
+  )
 }
 
 const COMPONENTS: Components = {
@@ -144,6 +154,8 @@ interface MarkdownProps {
   references?: Reference[]
   /** Thesis citation style (csl_style); controls how citations render. */
   citationStyle?: string
+  /** Thesis output language (`"en"` → English crossref labels, else Chinese). */
+  language?: string
   debounceMs?: number
   className?: string
 }
@@ -155,6 +167,7 @@ const MarkdownBase = ({
   content,
   references,
   citationStyle,
+  language,
   debounceMs = DEFAULT_DEBOUNCE,
   className,
 }: MarkdownProps) => {
@@ -180,14 +193,32 @@ const MarkdownBase = ({
     return map
   }, [deferred, refMap])
 
+  const crossRef = useMemo(() => buildCrossRefMap(deferred), [deferred])
+  const labels = useMemo(() => crossRefLabels(language), [language])
+
+  // Rebuilt only when the crossref numbers or labels change, so react-markdown
+  // keeps a stable plugin list across edits that don't touch crossrefs.
+  const rehypePlugins = useMemo<Options["rehypePlugins"]>(
+    () => [
+      rehypeHeadingAttrs,
+      [rehypeCrossRef, { map: crossRef, labels }],
+      rehypeKatex,
+      [rehypeHighlight, { ignoreMissing: true }],
+      rehypeCitations,
+    ],
+    [crossRef, labels]
+  )
+
   const citation = useMemo<CitationContextValue>(
     () => ({
       refMap,
       numbers,
       style: toCitationStyle(citationStyle),
+      crossRef,
+      labels,
       enabled: references != null,
     }),
-    [refMap, numbers, citationStyle, references]
+    [refMap, numbers, citationStyle, crossRef, labels, references]
   )
 
   if (deferred === "") return null
@@ -200,7 +231,7 @@ const MarkdownBase = ({
       <div className={cn("markdown-content prose max-w-none dark:prose-invert", className)}>
         <ReactMarkdown
           components={COMPONENTS}
-          rehypePlugins={REHYPE_PLUGINS}
+          rehypePlugins={rehypePlugins}
           remarkPlugins={REMARK_PLUGINS}
         >
           {source}

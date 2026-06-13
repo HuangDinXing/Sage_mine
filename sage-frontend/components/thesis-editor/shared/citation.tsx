@@ -4,6 +4,7 @@ import type { MouseEvent, ReactNode } from "react"
 
 import { useTranslations } from "next-intl"
 
+import type { CrossRefLabels, CrossRefMap } from "@/lib/markdown/crossref"
 import { isCrossRefKey } from "@/lib/markdown/rehype-citations"
 import type { Reference } from "@/types"
 
@@ -16,6 +17,10 @@ interface CitationProps {
   /** Appearance-order citation numbers, keyed by resolvable cite key. */
   numbers: Map<string, number>
   style: CitationStyle
+  /** pandoc-crossref numbers, keyed by label (e.g. "sec:1" → 4.6). */
+  crossRef: CrossRefMap
+  /** Localised crossref label text for the thesis output language. */
+  labels: CrossRefLabels
 }
 
 const fullLabel = (ref: Reference): string =>
@@ -43,15 +48,22 @@ const scrollToAnchor = (event: MouseEvent<HTMLAnchorElement>, id: string): void 
   }
 }
 
-const CrossRef = ({ id }: { id: string }) => (
-  <a
-    className="text-primary no-underline hover:underline"
-    href={`#${id}`}
-    onClick={event => scrollToAnchor(event, id)}
-  >
-    {id}
-  </a>
-)
+// pandoc-crossref reference: renders the localised, numbered label (e.g.
+// "fig. 3" / "第 4.6 節") as an in-preview anchor link. Falls back to the raw
+// label when the target has no number (e.g. an unresolved key).
+const CrossRef = ({ id, crossRef, labels }: { id: string; crossRef: CrossRefMap; labels: CrossRefLabels }) => {
+  const target = crossRef.get(id)
+  const text = target ? labels.ref[target.kind](target.number) : id
+  return (
+    <a
+      className="text-primary no-underline hover:underline"
+      href={`#${id}`}
+      onClick={event => scrollToAnchor(event, id)}
+    >
+      {text}
+    </a>
+  )
+}
 
 interface NumericProps {
   keys: string[]
@@ -100,7 +112,7 @@ const NumericCitation = ({ keys, refMap, numbers, style, notFoundLabel }: Numeri
  * the thesis's configured citation style; pandoc-crossref keys (sec:, fig:, …)
  * render as anchor links to the corresponding element.
  */
-export const Citation = ({ citeKeys, refMap, numbers, style }: CitationProps) => {
+export const Citation = ({ citeKeys, refMap, numbers, style, crossRef, labels }: CitationProps) => {
   const t = useTranslations("thesisEditor.preview")
   const keys = citeKeys.split(",").filter(Boolean)
   if (keys.length === 0) return null
@@ -119,8 +131,11 @@ export const Citation = ({ citeKeys, refMap, numbers, style }: CitationProps) =>
           style={style}
         />
       ) : null}
-      {crossRefKeys.map(key => (
-        <CrossRef key={key} id={key} />
+      {crossRefKeys.map((key, index) => (
+        <span key={key}>
+          {index > 0 ? ", " : null}
+          <CrossRef crossRef={crossRef} id={key} labels={labels} />
+        </span>
       ))}
     </>
   )

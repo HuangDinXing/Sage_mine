@@ -15,6 +15,7 @@ export function ThesisPreview({ thesis }: ThesisPreviewProps) {
       <Markdown
         citationStyle={thesis.thesis_settings.csl_style}
         content={thesis.content}
+        language={thesis.thesis_settings.language}
         references={thesis.references}
       />
     </div>
