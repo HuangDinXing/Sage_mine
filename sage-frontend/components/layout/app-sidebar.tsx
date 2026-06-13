@@ -142,27 +142,29 @@ export function AppSidebar() {
 
         {isEditor ? <ThesisPaneNav /> : null}
 
-        <SidebarGroup>
-          <SidebarGroupLabel>{t("nav.settings")}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {SETTINGS_NAV_ITEMS.map(item => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={pathname === item.href}
-                    tooltip={t(item.titleKey)}
-                  >
-                    <Link href={item.href}>
-                      <item.icon />
-                      <span>{t(item.titleKey)}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {isEditor ? null : (
+          <SidebarGroup>
+            <SidebarGroupLabel>{t("nav.settings")}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {SETTINGS_NAV_ITEMS.map(item => (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={pathname === item.href}
+                      tooltip={t(item.titleKey)}
+                    >
+                      <Link href={item.href}>
+                        <item.icon />
+                        <span>{t(item.titleKey)}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
 
       <SidebarFooter>
