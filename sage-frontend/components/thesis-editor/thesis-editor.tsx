@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl"
 
 import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
-import { DiffEditor } from "@/components/thesis-editor/core/diff-editor"
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
 import { DocxPreview } from "@/components/thesis-editor/file/docx-preview"
 import { IconRail } from "@/components/thesis-editor/layout/icon-rail"
@@ -18,7 +17,6 @@ import { ChatProvider } from "@/hooks/chat/use-chat"
 import { useEditorTabs } from "@/hooks/thesis/use-editor-tabs"
 import { useGlobalSave } from "@/hooks/use-global-save"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { useEditorStore } from "@/store"
 import type { Thesis } from "@/types"
 
 export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
@@ -47,7 +45,6 @@ function ThesisEditorContent() {
   const t = useTranslations("thesisEditor.shared")
   const { thesis, isLoading, error, handleSave } = useThesisDataContext()
   const { sideView, pane } = useEditorTabs()
-  const isOptimizing = useEditorStore(state => state.pendingOperations !== null)
   const isMobile = useIsMobile()
 
   useGlobalSave(
@@ -79,13 +76,7 @@ function ThesisEditorContent() {
         <TopBar />
 
         <div className="flex min-h-0 flex-1 p-2 pl-0 pt-0">
-          <Workspace
-            isMobile={isMobile}
-            isOptimizing={isOptimizing}
-            pane={pane}
-            sideView={sideView}
-            thesis={thesis}
-          />
+          <Workspace isMobile={isMobile} pane={pane} sideView={sideView} thesis={thesis} />
         </div>
       </div>
     </div>
@@ -97,12 +88,11 @@ interface WorkspaceProps {
   sideView: SideView
   pane: EditorPane
   isMobile: boolean
-  isOptimizing: boolean
 }
 
-function Workspace({ thesis, sideView, pane, isMobile, isOptimizing }: WorkspaceProps) {
+function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
   const isPanelOpen = sideView !== "off"
-  const showEditor = !isOptimizing && pane === "editor"
+  const showEditor = pane === "editor"
 
   const editorPane = (
     <>
@@ -111,12 +101,7 @@ function Workspace({ thesis, sideView, pane, isMobile, isOptimizing }: Workspace
       <div className={showEditor ? "h-full" : "hidden"}>
         <MarkdownEditor />
       </div>
-      {isOptimizing ? (
-        <div className="h-full">
-          <DiffEditor />
-        </div>
-      ) : null}
-      {!isOptimizing && pane !== "editor" ? <MetadataPane pane={pane} /> : null}
+      {pane !== "editor" ? <MetadataPane pane={pane} /> : null}
     </>
   )
 

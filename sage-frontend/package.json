@@ -101,7 +101,6 @@
     "nextjs-toploader": "^3.8.16",
     "nuqs": "^2.8.9",
     "react": "19.2.3",
-    "react-codemirror-merge": "^4.25.1",
     "react-day-picker": "8.10.1",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.54.1",
