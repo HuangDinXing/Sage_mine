@@ -2,16 +2,17 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
-from langchain.agents.middleware import AgentMiddleware
+from langchain.agents.middleware import AgentMiddleware, AgentState
 from langchain_core.messages import ToolMessage
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 
+from agents.common.context import AgentContext
 from agents.common.notification import Notification
 
 
-class NotificationMiddleware(AgentMiddleware):
+class NotificationMiddleware(AgentMiddleware[AgentState, AgentContext]):
     """Forwards user-facing tool results to the client's event stream.
 
     LLM token streaming is handled by Agent via astream(stream_mode="messages");
