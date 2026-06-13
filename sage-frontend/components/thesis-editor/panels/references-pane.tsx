@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ChevronDown, ChevronRight, Plus, Search, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 
+import { ImportBibtexDialog } from "@/components/thesis-editor/panels/import-bibtex-dialog"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -103,6 +104,10 @@ export function ReferencesPane() {
   const { setErrors, clearErrors } = useValidationStore()
 
   const references = useMemo(() => thesis?.references ?? [], [thesis?.references])
+  const existingCiteKeys = useMemo(
+    () => references.map(reference => reference.cite_key),
+    [references]
+  )
   const [query, setQuery] = useState("")
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
@@ -219,6 +224,15 @@ export function ReferencesPane() {
             }}
           />
         </div>
+        {thesis != null ? (
+          <ImportBibtexDialog
+            existingCiteKeys={existingCiteKeys}
+            thesisId={thesis.id}
+            onImport={imported => {
+              updateReferences([...references, ...imported])
+            }}
+          />
+        ) : null}
         <Button size="sm" variant="outline" onClick={addReferenceEntry}>
           <Plus className="mr-1 h-4 w-4" />
           {t("addReference")}
