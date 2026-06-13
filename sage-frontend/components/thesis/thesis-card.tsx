@@ -50,7 +50,7 @@ export const ThesisCard = ({
   const hiddenKeywords = keywords.slice(MAX_VISIBLE_KEYWORDS)
 
   return (
-    <Card className="group relative flex h-full flex-col overflow-hidden rounded-lg transition-shadow duration-200 hover:shadow-lg">
+    <Card className="group relative flex h-full flex-col overflow-hidden rounded-lg transition-colors duration-200 hover:border-foreground/20">
       <div className="absolute right-2 top-2 z-20">
         <ThesisCardActions
           thesis={thesis}

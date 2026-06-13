@@ -99,7 +99,7 @@ export default function RegisterPage() {
         initial={{ opacity: 0, y: 20 }}
         transition={{ duration: 0.5 }}
       >
-        <Card className="w-[400px] shadow-lg">
+        <Card className="w-[400px]">
           <CardHeader>
             <CardTitle className="text-2xl">{t("registerTitle")}</CardTitle>
             <CardDescription>{t("registerDescription")}</CardDescription>

@@ -65,7 +65,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Card
-        className="cursor-pointer transition-all hover:scale-105 hover:shadow-lg"
+        className="cursor-pointer transition-transform hover:scale-105"
         onClick={() => onCardClick("show-all")}
       >
         <CardHeader className="pb-3">
@@ -80,7 +80,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         </CardContent>
       </Card>
 
-      <Card className="transition-all hover:scale-105 hover:shadow-lg">
+      <Card className="transition-transform hover:scale-105">
         <CardHeader className="pb-3">
           <CardDescription className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
@@ -93,7 +93,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
       </Card>
 
       <Card
-        className="cursor-pointer transition-all hover:scale-105 hover:shadow-lg"
+        className="cursor-pointer transition-transform hover:scale-105"
         onClick={() => onCardClick("top-3")}
       >
         <CardHeader className="pb-3">
@@ -120,7 +120,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         </CardContent>
       </Card>
 
-      <Card className="transition-all hover:scale-105 hover:shadow-lg">
+      <Card className="transition-transform hover:scale-105">
         <CardHeader className="pb-3">
           <CardDescription className="flex items-center gap-2">
             <Calculator className="h-4 w-4" />
