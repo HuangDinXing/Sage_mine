@@ -349,7 +349,8 @@
       "reloadPdf": "重新載入 PDF",
       "downloading": "下載中…",
       "downloadDocx": "下載 DOCX",
-      "openInNewWindow": "在新視窗開啟"
+      "openInNewWindow": "在新視窗開啟",
+      "citationNotFound": "找不到對應的參考文獻"
     },
     "tools": {
       "heading1": "標題 1",

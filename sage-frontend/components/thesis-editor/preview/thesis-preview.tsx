@@ -11,8 +11,12 @@ export function ThesisPreview({ thesis }: ThesisPreviewProps) {
   if (!thesis.content) return null
 
   return (
-    <div className="h-full overflow-auto p-4">
-      <Markdown content={thesis.content} />
+    <div className="h-full overflow-auto p-4" data-preview-scroll="true">
+      <Markdown
+        citationStyle={thesis.thesis_settings.csl_style}
+        content={thesis.content}
+        references={thesis.references}
+      />
     </div>
   )
 }

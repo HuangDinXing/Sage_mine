@@ -349,7 +349,8 @@
       "reloadPdf": "Reload PDF",
       "downloading": "Downloading...",
       "downloadDocx": "Download DOCX",
-      "openInNewWindow": "Open in New Window"
+      "openInNewWindow": "Open in New Window",
+      "citationNotFound": "No matching reference for this citation"
     },
     "tools": {
       "heading1": "Heading 1",

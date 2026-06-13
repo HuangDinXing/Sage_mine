@@ -49,7 +49,7 @@ export const AssistantMessage = ({ content }: { content: string }) => (
       if (part.type === "diagram") {
         return <MermaidDiagram key={`diagram-${idx}`} id={`diagram-${idx}`} source={part.content} />
       }
-      return <Markdown key={`md-${idx}`} content={part.content} debounce={0} />
+      return <Markdown key={`md-${idx}`} content={part.content} debounceMs={0} />
     })}
   </div>
 )
