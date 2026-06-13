@@ -8,6 +8,24 @@
   }
 }
 
+@layer components {
+  /* Animate the editor side panel collapse/expand (flex-grow is set inline by
+     react-resizable-panels). Disabled mid-drag — the active handle carries
+     data-resize-handle-active — so manual resizing stays 1:1. */
+  .editor-panels > [data-panel] {
+    transition: flex 0.2s ease;
+  }
+  .editor-panels:has(> [data-resize-handle-active]) > [data-panel] {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-panels > [data-panel] {
+    transition: none;
+  }
+}
+
 @layer base {
   /* Sage brand palette — hue ~150 desaturated sage green; neutrals carry a subtle
      green tint (4–16% saturation, lower on large surfaces) for brand cohesion. */

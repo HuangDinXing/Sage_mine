@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect, useRef } from "react"
+
 import { useTranslations } from "next-intl"
 
 import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
@@ -9,14 +11,17 @@ import { TopBar } from "@/components/thesis-editor/layout/top-bar"
 import { MetadataPane } from "@/components/thesis-editor/panels/metadata-pane"
 import { ThesisPreview } from "@/components/thesis-editor/preview"
 import { ThesisEditorProvider, useThesisDataContext } from "@/components/thesis-editor/providers"
-import { ErrorState, LoadingState } from "@/components/thesis-editor/shared"
+import { ErrorState, LoadingState, TabTransition } from "@/components/thesis-editor/shared"
 import type { EditorPane, SideView } from "@/components/thesis-editor/types"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { ChatProvider } from "@/hooks/chat/use-chat"
 import { useEditorTabs } from "@/hooks/thesis/use-editor-tabs"
+import { useSidePanelSlide } from "@/hooks/thesis/use-side-panel-slide"
 import { useGlobalSave } from "@/hooks/use-global-save"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { Thesis } from "@/types"
+
+import type { ImperativePanelHandle } from "react-resizable-panels"
 
 export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
   <ChatProvider>
@@ -86,9 +91,28 @@ interface WorkspaceProps {
   isMobile: boolean
 }
 
+// Initial split (percent of group width); only read on first render — drag and
+// collapse/expand own the sizing after that.
+const SPLIT_EVEN = 50
+const EDITOR_FULL = 100
+
 function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
   const isPanelOpen = sideView !== "off"
   const showEditor = pane === "editor"
+  const sidePanelRef = useRef<ImperativePanelHandle>(null)
+  const { cardRef, slideWidth } = useSidePanelSlide(sideView)
+
+  // The side panel stays mounted and collapses to zero width (not unmounts) so
+  // toggling it animates (see .editor-panels in globals.css); driven by sideView.
+  useEffect(() => {
+    const panel = sidePanelRef.current
+    if (!panel) return
+    if (sideView === "off") {
+      if (!panel.isCollapsed()) panel.collapse()
+    } else if (panel.isCollapsed()) {
+      panel.expand()
+    }
+  }, [sideView])
 
   const editorPane = (
     <>
@@ -97,7 +121,9 @@ function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
       <div className={showEditor ? "h-full" : "hidden"}>
         <MarkdownEditor />
       </div>
-      {pane !== "editor" ? <MetadataPane pane={pane} /> : null}
+      <TabTransition className="h-full" transitionKey={pane}>
+        {pane !== "editor" ? <MetadataPane pane={pane} /> : null}
+      </TabTransition>
     </>
   )
 
@@ -109,9 +135,9 @@ function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
     return (
       <div className={`min-w-0 flex-1 ${panelCardClass}`}>
         {isPanelOpen ? (
-          <div className="h-full overflow-hidden">
+          <TabTransition className="h-full overflow-hidden" transitionKey={sideView}>
             <SideViewContent thesis={thesis} view={sideView} />
-          </div>
+          </TabTransition>
         ) : (
           editorPane
         )}
@@ -120,22 +146,41 @@ function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
   }
 
   return (
-    <ResizablePanelGroup className="min-w-0 flex-1" direction="horizontal">
-      <ResizablePanel id="editor" minSize={30} order={1}>
+    <ResizablePanelGroup className="editor-panels min-w-0 flex-1" direction="horizontal">
+      <ResizablePanel
+        defaultSize={isPanelOpen ? SPLIT_EVEN : EDITOR_FULL}
+        id="editor"
+        minSize={30}
+        order={1}
+      >
         <div className={panelCardClass}>{editorPane}</div>
       </ResizablePanel>
 
-      {isPanelOpen ? (
-        <>
-          {/* Transparent handle: the gap between the cards is the divider */}
-          <ResizableHandle className="w-2 bg-transparent" />
-          <ResizablePanel id="side-view" minSize={25} order={2}>
-            <div className={panelCardClass}>
+      <ResizableHandle
+        className={`bg-transparent transition-[width] duration-200 ease-out ${
+          isPanelOpen ? "w-2" : "pointer-events-none w-0"
+        }`}
+      />
+      {/* Mounted + collapsible so off/on animates; SideViewContent is null for
+          "off", so nothing heavy lingers. */}
+      <ResizablePanel
+        ref={sidePanelRef}
+        collapsible
+        collapsedSize={0}
+        defaultSize={isPanelOpen ? SPLIT_EVEN : 0}
+        id="side-view"
+        minSize={25}
+        order={2}
+      >
+        <div ref={cardRef} className={panelCardClass}>
+          {/* Width pinned during the slide (see useSidePanelSlide); auto at rest. */}
+          <div className="h-full" style={{ width: slideWidth }}>
+            <TabTransition className="h-full" transitionKey={sideView}>
               <SideViewContent thesis={thesis} view={sideView} />
-            </div>
-          </ResizablePanel>
-        </>
-      ) : null}
+            </TabTransition>
+          </div>
+        </div>
+      </ResizablePanel>
     </ResizablePanelGroup>
   )
 }
