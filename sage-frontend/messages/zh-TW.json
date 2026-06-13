@@ -6,11 +6,13 @@
     "saving": "儲存中…",
     "delete": "刪除",
     "deleting": "刪除中…",
-    "loading": "載入中…"
+    "loading": "載入中…",
+    "more": "更多"
   },
   "nav": {
     "appSubtitle": "學術 AI Agent",
     "home": "首頁",
+    "thesis": "論文",
     "settings": "設定",
     "settingsGeneral": "一般",
     "settingsProvider": "LLM 服務商",
@@ -350,7 +352,26 @@
       "selectImageFile": "選擇圖片檔案 *",
       "imageAltPlaceholder": "圖片的說明文字",
       "selectedFile": "已選擇檔案：{name}",
-      "uploading": "上傳中…"
+      "uploading": "上傳中…",
+      "searchImagesPlaceholder": "依名稱搜尋圖片",
+      "sortLabel": "排序",
+      "sortNewest": "最新優先",
+      "sortOldest": "最舊優先",
+      "sortNameAsc": "名稱（A–Z）",
+      "referenced": "已引用",
+      "unreferenced": "未使用",
+      "viewLarger": "放大檢視",
+      "copyLink": "複製連結",
+      "zoomIn": "放大",
+      "zoomOut": "縮小",
+      "resetZoom": "重設縮放",
+      "previousImage": "上一張",
+      "nextImage": "下一張",
+      "deleteImage": "刪除圖片",
+      "deleteImageConfirmTitle": "確定要刪除這張圖片嗎？",
+      "deleteImageConfirmDescription": "此操作將永久移除這張圖片。若文件中已引用此圖，相關引用將會失效。此操作無法復原。",
+      "noSearchResultsTitle": "沒有符合搜尋的圖片",
+      "noSearchResultsHint": "試試其他關鍵字"
     },
     "preview": {
       "generatingPdf": "產生 PDF 中…",

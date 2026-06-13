@@ -6,11 +6,13 @@
     "saving": "Saving...",
     "delete": "Delete",
     "deleting": "Deleting...",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "more": "More"
   },
   "nav": {
     "appSubtitle": "Academic AI Agent",
     "home": "Home",
+    "thesis": "Thesis",
     "settings": "Settings",
     "settingsGeneral": "General",
     "settingsProvider": "LLM Provider",
@@ -350,7 +352,26 @@
       "selectImageFile": "Select Image File *",
       "imageAltPlaceholder": "Description of the image",
       "selectedFile": "Selected file: {name}",
-      "uploading": "Uploading..."
+      "uploading": "Uploading...",
+      "searchImagesPlaceholder": "Search images by name",
+      "sortLabel": "Sort",
+      "sortNewest": "Newest first",
+      "sortOldest": "Oldest first",
+      "sortNameAsc": "Name (A–Z)",
+      "referenced": "In document",
+      "unreferenced": "Unused",
+      "viewLarger": "View larger",
+      "copyLink": "Copy link",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetZoom": "Reset zoom",
+      "previousImage": "Previous image",
+      "nextImage": "Next image",
+      "deleteImage": "Delete image",
+      "deleteImageConfirmTitle": "Delete this image?",
+      "deleteImageConfirmDescription": "This will permanently remove the image. If it is referenced in your document, those references will break. This action cannot be undone.",
+      "noSearchResultsTitle": "No images match your search",
+      "noSearchResultsHint": "Try a different keyword"
     },
     "preview": {
       "generatingPdf": "Generating PDF...",
