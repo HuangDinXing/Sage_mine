@@ -292,7 +292,7 @@
       "importBibtex": "匯入 BibTeX",
       "bibtexTabPaste": "貼上內容",
       "bibtexTabUpload": "上傳檔案",
-      "bibtexPlaceholder": "貼上 BibTeX 內容，例如：\n@article{key, title={...}, author={...}, year={2020}}",
+      "bibtexPlaceholder": "貼上 BibTeX 內容，例如：\n@article'{key, title={...}, author={...}, year={2020}}'",
       "bibtexFileLabel": "選擇 .bib 檔案",
       "bibtexParsing": "解析中…",
       "bibtexParseFailed": "解析失敗，請確認 BibTeX 格式",

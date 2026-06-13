@@ -292,7 +292,7 @@
       "importBibtex": "Import BibTeX",
       "bibtexTabPaste": "Paste",
       "bibtexTabUpload": "Upload file",
-      "bibtexPlaceholder": "Paste BibTeX, e.g.:\n@article{key, title={...}, author={...}, year={2020}}",
+      "bibtexPlaceholder": "Paste BibTeX, e.g.:\n@article'{key, title={...}, author={...}, year={2020}}'",
       "bibtexFileLabel": "Choose a .bib file",
       "bibtexParsing": "Parsing…",
       "bibtexParseFailed": "Could not parse — check the BibTeX format",
