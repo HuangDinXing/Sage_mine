@@ -3,15 +3,24 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import structlog
-from deepagents import create_deep_agent
+from langchain.agents import create_agent
+from langchain.agents.middleware.summarization import SummarizationMiddleware
 from langchain_core.messages import AIMessageChunk, HumanMessage
 
 from agents.common.context import AgentContext
 from agents.common.notification_middleware import NotificationMiddleware
 from agents.common.providers.factory import ModelFactory
 from agents.common.thesis_store import thesis_scope
-from agents.prompts import DEEP_AGENT_SYSTEM_PROMPT
+from agents.prompts import CHAT_AGENT_SYSTEM_PROMPT
 from agents.review.tool import review_tool
+from agents.tools.markdown import (
+    grep,
+    list_formulas,
+    list_headings,
+    list_images,
+    list_tables,
+    read_lines,
+)
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from schemas import Language
 
@@ -114,11 +123,23 @@ class Agent:
                 config=provider_config,
                 size="large",
             )
+            summarization_model = ModelFactory.create_chat_model(
+                config=provider_config,
+                size="small",
+            )
 
-            agent_engine = create_deep_agent(
+            agent_engine = create_agent(
                 model=model,
-                tools=[review_tool],
-                system_prompt=DEEP_AGENT_SYSTEM_PROMPT.format(
+                tools=[
+                    review_tool,
+                    list_headings,
+                    read_lines,
+                    grep,
+                    list_images,
+                    list_formulas,
+                    list_tables,
+                ],
+                system_prompt=CHAT_AGENT_SYSTEM_PROMPT.format(
                     language_label=language_label,
                 ),
                 checkpointer=self._checkpoint_manager.get_checkpointer(),
@@ -127,6 +148,12 @@ class Agent:
                     NotificationMiddleware(
                         notification=self.__notification,
                         client_id=client_id,
+                    ),
+                    SummarizationMiddleware(
+                        model=summarization_model,
+                        trigger=("tokens", 100000),
+                        keep=("messages", 6),
+                        trim_tokens_to_summarize=None,
                     ),
                 ],
                 store=self.__store,
