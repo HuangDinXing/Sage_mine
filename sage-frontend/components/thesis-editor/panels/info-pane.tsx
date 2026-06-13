@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
-import { GripVertical, Plus, Trash2, X } from "lucide-react"
+import { Plus, Trash2, X } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DraggableList } from "@/components/ui/draggable-list"
+import { DragHandle, DraggableList } from "@/components/ui/draggable-list"
 import {
   Field,
   FieldDescription,
@@ -208,7 +208,7 @@ function AuthorsSection() {
 
       return (
         <div className="flex items-center gap-2">
-          <GripVertical className="h-4 w-4 shrink-0 cursor-move text-muted-foreground" />
+          <DragHandle label={tMeta("dragToReorder")} />
           <Input
             aria-invalid={nameMissing}
             aria-label={tMeta("nameLabel")}

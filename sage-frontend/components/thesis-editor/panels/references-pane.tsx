@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
-import { ChevronDown, ChevronRight, GripVertical, Plus, Search, Trash2 } from "lucide-react"
+import { ChevronDown, ChevronRight, Plus, Search, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DraggableList } from "@/components/ui/draggable-list"
+import { DragHandle, DraggableList } from "@/components/ui/draggable-list"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -276,7 +276,7 @@ function ReferenceRow({
   return (
     <div className={cn("rounded-lg border", hasProblem && "border-destructive/50")}>
       <div className="flex w-full items-center gap-2 px-2 py-1.5">
-        <GripVertical className="h-4 w-4 shrink-0 cursor-move text-muted-foreground" />
+        <DragHandle label={t("dragToReorder")} />
         <button
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
           type="button"
