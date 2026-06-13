@@ -15,6 +15,7 @@ import { SaveStatus } from "@/components/thesis-editor/shared/save-status"
 import type { SideView } from "@/components/thesis-editor/types"
 import { isSideView } from "@/components/thesis-editor/types"
 import { Button } from "@/components/ui/button"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useEditorTabs } from "@/hooks/thesis/use-editor-tabs"
@@ -42,7 +43,8 @@ export function TopBar() {
 
   return (
     <header className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 md:flex-nowrap">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <SidebarTrigger className="-ml-1 shrink-0" />
         <h1 className="truncate text-sm font-medium" title={thesis?.title ?? ""}>
           {thesis?.title ?? ""}
         </h1>

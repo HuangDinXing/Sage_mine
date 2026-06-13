@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl"
 import { ChatPreview } from "@/components/thesis-editor/chat/chat-preview"
 import { MarkdownEditor } from "@/components/thesis-editor/core/markdown-editor"
 import { DocxPreview } from "@/components/thesis-editor/file/docx-preview"
-import { IconRail } from "@/components/thesis-editor/layout/icon-rail"
 import { TopBar } from "@/components/thesis-editor/layout/top-bar"
 import { MetadataPane } from "@/components/thesis-editor/panels/metadata-pane"
 import { ThesisPreview } from "@/components/thesis-editor/preview"
@@ -66,18 +65,15 @@ function ThesisEditorContent() {
     return <LoadingState message={t("selectThesisToEdit")} />
   }
 
-  // Inset-style shell: the rail and top bar sit on a muted backdrop and each
+  // Inset-style shell: the top bar sits on the muted (bg-sidebar) inset and each
   // workspace panel is a rounded card separated by gaps instead of dividers.
+  // Navigation lives in the shared AppSidebar rail (see app/thesis/[id]/page).
   return (
-    <div className="flex h-full min-h-0 bg-sidebar">
-      <IconRail />
+    <div className="flex h-full min-h-0 flex-col">
+      <TopBar />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-
-        <div className="flex min-h-0 flex-1 p-2 pl-0 pt-0">
-          <Workspace isMobile={isMobile} pane={pane} sideView={sideView} thesis={thesis} />
-        </div>
+      <div className="flex min-h-0 flex-1 p-2 pt-0">
+        <Workspace isMobile={isMobile} pane={pane} sideView={sideView} thesis={thesis} />
       </div>
     </div>
   )
@@ -107,7 +103,7 @@ function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
 
   // On small screens there is no split view: the side view, when active,
   // takes over the whole writing surface and the "edit" tab switches back.
-  const panelCardClass = "h-full overflow-hidden rounded-xl bg-background shadow-sm"
+  const panelCardClass = "h-full overflow-hidden rounded-xl bg-background"
 
   if (isMobile) {
     return (
