@@ -29,6 +29,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
     const handleCompositionEnd = (event: React.CompositionEvent<HTMLInputElement>) => {
       composingRef.current = false
       setInnerValue(event.currentTarget.value)
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- composition end forwards the native event as a change event
       onChange?.(event as unknown as React.ChangeEvent<HTMLInputElement>)
       onCompositionEnd?.(event)
     }

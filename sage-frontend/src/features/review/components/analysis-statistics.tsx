@@ -23,6 +23,11 @@ export const CHART_COLORS = [
   "hsl(var(--chart-5))",
 ]
 
+const TOP_RULE_TYPES_COUNT = 3
+const TOP_BARS_COUNT = 10
+const BAR_RADIUS: [number, number, number, number] = [0, 4, 4, 0]
+const DIMMED_OPACITY = 0.3
+
 interface TooltipPayloadItem {
   payload: { name: string; value: number }
   value: number
@@ -39,7 +44,7 @@ const renderTooltipStrong = (chunks: React.ReactNode): React.ReactNode => (
 
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   const t = useTranslations("analysis")
-  if (active && payload && payload.length > 0) {
+  if (active === true && payload != null && payload.length > 0) {
     return (
       <div className="rounded-lg border bg-background p-3 shadow-lg">
         <p className="font-medium">{payload[0].payload.name}</p>
@@ -104,9 +109,9 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         </CardHeader>
         <CardContent>
           <div className="space-y-1">
-            {stats.topRuleTypes.slice(0, 3).map((item, idx) => (
+            {stats.topRuleTypes.slice(0, TOP_RULE_TYPES_COUNT).map((item) => (
               <div
-                key={`top-${item.name}-${idx}`}
+                key={`top-${item.name}`}
                 className="flex items-center justify-between text-sm"
               >
                 <span className="truncate">{item.name}</span>
@@ -152,7 +157,7 @@ export const InteractiveBarChart = ({
   onBarClick,
 }: InteractiveBarChartProps) => {
   const t = useTranslations("analysis")
-  const topData = data.slice(0, 10)
+  const topData = data.slice(0, TOP_BARS_COUNT)
 
   const handleBarClick = (barData: BarClickData) => {
     onBarClick(barData.name)
@@ -178,19 +183,21 @@ export const InteractiveBarChart = ({
               cursor="pointer"
               dataKey="value"
               fill="hsl(var(--primary))"
-              radius={[0, 4, 4, 0]}
+              radius={BAR_RADIUS}
               onClick={handleBarClick}
             >
               {topData.map((entry, index) => (
                 <Cell
-                  key={`cell-${entry.name}-${index}`}
+                  key={`cell-${entry.name}`}
                   fill={
                     selectedTypes.length === 0 || selectedTypes.includes(entry.name)
                       ? CHART_COLORS[index % CHART_COLORS.length]
                       : "hsl(var(--muted))"
                   }
                   opacity={
-                    selectedTypes.length === 0 || selectedTypes.includes(entry.name) ? 1 : 0.3
+                    selectedTypes.length === 0 || selectedTypes.includes(entry.name)
+                      ? 1
+                      : DIMMED_OPACITY
                   }
                 />
               ))}

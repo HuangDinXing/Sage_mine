@@ -27,6 +27,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, React.ComponentProps<"tex
     const handleCompositionEnd = (event: React.CompositionEvent<HTMLTextAreaElement>) => {
       composingRef.current = false
       setInnerValue(event.currentTarget.value)
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- composition end forwards the native event as a change event
       onChange?.(event as unknown as React.ChangeEvent<HTMLTextAreaElement>)
       onCompositionEnd?.(event)
     }

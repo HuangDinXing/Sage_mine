@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation"
 import { useAuthStore } from "@/store/auth-store"
 
 const AUTH_PAGES = ["/login", "/register"]
-const PUBLIC_PAGES: string[] = []
 
 export const useAuthGuard = () => {
   const router = useRouter()
@@ -17,9 +16,8 @@ export const useAuthGuard = () => {
     if (!_hasHydrated) return
 
     const isAuthPage = AUTH_PAGES.includes(pathname)
-    const isPublicPage = PUBLIC_PAGES.includes(pathname)
 
-    if (!isAuthenticated && !isAuthPage && !isPublicPage) {
+    if (!isAuthenticated && !isAuthPage) {
       router.push("/login")
       return
     }

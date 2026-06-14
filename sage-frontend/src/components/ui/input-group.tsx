@@ -61,13 +61,14 @@ const InputGroupAddon = ({
   align = "inline-start",
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) => (
+  // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- pointer-only convenience to focus the control; the group stays keyboard-accessible via its input
   <div
     className={cn(inputGroupAddonVariants({ align }), className)}
     data-align={align}
     data-slot="input-group-addon"
     role="group"
     onClick={(e) => {
-      if ((e.target as HTMLElement).closest("button")) {
+      if (e.target instanceof HTMLElement && e.target.closest("button")) {
         return
       }
       e.currentTarget.parentElement?.querySelector("input")?.focus()

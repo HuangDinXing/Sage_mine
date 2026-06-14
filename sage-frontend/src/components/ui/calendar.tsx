@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
+const IconLeft = () => <ChevronLeft className="h-4 w-4" />
+const IconRight = () => <ChevronRight className="h-4 w-4" />
+
 const Calendar = ({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) => (
   <DayPicker
     className={cn("p-3", className)}
@@ -47,8 +50,8 @@ const Calendar = ({ className, classNames, showOutsideDays = true, ...props }: C
       ...classNames,
     }}
     components={{
-      IconLeft: ({ ...props }) => <ChevronLeft className="h-4 w-4" />,
-      IconRight: ({ ...props }) => <ChevronRight className="h-4 w-4" />,
+      IconLeft,
+      IconRight,
     }}
     {...props}
   />

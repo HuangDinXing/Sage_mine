@@ -174,7 +174,10 @@ function FieldError({
     content = (
       <ul className="ml-4 flex list-disc flex-col gap-1">
         {errors.map((error, index) =>
-          error?.message ? <li key={`${error.message}-${index}`}>{error.message}</li> : null
+          error?.message ? (
+            // eslint-disable-next-line react/no-array-index-key -- error list is positional and has no stable id
+            <li key={`${error.message}-${index}`}>{error.message}</li>
+          ) : null
         )}
       </ul>
     )

@@ -2,7 +2,10 @@ import { useEffect, useRef } from "react"
 
 export function useGlobalSave(onSave: () => void, enabled = true) {
   const callbackRef = useRef(onSave)
-  callbackRef.current = onSave
+
+  useEffect(() => {
+    callbackRef.current = onSave
+  }, [onSave])
 
   useEffect(() => {
     if (!enabled) return

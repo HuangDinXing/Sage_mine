@@ -51,6 +51,11 @@ export const CommandPalette = () => {
     action()
   }
 
+  const changeLocale = async (locale: (typeof locales)[number]) => {
+    await setUserLocale(locale)
+    router.refresh()
+  }
+
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput placeholder={t("inputPlaceholder")} />
@@ -121,8 +126,8 @@ export const CommandPalette = () => {
               key={locale}
               onSelect={() => {
                 runCommand(() => {
-                  void setUserLocale(locale).then(() => {
-                    router.refresh()
+                  changeLocale(locale).catch(() => {
+                    // locale change failures are non-critical; ignore
                   })
                 })
               }}

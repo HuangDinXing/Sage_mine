@@ -3,6 +3,8 @@ import { useMemo, useCallback } from "react"
 import { calculateRuleTypeDistribution } from "@/features/review/components/analysis-utils"
 import type { ThesisMistake, AnalysisStats, ChartDataItem } from "@/types/analysis"
 
+const TOP_RULE_TYPES_COUNT = 3
+
 interface UseAnalysisStatsReturn {
   chartData: ChartDataItem[]
   stats: AnalysisStats
@@ -20,7 +22,9 @@ export const useAnalysisStats = (mistakes: ThesisMistake[]): UseAnalysisStatsRet
     const totalMistakes = mistakes.length
     const uniqueRuleTypes = new Set(mistakes.map((m) => m.rule_type)).size
     const sortedChartData = [...chartData].sort((a, b) => b.value - a.value)
-    const topRuleTypes = sortedChartData.slice(0, 3).map((d) => ({ name: d.name, count: d.value }))
+    const topRuleTypes = sortedChartData
+      .slice(0, TOP_RULE_TYPES_COUNT)
+      .map((d) => ({ name: d.name, count: d.value }))
     const averagePerType = uniqueRuleTypes > 0 ? (totalMistakes / uniqueRuleTypes).toFixed(1) : "0"
 
     return {
@@ -38,7 +42,7 @@ export const useAnalysisStats = (mistakes: ThesisMistake[]): UseAnalysisStatsRet
       } else if (action === "top-3") {
         const top3Types = [...chartData]
           .sort((a, b) => b.value - a.value)
-          .slice(0, 3)
+          .slice(0, TOP_RULE_TYPES_COUNT)
           .map((d) => d.name)
         onSelectTypes(top3Types)
       }

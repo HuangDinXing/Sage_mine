@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { sendApiRequest } from "@/lib/api/client"
 import type { ReviewTaskResult } from "@/types"
 
+const PROCESSING_POLL_INTERVAL_MS = 3000
+
 export function useAnalysisApi() {
   const queryClient = useQueryClient()
 
@@ -20,7 +22,7 @@ export function useAnalysisApi() {
       retry: false,
       refetchInterval: (query) => {
         const status = query.state.data?.status
-        return status === "processing" ? 3000 : false
+        return status === "processing" ? PROCESSING_POLL_INTERVAL_MS : false
       },
     })
 
@@ -51,9 +53,7 @@ export function useAnalysisApi() {
         false
       ),
     onSuccess: (data, thesisId) => {
-      if (data) {
-        queryClient.setQueryData(["analysis", thesisId], data)
-      }
+      queryClient.setQueryData(["analysis", thesisId], data)
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
     retry: false,
@@ -68,9 +68,7 @@ export function useAnalysisApi() {
         false
       ),
     onSuccess: (data, thesisId) => {
-      if (data) {
-        queryClient.setQueryData(["analysis", thesisId], data)
-      }
+      queryClient.setQueryData(["analysis", thesisId], data)
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
     retry: false,

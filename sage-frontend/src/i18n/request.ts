@@ -5,25 +5,26 @@ import { cookies, headers } from "next/headers"
 import { defaultLocale, isLocale, LOCALE_COOKIE, locales } from "./config"
 
 import type { Locale } from "./config"
+import type { AbstractIntlMessages } from "next-intl"
 
 // Picks the best supported locale from the Accept-Language header,
 // honoring the browser's quality-ordered preferences.
 const matchAcceptLanguage = (header: string | null): Locale | null => {
-  if (!header) {
+  if (header === null || header === "") {
     return null
   }
   const tags = header
     .split(",")
     .map((part) => {
-      const [tag, qPart] = part.trim().split(";q=")
-      return { tag: tag.trim().toLowerCase(), q: qPart ? Number.parseFloat(qPart) : 1 }
+      const [tag, qPart = "1"] = part.trim().split(";q=")
+      return { tag: tag.trim().toLowerCase(), q: Number.parseFloat(qPart) }
     })
-    .filter(({ tag, q }) => tag && !Number.isNaN(q))
+    .filter(({ tag, q }) => tag.length > 0 && !Number.isNaN(q))
     .sort((a, b) => b.q - a.q)
 
   for (const { tag } of tags) {
     const exact = locales.find((l) => l.toLowerCase() === tag)
-    if (exact) {
+    if (exact !== undefined) {
       return exact
     }
     if (tag.startsWith("zh")) {
@@ -47,8 +48,13 @@ export default getRequestConfig(async () => {
     locale = matchAcceptLanguage(headerStore.get("accept-language")) ?? defaultLocale
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- dynamic JSON message bundle is untyped; shape is known to be next-intl messages
+  const imported = (await import(`../messages/${locale}.json`)) as {
+    default: AbstractIntlMessages
+  }
+
   return {
     locale,
-    messages: (await import(`../messages/${locale}.json`)).default,
+    messages: imported.default,
   }
 })

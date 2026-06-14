@@ -16,6 +16,8 @@ import type { MistakeSource, ThesisMistake } from "@/types/analysis"
 
 import { truncateText } from "./analysis-utils"
 
+const EXPLANATION_PREVIEW_LENGTH = 100
+
 const getMistakeKey = (mistake: ThesisMistake, index: number): string =>
   `${mistake.rule_type}-${mistake.location}-${index}`
 
@@ -74,7 +76,7 @@ const MistakeList = ({ mistakes }: { mistakes: ThesisMistake[] }) => {
                     <SourceBadge source={mistake.source} />
                   </div>
                   <p className="text-sm text-muted-foreground group-data-[state=open]:hidden">
-                    {truncateText(mistake.explanation, 100)}
+                    {truncateText(mistake.explanation, EXPLANATION_PREVIEW_LENGTH)}
                   </p>
                 </div>
               </div>
@@ -118,24 +120,24 @@ export const MistakesByRuleType = ({
 }: MistakesByRuleTypeProps) => {
   const t = useTranslations("analysis")
   const groupedMistakes = useMemo(() => {
-    const groups: Record<string, ThesisMistake[]> = {}
+    const groups = new Map<string, ThesisMistake[]>()
     mistakes.forEach((mistake) => {
-      if (!groups[mistake.rule_type]) {
-        groups[mistake.rule_type] = []
+      const existing = groups.get(mistake.rule_type)
+      if (existing !== undefined) {
+        existing.push(mistake)
+      } else {
+        groups.set(mistake.rule_type, [mistake])
       }
-      groups[mistake.rule_type].push(mistake)
     })
 
-    const sortedGroups = Object.entries(groups).sort((a, b) => {
+    return Array.from(groups.entries()).sort((a, b) => {
       if (sortBy === "count") return b[1].length - a[1].length
       if (sortBy === "type") return a[0].localeCompare(b[0])
       return 0
     })
-
-    return Object.fromEntries(sortedGroups)
   }, [mistakes, sortBy])
 
-  if (Object.keys(groupedMistakes).length === 0) {
+  if (groupedMistakes.length === 0) {
     return (
       <Card>
         <CardContent className="flex min-h-[200px] items-center justify-center p-6">
@@ -155,7 +157,7 @@ export const MistakesByRuleType = ({
       value={expandedValues}
       onValueChange={onExpandedChange}
     >
-      {Object.entries(groupedMistakes).map(([ruleType, items]) => (
+      {groupedMistakes.map(([ruleType, items]) => (
         <AccordionItem key={ruleType} className="rounded-lg border-2" value={ruleType}>
           <AccordionTrigger className="px-4 hover:no-underline">
             <div className="flex items-center gap-3">

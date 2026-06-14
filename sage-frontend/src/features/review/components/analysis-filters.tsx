@@ -120,7 +120,7 @@ export const FilterControls = ({
                       key={type}
                       onSelect={() => {
                         if (selectedTypes.includes(type)) {
-                          onSelectTypes(selectedTypes.filter((t) => t !== type))
+                          onSelectTypes(selectedTypes.filter((selected) => selected !== type))
                         } else {
                           onSelectTypes([...selectedTypes, type])
                         }
@@ -150,7 +150,14 @@ export const FilterControls = ({
           </div>
         </div>
 
-        <Select value={sortBy} onValueChange={(value: any) => onSort(value)}>
+        <Select
+          value={sortBy}
+          onValueChange={(value) => {
+            if (value === "type" || value === "count" || value === "location") {
+              onSort(value)
+            }
+          }}
+        >
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder={t("sortByPlaceholder")} />
           </SelectTrigger>
@@ -161,7 +168,7 @@ export const FilterControls = ({
           </SelectContent>
         </Select>
 
-        {selectedTypes.length > 0 || searchQuery ? (
+        {selectedTypes.length > 0 || searchQuery !== "" ? (
           <Button size="sm" variant="ghost" onClick={onClearFilters}>
             <X className="mr-2 h-4 w-4" />
             {t("clearFilters")}
@@ -176,7 +183,7 @@ export const FilterControls = ({
               key={type}
               className="cursor-pointer hover:bg-secondary/80"
               variant="secondary"
-              onClick={() => onSelectTypes(selectedTypes.filter((t) => t !== type))}
+              onClick={() => onSelectTypes(selectedTypes.filter((selected) => selected !== type))}
             >
               {type}
               <X className="ml-1 h-3 w-3" />

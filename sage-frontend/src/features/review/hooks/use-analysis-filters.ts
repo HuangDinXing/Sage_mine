@@ -34,7 +34,7 @@ export const useAnalysisFilters = ({
       filtered = filtered.filter((m) => filterState.selectedRuleTypes.includes(m.rule_type))
     }
 
-    if (filterState.searchQuery) {
+    if (filterState.searchQuery !== "") {
       const query = filterState.searchQuery.toLowerCase()
       filtered = filtered.filter(
         (m) =>

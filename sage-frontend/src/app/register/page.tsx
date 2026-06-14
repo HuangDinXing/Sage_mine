@@ -21,6 +21,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useAuth, validateEmail, validatePassword } from "@/features/auth"
 
+const ERROR_BORDER_CLASS = "border-destructive"
+
 export default function RegisterPage() {
   const t = useTranslations("auth")
   const tValidation = useTranslations("validation")
@@ -108,7 +110,7 @@ export default function RegisterPage() {
               <div className="space-y-2">
                 <Label htmlFor="username">{t("usernameLabel")}</Label>
                 <Input
-                  className={errors.username ? "border-destructive" : ""}
+                  className={errors.username ? ERROR_BORDER_CLASS : ""}
                   id="username"
                   placeholder={t("usernamePlaceholder")}
                   type="text"
@@ -123,7 +125,7 @@ export default function RegisterPage() {
                 <Label htmlFor="email">{t("emailLabel")}</Label>
                 <Input
                   required
-                  className={errors.email ? "border-destructive" : ""}
+                  className={errors.email ? ERROR_BORDER_CLASS : ""}
                   id="email"
                   placeholder={t("registerEmailPlaceholder")}
                   type="email"
@@ -136,7 +138,7 @@ export default function RegisterPage() {
                 <Label htmlFor="password">{t("passwordLabel")}</Label>
                 <Input
                   required
-                  className={errors.password ? "border-destructive" : ""}
+                  className={errors.password ? ERROR_BORDER_CLASS : ""}
                   id="password"
                   placeholder={t("passwordPlaceholder")}
                   type="password"
@@ -151,7 +153,7 @@ export default function RegisterPage() {
                 <Label htmlFor="confirmPassword">{t("confirmPasswordLabel")}</Label>
                 <Input
                   required
-                  className={errors.confirmPassword ? "border-destructive" : ""}
+                  className={errors.confirmPassword ? ERROR_BORDER_CLASS : ""}
                   id="confirmPassword"
                   placeholder={t("confirmPasswordPlaceholder")}
                   type="password"

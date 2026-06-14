@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useState } from "react"
+import { createContext, useCallback, useContext, useMemo, useState } from "react"
 import type { ReactNode } from "react"
 
 import type {
@@ -68,18 +68,29 @@ export const AnalysisProvider = ({
     })
   }, [])
 
+  const dataValue = useMemo<AnalysisDataContextValue>(
+    () => ({ thesis, analysisResult, isLoading }),
+    [thesis, analysisResult, isLoading]
+  )
+  const actionsValue = useMemo<AnalysisActionsContextValue>(
+    () => ({ actions, status }),
+    [actions, status]
+  )
+  const uiStateValue = useMemo<AnalysisUIStateContextValue>(
+    () => ({
+      filterState,
+      expandedAccordions,
+      setFilterState,
+      setExpandedAccordions,
+      resetFilters,
+    }),
+    [filterState, expandedAccordions, resetFilters]
+  )
+
   return (
-    <AnalysisDataContext.Provider value={{ thesis, analysisResult, isLoading }}>
-      <AnalysisActionsContext.Provider value={{ actions, status }}>
-        <AnalysisUIStateContext.Provider
-          value={{
-            filterState,
-            expandedAccordions,
-            setFilterState,
-            setExpandedAccordions,
-            resetFilters,
-          }}
-        >
+    <AnalysisDataContext.Provider value={dataValue}>
+      <AnalysisActionsContext.Provider value={actionsValue}>
+        <AnalysisUIStateContext.Provider value={uiStateValue}>
           {children}
         </AnalysisUIStateContext.Provider>
       </AnalysisActionsContext.Provider>
@@ -89,7 +100,7 @@ export const AnalysisProvider = ({
 
 export const useAnalysisData = (): AnalysisDataContextValue => {
   const context = useContext(AnalysisDataContext)
-  if (!context) {
+  if (context === null) {
     throw new Error("useAnalysisData must be used within AnalysisProvider")
   }
   return context
@@ -97,7 +108,7 @@ export const useAnalysisData = (): AnalysisDataContextValue => {
 
 export const useAnalysisActions = (): AnalysisActionsContextValue => {
   const context = useContext(AnalysisActionsContext)
-  if (!context) {
+  if (context === null) {
     throw new Error("useAnalysisActions must be used within AnalysisProvider")
   }
   return context
@@ -105,7 +116,7 @@ export const useAnalysisActions = (): AnalysisActionsContextValue => {
 
 export const useAnalysisUIState = (): AnalysisUIStateContextValue => {
   const context = useContext(AnalysisUIStateContext)
-  if (!context) {
+  if (context === null) {
     throw new Error("useAnalysisUIState must be used within AnalysisProvider")
   }
   return context

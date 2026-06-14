@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils"
 
 import type { MotionStyle, Transition } from "motion/react"
 
+/** Full offset distance (percent) covering one complete loop of the beam path. */
+const FULL_OFFSET = 100
+
 interface BorderBeamProps {
   /** Width (px) of the moving beam square; controls beam length. */
   size?: number
@@ -62,8 +65,8 @@ export const BorderBeam = ({
       initial={{ offsetDistance: `${initialOffset}%` }}
       animate={{
         offsetDistance: reverse
-          ? [`${100 - initialOffset}%`, `${-initialOffset}%`]
-          : [`${initialOffset}%`, `${100 + initialOffset}%`],
+          ? [`${FULL_OFFSET - initialOffset}%`, `${-initialOffset}%`]
+          : [`${initialOffset}%`, `${FULL_OFFSET + initialOffset}%`],
       }}
       style={
         {

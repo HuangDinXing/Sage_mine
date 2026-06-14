@@ -21,6 +21,8 @@ import { InteractiveBarChart, StatisticsCards } from "./analysis-statistics"
 import { calculateRuleTypeDistribution, exportToXLSX } from "./analysis-utils"
 import { AnalysisPageHeader } from "./layout/page-header"
 
+const TOP_RULE_TYPES_COUNT = 3
+
 // ─── Status pill (header inline indicator) ───────────────────────────────────
 
 const PILL_CONFIG: Record<
@@ -64,7 +66,7 @@ const StatusPill = () => {
   const { analysisResult } = useAnalysisData()
   const status = analysisResult?.status
 
-  if (!status || status === "completed") return null
+  if (status == null || status === "completed") return null
 
   const config = PILL_CONFIG[status]
   let detail = ""
@@ -174,7 +176,7 @@ const ResultsSection = () => {
   const { filterState, setFilterState, expandedAccordions, setExpandedAccordions } =
     useAnalysisUIState()
 
-  const mistakes = analysisResult?.result ?? []
+  const mistakes = useMemo(() => analysisResult?.result ?? [], [analysisResult])
 
   const allRuleTypes = useMemo(
     () => Array.from(new Set(mistakes.map((m) => m.rule_type))),
@@ -187,7 +189,9 @@ const ResultsSection = () => {
     const totalMistakes = mistakes.length
     const uniqueRuleTypes = new Set(mistakes.map((m) => m.rule_type)).size
     const sortedChartData = [...chartData].sort((a, b) => b.value - a.value)
-    const topRuleTypes = sortedChartData.slice(0, 3).map((d) => ({ name: d.name, count: d.value }))
+    const topRuleTypes = sortedChartData
+      .slice(0, TOP_RULE_TYPES_COUNT)
+      .map((d) => ({ name: d.name, count: d.value }))
     const averagePerType = uniqueRuleTypes > 0 ? (totalMistakes / uniqueRuleTypes).toFixed(1) : "0"
     return { totalMistakes, uniqueRuleTypes, topRuleTypes, averagePerType }
   }, [mistakes, chartData])
@@ -197,7 +201,7 @@ const ResultsSection = () => {
     if (filterState.selectedRuleTypes.length > 0) {
       filtered = filtered.filter((m) => filterState.selectedRuleTypes.includes(m.rule_type))
     }
-    if (filterState.searchQuery) {
+    if (filterState.searchQuery !== "") {
       const query = filterState.searchQuery.toLowerCase()
       filtered = filtered.filter(
         (m) =>
@@ -217,7 +221,7 @@ const ResultsSection = () => {
       } else if (action === "top-3") {
         const top3 = [...chartData]
           .sort((a, b) => b.value - a.value)
-          .slice(0, 3)
+          .slice(0, TOP_RULE_TYPES_COUNT)
           .map((d) => d.name)
         setFilterState((prev) => ({ ...prev, selectedRuleTypes: top3 }))
       }
@@ -243,9 +247,11 @@ const ResultsSection = () => {
 
   const handleCollapseAll = useCallback(() => setExpandedAccordions([]), [setExpandedAccordions])
   const handleExport = useCallback(() => {
-    void exportToXLSX(filteredMistakes, thesis?.title, {
+    exportToXLSX(filteredMistakes, thesis?.title, {
       exportSuccess: tToasts("exportSuccess"),
       exportFailed: tToasts("exportFailed"),
+    }).catch(() => {
+      // export failures are surfaced via the toast passed into exportToXLSX
     })
   }, [filteredMistakes, thesis?.title, tToasts])
   const handleClearFilters = useCallback(
@@ -301,7 +307,7 @@ export const AnalysisContent = () => {
   const isProcessing = status === "processing"
   const hasResults = (analysisResult?.result?.length ?? 0) > 0
 
-  if (!analysisResult) {
+  if (analysisResult == null) {
     return (
       <AnalysisPageLayout>
         <div className="flex min-h-[400px] items-center justify-center">

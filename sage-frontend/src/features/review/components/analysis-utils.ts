@@ -101,6 +101,7 @@ const getExcelJS = async (): Promise<ExcelJSModule> =>
   await (excelJSPromise ??= import("exceljs").then(
     // exceljs is CJS; with esModuleInterop, `.default` is the namespace.
     // Fall back to the module itself when no default is present.
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- exceljs is CJS and ships no reliable types; interop shape is asserted manually
     (m) => (m as unknown as { default?: ExcelJSModule }).default ?? (m as unknown as ExcelJSModule)
   ))
 
@@ -152,8 +153,8 @@ export const STATUS_CONFIG: Record<string, StatusInfo> = {
 }
 
 export const getStatusInfo = (status?: string): StatusInfo => {
-  if (status && status in STATUS_CONFIG) {
-    return STATUS_CONFIG[status as keyof typeof STATUS_CONFIG]
+  if (status != null && status in STATUS_CONFIG) {
+    return STATUS_CONFIG[status]
   }
 
   return {
@@ -195,10 +196,12 @@ export const calculateRuleTypeDistribution = (mistakes: ThesisMistake[]): ChartD
 // (3-category canonical scheme; source of truth thesis/8-appendix/rules.md).
 // ─────────────────────────────────────────────────────────────────────────────
 
+const LIANG_ADAPTED = "LIANG-ADAPTED"
+
 const SOURCE_LABEL: Record<string, string> = {
   agent: "AGENT",
   pure_llm: "LLM",
-  liang_adapted_baseline: "LIANG-ADAPTED",
+  liang_adapted_baseline: LIANG_ADAPTED,
 }
 
 // 3-category canonical scheme — mirrors thesis/4-experiment/scripts/_rule_taxonomy.py
@@ -264,6 +267,7 @@ const getCategory = (ruleType: string): string =>
 
 // All 35 rules in canonical order — insertion order of RULE_TO_CATEGORY mirrors
 // _rule_taxonomy.py (類別一 13 → 二 14 → 三 8).
+// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- keys of RULE_TO_CATEGORY are exactly RuleName by construction
 const ALL_RULES = Object.keys(RULE_TO_CATEGORY) as RuleName[]
 
 // Index lookups for stable sorting of detected mistakes in Sheet 1. Anchored
@@ -293,6 +297,7 @@ const DATA_COLUMNS = [
 
 type DataColumnKey = (typeof DATA_COLUMNS)[number]["key"]
 
+// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- entries are derived from DATA_COLUMNS keys, so the record covers every DataColumnKey
 const COL = Object.fromEntries(
   DATA_COLUMNS.map((c, i) => [c.key, String.fromCharCode(65 + i)])
 ) as Record<DataColumnKey, string>
@@ -302,7 +307,7 @@ const DATA_COLUMN_WIDTHS = DATA_COLUMNS.map((c) => c.width)
 
 const ALL_CATEGORIES = [CATEGORY_LABELS.one, CATEGORY_LABELS.two, CATEGORY_LABELS.three] as const
 
-const ALL_SOURCES = ["AGENT", "LLM", "LIANG-ADAPTED"] as const
+const ALL_SOURCES = ["AGENT", "LLM", LIANG_ADAPTED] as const
 
 const SOURCE_ORDER_INDEX: Record<string, number> = Object.fromEntries(
   ALL_SOURCES.map((s, i) => [s, i])
@@ -346,7 +351,7 @@ const ref = (col: string): string => `'${DATA_SHEET}'!${col}:${col}`
 type CriterionValue = { kind: "literal"; value: string } | { kind: "cell"; ref: string }
 
 const lit = (value: string): CriterionValue => ({ kind: "literal", value })
-const cellRef = (ref: string): CriterionValue => ({ kind: "cell", ref })
+const cellRef = (cellAddr: string): CriterionValue => ({ kind: "cell", ref: cellAddr })
 
 type Criterion = { readonly col: string; readonly value: CriterionValue }
 
@@ -469,7 +474,7 @@ const SUMMARY_ROWS: readonly SummaryRowSpec[] = [
   ...ALL_CATEGORIES.flatMap((cat) => ALL_SOURCES.map((src) => ({ category: cat, source: src }))),
   { category: null, source: "AGENT" },
   { category: null, source: "LLM" },
-  { category: null, source: "LIANG-ADAPTED" },
+  { category: null, source: LIANG_ADAPTED },
 ]
 
 const OVERALL_LABEL = "整體"
@@ -597,14 +602,16 @@ export const downloadBlob = (blob: Blob, filename: string): void => {
   URL.revokeObjectURL(url)
 }
 
+const MAX_FILENAME_LENGTH = 80
+
 // Strip characters illegal in filenames (Windows + cross-platform), collapse
 // whitespace, trim, and cap length so the download name stays sane.
 const sanitizeFilename = (name: string): string =>
   name
-    .replace(/[\\/:*?"<>|]/g, "")
-    .replace(/\s+/g, " ")
+    .replace(/[\\/:*?"<>|]/gu, "")
+    .replace(/\s+/gu, " ")
     .trim()
-    .slice(0, 80)
+    .slice(0, MAX_FILENAME_LENGTH)
 
 export const exportToXLSX = async (
   mistakes: ThesisMistake[],
@@ -616,8 +623,8 @@ export const exportToXLSX = async (
   try {
     const blob = await generateXLSX(mistakes)
     const date = new Date().toISOString().split("T")[0]
-    const base = thesisName ? sanitizeFilename(thesisName) : ""
-    const filename = `${base || "thesis-analysis"}-${date}.xlsx`
+    const base = thesisName != null && thesisName !== "" ? sanitizeFilename(thesisName) : ""
+    const filename = `${base !== "" ? base : "thesis-analysis"}-${date}.xlsx`
     downloadBlob(blob, filename)
     toast.success(messages?.exportSuccess ?? "Excel report exported successfully")
   } catch (error) {
