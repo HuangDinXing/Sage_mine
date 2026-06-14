@@ -20,15 +20,15 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import type { CopyKind } from "@/features/thesis-editor/lib/image-gallery"
 import { createApiEndpoint } from "@/lib/api/core"
 import type { Image } from "@/types/models"
 
+const MODES_NS = "thesisEditor.modes"
 const MIN_ZOOM = 1
 const MAX_ZOOM = 4
 const ZOOM_STEP = 0.5
 const PERCENT = 100
-
-type CopyKind = "md" | "link"
 
 interface ImageLightboxProps {
   images: Image[]
@@ -42,7 +42,7 @@ interface ImageLightboxProps {
 }
 
 const formatDate = (image: Image): string => {
-  if (!image.created_at) return ""
+  if (image.created_at == null) return ""
   return new Date(image.created_at).toLocaleDateString()
 }
 
@@ -55,7 +55,7 @@ export const ImageLightbox = ({
   isCopied,
   onDelete,
 }: ImageLightboxProps) => {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations(MODES_NS)
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const [zoomedIndex, setZoomedIndex] = useState(index)
 
@@ -82,13 +82,15 @@ export const ImageLightbox = ({
   const hasPrev = index !== null && index > 0
   const hasNext = index !== null && index < images.length - 1
 
-  if (!image) return null
-
-  const isReferenced = referencedIds.has(image.id)
-  const date = formatDate(image)
+  if (image === undefined) return null
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onIndexChange(null)}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onIndexChange(null)
+      }}
+    >
       <DialogContent
         className="flex h-[90vh] w-[95vw] max-w-5xl flex-col gap-0 p-0"
         onKeyDown={(e) => {
@@ -96,21 +98,7 @@ export const ImageLightbox = ({
           else if (e.key === "ArrowRight") goNext()
         }}
       >
-        <div className="flex items-start justify-between gap-4 border-b px-6 py-4 pr-12">
-          <div className="min-w-0">
-            <DialogTitle className="truncate text-base">
-              {image.alt || t("untitledImage")}
-            </DialogTitle>
-            <DialogDescription asChild>
-              <div className="mt-1 flex items-center gap-2 text-xs">
-                {date ? <span>{date}</span> : null}
-                <Badge variant={isReferenced ? "secondary" : "outline"}>
-                  {isReferenced ? t("referenced") : t("unreferenced")}
-                </Badge>
-              </div>
-            </DialogDescription>
-          </div>
-        </div>
+        <LightboxHeader image={image} isReferenced={referencedIds.has(image.id)} />
 
         <div className="relative flex-1 overflow-auto bg-muted/10">
           <div
@@ -150,91 +138,151 @@ export const ImageLightbox = ({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-t px-6 py-3">
-          <div className="flex items-center gap-1">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  className="h-8 w-8"
-                  disabled={zoom <= MIN_ZOOM}
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - ZOOM_STEP))}
-                >
-                  <ZoomOut className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t("zoomOut")}</TooltipContent>
-            </Tooltip>
-            <button
-              className="min-w-[3rem] text-center text-xs text-muted-foreground hover:text-foreground"
-              title={t("resetZoom")}
-              type="button"
-              onClick={() => setZoom(MIN_ZOOM)}
-            >
-              {Math.round(zoom * PERCENT)}%
-            </button>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  className="h-8 w-8"
-                  disabled={zoom >= MAX_ZOOM}
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP))}
-                >
-                  <ZoomIn className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t("zoomIn")}</TooltipContent>
-            </Tooltip>
-            <span className="ml-2 text-xs text-muted-foreground">
-              {(index ?? 0) + 1} / {images.length}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => onCopy(image, "md")}>
-              {isCopied(image, "md") ? (
-                <Check className="mr-1 h-4 w-4" />
-              ) : (
-                <Copy className="mr-1 h-4 w-4" />
-              )}
-              {t("copyMarkdown")}
-            </Button>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  className="h-8 w-8"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => onCopy(image, "link")}
-                >
-                  {isCopied(image, "link") ? (
-                    <Check className="h-4 w-4" />
-                  ) : (
-                    <LinkIcon className="h-4 w-4" />
-                  )}
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t("copyLink")}</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  className="h-8 w-8 text-destructive hover:text-destructive"
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => onDelete(image)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t("deleteImage")}</TooltipContent>
-            </Tooltip>
-          </div>
-        </div>
+        <LightboxFooter
+          image={image}
+          imagesCount={images.length}
+          isCopied={isCopied}
+          position={(index ?? 0) + 1}
+          zoom={zoom}
+          onCopy={onCopy}
+          onDelete={onDelete}
+          onZoomChange={setZoom}
+        />
       </DialogContent>
     </Dialog>
+  )
+}
+
+const LightboxHeader = ({ image, isReferenced }: { image: Image; isReferenced: boolean }) => {
+  const t = useTranslations(MODES_NS)
+  const date = formatDate(image)
+
+  return (
+    <div className="flex items-start justify-between gap-4 border-b px-6 py-4 pr-12">
+      <div className="min-w-0">
+        <DialogTitle className="truncate text-base">
+          {image.alt !== "" ? image.alt : t("untitledImage")}
+        </DialogTitle>
+        <DialogDescription asChild>
+          <div className="mt-1 flex items-center gap-2 text-xs">
+            {date !== "" ? <span>{date}</span> : null}
+            <Badge variant={isReferenced ? "secondary" : "outline"}>
+              {isReferenced ? t("referenced") : t("unreferenced")}
+            </Badge>
+          </div>
+        </DialogDescription>
+      </div>
+    </div>
+  )
+}
+
+interface LightboxFooterProps {
+  image: Image
+  position: number
+  imagesCount: number
+  zoom: number
+  onZoomChange: React.Dispatch<React.SetStateAction<number>>
+  isCopied: (image: Image, kind: CopyKind) => boolean
+  onCopy: (image: Image, kind: CopyKind) => void
+  onDelete: (image: Image) => void
+}
+
+const LightboxFooter = ({
+  image,
+  position,
+  imagesCount,
+  zoom,
+  onZoomChange,
+  isCopied,
+  onCopy,
+  onDelete,
+}: LightboxFooterProps) => {
+  const t = useTranslations(MODES_NS)
+
+  return (
+    <div className="flex items-center justify-between gap-4 border-t px-6 py-3">
+      <div className="flex items-center gap-1">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              className="h-8 w-8"
+              disabled={zoom <= MIN_ZOOM}
+              size="icon"
+              variant="ghost"
+              onClick={() => onZoomChange((z) => Math.max(MIN_ZOOM, z - ZOOM_STEP))}
+            >
+              <ZoomOut className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t("zoomOut")}</TooltipContent>
+        </Tooltip>
+        <button
+          className="min-w-[3rem] text-center text-xs text-muted-foreground hover:text-foreground"
+          title={t("resetZoom")}
+          type="button"
+          onClick={() => onZoomChange(MIN_ZOOM)}
+        >
+          {Math.round(zoom * PERCENT)}%
+        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              className="h-8 w-8"
+              disabled={zoom >= MAX_ZOOM}
+              size="icon"
+              variant="ghost"
+              onClick={() => onZoomChange((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP))}
+            >
+              <ZoomIn className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t("zoomIn")}</TooltipContent>
+        </Tooltip>
+        <span className="ml-2 text-xs text-muted-foreground">
+          {position} / {imagesCount}
+        </span>
+      </div>
+
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="outline" onClick={() => onCopy(image, "md")}>
+          {isCopied(image, "md") ? (
+            <Check className="mr-1 h-4 w-4" />
+          ) : (
+            <Copy className="mr-1 h-4 w-4" />
+          )}
+          {t("copyMarkdown")}
+        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              className="h-8 w-8"
+              size="icon"
+              variant="ghost"
+              onClick={() => onCopy(image, "link")}
+            >
+              {isCopied(image, "link") ? (
+                <Check className="h-4 w-4" />
+              ) : (
+                <LinkIcon className="h-4 w-4" />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t("copyLink")}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              className="h-8 w-8 text-destructive hover:text-destructive"
+              size="icon"
+              variant="ghost"
+              onClick={() => onDelete(image)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{t("deleteImage")}</TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
   )
 }

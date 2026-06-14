@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, Upload } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 
 import { Button } from "@/components/ui/button"
@@ -21,6 +21,8 @@ import { Label } from "@/components/ui/label"
 import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
 import { useImagesApi } from "@/features/thesis-editor/hooks/images/use-images-api"
 
+import type { UseFormReturn } from "react-hook-form"
+
 type TranslateFn = (key: string, values?: Record<string, string | number>) => string
 
 const makeUploadImageSchema = (t: TranslateFn) =>
@@ -33,8 +35,6 @@ type UploadImageFormData = z.infer<ReturnType<typeof makeUploadImageSchema>>
 
 export const UploadImageDialog = () => {
   const t = useTranslations("thesisEditor.modes")
-  const tShared = useTranslations("thesisEditor.shared")
-  const tCommon = useTranslations("common")
   const tValidation = useTranslations("validation")
   const uploadImageSchema = useMemo(() => makeUploadImageSchema(tValidation), [tValidation])
   const { thesis } = useThesisDataContext()
@@ -49,20 +49,22 @@ export const UploadImageDialog = () => {
     mode: "onBlur",
   })
 
+  const selectedFile = useWatch({ control: form.control, name: "file" }) as File | undefined
+
   const handleFileSelection = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0]
-      if (!file) return
+      if (file === undefined) return
 
       form.setValue("file", file)
-      form.trigger("file")
+      form.trigger("file").catch(() => undefined)
     },
     [form]
   )
 
   const handleSubmit = useCallback(
     async (data: UploadImageFormData) => {
-      if (!thesis?.id) return
+      if (thesis === null || thesis.id === "") return
 
       const success = await createImage({
         file: data.file,
@@ -75,7 +77,7 @@ export const UploadImageDialog = () => {
       form.reset()
       setOpen(false)
     },
-    [createImage, form, thesis?.id]
+    [createImage, form, thesis]
   )
 
   const handleClose = useCallback(() => {
@@ -83,12 +85,11 @@ export const UploadImageDialog = () => {
     setOpen(false)
   }, [form])
 
-  if (!thesis?.id) {
+  const isFormValid = form.formState.isValid && selectedFile !== undefined
+
+  if (thesis === null || thesis.id === "") {
     return null
   }
-
-  const selectedFile = form.watch("file") as File | undefined
-  const isFormValid = form.formState.isValid && selectedFile
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -102,62 +103,92 @@ export const UploadImageDialog = () => {
         <DialogHeader>
           <DialogTitle>{t("uploadImage")}</DialogTitle>
         </DialogHeader>
-        <form className="space-y-4 py-4" onSubmit={form.handleSubmit(handleSubmit)}>
-          <div className="space-y-2">
-            <Label htmlFor="image-upload">{t("selectImageFile")}</Label>
-            <Input
-              accept="image/*"
-              className="cursor-pointer"
-              id="image-upload"
-              type="file"
-              onChange={handleFileSelection}
-            />
-            {form.formState.errors.file ? (
-              <p className="text-sm text-red-500">{form.formState.errors.file.message}</p>
-            ) : null}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="upload-alt">{tShared("altTextLabel")}</Label>
-            <Input
-              id="upload-alt"
-              placeholder={t("imageAltPlaceholder")}
-              {...form.register("alt")}
-              className={form.formState.errors.alt ? "border-red-500 focus:border-red-500" : ""}
-            />
-            {form.formState.errors.alt ? (
-              <p className="text-sm text-red-500">{form.formState.errors.alt.message}</p>
-            ) : null}
-          </div>
-          {selectedFile ? (
-            <div className="mt-4 text-sm text-muted-foreground">
-              {t("selectedFile", { name: selectedFile.name })}
-            </div>
-          ) : null}
-          <div className="mt-4 flex justify-end gap-2">
-            <Button
-              disabled={isCreateLoading}
-              type="button"
-              variant="outline"
-              onClick={handleClose}
-            >
-              {tCommon("cancel")}
-            </Button>
-            <Button disabled={!isFormValid || isCreateLoading} type="submit">
-              {isCreateLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("uploading")}
-                </>
-              ) : (
-                <>
-                  <Upload className="mr-2 h-4 w-4" />
-                  {t("uploadImage")}
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
+        <UploadImageForm
+          form={form}
+          isCreateLoading={isCreateLoading}
+          isFormValid={isFormValid}
+          selectedFile={selectedFile}
+          onClose={handleClose}
+          onFileChange={handleFileSelection}
+          onSubmit={form.handleSubmit(handleSubmit)}
+        />
       </DialogContent>
     </Dialog>
+  )
+}
+
+interface UploadImageFormProps {
+  form: UseFormReturn<UploadImageFormData>
+  selectedFile: File | undefined
+  isCreateLoading: boolean
+  isFormValid: boolean
+  onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
+  onClose: () => void
+}
+
+const UploadImageForm = ({
+  form,
+  selectedFile,
+  isCreateLoading,
+  isFormValid,
+  onFileChange,
+  onSubmit,
+  onClose,
+}: UploadImageFormProps) => {
+  const t = useTranslations("thesisEditor.modes")
+  const tShared = useTranslations("thesisEditor.shared")
+  const tCommon = useTranslations("common")
+  const { errors } = form.formState
+
+  return (
+    <form className="space-y-4 py-4" onSubmit={onSubmit}>
+      <div className="space-y-2">
+        <Label htmlFor="image-upload">{t("selectImageFile")}</Label>
+        <Input
+          accept="image/*"
+          className="cursor-pointer"
+          id="image-upload"
+          type="file"
+          onChange={onFileChange}
+        />
+        {errors.file != null ? (
+          <p className="text-sm text-red-500">{errors.file.message}</p>
+        ) : null}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="upload-alt">{tShared("altTextLabel")}</Label>
+        <Input
+          id="upload-alt"
+          placeholder={t("imageAltPlaceholder")}
+          {...form.register("alt")}
+          className={errors.alt != null ? "border-red-500 focus:border-red-500" : ""}
+        />
+        {errors.alt != null ? <p className="text-sm text-red-500">{errors.alt.message}</p> : null}
+      </div>
+      {selectedFile !== undefined ? (
+        <div className="mt-4 text-sm text-muted-foreground">
+          {t("selectedFile", { name: selectedFile.name })}
+        </div>
+      ) : null}
+      <div className="mt-4 flex justify-end gap-2">
+        <Button disabled={isCreateLoading} type="button" variant="outline" onClick={onClose}>
+          {tCommon("cancel")}
+        </Button>
+        <Button disabled={!isFormValid || isCreateLoading} type="submit">
+          {isCreateLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              {t("uploading")}
+            </>
+          ) : (
+            <>
+              <Upload className="mr-2 h-4 w-4" />
+              {t("uploadImage")}
+            </>
+          )}
+        </Button>
+      </div>
+    </form>
   )
 }
