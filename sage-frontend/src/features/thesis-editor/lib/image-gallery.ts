@@ -9,8 +9,10 @@ export interface CopiedState {
   kind: CopyKind
 }
 
+// Returns "" when the image has no timestamp so callers can hide the date row
+// rather than fabricate today's date.
 export const formatImageDate = (image: Image): string => {
-  if (image.created_at == null) return new Date().toLocaleDateString()
+  if (image.created_at == null) return ""
   return new Date(image.created_at).toLocaleDateString()
 }
 

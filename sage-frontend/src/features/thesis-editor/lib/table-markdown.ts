@@ -14,7 +14,7 @@ const separatorFor = (align: Alignment): string => {
 
 const toRow = (cells: string[]): string => `| ${cells.join(" | ")} |`
 
-export const generateTableMarkdown = (data: TableData): string => {
+const generateTableMarkdown = (data: TableData): string => {
   const separators = data.alignments.map(separatorFor)
   const lines = [toRow(data.headers), toRow(separators), ...data.rows.map(toRow)]
   return `${lines.join("\n")}\n`

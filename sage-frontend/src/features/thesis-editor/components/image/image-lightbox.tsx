@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { formatImageDate } from "@/features/thesis-editor/lib/image-gallery"
 import type { CopyKind } from "@/features/thesis-editor/lib/image-gallery"
 import { createApiEndpoint } from "@/lib/api/core"
 import type { Image } from "@/types/models"
@@ -39,11 +40,6 @@ interface ImageLightboxProps {
   onCopy: (image: Image, kind: CopyKind) => void
   isCopied: (image: Image, kind: CopyKind) => boolean
   onDelete: (image: Image) => void
-}
-
-const formatDate = (image: Image): string => {
-  if (image.created_at == null) return ""
-  return new Date(image.created_at).toLocaleDateString()
 }
 
 export const ImageLightbox = ({
@@ -155,7 +151,7 @@ export const ImageLightbox = ({
 
 const LightboxHeader = ({ image, isReferenced }: { image: Image; isReferenced: boolean }) => {
   const t = useTranslations(MODES_NS)
-  const date = formatDate(image)
+  const date = formatImageDate(image)
 
   return (
     <div className="flex items-start justify-between gap-4 border-b px-6 py-4 pr-12">

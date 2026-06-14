@@ -1,5 +1,7 @@
 "use client"
 
+import { useMemo } from "react"
+
 import { Markdown } from "@/features/thesis-editor/components/shared/markdown"
 import { MermaidDiagram } from "@/features/thesis-editor/components/shared/mermaid-diagram"
 
@@ -31,9 +33,14 @@ interface MessagePart {
   key: string
 }
 
+// Module-level so the streaming reply (which re-renders per chunk) doesn't
+// recompile this on every parse.
+const DIAGRAM_BLOCK = /<diagram>([\s\S]*?)<\/diagram>/giu
+
 // Split <diagram>...</diagram> blocks out from the surrounding markdown.
 function parseDiagramBlocks(markdown: string): MessagePart[] {
-  const regex = /<diagram>([\s\S]*?)<\/diagram>/giu
+  const regex = DIAGRAM_BLOCK
+  regex.lastIndex = 0
   const parts: MessagePart[] = []
   let lastIndex = 0
   let match: RegExpExecArray | null
@@ -54,14 +61,18 @@ function parseDiagramBlocks(markdown: string): MessagePart[] {
   return parts
 }
 
-export const AssistantMessage = ({ content }: { content: string }) => (
-  <div className="rounded-lg bg-inherit px-4 py-2 text-sm">
-    {parseDiagramBlocks(content).map((part) =>
-      part.type === "diagram" ? (
-        <MermaidDiagram key={part.key} id={part.key} source={part.content} />
-      ) : (
-        <Markdown key={part.key} content={part.content} debounceMs={0} />
-      )
-    )}
-  </div>
-)
+export const AssistantMessage = ({ content }: { content: string }) => {
+  const parts = useMemo(() => parseDiagramBlocks(content), [content])
+
+  return (
+    <div className="rounded-lg bg-inherit px-4 py-2 text-sm">
+      {parts.map((part) =>
+        part.type === "diagram" ? (
+          <MermaidDiagram key={part.key} id={part.key} source={part.content} />
+        ) : (
+          <Markdown key={part.key} content={part.content} debounceMs={0} />
+        )
+      )}
+    </div>
+  )
+}

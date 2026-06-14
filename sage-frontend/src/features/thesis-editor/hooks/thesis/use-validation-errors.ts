@@ -13,9 +13,13 @@ export const useValidationErrors = (type: string, messages: string[]): void => {
 
   useEffect(() => {
     clearErrors(type)
-    if (serialized.length > 0) {
+    if (messages.length > 0) {
       const others = useValidationStore.getState().errors.filter((e) => e.type !== type)
-      setErrors([...others, ...serialized.split("\n").map((message) => ({ type, message }))])
+      setErrors([...others, ...messages.map((message) => ({ type, message }))])
     }
+    // `serialized` tracks the content of `messages`, so it gates re-runs without
+    // the array's per-render identity churn; we read `messages` directly to
+    // avoid a lossy join/split roundtrip that would mangle multi-line messages.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, serialized, setErrors, clearErrors])
 }

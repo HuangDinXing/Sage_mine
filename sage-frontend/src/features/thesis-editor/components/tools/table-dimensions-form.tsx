@@ -7,9 +7,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { MIN_COLS, MIN_ROWS } from "@/features/thesis-editor/hooks/tools/use-table-editor"
 
+// Clamp empty/NaN and any value below the minimum up to `fallback`; a bare
+// NaN guard would let a typed 0 or negative through and yield an empty table.
 const parseDimension = (raw: string, fallback: number): number => {
   const parsed = Number.parseInt(raw, 10)
-  return Number.isNaN(parsed) ? fallback : parsed
+  return Number.isNaN(parsed) || parsed < fallback ? fallback : parsed
 }
 
 interface TableDimensionsFormProps {

@@ -95,7 +95,6 @@ export const useImageGallery = () => {
     visibleImages,
     referencedIds,
     isListLoading,
-    copied,
     isCopied,
     handleCopy,
     editingImageId,

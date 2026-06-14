@@ -1,5 +1,7 @@
 "use client"
 
+import { memo } from "react"
+
 import {
   Check,
   Copy,
@@ -49,7 +51,7 @@ interface ImageCardProps {
   onDelete: (image: Image) => void
 }
 
-export const ImageCard = ({
+const ImageCardBase = ({
   image,
   index,
   isEditing,
@@ -173,8 +175,12 @@ export const ImageCard = ({
         <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
           <ImageIcon className="h-3 w-3" />
           <span>{t("imageLabel")}</span>
-          <span className="mx-1">•</span>
-          <span>{formatImageDate(image)}</span>
+          {formatImageDate(image) !== "" ? (
+            <>
+              <span className="mx-1">•</span>
+              <span>{formatImageDate(image)}</span>
+            </>
+          ) : null}
         </div>
       </CardContent>
 
@@ -191,3 +197,7 @@ export const ImageCard = ({
     </Card>
   )
 }
+
+// Memoized so typing in the gallery search box doesn't re-render every
+// unchanged thumbnail (props stay referentially stable across that render).
+export const ImageCard = memo(ImageCardBase)
