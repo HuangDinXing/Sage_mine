@@ -12,7 +12,7 @@ import dynamic from "next/dynamic"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useThesisApi } from "@/features/thesis-editor/hooks/use-thesis-api"
+import { useThesisApi } from "@/features/thesis-editor/hooks/thesis/use-thesis-api"
 import { createApiEndpoint } from "@/lib/api/core"
 import type { Thesis } from "@/types"
 

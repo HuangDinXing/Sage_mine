@@ -15,8 +15,8 @@ import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
 
 import { citationHighlighting } from "@/features/thesis-editor/components/extensions/citation-highlighting"
-import type { EditorCommands } from "@/features/thesis-editor/hooks/use-editor-commands"
-import { useEditorCommands } from "@/features/thesis-editor/hooks/use-editor-commands"
+import type { EditorCommands } from "@/features/thesis-editor/hooks/thesis/use-editor-commands"
+import { useEditorCommands } from "@/features/thesis-editor/hooks/thesis/use-editor-commands"
 
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror"
 

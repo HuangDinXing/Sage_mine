@@ -17,7 +17,6 @@ import {
 } from "@/features/thesis-editor/components/providers"
 import { ErrorState, LoadingState, TabTransition } from "@/features/thesis-editor/components/shared"
 import type { EditorPane, SideView } from "@/features/thesis-editor/components/types"
-import { ChatProvider } from "@/features/thesis-editor/hooks/chat/use-chat"
 import { useEditorTabs } from "@/features/thesis-editor/hooks/thesis/use-editor-tabs"
 import { useSidePanelSlide } from "@/features/thesis-editor/hooks/thesis/use-side-panel-slide"
 import { useGlobalSave } from "@/hooks/use-global-save"
@@ -27,11 +26,9 @@ import type { Thesis } from "@/types"
 import type { ImperativePanelHandle } from "react-resizable-panels"
 
 export const ThesisEditor = ({ thesisId }: { thesisId?: string }) => (
-  <ChatProvider>
-    <ThesisEditorProvider thesisId={thesisId}>
-      <ThesisEditorContent />
-    </ThesisEditorProvider>
-  </ChatProvider>
+  <ThesisEditorProvider thesisId={thesisId}>
+    <ThesisEditorContent />
+  </ThesisEditorProvider>
 )
 
 const SideViewContent = ({ view, thesis }: { view: SideView; thesis: Thesis }) => {
@@ -61,15 +58,15 @@ function ThesisEditorContent() {
     !isLoading && Boolean(thesis)
   )
 
-  if (isLoading && !thesis) {
+  if (isLoading && thesis === null) {
     return <LoadingState message={t("loadingThesis")} />
   }
 
-  if (error && !thesis) {
+  if (error != null && thesis === null) {
     return <ErrorState error={error} />
   }
 
-  if (!thesis) {
+  if (thesis === null) {
     return <LoadingState message={t("selectThesisToEdit")} />
   }
 
@@ -109,7 +106,7 @@ function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
   // toggling it animates (see .editor-panels in globals.css); driven by sideView.
   useEffect(() => {
     const panel = sidePanelRef.current
-    if (!panel) return
+    if (panel === null) return
     if (sideView === "off") {
       if (!panel.isCollapsed()) panel.collapse()
     } else if (panel.isCollapsed()) {

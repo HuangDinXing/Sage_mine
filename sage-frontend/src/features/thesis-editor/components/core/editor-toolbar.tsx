@@ -21,7 +21,7 @@ import { CitationPicker } from "@/features/thesis-editor/components/tools/citati
 import { KeyboardShortcutsHelp } from "@/features/thesis-editor/components/tools/keyboard-shortcuts-help"
 import { LatexEditor } from "@/features/thesis-editor/components/tools/latex-editor"
 import { TableEditor } from "@/features/thesis-editor/components/tools/table-editor"
-import type { InsertOptions } from "@/features/thesis-editor/hooks/use-editor-commands"
+import type { InsertOptions } from "@/features/thesis-editor/hooks/thesis/use-editor-commands"
 
 interface ToolbarAction {
   icon: React.ComponentType<{ className?: string }>

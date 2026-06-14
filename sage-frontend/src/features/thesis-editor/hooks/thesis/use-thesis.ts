@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useTranslations } from "next-intl"
 import { useShallow } from "zustand/react/shallow"
 
-import { useThesisApi } from "@/features/thesis-editor/hooks/use-thesis-api"
+import { useThesisApi } from "@/features/thesis-editor/hooks/thesis/use-thesis-api"
 import { formatThesis } from "@/features/thesis-editor/lib/thesis-formatter"
 import { useThesisStore, useValidationStore } from "@/features/thesis-editor/store"
 import { useToast } from "@/hooks/use-toast"

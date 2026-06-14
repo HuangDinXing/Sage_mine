@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
-import { useThesisApi } from "@/features/thesis-editor/hooks/use-thesis-api"
+import { useThesisApi } from "@/features/thesis-editor/hooks/thesis/use-thesis-api"
 import { useThesisStore, useValidationStore } from "@/features/thesis-editor/store"
 import { useToast } from "@/hooks/use-toast"
 import { createFullAuthor, createFullKeyword } from "@/lib/factories"

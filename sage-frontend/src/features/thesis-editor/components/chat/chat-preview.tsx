@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Message as MessageComponent } from "@/features/thesis-editor/components/chat/message"
 import { useChat } from "@/features/thesis-editor/hooks/chat/use-chat"
-import { useConversationApi } from "@/features/thesis-editor/hooks/conversation/use-conversation-api"
+import { useConversations } from "@/features/thesis-editor/hooks/chat/use-conversations"
 import { TaskStatus } from "@/features/thesis-editor/lib/chat/sse-client"
 import { useAutoScroll } from "@/hooks/use-auto-scroll"
 import { cn } from "@/lib/utils"
@@ -251,7 +251,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     deleteConversation,
     isDeleteLoading,
     isCreateLoading,
-  } = useConversationApi()
+  } = useConversations()
 
   // Load conversations for the thesis
   const {

@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
-import { useThesisApi } from "@/features/thesis-editor/hooks/use-thesis-api"
+import { useThesisApi } from "@/features/thesis-editor/hooks/thesis/use-thesis-api"
 import { useThesisStore } from "@/features/thesis-editor/store"
 import { useToast } from "@/hooks/use-toast"
 import type { ThesisSettings, ThesisSettingsUpdate } from "@/types/models"

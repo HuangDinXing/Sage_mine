@@ -3,20 +3,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { sendApiRequest } from "@/lib/api/client"
-import type {
-  ChatRequest,
-  ChatResponse,
-  Conversation,
-  ConversationCreate,
-  Message,
-} from "@/types/models"
+import type { Conversation, ConversationCreate, Message } from "@/types/models"
 
 const BASE_URL = "/conversations"
 
-export function useConversationApi() {
+// REST CRUD for chat conversations (list / history / create / delete). The
+// actual message streaming runs over SSE in `use-chat`, so there is no chat
+// mutation here.
+export function useConversations() {
   const queryClient = useQueryClient()
 
-  // Query for thesis conversations
   const useGetThesisConversations = (thesisId: string) =>
     useQuery({
       queryKey: ["conversations", "thesis", thesisId],
@@ -24,11 +20,10 @@ export function useConversationApi() {
         await sendApiRequest<Conversation[]>(`${BASE_URL}/thesis/${thesisId}`, {
           method: "GET",
         }),
-      enabled: Boolean(thesisId),
+      enabled: thesisId !== "",
       gcTime: 0,
     })
 
-  // Query for conversation history
   const useGetConversationHistory = (conversationId: string) =>
     useQuery({
       queryKey: ["conversation", conversationId, "history"],
@@ -36,11 +31,10 @@ export function useConversationApi() {
         await sendApiRequest<Message[]>(`${BASE_URL}/${conversationId}/history`, {
           method: "GET",
         }),
-      enabled: Boolean(conversationId) && conversationId.trim() !== "",
+      enabled: conversationId.trim() !== "",
       gcTime: 0,
     })
 
-  // Create conversation mutation
   const createConversationMutation = useMutation({
     mutationFn: async (conversationData: ConversationCreate) =>
       await sendApiRequest<Conversation>(
@@ -52,37 +46,11 @@ export function useConversationApi() {
         true
       ),
     onSuccess: (_, { thesis_id }) => {
-      // Invalidate both thesis and conversations queries
       queryClient.invalidateQueries({ queryKey: ["thesis", thesis_id] })
       queryClient.invalidateQueries({ queryKey: ["conversations", "thesis", thesis_id] })
     },
   })
 
-  // Chat with agent mutation
-  const chatMutation = useMutation({
-    mutationFn: async ({
-      conversationId,
-      chatData,
-    }: {
-      conversationId: string
-      chatData: ChatRequest
-    }) =>
-      await sendApiRequest<ChatResponse>(
-        `${BASE_URL}/${conversationId}/chat`,
-        {
-          method: "POST",
-          data: chatData,
-        },
-        true
-      ),
-    onSuccess: (data, _) => {
-      queryClient.invalidateQueries({
-        queryKey: ["conversation", data.conversation.id, "history"],
-      })
-    },
-  })
-
-  // Delete conversation mutation
   const deleteConversationMutation = useMutation({
     mutationFn: async (conversationId: string) =>
       await sendApiRequest<null>(
@@ -93,34 +61,19 @@ export function useConversationApi() {
         true
       ),
     onSuccess: (_, conversationId) => {
-      // Remove the deleted conversation's history from cache immediately
+      // Remove the deleted conversation's history from cache immediately, then
+      // refresh the conversation lists and thesis.
       queryClient.removeQueries({ queryKey: ["conversation", conversationId, "history"] })
-      // Invalidate conversation history and all conversations lists
       queryClient.invalidateQueries({ queryKey: ["conversations", "thesis"] })
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
   })
 
-  // Helper methods
   const createConversation = async (
     conversationData: ConversationCreate
   ): Promise<Conversation | null> => {
     try {
       return await createConversationMutation.mutateAsync(conversationData)
-    } catch {
-      return null
-    }
-  }
-
-  const sendMessage = async (
-    conversationId: string,
-    chatData: ChatRequest
-  ): Promise<ChatResponse | null> => {
-    try {
-      return await chatMutation.mutateAsync({
-        conversationId,
-        chatData,
-      })
     } catch {
       return null
     }
@@ -136,27 +89,12 @@ export function useConversationApi() {
   }
 
   return {
-    // Data queries
     useGetThesisConversations,
     useGetConversationHistory,
-
-    // Loading states
-    isLoading:
-      chatMutation.isPending ||
-      deleteConversationMutation.isPending ||
-      createConversationMutation.isPending,
-    isChatLoading: chatMutation.isPending,
+    isLoading: createConversationMutation.isPending || deleteConversationMutation.isPending,
     isDeleteLoading: deleteConversationMutation.isPending,
     isCreateLoading: createConversationMutation.isPending,
-
-    // Methods
     createConversation,
-    sendMessage,
     deleteConversation,
-
-    // Raw mutations (for advanced usage)
-    createConversationMutation,
-    chatMutation,
-    deleteConversationMutation,
   }
 }
