@@ -20,10 +20,7 @@ export interface ThesisEmptyStateProps {
   onCreate?: () => void
 }
 
-export default function ThesisEmptyState({
-  isCreateLoading = false,
-  onCreate,
-}: ThesisEmptyStateProps) {
+export function ThesisEmptyState({ isCreateLoading = false, onCreate }: ThesisEmptyStateProps) {
   const t = useTranslations("home")
 
   const uploadTrigger = (

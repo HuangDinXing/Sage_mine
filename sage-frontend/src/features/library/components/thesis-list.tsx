@@ -12,16 +12,16 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { useThesisActions } from "@/features/library/hooks/use-thesis-actions"
 import { useThesisFilters } from "@/features/library/hooks/use-thesis-filters"
-import { useThesisListActions } from "@/features/library/hooks/use-thesis-list-actions"
 import { filterAndSortTheses } from "@/features/library/lib/thesis-filters"
 import type { Thesis } from "@/types"
 
-import DeleteDialog from "./delete-dialog"
-import ThesisCard from "./thesis-card"
-import ThesisEmptyState from "./thesis-empty-state"
-import ThesisListSkeleton from "./thesis-list-skeleton"
-import ThesisToolbar from "./thesis-toolbar"
+import { DeleteThesisDialog } from "./delete-thesis-dialog"
+import { ThesisCard } from "./thesis-card"
+import { ThesisEmptyState } from "./thesis-empty-state"
+import { ThesisListSkeleton } from "./thesis-list-skeleton"
+import { ThesisToolbar } from "./thesis-toolbar"
 
 const SKELETON_ITEMS_COUNT = 6
 
@@ -35,12 +35,12 @@ export function ThesisList() {
     deleteDialogOpen,
     setDeleteDialogOpen,
     triggeringThesisId,
-    handleCreateThesis,
-    handleOpenDeleteDialog,
-    handleConfirmDelete,
+    handleCreate,
+    openDeleteDialog,
+    confirmDelete,
     handleViewAnalysis,
     handleTriggerAnalysis,
-  } = useThesisListActions()
+  } = useThesisActions()
   const { filters, hasActiveFilters, clearFilters } = useThesisFilters()
 
   if (isListLoading) {
@@ -56,7 +56,7 @@ export function ThesisList() {
 
   return (
     <div className="space-y-6 @container">
-      {triggeringThesisId ? (
+      {triggeringThesisId !== null ? (
         <div aria-live="polite" className="sr-only">
           {t("analysisStartedSr", { thesisId: triggeringThesisId })}
         </div>
@@ -64,7 +64,7 @@ export function ThesisList() {
 
       {allTheses.length > 0 ? (
         <>
-          <ThesisToolbar isCreateLoading={isCreateLoading} onCreate={handleCreateThesis} />
+          <ThesisToolbar isCreateLoading={isCreateLoading} onCreate={handleCreate} />
 
           {displayedList.length > 0 ? (
             <div className="grid gap-4 @2xl:grid-cols-2 @2xl:gap-6 @5xl:grid-cols-3">
@@ -73,7 +73,7 @@ export function ThesisList() {
                   key={thesis.id}
                   thesis={thesis}
                   triggeringThesisId={triggeringThesisId}
-                  onDelete={handleOpenDeleteDialog}
+                  onDelete={openDeleteDialog}
                   onTriggerAnalysis={handleTriggerAnalysis}
                   onViewAnalysis={handleViewAnalysis}
                 />
@@ -99,13 +99,13 @@ export function ThesisList() {
           )}
         </>
       ) : (
-        <ThesisEmptyState isCreateLoading={isCreateLoading} onCreate={handleCreateThesis} />
+        <ThesisEmptyState isCreateLoading={isCreateLoading} onCreate={handleCreate} />
       )}
 
-      <DeleteDialog
+      <DeleteThesisDialog
         isDeleting={isDeleteLoading}
         open={deleteDialogOpen}
-        onConfirm={handleConfirmDelete}
+        onConfirm={confirmDelete}
         onOpenChange={setDeleteDialogOpen}
       />
     </div>

@@ -32,5 +32,3 @@ export const ThesisListSkeleton = ({ count = 6 }: { count?: number }) => (
     </div>
   </div>
 )
-
-export default ThesisListSkeleton

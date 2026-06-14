@@ -62,7 +62,7 @@ export const ThesisCardActions = ({
           onClick={() => onTriggerAnalysis(thesis.id)}
         >
           <TrendingUp className="mr-2 h-4 w-4" />
-          {thesis.review_task ? t("reAnalyze") : t("startAnalysis")}
+          {thesis.review_task != null ? t("reAnalyze") : t("startAnalysis")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -76,5 +76,3 @@ export const ThesisCardActions = ({
     </DropdownMenu>
   )
 }
-
-export default ThesisCardActions

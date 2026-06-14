@@ -19,7 +19,12 @@ import {
 } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useThesisFilters } from "@/features/library/hooks/use-thesis-filters"
-import { THESIS_SORT_OPTIONS, THESIS_STATUS_FILTERS } from "@/features/library/lib/thesis-filters"
+import {
+  isThesisSortOption,
+  isThesisStatusFilter,
+  THESIS_SORT_OPTIONS,
+  THESIS_STATUS_FILTERS,
+} from "@/features/library/lib/thesis-filters"
 import type { ThesisSortOption, ThesisStatusFilter } from "@/features/library/lib/thesis-filters"
 
 import { ThesisUpload } from "./thesis-upload"
@@ -29,21 +34,21 @@ export interface ThesisToolbarProps {
   onCreate?: () => void
 }
 
-const STATUS_LABEL_KEYS: Record<ThesisStatusFilter, string> = {
-  all: "statusFilterAll",
-  notAnalyzed: "statusFilterNotAnalyzed",
-  inProgress: "statusFilterInProgress",
-  completed: "statusFilterCompleted",
-  failed: "statusFilterFailed",
-}
+const STATUS_LABEL_KEYS = new Map<ThesisStatusFilter, string>([
+  ["all", "statusFilterAll"],
+  ["notAnalyzed", "statusFilterNotAnalyzed"],
+  ["inProgress", "statusFilterInProgress"],
+  ["completed", "statusFilterCompleted"],
+  ["failed", "statusFilterFailed"],
+])
 
-const SORT_LABEL_KEYS: Record<ThesisSortOption, string> = {
-  updated: "sortUpdated",
-  created: "sortCreated",
-  title: "sortTitle",
-}
+const SORT_LABEL_KEYS = new Map<ThesisSortOption, string>([
+  ["updated", "sortUpdated"],
+  ["created", "sortCreated"],
+  ["title", "sortTitle"],
+])
 
-export default function ThesisToolbar({ isCreateLoading = false, onCreate }: ThesisToolbarProps) {
+export function ThesisToolbar({ isCreateLoading = false, onCreate }: ThesisToolbarProps) {
   const t = useTranslations("home")
   const { filters, setFilters } = useThesisFilters()
 
@@ -82,7 +87,9 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
         <div className="flex flex-wrap items-center gap-2 @3xl:ml-auto">
           <Select
             value={filters.sort}
-            onValueChange={async (value) => await setFilters({ sort: value as ThesisSortOption })}
+            onValueChange={async (value) => {
+              if (isThesisSortOption(value)) await setFilters({ sort: value })
+            }}
           >
             <SelectTrigger
               aria-label={t("sortAria")}
@@ -94,7 +101,7 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
             <SelectContent>
               {THESIS_SORT_OPTIONS.map((option) => (
                 <SelectItem key={option} value={option}>
-                  {t(SORT_LABEL_KEYS[option])}
+                  {t(SORT_LABEL_KEYS.get(option) ?? "")}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -114,13 +121,14 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
         type="single"
         value={filters.status}
         variant="outline"
-        onValueChange={async (value) =>
-          await setFilters({ status: (value || "all") as ThesisStatusFilter })
-        }
+        onValueChange={async (value) => {
+          const next = value === "" ? "all" : value
+          if (isThesisStatusFilter(next)) await setFilters({ status: next })
+        }}
       >
         {THESIS_STATUS_FILTERS.map((status) => (
           <ToggleGroupItem key={status} className="rounded-full px-3" value={status}>
-            {t(STATUS_LABEL_KEYS[status])}
+            {t(STATUS_LABEL_KEYS.get(status) ?? "")}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

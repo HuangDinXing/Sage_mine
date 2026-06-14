@@ -14,14 +14,20 @@ export const THESIS_SORT_OPTIONS = ["updated", "created", "title"] as const
 
 export type ThesisSortOption = (typeof THESIS_SORT_OPTIONS)[number]
 
-const STATUS_GROUPS: Record<
+export const isThesisStatusFilter = (value: string): value is ThesisStatusFilter =>
+  (THESIS_STATUS_FILTERS as readonly string[]).includes(value)
+
+export const isThesisSortOption = (value: string): value is ThesisSortOption =>
+  (THESIS_SORT_OPTIONS as readonly string[]).includes(value)
+
+const STATUS_GROUPS = new Map<
   Exclude<ThesisStatusFilter, "all" | "notAnalyzed">,
   ReviewTaskStatus[]
-> = {
-  inProgress: ["pending", "processing", "paused"],
-  completed: ["completed", "stopped"],
-  failed: ["failed"],
-}
+>([
+  ["inProgress", ["pending", "processing", "paused"]],
+  ["completed", ["completed", "stopped"]],
+  ["failed", ["failed"]],
+])
 
 export function matchesStatusFilter(thesis: Thesis, filter: ThesisStatusFilter): boolean {
   // The API serializes a missing review task as null, despite the optional type
@@ -29,7 +35,7 @@ export function matchesStatusFilter(thesis: Thesis, filter: ThesisStatusFilter):
   if (filter === "all") return true
   if (filter === "notAnalyzed") return task === undefined
   if (task === undefined) return false
-  return STATUS_GROUPS[filter].includes(task.status)
+  return STATUS_GROUPS.get(filter)?.includes(task.status) ?? false
 }
 
 export function matchesSearchQuery(thesis: Thesis, query: string): boolean {

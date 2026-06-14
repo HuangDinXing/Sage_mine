@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react"
+import { memo } from "react"
 
 import { formatDistanceToNow } from "date-fns"
 import { FileText, Loader2, Users } from "lucide-react"
@@ -19,8 +19,8 @@ import {
 } from "@/components/ui/card"
 import type { Thesis } from "@/types"
 
-import AnalysisStatusBadge from "./analysis-status-badge"
-import ThesisCardActions from "./thesis-card-actions"
+import { AnalysisStatusBadge } from "./analysis-status-badge"
+import { ThesisCardActions } from "./thesis-card-actions"
 
 const CONTENT_PREVIEW_LENGTH = 100
 const MAX_VISIBLE_KEYWORDS = 3
@@ -33,7 +33,7 @@ export interface ThesisCardProps {
   triggeringThesisId: string | null
 }
 
-export const ThesisCard = ({
+const ThesisCardComponent = ({
   onDelete,
   onTriggerAnalysis,
   onViewAnalysis,
@@ -48,6 +48,8 @@ export const ThesisCard = ({
 
   const visibleKeywords = keywords.slice(0, MAX_VISIBLE_KEYWORDS)
   const hiddenKeywords = keywords.slice(MAX_VISIBLE_KEYWORDS)
+
+  const displayTitle = thesis.title !== "" ? thesis.title : t("untitled")
 
   return (
     <Card className="group relative flex h-full flex-col overflow-hidden rounded-lg transition-colors duration-200 hover:border-foreground/20">
@@ -76,15 +78,15 @@ export const ThesisCard = ({
               {/* Stretched link: the after-overlay makes the whole card clickable
                   while other interactive elements stay above it via z-index */}
               <Link
-                aria-label={t("openThesisAria", { title: thesis.title || t("untitled") })}
+                aria-label={t("openThesisAria", { title: displayTitle })}
                 className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary/50"
                 href={`/thesis/${thesis.id}`}
               >
-                {thesis.title || t("untitled")}
+                {displayTitle}
               </Link>
             </CardTitle>
             <CardDescription className="mt-1 line-clamp-2 text-xs">
-              {thesis.content
+              {thesis.content !== ""
                 ? thesis.content.replace(/[#*`[\]]/gu, "").substring(0, CONTENT_PREVIEW_LENGTH) +
                   (thesis.content.length > CONTENT_PREVIEW_LENGTH ? "..." : "")
                 : t("noContentYet")}
@@ -150,4 +152,4 @@ export const ThesisCard = ({
   )
 }
 
-export default React.memo(ThesisCard)
+export const ThesisCard = memo(ThesisCardComponent)

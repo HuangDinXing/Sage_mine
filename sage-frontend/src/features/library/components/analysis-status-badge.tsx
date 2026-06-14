@@ -35,11 +35,11 @@ export function AnalysisStatusBadge({
   function handleClick(e: React.MouseEvent, cb?: (id: string) => void) {
     e.preventDefault()
     e.stopPropagation()
-    if (cb) cb(thesisId)
+    if (cb !== undefined) cb(thesisId)
   }
 
   // If there's no review task yet, allow starting analysis.
-  if (!reviewTask) {
+  if (reviewTask === undefined) {
     const isTriggering = triggeringThesisId === thesisId
 
     return (
@@ -152,5 +152,3 @@ export function AnalysisStatusBadge({
     </Button>
   )
 }
-
-export default AnalysisStatusBadge

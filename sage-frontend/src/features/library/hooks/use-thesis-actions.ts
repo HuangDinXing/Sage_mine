@@ -5,27 +5,25 @@ import { useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { useAnalysisApi } from "@/features/review"
-import { useThesisApi } from "@/features/thesis-editor"
 import { createEmptyThesis } from "@/lib/factories"
 
-export function useThesisListActions() {
+import { useThesisCollection } from "./use-thesis-collection"
+
+// UI orchestration for the home thesis list: composes the collection data hook
+// (create / delete) with review's analysis trigger and owns the local
+// interaction state (delete dialog + which card is currently analyzing).
+export function useThesisActions() {
   const router = useRouter()
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [thesisToDelete, setThesisToDelete] = useState<string | null>(null)
   const [triggeringThesisId, setTriggeringThesisId] = useState<string | null>(null)
 
-  const {
-    thesisList,
-    isListLoading,
-    deleteThesis,
-    isCreateLoading,
-    isDeleteLoading,
-    createThesisMutation,
-  } = useThesisApi()
+  const { thesisList, isListLoading, deleteThesis, isCreateLoading, isDeleteLoading, createThesisMutation } =
+    useThesisCollection()
 
   const { triggerAnalysisMutation } = useAnalysisApi()
 
-  const handleCreateThesis = useCallback(async () => {
+  const handleCreate = useCallback(async () => {
     const newThesis = createEmptyThesis()
     const thesisCreate = {
       title: newThesis.title,
@@ -41,7 +39,7 @@ export function useThesisListActions() {
     }
 
     try {
-      // Use raw mutation to obtain created thesis
+      // Use the raw mutation to obtain the created thesis and navigate into it.
       const created = await createThesisMutation.mutateAsync(thesisCreate)
       if (created.id !== "") {
         router.push(`/thesis/${created.id}`)
@@ -51,12 +49,12 @@ export function useThesisListActions() {
     }
   }, [createThesisMutation, router])
 
-  const handleOpenDeleteDialog = useCallback((thesisId: string) => {
+  const openDeleteDialog = useCallback((thesisId: string) => {
     setThesisToDelete(thesisId)
     setDeleteDialogOpen(true)
   }, [])
 
-  const handleConfirmDelete = useCallback(async () => {
+  const confirmDelete = useCallback(async () => {
     if (thesisToDelete === null) return
     await deleteThesis(thesisToDelete)
     setDeleteDialogOpen(false)
@@ -92,9 +90,9 @@ export function useThesisListActions() {
     deleteDialogOpen,
     setDeleteDialogOpen,
     triggeringThesisId,
-    handleCreateThesis,
-    handleOpenDeleteDialog,
-    handleConfirmDelete,
+    handleCreate,
+    openDeleteDialog,
+    confirmDelete,
     handleViewAnalysis,
     handleTriggerAnalysis,
   }

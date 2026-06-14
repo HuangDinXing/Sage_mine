@@ -13,14 +13,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 
-interface DeleteDialogProps {
+interface DeleteThesisDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
   isDeleting: boolean
 }
 
-export const DeleteDialog = ({ open, onOpenChange, onConfirm, isDeleting }: DeleteDialogProps) => {
+export const DeleteThesisDialog = ({
+  open,
+  onOpenChange,
+  onConfirm,
+  isDeleting,
+}: DeleteThesisDialogProps) => {
   const t = useTranslations("home")
   const tCommon = useTranslations("common")
 
@@ -47,5 +52,3 @@ export const DeleteDialog = ({ open, onOpenChange, onConfirm, isDeleting }: Dele
     </AlertDialog>
   )
 }
-
-export default DeleteDialog
