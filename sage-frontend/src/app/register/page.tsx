@@ -19,8 +19,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useAuth } from "@/hooks/auth/use-auth"
-import { validateEmail, validatePassword } from "@/lib/validation-utils"
+import { useAuth, validateEmail, validatePassword } from "@/features/auth"
 
 export default function RegisterPage() {
   const t = useTranslations("auth")

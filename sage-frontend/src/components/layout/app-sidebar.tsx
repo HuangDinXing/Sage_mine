@@ -15,8 +15,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { NavUser } from "@/components/layout/nav-user"
-import { SETTINGS_NAV_ITEMS } from "@/components/layout/settings-nav"
-import type { EditorPane } from "@/components/thesis-editor/types"
 import {
   Sidebar,
   SidebarContent,
@@ -30,8 +28,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { useEditorTabs } from "@/hooks/thesis/use-editor-tabs"
-import { useValidationStore } from "@/store"
+import { SETTINGS_NAV_ITEMS } from "@/features/settings"
+import type { EditorPane } from "@/features/thesis-editor"
+import { useEditorTabs, useValidationStore } from "@/features/thesis-editor"
 
 interface PaneItemConfig {
   pane: EditorPane

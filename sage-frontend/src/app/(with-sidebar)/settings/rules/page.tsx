@@ -3,12 +3,15 @@
 import { useState } from "react"
 
 import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
-import CustomRulesEditor from "@/components/settings/custom-rules-editor"
-import { ProviderRequiredAlert } from "@/components/settings/provider-required-alert"
-import { SaveButton } from "@/components/settings/save-button"
-import { SettingsPageShell } from "@/components/settings/settings-page-shell"
-import { buildConfigUpdate, useUserConfig } from "@/hooks/use-user-config"
-import type { Rule, UserConfigResponse, UserConfigUpdate } from "@/types/user-config"
+import {
+  buildConfigUpdate,
+  CustomRulesEditor,
+  ProviderRequiredAlert,
+  SaveButton,
+  SettingsPageShell,
+  useUserConfig,
+} from "@/features/settings"
+import type { Rule, UserConfigResponse, UserConfigUpdate } from "@/features/settings"
 
 const getInitialRules = (userConfig: UserConfigResponse, defaultRules: Rule[] | undefined) =>
   userConfig.custom_rules?.length ? userConfig.custom_rules : (defaultRules ?? [])

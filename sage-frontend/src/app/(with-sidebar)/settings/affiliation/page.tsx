@@ -1,8 +1,6 @@
 "use client"
 
-import AffiliationForm from "@/components/settings/affiliation-form"
-import { SettingsPageShell } from "@/components/settings/settings-page-shell"
-import { useAffiliation } from "@/hooks/use-affiliation"
+import { AffiliationForm, SettingsPageShell, useAffiliation } from "@/features/settings"
 
 export default function AffiliationSettingsPage() {
   const { affiliation, isLoading, upsertAffiliation, isUpserting } = useAffiliation()

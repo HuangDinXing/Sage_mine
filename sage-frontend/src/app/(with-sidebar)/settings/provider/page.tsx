@@ -3,18 +3,22 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
-import { ProviderSection } from "@/components/settings/provider-section"
-import { SaveButton } from "@/components/settings/save-button"
-import { SettingsPageShell } from "@/components/settings/settings-page-shell"
-import { buildConfigUpdate, useUserConfig } from "@/hooks/use-user-config"
+import {
+  buildConfigUpdate,
+  LLMProvider,
+  providerRequiresApiKey,
+  ProviderSection,
+  SaveButton,
+  SettingsPageShell,
+  useUserConfig,
+} from "@/features/settings"
 import type {
   ListModelsRequest,
   ModelInfo,
   ProviderConfig,
   UserConfigResponse,
   UserConfigUpdate,
-} from "@/types/user-config"
-import { LLMProvider, providerRequiresApiKey } from "@/types/user-config"
+} from "@/features/settings"
 
 const pickModel = (preferred: string, saved: string | undefined, models: ModelInfo[]) => {
   const target = preferred || saved

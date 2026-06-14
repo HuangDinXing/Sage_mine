@@ -1,4 +1,4 @@
-import { ThesisList } from "@/components/thesis/thesis-list"
+import { ThesisList } from "@/features/library"
 
 export default function Home() {
   return (

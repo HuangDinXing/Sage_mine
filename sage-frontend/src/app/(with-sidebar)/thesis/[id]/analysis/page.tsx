@@ -5,11 +5,14 @@ import { toast } from "sonner"
 
 import { useParams, useRouter } from "next/navigation"
 
-import { AnalysisContent, LoadingState } from "@/components/analysis"
-import { AnalysisProvider } from "@/contexts/analysis-context"
-import { useAnalysisApi } from "@/hooks/analysis/use-analysis-api"
-import { useThesisApi } from "@/hooks/use-thesis-api"
-import { handleAnalysisError } from "@/lib/error-handler"
+import {
+  AnalysisContent,
+  AnalysisProvider,
+  handleAnalysisError,
+  LoadingState,
+  useAnalysisApi,
+} from "@/features/review"
+import { useThesisApi } from "@/features/thesis-editor"
 import type { AnalysisActions, AnalysisStatus } from "@/types/analysis"
 
 export default function ThesisAnalysisPage() {

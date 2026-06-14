@@ -18,8 +18,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useAuth } from "@/hooks/auth/use-auth"
-import { validateEmail } from "@/lib/validation-utils"
+import { useAuth, validateEmail } from "@/features/auth"
 
 export default function LoginPage() {
   const t = useTranslations("auth")

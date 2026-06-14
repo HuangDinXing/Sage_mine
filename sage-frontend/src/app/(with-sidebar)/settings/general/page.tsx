@@ -3,20 +3,23 @@
 import { useState } from "react"
 
 import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
-import { ConversionModeSection } from "@/components/settings/conversion-mode-section"
-import { LanguageSection } from "@/components/settings/language-section"
-import { ProviderRequiredAlert } from "@/components/settings/provider-required-alert"
-import { SaveButton } from "@/components/settings/save-button"
-import { SettingsPageShell } from "@/components/settings/settings-page-shell"
-import { UiLanguageSection } from "@/components/settings/ui-language-section"
 import { Field, FieldGroup, FieldSeparator } from "@/components/ui/field"
-import { buildConfigUpdate, useUserConfig } from "@/hooks/use-user-config"
+import {
+  buildConfigUpdate,
+  ConversionModeSection,
+  LanguageSection,
+  ProviderRequiredAlert,
+  SaveButton,
+  SettingsPageShell,
+  UiLanguageSection,
+  useUserConfig,
+} from "@/features/settings"
 import type {
   ConversionMode,
   Language,
   UserConfigResponse,
   UserConfigUpdate,
-} from "@/types/user-config"
+} from "@/features/settings"
 
 const GeneralSettingsForm = ({
   userConfig,

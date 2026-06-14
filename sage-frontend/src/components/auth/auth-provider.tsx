@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { useAuthGuard } from "@/hooks/auth/use-auth-guard"
+import { useAuthGuard } from "@/features/auth"
 
 interface AuthProviderProps {
   children: ReactNode

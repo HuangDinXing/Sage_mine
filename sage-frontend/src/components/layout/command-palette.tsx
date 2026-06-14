@@ -8,7 +8,6 @@ import { useTheme } from "next-themes"
 
 import { useRouter } from "next/navigation"
 
-import { SETTINGS_NAV_ITEMS } from "@/components/layout/settings-nav"
 import { useGuardedNavigate } from "@/components/layout/unsaved-changes-guard"
 import {
   CommandDialog,
@@ -19,6 +18,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command"
+import { SETTINGS_NAV_ITEMS } from "@/features/settings"
 import { setUserLocale } from "@/i18n/actions"
 import { LOCALE_LABELS, locales } from "@/i18n/config"
 

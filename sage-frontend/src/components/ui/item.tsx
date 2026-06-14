@@ -97,16 +97,16 @@ const ItemMedia = ({
 
 const ItemContent = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
-    data-slot="item-content"
     className={cn("flex flex-1 flex-col gap-1 [&+[data-slot=item-content]]:flex-none", className)}
+    data-slot="item-content"
     {...props}
   />
 )
 
 const ItemTitle = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
-    data-slot="item-title"
     className={cn("flex w-fit items-center gap-2 text-sm font-medium leading-snug", className)}
+    data-slot="item-title"
     {...props}
   />
 )
@@ -129,16 +129,16 @@ const ItemActions = ({ className, ...props }: React.ComponentProps<"div">) => (
 
 const ItemHeader = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
-    data-slot="item-header"
     className={cn("flex basis-full items-center justify-between gap-2", className)}
+    data-slot="item-header"
     {...props}
   />
 )
 
 const ItemFooter = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
-    data-slot="item-footer"
     className={cn("flex basis-full items-center justify-between gap-2", className)}
+    data-slot="item-footer"
     {...props}
   />
 )

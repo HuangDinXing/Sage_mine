@@ -4,7 +4,7 @@ import { getUserInitials, UserMenuContent } from "@/components/layout/user-menu-
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { useAuth } from "@/hooks/auth/use-auth"
+import { useAuth } from "@/features/auth"
 
 // Compact avatar trigger for pages without the sidebar (e.g. the thesis
 // editor toolbar); opens the same user menu as the sidebar NavUser.

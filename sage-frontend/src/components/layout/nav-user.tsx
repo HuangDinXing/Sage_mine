@@ -11,7 +11,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { useAuth } from "@/hooks/auth/use-auth"
+import { useAuth } from "@/features/auth"
 
 export function NavUser() {
   const { isMobile } = useSidebar()

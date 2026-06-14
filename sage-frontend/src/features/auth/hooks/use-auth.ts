@@ -7,10 +7,9 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { usePathname, useRouter } from "next/navigation"
 
 import { APIError, HTTP_STATUS, sendApiRequest } from "@/lib/api/client"
+import { queryClient } from "@/lib/react-query/client"
 import { useAuthStore } from "@/store/auth-store"
 import type { LoginResponse, User } from "@/types/auth"
-
-import { queryClient } from "../../lib/react-query/client"
 
 const AUTH_ROUTES = ["/login", "/register"] as const
 const BASE_URL = "/auth"

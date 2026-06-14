@@ -1,7 +1,7 @@
 "use client"
 
-import { ThesisEditor } from "@/components/thesis-editor"
-import { useThesisId } from "@/hooks/thesis/use-thesis-id"
+import { useThesisId } from "@/features/thesis-editor"
+import { ThesisEditor } from "@/features/thesis-editor/components"
 
 export default function ThesisEditPage() {
   const thesisId = useThesisId()

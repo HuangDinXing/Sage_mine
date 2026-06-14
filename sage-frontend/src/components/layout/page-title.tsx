@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 
 import { usePathname } from "next/navigation"
 
-import { SETTINGS_NAV_ITEMS } from "@/components/layout/settings-nav"
+import { SETTINGS_NAV_ITEMS } from "@/features/settings"
 
 const getPageTitleKey = (pathname: string): string => {
   if (/^\/thesis\/[^/]+\/analysis$/.test(pathname)) return "analysis.reportTitle"
