@@ -3,12 +3,12 @@
 import type { ReviewTaskResult } from "./analysis"
 
 // Author related interfaces
-export interface AuthorBase {
+interface AuthorBase {
   name: string
   email?: string
 }
 
-export type AuthorCreate = AuthorBase
+type AuthorCreate = AuthorBase
 
 export interface Author extends AuthorBase {
   id: string
@@ -18,11 +18,11 @@ export interface Author extends AuthorBase {
 }
 
 // Keyword related interfaces
-export interface KeywordBase {
+interface KeywordBase {
   name: string
 }
 
-export type KeywordCreate = KeywordBase
+type KeywordCreate = KeywordBase
 
 export interface Keyword extends KeywordBase {
   id: string
@@ -32,7 +32,7 @@ export interface Keyword extends KeywordBase {
 }
 
 // Reference related interfaces
-export interface ReferenceBase {
+interface ReferenceBase {
   entry_type: string
   cite_key: string
   title?: string
@@ -58,13 +58,11 @@ export interface Reference extends ReferenceBase {
 }
 
 // Thesis Settings related interfaces
-export interface ThesisSettingsBase {
+interface ThesisSettingsBase {
   template_name: string
   csl_style: string
   language: string
 }
-
-export type ThesisSettingsCreate = ThesisSettingsBase
 
 export type ThesisSettingsUpdate = ThesisSettingsBase
 
@@ -76,7 +74,7 @@ export interface ThesisSettings extends ThesisSettingsBase {
 }
 
 // Thesis Metadata related interfaces
-export interface ThesisMetadataBase {
+interface ThesisMetadataBase {
   advisor: string
   doi: string
   defense_year: string
@@ -94,7 +92,7 @@ export interface ThesisMetadata extends ThesisMetadataBase {
 }
 
 // Thesis related interfaces
-export interface ThesisBase {
+interface ThesisBase {
   title: string
   content: string
   abstract: string
@@ -147,18 +145,4 @@ export interface Conversation {
 export interface ConversationCreate {
   name: string
   thesis_id: string
-}
-
-export interface ConversationUpdate {
-  name: string
-}
-
-export interface ChatRequest {
-  message: string
-  thesis_id: string
-}
-
-export interface ChatResponse {
-  answer: string
-  conversation: Conversation
 }

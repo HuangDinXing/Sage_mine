@@ -14,7 +14,9 @@ interface ThesisDataProviderProps {
 export function ThesisDataProvider({ thesisId, children }: ThesisDataProviderProps) {
   const thesisOperations = useThesis({ thesisId, autoSave: true })
 
-  return <ThesisDataContext.Provider value={thesisOperations}>{children}</ThesisDataContext.Provider>
+  return (
+    <ThesisDataContext.Provider value={thesisOperations}>{children}</ThesisDataContext.Provider>
+  )
 }
 
 export function useThesisDataContext() {
@@ -26,5 +28,3 @@ export function useThesisDataContext() {
 
   return context
 }
-
-export { ThesisDataContext }

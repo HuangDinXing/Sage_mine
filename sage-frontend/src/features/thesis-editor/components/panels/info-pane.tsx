@@ -30,9 +30,9 @@ import { Textarea } from "@/components/ui/textarea"
 import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
 import { useThesisApi } from "@/features/thesis-editor/hooks/thesis/use-thesis-api"
 import { useValidationErrors } from "@/features/thesis-editor/hooks/thesis/use-validation-errors"
+import { createFullAuthor, createFullKeyword } from "@/features/thesis-editor/lib/factories"
 import { useThesisStore } from "@/features/thesis-editor/store"
 import { useToast } from "@/hooks/use-toast"
-import { createFullAuthor, createFullKeyword } from "@/features/thesis-editor/lib/factories"
 import type { Author, ThesisMetadata, ThesisMetadataUpdate } from "@/types/thesis"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u

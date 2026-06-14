@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { ChartDataItem, AnalysisStats } from "@/types/analysis"
 
-export const CHART_COLORS = [
+const CHART_COLORS = [
   "hsl(var(--chart-1))",
   "hsl(var(--chart-2))",
   "hsl(var(--chart-3))",
@@ -111,10 +111,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
         <CardContent>
           <div className="space-y-1">
             {stats.topRuleTypes.slice(0, TOP_RULE_TYPES_COUNT).map((item) => (
-              <div
-                key={`top-${item.name}`}
-                className="flex items-center justify-between text-sm"
-              >
+              <div key={`top-${item.name}`} className="flex items-center justify-between text-sm">
                 <span className="truncate">{item.name}</span>
                 <Badge className="ml-2" variant="secondary">
                   {item.count}

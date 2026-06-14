@@ -44,9 +44,7 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
 
   const pdfFileUrl = useMemo(
     () =>
-      thesis.pdf_path != null && thesis.pdf_path !== ""
-        ? createApiEndpoint(thesis.pdf_path)
-        : null,
+      thesis.pdf_path != null && thesis.pdf_path !== "" ? createApiEndpoint(thesis.pdf_path) : null,
     [thesis.pdf_path]
   )
 

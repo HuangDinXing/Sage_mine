@@ -28,7 +28,7 @@ export class APIError extends Error {
 }
 
 // 請求選項類型
-export interface RequestOptions<T = unknown> {
+interface RequestOptions<T = unknown> {
   method?: string
   data?: T
   token?: string
@@ -39,10 +39,10 @@ export interface ApiRequestOptions<Response, Body> extends RequestOptions<Body> 
   onSuccess?: (result: ApiResponse<Response>) => Promise<void> | void
 }
 
-export const isNetworkError = (error: unknown): boolean =>
+const isNetworkError = (error: unknown): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === "ECONNREFUSED"
 
-export const joinUrl = (...paths: (string | undefined | null)[]): string =>
+const joinUrl = (...paths: (string | undefined | null)[]): string =>
   paths
     .filter((path): path is string => typeof path === "string" && path.length > 0)
     .map((path) => path.replace(/^\/+|\/+$/gu, "")) // 移除開頭和結尾的斜線
@@ -121,7 +121,7 @@ export const handleApiError = (error: unknown): APIError => {
   return new APIError("Network error occurred", HTTP_STATUS.INTERNAL_SERVER_ERROR)
 }
 
-export const isApiResponse = <T>(obj: unknown): obj is ApiResponse<T> =>
+const isApiResponse = <T>(obj: unknown): obj is ApiResponse<T> =>
   typeof obj === "object" && obj !== null && "data" in obj
 
 // 統一處理 401:清除認證狀態並導向登入頁。

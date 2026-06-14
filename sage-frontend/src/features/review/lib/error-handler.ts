@@ -1,6 +1,6 @@
 import { toast } from "sonner"
 
-export const getErrorMessage = (error: unknown, fallbackMessage: string): string => {
+const getErrorMessage = (error: unknown, fallbackMessage: string): string => {
   if (error instanceof Error) {
     return error.message
   }
@@ -22,8 +22,4 @@ export const handleAnalysisError = (
   const message = getErrorMessage(error, fallbackMessage)
   console.error(`[${context}]`, error)
   toast.error(message)
-}
-
-export const showSuccessToast = (message: string): void => {
-  toast.success(message)
 }

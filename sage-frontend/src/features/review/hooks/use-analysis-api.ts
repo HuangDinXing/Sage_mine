@@ -109,11 +109,3 @@ export function useAnalysisApi() {
     deleteAnalysisMutation,
   }
 }
-
-// Helper to extract error message from API error
-export const getErrorMessage = (error: unknown): string => {
-  if (error != null && typeof error === "object" && "message" in error) {
-    return String(error.message)
-  }
-  return "發生未知錯誤"
-}

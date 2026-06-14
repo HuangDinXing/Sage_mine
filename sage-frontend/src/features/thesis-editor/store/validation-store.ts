@@ -2,7 +2,7 @@
 
 import { create } from "zustand"
 
-export interface ValidationError {
+interface ValidationError {
   type: string
   message: string
 }

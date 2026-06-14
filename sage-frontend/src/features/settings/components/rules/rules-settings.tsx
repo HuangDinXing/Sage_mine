@@ -3,7 +3,11 @@
 import { useSettingsForm } from "@/features/settings/hooks/use-settings-form"
 import { useUserConfig } from "@/features/settings/hooks/use-user-config"
 import { buildConfigUpdate } from "@/features/settings/lib/user-config"
-import type { Rule, UserConfigResponse, UserConfigUpdate } from "@/features/settings/types/user-config"
+import type {
+  Rule,
+  UserConfigResponse,
+  UserConfigUpdate,
+} from "@/features/settings/types/user-config"
 
 import { ProviderRequiredAlert } from "../shared/provider-required-alert"
 import { SaveButton } from "../shared/save-button"
@@ -11,7 +15,10 @@ import { SettingsPageShell } from "../shared/settings-page-shell"
 
 import { CustomRulesEditor } from "./custom-rules-editor"
 
-const getInitialRules = (userConfig: UserConfigResponse, defaultRules: Rule[] | undefined): Rule[] => {
+const getInitialRules = (
+  userConfig: UserConfigResponse,
+  defaultRules: Rule[] | undefined
+): Rule[] => {
   const saved = userConfig.custom_rules
   return saved !== undefined && saved.length > 0 ? saved : (defaultRules ?? [])
 }

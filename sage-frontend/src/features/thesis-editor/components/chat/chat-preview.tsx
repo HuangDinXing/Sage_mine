@@ -90,7 +90,11 @@ export function ChatPreview({ thesis }: { thesis: Thesis }) {
       )}
 
       {selectedConversationId !== "" && (
-        <ChatComposer canSendMessage={canSendMessage} taskStatus={taskStatus} onSend={sendMessage} />
+        <ChatComposer
+          canSendMessage={canSendMessage}
+          taskStatus={taskStatus}
+          onSend={sendMessage}
+        />
       )}
     </div>
   )

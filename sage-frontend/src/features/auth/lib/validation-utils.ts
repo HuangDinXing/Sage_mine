@@ -1,5 +1,5 @@
 // 密碼驗證工具
-export type PasswordValidationErrorKey =
+type PasswordValidationErrorKey =
   | "passwordMinLength"
   | "passwordUppercase"
   | "passwordLowercase"

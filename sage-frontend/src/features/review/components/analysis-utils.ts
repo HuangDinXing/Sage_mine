@@ -1,12 +1,3 @@
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Info,
-  Loader2,
-  PauseCircle,
-  StopCircle,
-} from "lucide-react"
 import { toast } from "sonner"
 
 import type { ThesisMistake, ChartDataItem } from "@/types/analysis"
@@ -112,66 +103,6 @@ const getExcelJS = async (): Promise<ExcelJSModule> =>
     (m) => (m as unknown as { default?: ExcelJSModule }).default ?? (m as unknown as ExcelJSModule)
   ))
 
-export type StatusInfo = {
-  icon: typeof Clock
-  color: string
-  bg: string
-  /** Translation key in the `analysis` namespace — resolve with t(labelKey) in components. */
-  labelKey: string
-}
-
-export const STATUS_CONFIG: Record<string, StatusInfo> = {
-  pending: {
-    icon: Clock,
-    color: "text-slate-500",
-    bg: "bg-slate-500/10",
-    labelKey: "status.queued",
-  },
-  processing: {
-    icon: Loader2,
-    color: "text-blue-500",
-    bg: "bg-blue-500/10",
-    labelKey: "status.analyzing",
-  },
-  completed: {
-    icon: CheckCircle2,
-    color: "text-green-500",
-    bg: "bg-green-500/10",
-    labelKey: "status.completed",
-  },
-  failed: {
-    icon: AlertCircle,
-    color: "text-red-500",
-    bg: "bg-red-500/10",
-    labelKey: "status.failed",
-  },
-  paused: {
-    icon: PauseCircle,
-    color: "text-amber-500",
-    bg: "bg-amber-500/10",
-    labelKey: "status.paused",
-  },
-  stopped: {
-    icon: StopCircle,
-    color: "text-slate-500",
-    bg: "bg-slate-500/10",
-    labelKey: "status.stopped",
-  },
-}
-
-export const getStatusInfo = (status?: string): StatusInfo => {
-  if (status != null && status in STATUS_CONFIG) {
-    return STATUS_CONFIG[status]
-  }
-
-  return {
-    icon: Info,
-    color: "text-gray-500",
-    bg: "bg-gray-500/10",
-    labelKey: "status.unknown",
-  }
-}
-
 export const truncateText = (text: string, maxLength: number): string => {
   if (text.length <= maxLength) return text
   return `${text.slice(0, maxLength)}...`
@@ -265,7 +196,7 @@ const RULE_TO_CATEGORY = {
 
 // Literal-union of all 35 rule names; useful for compile-time typo detection
 // when consumers wire up rule-specific behavior.
-export type RuleName = keyof typeof RULE_TO_CATEGORY
+type RuleName = keyof typeof RULE_TO_CATEGORY
 
 // Backend may emit rule_type strings outside the 35-rule list (legacy rules,
 // experimental rules); accept any string but fall back to "未分類".
@@ -593,7 +524,7 @@ const buildMetricsSheet = (workbook: WorkbookLike): void => {
   buildSummarySection(sheet, 1)
 }
 
-export const generateXLSX = async (mistakes: ThesisMistake[]): Promise<Blob> => {
+const generateXLSX = async (mistakes: ThesisMistake[]): Promise<Blob> => {
   const ExcelJS = await getExcelJS()
   const workbook = new ExcelJS.Workbook()
   workbook.creator = "SAGE"
@@ -608,7 +539,7 @@ export const generateXLSX = async (mistakes: ThesisMistake[]): Promise<Blob> => 
   })
 }
 
-export const downloadBlob = (blob: Blob, filename: string): void => {
+const downloadBlob = (blob: Blob, filename: string): void => {
   const url = URL.createObjectURL(blob)
   const link = document.createElement("a")
   link.href = url

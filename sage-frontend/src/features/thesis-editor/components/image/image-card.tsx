@@ -31,8 +31,8 @@ import { Input } from "@/components/ui/input"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { formatImageDate } from "@/features/thesis-editor/lib/image-gallery"
 import type { CopyKind } from "@/features/thesis-editor/lib/image-gallery"
-import { createApiEndpoint } from "@/lib/api/core"
 import type { Image } from "@/features/thesis-editor/types/image"
+import { createApiEndpoint } from "@/lib/api/core"
 
 interface ImageCardProps {
   image: Image
@@ -185,7 +185,12 @@ const ImageCardBase = ({
       </CardContent>
 
       <CardFooter className="px-4 pb-4 pt-2">
-        <Button className="w-full" size="sm" variant="secondary" onClick={() => onCopy(image, "md")}>
+        <Button
+          className="w-full"
+          size="sm"
+          variant="secondary"
+          onClick={() => onCopy(image, "md")}
+        >
           {isCopied(image, "md") ? (
             <Check className="mr-1.5 h-4 w-4" />
           ) : (

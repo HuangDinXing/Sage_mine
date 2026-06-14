@@ -152,9 +152,7 @@ const UploadImageForm = ({
           type="file"
           onChange={onFileChange}
         />
-        {errors.file != null ? (
-          <p className="text-sm text-red-500">{errors.file.message}</p>
-        ) : null}
+        {errors.file != null ? <p className="text-sm text-red-500">{errors.file.message}</p> : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor="upload-alt">{tShared("altTextLabel")}</Label>

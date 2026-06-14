@@ -32,7 +32,9 @@ const setCellValue = (
   colIndex: number,
   value: string
 ): string[][] =>
-  rows.map((row, r) => (r === rowIndex ? row.map((cell, c) => (c === colIndex ? value : cell)) : row))
+  rows.map((row, r) =>
+    r === rowIndex ? row.map((cell, c) => (c === colIndex ? value : cell)) : row
+  )
 
 const dropColumn = (rows: string[][], index: number): string[][] =>
   rows.map((row) => row.filter((_, i) => i !== index))

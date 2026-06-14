@@ -78,7 +78,13 @@ interface IdleActionsProps {
   onDelete: () => void
 }
 
-const IdleActions = ({ status, isTriggering, isDeleting, onTrigger, onDelete }: IdleActionsProps) => {
+const IdleActions = ({
+  status,
+  isTriggering,
+  isDeleting,
+  onTrigger,
+  onDelete,
+}: IdleActionsProps) => {
   const t = useTranslations("analysis")
   const tCommon = useTranslations("common")
 

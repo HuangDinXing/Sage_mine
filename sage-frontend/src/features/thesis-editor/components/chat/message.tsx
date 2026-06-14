@@ -20,7 +20,7 @@ export const Message = ({ content, type }: MessageProps) => {
   return <AssistantMessage content={content} />
 }
 
-export const UserMessage = ({ content }: { content: string }) => (
+const UserMessage = ({ content }: { content: string }) => (
   <div className="flex justify-end">
     <div className="prose rounded-lg bg-muted px-4 py-2 text-sm dark:prose-invert">{content}</div>
   </div>
@@ -61,7 +61,7 @@ function parseDiagramBlocks(markdown: string): MessagePart[] {
   return parts
 }
 
-export const AssistantMessage = ({ content }: { content: string }) => {
+const AssistantMessage = ({ content }: { content: string }) => {
   const parts = useMemo(() => parseDiagramBlocks(content), [content])
 
   return (

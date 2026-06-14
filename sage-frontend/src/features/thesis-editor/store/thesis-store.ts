@@ -2,7 +2,7 @@
 
 import { create } from "zustand"
 
-export type SaveStatus = "idle" | "saving" | "saved" | "error"
+type SaveStatus = "idle" | "saving" | "saved" | "error"
 
 // The persisted thesis lives in the TanStack Query cache (the single source of
 // truth — see hooks/use-thesis). This store only holds save/sync UI state.

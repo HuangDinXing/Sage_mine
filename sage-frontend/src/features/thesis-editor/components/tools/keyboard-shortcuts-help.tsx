@@ -16,13 +16,13 @@ import {
 } from "@/components/ui/dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-export interface KeyboardShortcut {
+interface KeyboardShortcut {
   keys: string[]
   descriptionId: string
   category: "formatting" | "navigation" | "editing" | "other"
 }
 
-export const KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
+const KEYBOARD_SHORTCUTS: KeyboardShortcut[] = [
   // Formatting shortcuts (actually implemented in CodeMirror)
   { keys: ["Ctrl", "B"], descriptionId: "shortcutBold", category: "formatting" },
   { keys: ["Ctrl", "I"], descriptionId: "shortcutItalic", category: "formatting" },

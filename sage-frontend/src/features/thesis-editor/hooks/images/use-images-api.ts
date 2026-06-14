@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { useThesisId } from "@/features/thesis-editor/hooks/thesis/use-thesis-id"
-import { sendApiRequest } from "@/lib/api/client"
 import type { Image, ImageCreate, ImageUpdate } from "@/features/thesis-editor/types/image"
+import { sendApiRequest } from "@/lib/api/client"
 
 const BASE_URL = "/images"
 

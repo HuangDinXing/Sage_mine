@@ -55,17 +55,17 @@ interface BaseProviderConfig {
   chat_model_small: string
 }
 
-export interface GoogleProviderConfig extends BaseProviderConfig {
+interface GoogleProviderConfig extends BaseProviderConfig {
   provider: LLMProvider.GOOGLE
   api_key: string
 }
 
-export interface OpenAIProviderConfig extends BaseProviderConfig {
+interface OpenAIProviderConfig extends BaseProviderConfig {
   provider: LLMProvider.OPENAI
   api_key: string
 }
 
-export interface OllamaProviderConfig extends BaseProviderConfig {
+interface OllamaProviderConfig extends BaseProviderConfig {
   provider: LLMProvider.OLLAMA
   endpoint: string
 }
@@ -77,7 +77,7 @@ export const providerRequiresApiKey = (provider: LLMProvider): boolean =>
   provider === LLMProvider.GOOGLE || provider === LLMProvider.OPENAI
 
 // Model types
-export enum ModelType {
+enum ModelType {
   CHAT = "chat",
 }
 
@@ -97,17 +97,6 @@ export interface Rule {
   name: string
   description: string
   additional?: string | null
-}
-
-export interface UserConfig {
-  id: string
-  user_id: string
-  language: Language
-  custom_rules?: Rule[]
-  provider_config?: ProviderConfig | null
-  conversion_mode: ConversionMode
-  created_at: string
-  updated_at: string
 }
 
 export interface UserConfigResponse {

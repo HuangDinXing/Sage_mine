@@ -10,7 +10,7 @@ export enum TaskStatus {
   FAILED = "failed",
 }
 
-export interface ChatStreamEvent {
+interface ChatStreamEvent {
   event: string
   data: unknown
 }

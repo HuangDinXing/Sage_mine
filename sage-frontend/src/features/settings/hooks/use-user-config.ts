@@ -13,7 +13,6 @@ import { sendApiRequest } from "@/lib/api/client"
 
 // Re-exported so settings pages keep a single import site alongside the hook;
 // the implementation lives in lib/ to stay unit-testable without the API layer.
-export { buildConfigUpdate } from "@/features/settings/lib/user-config"
 
 const BASE_URL = "/user-config"
 const MODELS_URL = "/models/list"

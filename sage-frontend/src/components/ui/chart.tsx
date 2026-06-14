@@ -329,11 +329,7 @@ function getPayloadConfigFromPayload(
 
   if (key in payload && typeof payload[key] === "string") {
     configLabelKey = payload[key]
-  } else if (
-    payloadPayload &&
-    key in payloadPayload &&
-    typeof payloadPayload[key] === "string"
-  ) {
+  } else if (payloadPayload && key in payloadPayload && typeof payloadPayload[key] === "string") {
     configLabelKey = payloadPayload[key]
   }
 

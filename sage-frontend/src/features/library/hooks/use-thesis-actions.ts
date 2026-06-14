@@ -4,8 +4,8 @@ import { useCallback, useState } from "react"
 
 import { useRouter } from "next/navigation"
 
-import { useAnalysisApi } from "@/features/review"
 import { createEmptyThesis } from "@/features/library/lib/factories"
+import { useAnalysisApi } from "@/features/review"
 
 import { useThesisCollection } from "./use-thesis-collection"
 
@@ -18,8 +18,14 @@ export function useThesisActions() {
   const [thesisToDelete, setThesisToDelete] = useState<string | null>(null)
   const [triggeringThesisId, setTriggeringThesisId] = useState<string | null>(null)
 
-  const { thesisList, isListLoading, deleteThesis, isCreateLoading, isDeleteLoading, createThesisMutation } =
-    useThesisCollection()
+  const {
+    thesisList,
+    isListLoading,
+    deleteThesis,
+    isCreateLoading,
+    isDeleteLoading,
+    createThesisMutation,
+  } = useThesisCollection()
 
   const { triggerAnalysisMutation } = useAnalysisApi()
 

@@ -1,6 +1,6 @@
 import type { Conversation } from "@/types/thesis"
 
-export const CONVERSATION_ID_PREVIEW_LENGTH = 8
+const CONVERSATION_ID_PREVIEW_LENGTH = 8
 
 type Translate = (key: string, values?: Record<string, string>) => string
 

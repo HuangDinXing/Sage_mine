@@ -21,7 +21,7 @@ const viewBoxSize = (svgElement: Element): { width: number; height: number } | n
 
 // Resolve the natural pixel size of a mermaid SVG: prefer width/height attrs,
 // fall back to the viewBox, then to a sensible default for canvas rasterizing.
-export const getSvgDimensions = (svgString: string): SvgDimensions => {
+const getSvgDimensions = (svgString: string): SvgDimensions => {
   const parser = new DOMParser()
   const svgDoc = parser.parseFromString(svgString, "image/svg+xml")
   const svgElement = svgDoc.documentElement as Element | null
@@ -48,9 +48,7 @@ export const getSvgDimensions = (svgString: string): SvgDimensions => {
 }
 
 const ensureXmlns = (svg: string): string =>
-  svg.includes("xmlns=")
-    ? svg
-    : svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"')
+  svg.includes("xmlns=") ? svg : svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"')
 
 const svgDataUrl = (svgElement: Element): string => {
   const serialized = new XMLSerializer().serializeToString(svgElement)

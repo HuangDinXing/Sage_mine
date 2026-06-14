@@ -14,7 +14,7 @@
 
 export type CrossRefKind = "sec" | "fig" | "tbl" | "eq" | "lst"
 
-export interface CrossRefTarget {
+interface CrossRefTarget {
   kind: CrossRefKind
   /** Display number, e.g. "4.6" for sections or "3" for figures. */
   number: string

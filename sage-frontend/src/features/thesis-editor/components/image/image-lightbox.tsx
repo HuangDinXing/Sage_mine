@@ -22,8 +22,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { formatImageDate } from "@/features/thesis-editor/lib/image-gallery"
 import type { CopyKind } from "@/features/thesis-editor/lib/image-gallery"
-import { createApiEndpoint } from "@/lib/api/core"
 import type { Image } from "@/features/thesis-editor/types/image"
+import { createApiEndpoint } from "@/lib/api/core"
 
 const MODES_NS = "thesisEditor.modes"
 const MIN_ZOOM = 1

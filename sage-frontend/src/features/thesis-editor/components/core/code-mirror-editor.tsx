@@ -42,7 +42,9 @@ export type CodeMirrorEditorRef = EditorCommands
 // type from githubDarkInit's own `styles` parameter so the overrides we build
 // stay assignable to it (its `tag` is @lezer/highlight's Tag, which we can't
 // import directly under pnpm's strict node_modules).
-type TagStyleEntry = NonNullable<NonNullable<Parameters<typeof githubDarkInit>[0]>["styles"]>[number]
+type TagStyleEntry = NonNullable<
+  NonNullable<Parameters<typeof githubDarkInit>[0]>["styles"]
+>[number]
 type LezerTag = Exclude<TagStyleEntry["tag"], readonly unknown[]>
 
 const githubDarkTags: LezerTag[] = (githubDarkStyle as readonly TagStyleEntry[]).flatMap(

@@ -29,7 +29,7 @@ const STATUS_GROUPS = new Map<
   ["failed", ["failed"]],
 ])
 
-export function matchesStatusFilter(thesis: Thesis, filter: ThesisStatusFilter): boolean {
+function matchesStatusFilter(thesis: Thesis, filter: ThesisStatusFilter): boolean {
   // The API serializes a missing review task as null, despite the optional type
   const task = thesis.review_task ?? undefined
   if (filter === "all") return true
@@ -38,7 +38,7 @@ export function matchesStatusFilter(thesis: Thesis, filter: ThesisStatusFilter):
   return STATUS_GROUPS.get(filter)?.includes(task.status) ?? false
 }
 
-export function matchesSearchQuery(thesis: Thesis, query: string): boolean {
+function matchesSearchQuery(thesis: Thesis, query: string): boolean {
   const q = query.trim().toLowerCase()
   if (q === "") return true
   const haystack = [
