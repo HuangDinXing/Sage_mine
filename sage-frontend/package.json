@@ -24,9 +24,6 @@
     "lint:fix": "eslint --fix .",
     "lint:strict": "eslint . --ext .js,.jsx,.ts,.tsx --max-warnings 0",
     "lint:check": "eslint . --ext .js,.jsx,.ts,.tsx",
-    "lint:security": "eslint . --ext .js,.jsx,.ts,.tsx | grep security || echo 'No security issues found'",
-    "lint:promises": "eslint . --ext .js,.jsx,.ts,.tsx | grep promise || echo 'No promise issues found'",
-    "lint:quality": "eslint . --ext .js,.jsx,.ts,.tsx | grep sonarjs || echo 'No code quality issues found'",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "type-check": "tsc --noEmit",
@@ -157,6 +154,7 @@
     "eslint-plugin-tailwindcss": "^3.18.0",
     "eslint-plugin-unused-imports": "^4.1.4",
     "husky": "^9.1.7",
+    "lint-staged": "^15.5.0",
     "postcss": "^8",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.6.11",
@@ -164,5 +162,9 @@
     "typescript": "^5",
     "vitest": "^4.1.8"
   },
-  "packageManager": "pnpm@10.26.2+sha512.0e308ff2005fc7410366f154f625f6631ab2b16b1d2e70238444dd6ae9d630a8482d92a451144debc492416896ed16f7b114a86ec68b8404b2443869e68ffda6"
+  "packageManager": "pnpm@10.26.2+sha512.0e308ff2005fc7410366f154f625f6631ab2b16b1d2e70238444dd6ae9d630a8482d92a451144debc492416896ed16f7b114a86ec68b8404b2443869e68ffda6",
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": ["eslint --fix", "prettier --write"],
+    "*.{json,md,css,html}": ["prettier --write"]
+  }
 }

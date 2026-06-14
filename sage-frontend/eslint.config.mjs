@@ -125,11 +125,11 @@ export default [
           caughtErrorsIgnorePattern: "^_",
         },
       ],
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-unsafe-assignment": "warn",
-      "@typescript-eslint/no-unsafe-member-access": "warn",
-      "@typescript-eslint/no-unsafe-call": "warn",
-      "@typescript-eslint/no-unsafe-return": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
       "@typescript-eslint/prefer-nullish-coalescing": "error",
       "@typescript-eslint/prefer-optional-chain": "error",
       "@typescript-eslint/no-unnecessary-condition": "error",
@@ -181,7 +181,7 @@ export default [
       "@typescript-eslint/no-empty-object-type": "error",
       "@typescript-eslint/no-wrapper-object-types": "error",
       "@typescript-eslint/no-unnecessary-template-expression": "error",
-      "@typescript-eslint/no-unsafe-type-assertion": "warn",
+      "@typescript-eslint/no-unsafe-type-assertion": "error",
       "@typescript-eslint/return-await": ["error", "always"],
 
       // ========================================
@@ -252,7 +252,7 @@ export default [
       // React Hooks rules
       // ========================================
       "react-hooks/rules-of-hooks": "error",
-      "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/exhaustive-deps": "error",
 
       // ========================================
       // Accessibility rules
@@ -445,6 +445,7 @@ export default [
       "no-nested-ternary": "warn",
       "no-param-reassign": ["error", { props: false }],
       "no-shadow": "off", // Disabled in favor of @typescript-eslint/no-shadow
+      "@typescript-eslint/no-shadow": ["error", { ignoreTypeValueShadow: true }],
       "no-use-before-define": "off", // Disabled in favor of @typescript-eslint/no-use-before-define
       "default-case": "error",
       "default-case-last": "error",
