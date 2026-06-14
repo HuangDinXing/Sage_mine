@@ -7,7 +7,6 @@ services:
       - "3000:3000"
     volumes:
       - ./sage-frontend:/app
-      - sage-frontend-node-modules:/app/node_modules
       - sage-frontend-next:/app/.next
       - sage-frontend-pnpm-store:/app/.pnpm-store
     env_file: .env
@@ -88,8 +87,6 @@ services:
 
 volumes:
   postgres-data:
-    driver: local
-  sage-frontend-node-modules:
     driver: local
   sage-frontend-next:
     driver: local
