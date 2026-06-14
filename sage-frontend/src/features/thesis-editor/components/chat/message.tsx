@@ -9,7 +9,7 @@ interface MessageProps {
 }
 
 export const Message = ({ content, type }: MessageProps) => {
-  if (!content) return null
+  if (content === "") return null
 
   if (type === "user") {
     return <UserMessage content={content} />
@@ -24,32 +24,44 @@ export const UserMessage = ({ content }: { content: string }) => (
   </div>
 )
 
-// 解析 <diagram>...</diagram>，分割出 mermaid 與一般 markdown
-function parseDiagramBlocks(markdown: string) {
+interface MessagePart {
+  type: "diagram" | "markdown"
+  content: string
+  // Source offset; unique within the message so it is a stable React key.
+  key: string
+}
+
+// Split <diagram>...</diagram> blocks out from the surrounding markdown.
+function parseDiagramBlocks(markdown: string): MessagePart[] {
   const regex = /<diagram>([\s\S]*?)<\/diagram>/giu
-  const parts: Array<{ type: "diagram" | "markdown"; content: string }> = []
+  const parts: MessagePart[] = []
   let lastIndex = 0
   let match: RegExpExecArray | null
   while ((match = regex.exec(markdown)) !== null) {
     if (match.index > lastIndex) {
-      parts.push({ type: "markdown", content: markdown.slice(lastIndex, match.index) })
+      parts.push({
+        type: "markdown",
+        content: markdown.slice(lastIndex, match.index),
+        key: `md-${lastIndex}`,
+      })
     }
-    parts.push({ type: "diagram", content: match[1].trim() })
+    parts.push({ type: "diagram", content: match[1].trim(), key: `diagram-${match.index}` })
     lastIndex = regex.lastIndex
   }
   if (lastIndex < markdown.length) {
-    parts.push({ type: "markdown", content: markdown.slice(lastIndex) })
+    parts.push({ type: "markdown", content: markdown.slice(lastIndex), key: `md-${lastIndex}` })
   }
   return parts
 }
 
 export const AssistantMessage = ({ content }: { content: string }) => (
   <div className="rounded-lg bg-inherit px-4 py-2 text-sm">
-    {parseDiagramBlocks(content).map((part, idx) => {
-      if (part.type === "diagram") {
-        return <MermaidDiagram key={`diagram-${idx}`} id={`diagram-${idx}`} source={part.content} />
-      }
-      return <Markdown key={`md-${idx}`} content={part.content} debounceMs={0} />
-    })}
+    {parseDiagramBlocks(content).map((part) =>
+      part.type === "diagram" ? (
+        <MermaidDiagram key={part.key} id={part.key} source={part.content} />
+      ) : (
+        <Markdown key={part.key} content={part.content} debounceMs={0} />
+      )
+    )}
   </div>
 )
