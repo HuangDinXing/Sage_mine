@@ -61,7 +61,7 @@ const CrossRef = ({
   labels: CrossRefLabels
 }) => {
   const target = crossRef.get(id)
-  const text = target ? labels.ref[target.kind](target.number) : id
+  const text = target != null ? labels.ref[target.kind](target.number) : id
   return (
     <a
       className="text-primary no-underline hover:underline"
@@ -98,7 +98,7 @@ const NumericCitation = ({ keys, refMap, numbers, style, notFoundLabel }: Numeri
     <span
       key={`n-${entry.key}`}
       className="cursor-help"
-      title={entry.ref ? fullLabel(entry.ref) : undefined}
+      title={entry.ref != null ? fullLabel(entry.ref) : undefined}
     >
       {entry.num}
     </span>

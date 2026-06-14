@@ -43,7 +43,7 @@ const textOf = (node: HastNode): string => {
 }
 
 const captionPrefix = (labels: CrossRefLabels, kind: CrossRefKind, number: string): string =>
-  `${labels.captionTitle[kind] ?? ""} ${number}${labels.captionDelim}`
+  `${labels.captionTitle.get(kind) ?? ""} ${number}${labels.captionDelim}`
 
 const captionChildren = (prefix: string, text: string): HastNode[] => [
   {

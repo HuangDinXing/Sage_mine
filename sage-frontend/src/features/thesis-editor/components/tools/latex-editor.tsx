@@ -48,7 +48,7 @@ export function LatexEditor({
   const setOpen = onOpenChange ?? setInternalOpen
 
   const generatePreview = () => {
-    if (!latexCode.trim()) {
+    if (latexCode.trim() === "") {
       setPreviewHtml("")
       setError(null)
       return
@@ -59,7 +59,7 @@ export function LatexEditor({
       setPreviewHtml(html)
       setError(null)
     } catch (err) {
-      setError((err as Error).message)
+      setError(err instanceof Error ? err.message : String(err))
       setPreviewHtml("")
     }
   }
@@ -73,7 +73,7 @@ export function LatexEditor({
   }
 
   const handleInsert = () => {
-    if (!latexCode.trim()) return
+    if (latexCode.trim() === "") return
 
     onInsert(latexCode, isInline)
     setOpen(false)
@@ -121,16 +121,17 @@ export function LatexEditor({
                 onChange={(e) => setLatexCode(e.target.value)}
               />
             </div>
-            <Button disabled={!latexCode.trim()} onClick={generatePreview}>
+            <Button disabled={latexCode.trim() === ""} onClick={generatePreview}>
               {t("previewButton")}
             </Button>
-            {error ? (
+            {error != null && error !== "" ? (
               <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-500 dark:bg-red-900/20">
                 {error}
               </div>
             ) : null}
-            {previewHtml ? (
+            {previewHtml !== "" ? (
               <div className="mt-4 flex items-center justify-center rounded-md border bg-white p-4 dark:bg-gray-800">
+                {/* eslint-disable-next-line react/no-danger -- KaTeX-rendered markup from renderLatex, not raw user HTML */}
                 <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
               </div>
             ) : null}
@@ -138,7 +139,10 @@ export function LatexEditor({
               <Button variant="outline" onClick={() => setOpen(false)}>
                 {tCommon("cancel")}
               </Button>
-              <Button disabled={!latexCode.trim() || Boolean(error)} onClick={handleInsert}>
+              <Button
+                disabled={latexCode.trim() === "" || (error != null && error !== "")}
+                onClick={handleInsert}
+              >
                 {t("insert")}
               </Button>
             </div>

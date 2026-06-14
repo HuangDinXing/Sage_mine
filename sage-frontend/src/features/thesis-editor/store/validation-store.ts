@@ -26,7 +26,7 @@ export const useValidationStore = create<ValidationState>()((set, get) => ({
   },
 
   clearErrors: (type?: string) => {
-    if (type) {
+    if (type != null && type !== "") {
       const filteredErrors = get().errors.filter((error) => error.type !== type)
       set({
         errors: filteredErrors,

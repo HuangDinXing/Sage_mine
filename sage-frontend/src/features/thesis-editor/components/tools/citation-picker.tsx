@@ -21,7 +21,7 @@ export function CitationPicker({ trigger, references, onSelect }: CitationPicker
   const [search, setSearch] = useState("")
 
   const filteredReferences = useMemo(() => {
-    if (!search.trim()) return references
+    if (search.trim() === "") return references
     const query = search.toLowerCase()
     return references.filter(
       (ref) =>
@@ -66,10 +66,10 @@ export function CitationPicker({ trigger, references, onSelect }: CitationPicker
                 onClick={() => handleSelect(ref.cite_key)}
               >
                 <span className="font-mono text-sm font-medium">@{ref.cite_key}</span>
-                {ref.title ? (
+                {ref.title != null && ref.title !== "" ? (
                   <span className="line-clamp-2 text-xs text-muted-foreground">{ref.title}</span>
                 ) : null}
-                {ref.author ? (
+                {ref.author != null && ref.author !== "" ? (
                   <span className="line-clamp-1 text-xs text-muted-foreground/70">
                     {ref.author}
                   </span>

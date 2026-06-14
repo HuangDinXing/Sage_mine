@@ -11,13 +11,14 @@ export interface EditorCommands {
   insertContent: (content: string, options?: InsertOptions) => void
 }
 
-const calculateCursorPosition = (
-  from: number,
-  content: string,
-  selectedText: string,
-  shouldWrapSelection: boolean,
+interface CursorContext {
+  selectedText: string
+  shouldWrapSelection: boolean
   cursorOffset?: number
-): number => {
+}
+
+const calculateCursorPosition = (from: number, content: string, ctx: CursorContext): number => {
+  const { selectedText, shouldWrapSelection, cursorOffset } = ctx
   if (cursorOffset !== undefined) {
     return shouldWrapSelection ? from + content.indexOf("{}") + cursorOffset : from + cursorOffset
   }
@@ -48,13 +49,11 @@ export const useEditorCommands = (
         ? content.replace("{}", selectedText)
         : content.replace("{}", "")
 
-      const finalCursorPosition = calculateCursorPosition(
-        from,
-        content,
+      const finalCursorPosition = calculateCursorPosition(from, content, {
         selectedText,
         shouldWrapSelection,
-        options.cursorOffset
-      )
+        cursorOffset: options.cursorOffset,
+      })
 
       view.dispatch({
         changes: { from, to, insert: textToInsert },

@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import type { ErrorInfo, ReactNode } from "react"
 import { Component } from "react"
 
 import { useTranslations } from "next-intl"
@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl"
 interface ErrorBoundaryProps {
   children: ReactNode
   fallback?: ReactNode
-  onError?: (error: Error, errorInfo: any) => void
+  onError?: (error: Error, errorInfo: ErrorInfo) => void
 }
 
 interface ErrorBoundaryState {
@@ -46,14 +46,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { hasError: true, error }
   }
 
-  componentDidCatch(error: Error, errorInfo: any) {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     this.props.onError?.(error, errorInfo)
   }
 
-  async render() {
+  // Explicit ReactNode return: React 19's ReactNode includes thenables, which
+  // would otherwise trip promise-function-async on this sync render.
+  render(): ReactNode {
     if (this.state.hasError) {
-      if (this.props.fallback) {
-        return await this.props.fallback
+      if (this.props.fallback != null) {
+        return this.props.fallback
       }
 
       return (
@@ -64,6 +66,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       )
     }
 
-    return await this.props.children
+    return this.props.children
   }
 }

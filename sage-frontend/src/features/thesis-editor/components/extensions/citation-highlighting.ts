@@ -6,37 +6,44 @@ const citationMark = Decoration.mark({ class: "cm-citation" })
 const refLabelMark = Decoration.mark({ class: "cm-ref-label" })
 const crossRefMark = Decoration.mark({ class: "cm-cross-ref" })
 
-const CITATION_PATTERN = /\[@[^\]]+\]/g
-const REF_LABEL_PATTERN = /\{#(?:fig|tbl):[^}]+\}/g
-const CROSS_REF_PATTERN = /@(?:fig|tbl):[^\s,;)\]]+/g
+const CITATION_PATTERN = /\[@[^\]]+\]/gu
+const REF_LABEL_PATTERN = /\{#(?:fig|tbl):[^}]+\}/gu
+const CROSS_REF_PATTERN = /@(?:fig|tbl):[^\s,;)\]]+/gu
+
+interface PatternSpec {
+  pattern: RegExp
+  mark: Decoration
+}
+
+const PATTERN_SPECS: PatternSpec[] = [
+  { pattern: CITATION_PATTERN, mark: citationMark },
+  { pattern: REF_LABEL_PATTERN, mark: refLabelMark },
+  { pattern: CROSS_REF_PATTERN, mark: crossRefMark },
+]
+
+const collectMatches = (
+  text: string,
+  offset: number,
+  spec: PatternSpec
+): ReturnType<typeof citationMark.range>[] => {
+  const { pattern, mark } = spec
+  pattern.lastIndex = 0
+  const ranges: ReturnType<typeof citationMark.range>[] = []
+  let match: RegExpExecArray | null
+  while ((match = pattern.exec(text)) !== null) {
+    const start = offset + match.index
+    ranges.push(mark.range(start, start + match[0].length))
+  }
+  return ranges
+}
 
 function buildDecorations(view: EditorView): DecorationSet {
   const decorations: ReturnType<typeof citationMark.range>[] = []
 
   for (const { from, to } of view.visibleRanges) {
     const text = view.state.doc.sliceString(from, to)
-
-    let match: RegExpExecArray | null
-
-    CITATION_PATTERN.lastIndex = 0
-    while ((match = CITATION_PATTERN.exec(text)) !== null) {
-      const start = from + match.index
-      const end = start + match[0].length
-      decorations.push(citationMark.range(start, end))
-    }
-
-    REF_LABEL_PATTERN.lastIndex = 0
-    while ((match = REF_LABEL_PATTERN.exec(text)) !== null) {
-      const start = from + match.index
-      const end = start + match[0].length
-      decorations.push(refLabelMark.range(start, end))
-    }
-
-    CROSS_REF_PATTERN.lastIndex = 0
-    while ((match = CROSS_REF_PATTERN.exec(text)) !== null) {
-      const start = from + match.index
-      const end = start + match[0].length
-      decorations.push(crossRefMark.range(start, end))
+    for (const spec of PATTERN_SPECS) {
+      decorations.push(...collectMatches(text, from, spec))
     }
   }
 

@@ -28,7 +28,7 @@ export interface CrossRefLabels {
   /** Inline reference text, e.g. `[@fig:1]` → "fig. 1" / "圖 1". */
   ref: Record<CrossRefKind, RefLabel>
   /** Caption title prefix for captioned elements (figures, tables, listings). */
-  captionTitle: Partial<Record<CrossRefKind, string>>
+  captionTitle: Map<CrossRefKind, string>
   /** Separator between the caption number and the caption text. */
   captionDelim: string
 }
@@ -41,7 +41,11 @@ const EN_LABELS: CrossRefLabels = {
     eq: (value) => `eq. ${value}`,
     lst: (value) => `lst. ${value}`,
   },
-  captionTitle: { fig: "Figure", tbl: "Table", lst: "Listing" },
+  captionTitle: new Map<CrossRefKind, string>([
+    ["fig", "Figure"],
+    ["tbl", "Table"],
+    ["lst", "Listing"],
+  ]),
   captionDelim: ": ",
 }
 
@@ -53,7 +57,11 @@ const ZH_LABELS: CrossRefLabels = {
     eq: (value) => value,
     lst: (value) => `程式 ${value}`,
   },
-  captionTitle: { fig: "圖", tbl: "表", lst: "程式" },
+  captionTitle: new Map<CrossRefKind, string>([
+    ["fig", "圖"],
+    ["tbl", "表"],
+    ["lst", "程式"],
+  ]),
   captionDelim: "：",
 }
 
@@ -90,8 +98,8 @@ const numberSections = (prose: string, map: CrossRefMap): void => {
     if (label != null && UNNUMBERED.test(label[2])) continue
 
     // Initialise any skipped ancestor levels so the number never has gaps.
-    for (let depth = 0; depth < level - 1; depth += 1) {
-      counters[depth] = counters[depth] ?? 1
+    while (counters.length < level - 1) {
+      counters.push(1)
     }
     counters[level - 1] = (counters[level - 1] ?? 0) + 1
     counters.length = level

@@ -43,7 +43,10 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
   const { generatePdf, isGeneratePdfLoading } = useThesisApi()
 
   const pdfFileUrl = useMemo(
-    () => (thesis.pdf_path ? createApiEndpoint(thesis.pdf_path) : null),
+    () =>
+      thesis.pdf_path != null && thesis.pdf_path !== ""
+        ? createApiEndpoint(thesis.pdf_path)
+        : null,
     [thesis.pdf_path]
   )
 
@@ -57,9 +60,9 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
     setLoadError(false)
   }
 
-  const onDocumentLoadSuccess = useCallback(({ numPages }: { numPages: number }) => {
+  const onDocumentLoadSuccess = useCallback(({ numPages: loadedPages }: { numPages: number }) => {
     setLoading(false)
-    setNumPages(numPages)
+    setNumPages(loadedPages)
   }, [])
 
   const onDocumentLoadError = useCallback(() => {
@@ -71,7 +74,7 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
     await generatePdf(thesis.id)
   }
 
-  if (!pdfFileUrl || loadError) {
+  if (pdfFileUrl == null || loadError) {
     if (isGeneratePdfLoading) {
       return (
         <div className="flex h-full items-center justify-center p-8">

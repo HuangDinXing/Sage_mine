@@ -38,11 +38,21 @@ export type CodeMirrorEditorRef = EditorCommands
 // straight out of githubDarkStyle because @lezer/highlight's `tags` can't be
 // imported under pnpm's strict node_modules. githubDarkInit appends our
 // overrides after the defaults, so they win.
-const githubDarkTags = githubDarkStyle.flatMap((style) =>
-  Array.isArray(style.tag) ? style.tag : [style.tag]
+// githubDarkStyle ships effectively untyped; recover the real TagStyle element
+// type from githubDarkInit's own `styles` parameter so the overrides we build
+// stay assignable to it (its `tag` is @lezer/highlight's Tag, which we can't
+// import directly under pnpm's strict node_modules).
+type TagStyleEntry = NonNullable<NonNullable<Parameters<typeof githubDarkInit>[0]>["styles"]>[number]
+type LezerTag = Exclude<TagStyleEntry["tag"], readonly unknown[]>
+
+const githubDarkTags: LezerTag[] = (githubDarkStyle as readonly TagStyleEntry[]).flatMap(
+  // concat flattens a single tag or a tag array uniformly, sidestepping
+  // Array.isArray (which narrows the readonly tag tuple to any[]).
+  (style) => ([] as LezerTag[]).concat(style.tag)
 )
 
-const findTag = (name: string) => githubDarkTags.find((tag) => tag?.toString?.() === name)
+const findTag = (name: string): LezerTag | undefined =>
+  githubDarkTags.find((tag) => String(tag) === name)
 
 const proseStyleOverrides = (
   [
@@ -52,7 +62,7 @@ const proseStyleOverrides = (
   ] as const
 ).flatMap(({ name, ...style }) => {
   const tag = findTag(name)
-  return tag ? [{ tag, color: defaultSettingsGithubDark.foreground, ...style }] : []
+  return tag != null ? [{ tag, color: defaultSettingsGithubDark.foreground, ...style }] : []
 })
 
 const githubDarkNoPurpleHeadings = githubDarkInit({
