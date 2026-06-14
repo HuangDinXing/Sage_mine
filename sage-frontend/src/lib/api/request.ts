@@ -3,6 +3,7 @@ import {
   createApiEndpoint,
   handleApiError,
   handleApiResponse,
+  handleUnauthorized,
   HTTP_STATUS,
 } from "@/lib/api/core"
 import { useAuthStore } from "@/store/auth-store"
@@ -47,7 +48,7 @@ async function handleRequestError(error: unknown): Promise<never> {
   await notifyErrorMessage(apiError)
 
   if (apiError.status === HTTP_STATUS.UNAUTHORIZED) {
-    await handleUnauthorizedError()
+    await handleUnauthorized()
   }
 
   throw apiError
@@ -55,22 +56,3 @@ async function handleRequestError(error: unknown): Promise<never> {
 
 const shouldNotifySuccess = (message: string | null): boolean =>
   message != null && message.trim() !== ""
-
-async function handleUnauthorizedError(): Promise<void> {
-  const { clearAuth } = useAuthStore.getState()
-  clearAuth()
-
-  // Avoid calling React hooks (e.g., useRouter) outside of components.
-  // Dispatch a global event so a client component can handle SPA navigation
-  // using `useRouter()`. Also fall back to a full page redirect for safety.
-  if (typeof window !== "undefined") {
-    try {
-      window.dispatchEvent(new CustomEvent("unauthorized"))
-    } catch {
-      // ignore if CustomEvent isn't supported
-    }
-
-    // Use replace to avoid polluting browser history.
-    window.location.replace("/login")
-  }
-}

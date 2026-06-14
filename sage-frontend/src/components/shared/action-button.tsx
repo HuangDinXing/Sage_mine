@@ -1,7 +1,7 @@
 import { Loader2 } from "lucide-react"
 
-import { Button } from "./button"
-import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 export interface ActionButtonProps {
   label: string

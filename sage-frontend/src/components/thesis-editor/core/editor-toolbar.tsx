@@ -20,7 +20,7 @@ import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { CitationPicker } from "@/components/thesis-editor/tools/citation-picker"
 import { LatexEditor } from "@/components/thesis-editor/tools/latex-editor"
 import { TableEditor } from "@/components/thesis-editor/tools/table-editor"
-import { ActionButton } from "@/components/ui/action-button"
+import { ActionButton } from "@/components/shared/action-button"
 import type { InsertOptions } from "@/hooks/use-editor-commands"
 
 interface ToolbarAction {

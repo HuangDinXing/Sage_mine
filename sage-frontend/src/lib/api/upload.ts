@@ -1,4 +1,9 @@
-import { createApiEndpoint, handleApiError, HTTP_STATUS } from "@/lib/api/core"
+import {
+  createApiEndpoint,
+  handleApiError,
+  handleUnauthorized,
+  HTTP_STATUS,
+} from "@/lib/api/core"
 import { useAuthStore } from "@/store/auth-store"
 import type { ApiResponse } from "@/types/api"
 
@@ -125,10 +130,7 @@ const handleErrorResponse = async (
   }
 
   if (xhr.status === HTTP_STATUS.UNAUTHORIZED) {
-    const { clearAuth } = useAuthStore.getState()
-    clearAuth()
-    const router = (await import("next/navigation")).useRouter()
-    router.push("/login")
+    await handleUnauthorized()
   }
 
   throw error

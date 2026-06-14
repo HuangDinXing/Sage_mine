@@ -1,3 +1,4 @@
+import { useAuthStore } from "@/store/auth-store"
 import type { ApiResponse } from "@/types/api"
 
 // API 核心配置和類型定義
@@ -122,3 +123,22 @@ export const handleApiError = (error: unknown): APIError => {
 
 export const isApiResponse = <T>(obj: unknown): obj is ApiResponse<T> =>
   typeof obj === "object" && obj !== null && "data" in obj
+
+// 統一處理 401:清除認證狀態並導向登入頁。
+// 不在元件外呼叫 React hooks(如 useRouter);改派發全域事件讓 client 元件以
+// SPA 方式導航,並以整頁 redirect 作為安全後備。
+export const handleUnauthorized = async (): Promise<void> => {
+  const { clearAuth } = useAuthStore.getState()
+  clearAuth()
+
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new CustomEvent("unauthorized"))
+    } catch {
+      // ignore if CustomEvent isn't supported
+    }
+
+    // Use replace to avoid polluting browser history.
+    window.location.replace("/login")
+  }
+}

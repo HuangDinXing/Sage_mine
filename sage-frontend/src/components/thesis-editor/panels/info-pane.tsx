@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl"
 import { useThesisDataContext } from "@/components/thesis-editor/providers"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { DragHandle, DraggableList } from "@/components/ui/draggable-list"
+import { DragHandle, DraggableList } from "@/components/shared/draggable-list"
 import {
   Field,
   FieldDescription,
