@@ -68,6 +68,7 @@ const StatusPill = () => {
 
   if (status == null || status === "completed") return null
 
+  // eslint-disable-next-line security/detect-object-injection -- status is a typed ReviewTaskStatus narrowed above
   const config = PILL_CONFIG[status]
   let detail = ""
   if (status === "processing") {
@@ -321,19 +322,20 @@ export const AnalysisContent = () => {
     )
   }
 
-  return (
-    <AnalysisPageLayout isProcessing={isProcessing}>
-      {hasResults ? (
-        <ResultsSection />
-      ) : status === "completed" ? (
-        <div className="flex min-h-[300px] items-center justify-center">
-          <div className="text-center">
-            <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
-            <h3 className="mb-2 text-xl font-semibold">{t("noIssuesTitle")}</h3>
-            <p className="text-muted-foreground">{t("noIssuesDescription")}</p>
-          </div>
+  let body: React.ReactNode = null
+  if (hasResults) {
+    body = <ResultsSection />
+  } else if (status === "completed") {
+    body = (
+      <div className="flex min-h-[300px] items-center justify-center">
+        <div className="text-center">
+          <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
+          <h3 className="mb-2 text-xl font-semibold">{t("noIssuesTitle")}</h3>
+          <p className="text-muted-foreground">{t("noIssuesDescription")}</p>
         </div>
-      ) : null}
-    </AnalysisPageLayout>
-  )
+      </div>
+    )
+  }
+
+  return <AnalysisPageLayout isProcessing={isProcessing}>{body}</AnalysisPageLayout>
 }

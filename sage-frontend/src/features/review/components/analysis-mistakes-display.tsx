@@ -47,6 +47,7 @@ const SOURCE_CONFIG: Record<
 
 const SourceBadge = ({ source }: { source: MistakeSource }) => {
   const t = useTranslations("analysis")
+  // eslint-disable-next-line security/detect-object-injection -- source is a typed MistakeSource union
   const config = SOURCE_CONFIG[source]
   return (
     <span

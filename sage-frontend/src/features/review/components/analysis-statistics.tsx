@@ -25,6 +25,7 @@ export const CHART_COLORS = [
 
 const TOP_RULE_TYPES_COUNT = 3
 const TOP_BARS_COUNT = 10
+// eslint-disable-next-line no-magic-numbers -- fixed bar corner radii (top-right/bottom-right rounded)
 const BAR_RADIUS: [number, number, number, number] = [0, 4, 4, 0]
 const DIMMED_OPACITY = 0.3
 

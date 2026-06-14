@@ -133,6 +133,7 @@ export const CommandPalette = () => {
               }}
             >
               <Languages className="mr-2 h-4 w-4" />
+              {/* eslint-disable-next-line security/detect-object-injection -- locale comes from the typed locales list */}
               {LOCALE_LABELS[locale]}
             </CommandItem>
           ))}

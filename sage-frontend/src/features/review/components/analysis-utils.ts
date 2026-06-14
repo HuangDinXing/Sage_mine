@@ -11,6 +11,13 @@ import { toast } from "sonner"
 
 import type { ThesisMistake, ChartDataItem } from "@/types/analysis"
 
+// Every computed lookup in this module indexes a controlled Record / fixed
+// array (config maps, rule-order indexes, column letters) by a derived key,
+// never untrusted input.
+/* eslint-disable security/detect-object-injection */
+
+const ASCII_UPPERCASE_A = 65
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Minimal ExcelJS surface
 //
@@ -299,7 +306,7 @@ type DataColumnKey = (typeof DATA_COLUMNS)[number]["key"]
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- entries are derived from DATA_COLUMNS keys, so the record covers every DataColumnKey
 const COL = Object.fromEntries(
-  DATA_COLUMNS.map((c, i) => [c.key, String.fromCharCode(65 + i)])
+  DATA_COLUMNS.map((c, i) => [c.key, String.fromCharCode(ASCII_UPPERCASE_A + i)])
 ) as Record<DataColumnKey, string>
 
 const DATA_HEADERS = DATA_COLUMNS.map((c) => c.header)
@@ -365,6 +372,63 @@ const countifs = (criteria: readonly Criterion[]): string => {
 
 // ─── Workbook builder ────────────────────────────────────────────────────────
 
+// Per-row data validations for the 標註資料 sheet. Extracted from buildDataSheet
+// to keep that builder small; see comments inline for the AGENT vs others split.
+const applyDataValidations = (sheet: WorksheetLike, sorted: ThesisMistake[]): void => {
+  if (sorted.length === 0) {
+    return
+  }
+  const lastRow = sorted.length + 1
+
+  // TP/FP/NA dropdown is identical across all rows — one range validation.
+  // Explicit errorStyle: "stop" so Excel blocks typed-in invalid values
+  // rather than warning + accepting.
+  sheet.dataValidations.add(`${COL.annotation}2:${COL.annotation}${lastRow}`, {
+    type: "list",
+    allowBlank: true,
+    formulae: [`"${ANNOTATION_VALUES.join(",")}"`],
+    showErrorMessage: true,
+    errorStyle: "stop",
+    errorTitle: "標註值不合法",
+    error: "請從下拉選單選擇 TP / FP / NA",
+  })
+
+  // 格式轉換錯誤 dropdown differs by source — write per-cell via
+  // `cell.dataValidation =` (ExcelJS's idiomatic per-cell API; the
+  // `dataValidations.add(range, ...)` form is unreliable when many
+  // single-cell ranges overlap during serialization).
+  //   - AGENT rows: dropdown ("", "v") — annotator may mark FPs caused
+  //     by PDF→Markdown conversion artifacts.
+  //   - LLM / LIANG-ADAPTED rows: dropdown locked to "—" only with stop-style
+  //     error so the cell genuinely cannot accept "v" or anything else.
+  for (const [i, m] of sorted.entries()) {
+    const rowIndex = i + 2 // i=0 → row 2 (row 1 is header)
+    const cell = sheet.getCell(`${COL.conversionError}${rowIndex}`)
+    const isAgent = isPdfMarkdownPipeline(toSourceLabel(m.source))
+
+    cell.dataValidation = isAgent
+      ? {
+          type: "list",
+          allowBlank: true,
+          formulae: [`"${CONVERSION_ERROR_VALUES.join(",")}"`],
+          showErrorMessage: true,
+          errorStyle: "stop",
+          errorTitle: "標記不合法",
+          error: "請從下拉選單選擇空白或 v",
+        }
+      : {
+          type: "list",
+          allowBlank: false,
+          formulae: [`"${NOT_APPLICABLE}"`],
+          showErrorMessage: true,
+          errorStyle: "stop",
+          errorTitle: "此欄僅適用於 AGENT (Sage)",
+          error:
+            "LLM / Liang-adapted Baseline 皆走 PDF multimodal 介面，不經 PDF→Markdown 轉換，故格式轉換錯誤標記不適用（詳 outline §4.1.3 / §5.3）。",
+        }
+  }
+}
+
 const buildDataSheet = (workbook: WorkbookLike, mistakes: ThesisMistake[]): void => {
   const sheet = workbook.addWorksheet(DATA_SHEET, {
     views: [{ state: "frozen", ySplit: 1 }],
@@ -412,57 +476,7 @@ const buildDataSheet = (workbook: WorkbookLike, mistakes: ThesisMistake[]): void
     sheet.getCell(`D${r}`).alignment = { wrapText: true, vertical: "top" }
   }
 
-  if (sorted.length > 0) {
-    const lastRow = sorted.length + 1
-
-    // TP/FP/NA dropdown is identical across all rows — one range validation.
-    // Explicit errorStyle: "stop" so Excel blocks typed-in invalid values
-    // rather than warning + accepting.
-    sheet.dataValidations.add(`${COL.annotation}2:${COL.annotation}${lastRow}`, {
-      type: "list",
-      allowBlank: true,
-      formulae: [`"${ANNOTATION_VALUES.join(",")}"`],
-      showErrorMessage: true,
-      errorStyle: "stop",
-      errorTitle: "標註值不合法",
-      error: "請從下拉選單選擇 TP / FP / NA",
-    })
-
-    // 格式轉換錯誤 dropdown differs by source — write per-cell via
-    // `cell.dataValidation =` (ExcelJS's idiomatic per-cell API; the
-    // `dataValidations.add(range, ...)` form is unreliable when many
-    // single-cell ranges overlap during serialization).
-    //   - AGENT rows: dropdown ("", "v") — annotator may mark FPs caused
-    //     by PDF→Markdown conversion artifacts.
-    //   - LLM / LIANG-ADAPTED rows: dropdown locked to "—" only with stop-style
-    //     error so the cell genuinely cannot accept "v" or anything else.
-    for (const [i, m] of sorted.entries()) {
-      const rowIndex = i + 2 // i=0 → row 2 (row 1 is header)
-      const cell = sheet.getCell(`${COL.conversionError}${rowIndex}`)
-      const isAgent = isPdfMarkdownPipeline(toSourceLabel(m.source))
-
-      cell.dataValidation = isAgent
-        ? {
-            type: "list",
-            allowBlank: true,
-            formulae: [`"${CONVERSION_ERROR_VALUES.join(",")}"`],
-            showErrorMessage: true,
-            errorStyle: "stop",
-            errorTitle: "標記不合法",
-            error: "請從下拉選單選擇空白或 v",
-          }
-        : {
-            type: "list",
-            allowBlank: false,
-            formulae: [`"${NOT_APPLICABLE}"`],
-            showErrorMessage: true,
-            errorStyle: "stop",
-            errorTitle: "此欄僅適用於 AGENT (Sage)",
-            error:
-              "LLM / Liang-adapted Baseline 皆走 PDF multimodal 介面，不經 PDF→Markdown 轉換，故格式轉換錯誤標記不適用（詳 outline §4.1.3 / §5.3）。",
-          }
-    }
-  }
+  applyDataValidations(sheet, sorted)
 }
 
 interface SummaryRowSpec {
@@ -479,6 +493,7 @@ const SUMMARY_ROWS: readonly SummaryRowSpec[] = [
 
 const OVERALL_LABEL = "整體"
 
+// eslint-disable-next-line no-magic-numbers -- fixed worksheet column widths (layout data)
 const METRICS_COLUMN_WIDTHS = [30, 14, 10, 8, 8, 14, 22]
 
 // 統計指標 sheet 只剩單一彙總表（類別×來源＋整體），由 buildSummarySection 依序寫入，
