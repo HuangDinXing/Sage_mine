@@ -29,7 +29,8 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
 import { useThesisApi } from "@/features/thesis-editor/hooks/thesis/use-thesis-api"
-import { useThesisStore, useValidationStore } from "@/features/thesis-editor/store"
+import { useValidationErrors } from "@/features/thesis-editor/hooks/thesis/use-validation-errors"
+import { useThesisStore } from "@/features/thesis-editor/store"
 import { useToast } from "@/hooks/use-toast"
 import { createFullAuthor, createFullKeyword } from "@/lib/factories"
 import type { Author, ThesisMetadata, ThesisMetadataUpdate } from "@/types/models"
@@ -42,22 +43,6 @@ function resizeTextarea(el: HTMLTextAreaElement | null) {
   if (el == null) return
   el.style.height = "auto"
   el.style.height = `${el.scrollHeight}px`
-}
-
-// Replace this pane's validation-store entries without touching other types.
-// The effect keys off a serialized form so re-renders with equal messages
-// don't churn the store.
-const useSyncValidationErrors = (type: string, messages: string[]) => {
-  const { setErrors, clearErrors } = useValidationStore()
-  const serialized = messages.join("\n")
-
-  useEffect(() => {
-    clearErrors(type)
-    if (serialized.length > 0) {
-      const others = useValidationStore.getState().errors.filter((e) => e.type !== type)
-      setErrors([...others, ...serialized.split("\n").map((message) => ({ type, message }))])
-    }
-  }, [type, serialized, setErrors, clearErrors])
 }
 
 // All fields write straight to the thesis store on change, so the regular
@@ -90,7 +75,7 @@ function BasicsSection() {
       titleMissing ? [tValidation("titlePrefix", { message: tValidation("titleRequired") })] : [],
     [titleMissing, tValidation]
   )
-  useSyncValidationErrors("title", titleErrors)
+  useValidationErrors("title", titleErrors)
 
   useEffect(() => {
     resizeTextarea(abstractRef.current)
@@ -184,7 +169,7 @@ function AuthorsSection() {
     () => authorErrorMessages(authors, tValidation),
     [authors, tValidation]
   )
-  useSyncValidationErrors("authors", authorErrors)
+  useValidationErrors("authors", authorErrors)
 
   const updateAuthorField = useCallback(
     (id: string, field: "name" | "email", value: string) => {
@@ -347,12 +332,14 @@ const normalizeDatePart = (value: string, allowed: string[]): string => {
   return allowed.includes(String(parsed)) ? String(parsed) : ""
 }
 
+const str = (value: string | undefined): string => value ?? ""
+
 const publicationFieldsFrom = (metadata: ThesisMetadata | undefined): PublicationFields => ({
-  advisor: metadata?.advisor ?? "",
-  doi: metadata?.doi ?? "",
-  defense_year: metadata?.defense_year ?? "",
-  defense_month: normalizeDatePart(metadata?.defense_month ?? "", MONTH_VALUES),
-  defense_day: normalizeDatePart(metadata?.defense_day ?? "", DAY_VALUES),
+  advisor: str(metadata?.advisor),
+  doi: str(metadata?.doi),
+  defense_year: str(metadata?.defense_year),
+  defense_month: normalizeDatePart(str(metadata?.defense_month), MONTH_VALUES),
+  defense_day: normalizeDatePart(str(metadata?.defense_day), DAY_VALUES),
 })
 
 function PublicationSection() {

@@ -129,7 +129,7 @@ export function ImportBibtexDialog({
   const handleFileSelection = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0]
-      if (!file) return
+      if (file == null) return
       setFileName(file.name)
       const reader = new FileReader()
       reader.onload = () => {
@@ -196,7 +196,7 @@ export function ImportBibtexDialog({
               type="file"
               onChange={handleFileSelection}
             />
-            {fileName ? <p className="text-sm text-muted-foreground">{fileName}</p> : null}
+            {fileName !== "" ? <p className="text-sm text-muted-foreground">{fileName}</p> : null}
           </TabsContent>
         </Tabs>
 

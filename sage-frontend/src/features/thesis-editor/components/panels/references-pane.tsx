@@ -20,7 +20,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { ImportBibtexDialog } from "@/features/thesis-editor/components/panels/import-bibtex-dialog"
 import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
-import { useValidationStore } from "@/features/thesis-editor/store"
+import { useValidationErrors } from "@/features/thesis-editor/hooks/thesis/use-validation-errors"
 import { cn } from "@/lib/utils"
 import type { Reference } from "@/types/models"
 
@@ -62,23 +62,17 @@ const FIELD_LABEL_KEYS = new Map<ReferenceTextField, { label: string; placeholde
   ["booktitle", { label: "booktitleLabel", placeholder: "booktitlePlaceholder" }],
 ])
 
-const referenceFieldValue = (reference: Reference, field: ReferenceTextField): string => {
-  switch (field) {
-    case "journal":
-      return reference.journal ?? ""
-    case "volume":
-      return reference.volume ?? ""
-    case "number":
-      return reference.number ?? ""
-    case "pages":
-      return reference.pages ?? ""
-    case "publisher":
-      return reference.publisher ?? ""
-    case "booktitle":
-    default:
-      return reference.booktitle ?? ""
-  }
-}
+const REFERENCE_FIELD_GETTERS = new Map<ReferenceTextField, (reference: Reference) => string>([
+  ["journal", (reference) => reference.journal ?? ""],
+  ["volume", (reference) => reference.volume ?? ""],
+  ["number", (reference) => reference.number ?? ""],
+  ["pages", (reference) => reference.pages ?? ""],
+  ["publisher", (reference) => reference.publisher ?? ""],
+  ["booktitle", (reference) => reference.booktitle ?? ""],
+])
+
+const referenceFieldValue = (reference: Reference, field: ReferenceTextField): string =>
+  REFERENCE_FIELD_GETTERS.get(field)?.(reference) ?? ""
 
 const capitalize = (value: string): string =>
   value.length > 0 ? value.charAt(0).toUpperCase() + value.slice(1) : value
@@ -101,7 +95,6 @@ export function ReferencesPane() {
   const t = useTranslations(METADATA_NS)
   const tValidation = useTranslations("validation")
   const { thesis, removeReference, updateReferences, updateContent } = useThesisDataContext()
-  const { setErrors, clearErrors } = useValidationStore()
 
   const references = useMemo(() => thesis?.references ?? [], [thesis?.references])
   const existingCiteKeys = useMemo(
@@ -144,13 +137,7 @@ export function ReferencesPane() {
     return messages
   }, [references, tValidation])
 
-  useEffect(() => {
-    clearErrors(ERROR_TYPE)
-    if (errorMessages.length > 0) {
-      const others = useValidationStore.getState().errors.filter((e) => e.type !== ERROR_TYPE)
-      setErrors([...others, ...errorMessages.map((message) => ({ type: ERROR_TYPE, message }))])
-    }
-  }, [errorMessages, setErrors, clearErrors])
+  useValidationErrors(ERROR_TYPE, errorMessages)
 
   const updateField = useCallback(
     (id: string, field: keyof Reference, value: string | number | undefined) => {
