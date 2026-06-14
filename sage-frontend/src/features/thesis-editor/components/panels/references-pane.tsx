@@ -22,7 +22,7 @@ import { ImportBibtexDialog } from "@/features/thesis-editor/components/panels/i
 import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
 import { useValidationErrors } from "@/features/thesis-editor/hooks/thesis/use-validation-errors"
 import { cn } from "@/lib/utils"
-import type { Reference } from "@/types/models"
+import type { Reference } from "@/types/thesis"
 
 const ENTRY_TYPES = [
   "article",

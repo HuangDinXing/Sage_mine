@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { parseBibtex } from "@/features/thesis-editor/lib/bibtex"
-import type { Reference } from "@/types/models"
+import type { Reference } from "@/types/thesis"
 
 const METADATA_NS = "thesisEditor.metadata"
 const PARSE_DEBOUNCE_MS = 400

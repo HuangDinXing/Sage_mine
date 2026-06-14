@@ -6,7 +6,7 @@ import { useThesisDataContext } from "@/features/thesis-editor/components/provid
 import { useImagesApi } from "@/features/thesis-editor/hooks/images/use-images-api"
 import { buildImageMarkdown, sortImages } from "@/features/thesis-editor/lib/image-gallery"
 import type { CopiedState, CopyKind, SortKey } from "@/features/thesis-editor/lib/image-gallery"
-import type { Image } from "@/types/models"
+import type { Image } from "@/features/thesis-editor/types/image"
 
 const COPY_TIMEOUT = 2000
 

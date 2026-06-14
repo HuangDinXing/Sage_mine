@@ -8,7 +8,7 @@ import { ChatComposer } from "@/features/thesis-editor/components/chat/chat-comp
 import { ChatMessages } from "@/features/thesis-editor/components/chat/chat-messages"
 import { ConversationHeader } from "@/features/thesis-editor/components/chat/conversation-header"
 import { useChatSession } from "@/features/thesis-editor/hooks/chat/use-chat-session"
-import type { Thesis } from "@/types/models"
+import type { Thesis } from "@/types/thesis"
 
 export function ChatPreview({ thesis }: { thesis: Thesis }) {
   const t = useTranslations("thesisEditor.chat")

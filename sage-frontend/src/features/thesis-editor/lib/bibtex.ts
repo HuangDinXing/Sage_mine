@@ -1,4 +1,4 @@
-import type { ReferenceCreate } from "@/types/models"
+import type { ReferenceCreate } from "@/types/thesis"
 
 import type { FieldValue, Name } from "@retorquere/bibtex-parser"
 

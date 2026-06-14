@@ -23,7 +23,7 @@ import { useThesisDataContext } from "@/features/thesis-editor/components/provid
 import { useThesisApi } from "@/features/thesis-editor/hooks/thesis/use-thesis-api"
 import { useThesisStore } from "@/features/thesis-editor/store"
 import { useToast } from "@/hooks/use-toast"
-import type { ThesisSettings, ThesisSettingsUpdate } from "@/types/models"
+import type { ThesisSettings, ThesisSettingsUpdate } from "@/types/thesis"
 
 const TEMPLATE_OPTIONS = ["thesis", "conference"] as const
 const CSL_OPTIONS = ["ieee", "nature", "apa-numeric"] as const

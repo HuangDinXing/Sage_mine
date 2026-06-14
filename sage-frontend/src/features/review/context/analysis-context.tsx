@@ -9,7 +9,7 @@ import type {
   ReviewTaskResult,
   FilterState,
 } from "@/types/analysis"
-import type { Thesis } from "@/types/models"
+import type { Thesis } from "@/types/thesis"
 
 interface AnalysisDataContextValue {
   thesis?: Thesis | null

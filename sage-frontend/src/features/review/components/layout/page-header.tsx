@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl"
 
-import type { Thesis } from "@/types/models"
+import type { Thesis } from "@/types/thesis"
 
 export interface AnalysisPageHeaderProps {
   /** Optional inline status indicator rendered next to the page title. */

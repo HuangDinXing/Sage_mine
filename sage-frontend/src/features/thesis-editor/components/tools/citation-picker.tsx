@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl"
 
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import type { Reference } from "@/types/models"
+import type { Reference } from "@/types/thesis"
 
 interface CitationPickerProps {
   trigger: React.ReactNode

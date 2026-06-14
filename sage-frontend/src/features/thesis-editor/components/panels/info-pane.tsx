@@ -32,8 +32,8 @@ import { useThesisApi } from "@/features/thesis-editor/hooks/thesis/use-thesis-a
 import { useValidationErrors } from "@/features/thesis-editor/hooks/thesis/use-validation-errors"
 import { useThesisStore } from "@/features/thesis-editor/store"
 import { useToast } from "@/hooks/use-toast"
-import { createFullAuthor, createFullKeyword } from "@/lib/factories"
-import type { Author, ThesisMetadata, ThesisMetadataUpdate } from "@/types/models"
+import { createFullAuthor, createFullKeyword } from "@/features/thesis-editor/lib/factories"
+import type { Author, ThesisMetadata, ThesisMetadataUpdate } from "@/types/thesis"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 

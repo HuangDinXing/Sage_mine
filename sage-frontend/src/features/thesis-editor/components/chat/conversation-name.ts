@@ -1,4 +1,4 @@
-import type { Conversation } from "@/types/models"
+import type { Conversation } from "@/types/thesis"
 
 export const CONVERSATION_ID_PREVIEW_LENGTH = 8
 

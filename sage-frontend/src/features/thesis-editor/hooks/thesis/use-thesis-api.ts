@@ -9,7 +9,7 @@ import type {
   ThesisMetadataUpdate,
   ThesisSettingsUpdate,
   ThesisUpdate,
-} from "@/types/models"
+} from "@/types/thesis"
 
 const BASE_URL = "/theses"
 

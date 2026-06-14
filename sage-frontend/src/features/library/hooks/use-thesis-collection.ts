@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import type { FileUploadProgress } from "@/lib/api/client"
 import { sendApiRequest, uploadFileWithProgress } from "@/lib/api/client"
-import type { Thesis, ThesisCreate } from "@/types/models"
+import type { Thesis, ThesisCreate } from "@/types/thesis"
 
 const BASE_URL = "/theses"
 const THESIS_LIST_KEY = ["thesis"]

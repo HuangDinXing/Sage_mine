@@ -7,7 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { MessageList } from "@/features/thesis-editor/components/chat/message-list"
 import { WelcomeScreen } from "@/features/thesis-editor/components/chat/welcome-screen"
 import type { TaskStatus } from "@/features/thesis-editor/lib/chat/sse-client"
-import type { Message } from "@/types/models"
+import type { Message } from "@/types/thesis"
 
 interface ChatMessagesProps {
   scrollAreaRef: React.RefObject<HTMLDivElement | null>

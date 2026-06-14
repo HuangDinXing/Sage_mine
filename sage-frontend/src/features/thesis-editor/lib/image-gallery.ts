@@ -1,5 +1,5 @@
 import { generateSlug } from "@/features/thesis-editor/lib/slug"
-import type { Image } from "@/types/models"
+import type { Image } from "@/features/thesis-editor/types/image"
 
 export type CopyKind = "md" | "link"
 export type SortKey = "newest" | "oldest" | "name"

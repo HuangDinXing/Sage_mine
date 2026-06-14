@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl"
 
 import { ConversationDropdown } from "@/features/thesis-editor/components/chat/conversation-dropdown"
 import { resolveConversationName } from "@/features/thesis-editor/components/chat/conversation-name"
-import type { Conversation } from "@/types/models"
+import type { Conversation } from "@/types/thesis"
 
 interface ConversationHeaderProps {
   conversations: Conversation[]

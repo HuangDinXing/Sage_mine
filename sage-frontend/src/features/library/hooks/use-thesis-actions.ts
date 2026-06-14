@@ -5,7 +5,7 @@ import { useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { useAnalysisApi } from "@/features/review"
-import { createEmptyThesis } from "@/lib/factories"
+import { createEmptyThesis } from "@/features/library/lib/factories"
 
 import { useThesisCollection } from "./use-thesis-collection"
 

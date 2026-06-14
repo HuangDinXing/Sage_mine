@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl"
 import { useChat } from "@/features/thesis-editor/hooks/chat/use-chat"
 import { useConversations } from "@/features/thesis-editor/hooks/chat/use-conversations"
 import { useAutoScroll } from "@/hooks/use-auto-scroll"
-import type { Conversation, Message } from "@/types/models"
+import type { Conversation, Message } from "@/types/thesis"
 
 const CHAT_NAMESPACE = "thesisEditor.chat"
 

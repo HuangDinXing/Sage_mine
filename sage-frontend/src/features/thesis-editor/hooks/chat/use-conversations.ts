@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { sendApiRequest } from "@/lib/api/client"
-import type { Conversation, ConversationCreate, Message } from "@/types/models"
+import type { Conversation, ConversationCreate, Message } from "@/types/thesis"
 
 const BASE_URL = "/conversations"
 

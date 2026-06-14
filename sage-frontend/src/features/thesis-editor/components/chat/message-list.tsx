@@ -3,7 +3,7 @@
 import { Message as MessageComponent } from "@/features/thesis-editor/components/chat/message"
 import { PlaceholderMessage } from "@/features/thesis-editor/components/chat/placeholder-message"
 import type { TaskStatus } from "@/features/thesis-editor/lib/chat/sse-client"
-import type { Message } from "@/types/models"
+import type { Message } from "@/types/thesis"
 
 interface MessageListProps {
   messages: Message[]

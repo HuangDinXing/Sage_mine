@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { resolveConversationName } from "@/features/thesis-editor/components/chat/conversation-name"
-import type { Conversation } from "@/types/models"
+import type { Conversation } from "@/types/thesis"
 
 interface ConversationDropdownProps {
   conversations: Conversation[]

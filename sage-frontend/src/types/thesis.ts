@@ -1,4 +1,4 @@
-// Domain model types for thesis management
+// Thesis aggregate types — the cross-feature domain model
 
 import type { ReviewTaskResult } from "./analysis"
 
@@ -129,24 +129,6 @@ export interface Thesis extends ThesisBase {
   thesis_metadata?: ThesisMetadata
   conversations: Conversation[]
   review_task?: ReviewTaskResult
-}
-
-export interface Image {
-  id: string
-  url: string
-  alt: string
-  created_at?: Date
-  updated_at?: Date
-}
-
-export interface ImageCreate {
-  file: File
-  alt: string
-  thesis_id: string
-}
-
-export interface ImageUpdate {
-  alt: string
 }
 
 // Conversation related interfaces

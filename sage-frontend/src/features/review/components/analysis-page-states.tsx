@@ -12,7 +12,7 @@ import {
   useAnalysisUIState,
 } from "@/features/review/context/analysis-context"
 import type { AnalysisStats, ReviewTaskStatus } from "@/types/analysis"
-import type { Thesis } from "@/types/models"
+import type { Thesis } from "@/types/thesis"
 
 import { FilterControls } from "./analysis-filters"
 import { HeaderActions } from "./analysis-header"
