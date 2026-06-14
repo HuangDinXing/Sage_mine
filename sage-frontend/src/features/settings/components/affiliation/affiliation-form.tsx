@@ -30,7 +30,7 @@ interface AffiliationFormProps {
   isUpserting: boolean
 }
 
-export default function AffiliationForm({
+export function AffiliationForm({
   affiliation,
   isLoading,
   upsertAffiliation,
@@ -53,7 +53,7 @@ export default function AffiliationForm({
   })
 
   useEffect(() => {
-    if (affiliation) {
+    if (affiliation != null) {
       reset({
         institution: affiliation.institution,
         college: affiliation.college,
@@ -87,13 +87,13 @@ export default function AffiliationForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
       <FieldGroup>
-        {!affiliation ? (
+        {affiliation == null ? (
           <Alert>
             <AlertDescription>{t("notSetUpAlert")}</AlertDescription>
           </Alert>
         ) : null}
 
-        <Field data-invalid={errors.institution ? true : undefined}>
+        <Field data-invalid={errors.institution != null ? true : undefined}>
           <FieldLabel htmlFor="institution">{t("institutionLabel")}</FieldLabel>
           <Input
             aria-invalid={Boolean(errors.institution)}
@@ -101,14 +101,14 @@ export default function AffiliationForm({
             placeholder={t("institutionPlaceholder")}
             {...register("institution", { required: t("institutionRequired") })}
           />
-          {errors.institution ? (
+          {errors.institution != null ? (
             <FieldError errors={[errors.institution]} />
           ) : (
             <FieldDescription>{t("institutionDescription")}</FieldDescription>
           )}
         </Field>
 
-        <Field data-invalid={errors.college ? true : undefined}>
+        <Field data-invalid={errors.college != null ? true : undefined}>
           <FieldLabel htmlFor="college">{t("collegeLabel")}</FieldLabel>
           <Input
             aria-invalid={Boolean(errors.college)}
@@ -116,14 +116,14 @@ export default function AffiliationForm({
             placeholder={t("collegePlaceholder")}
             {...register("college", { required: t("collegeRequired") })}
           />
-          {errors.college ? (
+          {errors.college != null ? (
             <FieldError errors={[errors.college]} />
           ) : (
             <FieldDescription>{t("collegeDescription")}</FieldDescription>
           )}
         </Field>
 
-        <Field data-invalid={errors.department ? true : undefined}>
+        <Field data-invalid={errors.department != null ? true : undefined}>
           <FieldLabel htmlFor="department">{t("departmentLabel")}</FieldLabel>
           <Input
             aria-invalid={Boolean(errors.department)}
@@ -131,7 +131,7 @@ export default function AffiliationForm({
             placeholder={t("departmentPlaceholder")}
             {...register("department", { required: t("departmentRequired") })}
           />
-          {errors.department ? (
+          {errors.department != null ? (
             <FieldError errors={[errors.department]} />
           ) : (
             <FieldDescription>{t("departmentDescription")}</FieldDescription>

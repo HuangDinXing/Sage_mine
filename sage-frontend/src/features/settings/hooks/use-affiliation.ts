@@ -10,6 +10,7 @@ import { APIError, sendApiRequest } from "@/lib/api/client"
 
 const BASE_URL = "/users/me/affiliation"
 const AFFILIATION_QUERY_KEY = ["affiliation"]
+const HTTP_NOT_FOUND = 404
 
 export function useAffiliation() {
   const queryClient = useQueryClient()
@@ -20,7 +21,7 @@ export function useAffiliation() {
       try {
         return await sendApiRequest<AffiliationResponse>(BASE_URL, { method: "GET" })
       } catch (err) {
-        if (err instanceof APIError && err.status === 404) return null
+        if (err instanceof APIError && err.status === HTTP_NOT_FOUND) return null
         throw err
       }
     },

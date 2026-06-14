@@ -12,20 +12,23 @@ import {
   FieldTitle,
 } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import type { ConversionMode } from "@/features/settings/types/user-config"
 import {
+  ConversionMode,
   CONVERSION_MODE_LABELS,
   CONVERSION_MODE_OPTIONS,
   isConversionMode,
 } from "@/features/settings/types/user-config"
 
-const CONVERSION_MODE_DESCRIPTION_KEYS: Record<ConversionMode, string> = {
-  docling: "conversionModeDoclingDescription",
-  marker: "conversionModeMarkerDescription",
-}
+// Maps avoid dynamic record indexing (object-injection) when rendering options.
+const CONVERSION_MODE_DESCRIPTION_KEYS = new Map<ConversionMode, string>([
+  [ConversionMode.DOCLING, "conversionModeDoclingDescription"],
+  [ConversionMode.MARKER, "conversionModeMarkerDescription"],
+])
+
+const CONVERSION_MODE_LABEL_MAP = new Map<string, string>(Object.entries(CONVERSION_MODE_LABELS))
 
 // Choice cards (selectable bordered fields) following the shadcn field docs.
-export const ConversionModeSection = ({
+export const ConversionModeField = ({
   conversionMode,
   setConversionMode,
 }: {
@@ -50,8 +53,10 @@ export const ConversionModeSection = ({
           <FieldLabel key={mode} htmlFor={`conversion-mode-${mode}`}>
             <Field orientation="horizontal">
               <FieldContent>
-                <FieldTitle>{CONVERSION_MODE_LABELS[mode]}</FieldTitle>
-                <FieldDescription>{t(CONVERSION_MODE_DESCRIPTION_KEYS[mode])}</FieldDescription>
+                <FieldTitle>{CONVERSION_MODE_LABEL_MAP.get(mode) ?? mode}</FieldTitle>
+                <FieldDescription>
+                  {t(CONVERSION_MODE_DESCRIPTION_KEYS.get(mode) ?? "")}
+                </FieldDescription>
               </FieldContent>
               <RadioGroupItem id={`conversion-mode-${mode}`} value={mode} />
             </Field>

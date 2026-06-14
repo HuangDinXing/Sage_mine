@@ -17,7 +17,7 @@ import {
   LANGUAGE_OPTIONS,
 } from "@/features/settings/types/user-config"
 
-export const LanguageSection = ({
+export const AppLanguageField = ({
   language,
   setLanguage,
 }: {

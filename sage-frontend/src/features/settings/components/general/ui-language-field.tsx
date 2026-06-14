@@ -17,9 +17,12 @@ import {
 import { setUserLocale } from "@/i18n/actions"
 import { isLocale, LOCALE_LABELS, locales } from "@/i18n/config"
 
+// Object.entries avoids a dynamic LOCALE_LABELS[key] lookup (object-injection).
+const localeLabels = new Map<string, string>(Object.entries(LOCALE_LABELS))
+
 // Applies immediately via cookie + refresh, so it stays outside the
 // save-button / unsaved-changes flow used by the other settings.
-export const UiLanguageSection = () => {
+export const UiLanguageField = () => {
   const t = useTranslations("settings.general")
   const locale = useLocale()
   const router = useRouter()
@@ -49,7 +52,7 @@ export const UiLanguageSection = () => {
         <SelectContent>
           {locales.map((key) => (
             <SelectItem key={key} value={key}>
-              {LOCALE_LABELS[key]}
+              {localeLabels.get(key) ?? key}
             </SelectItem>
           ))}
         </SelectContent>
