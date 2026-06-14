@@ -3,7 +3,7 @@
 import type { FormEvent } from "react"
 import { useState } from "react"
 
-import { motion } from "framer-motion"
+import { motion } from "motion/react"
 import { Loader2 } from "lucide-react"
 import { useTranslations } from "next-intl"
 

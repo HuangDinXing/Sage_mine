@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 
-import { motion, useReducedMotion } from "framer-motion"
+import { motion, useReducedMotion } from "motion/react"
 
 // A template re-mounts on every navigation in this group, fading the page in.
 // It sits below the layout that owns the sidebar/header, so only the content
