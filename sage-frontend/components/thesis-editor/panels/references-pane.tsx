@@ -105,7 +105,7 @@ export function ReferencesPane() {
 
   const references = useMemo(() => thesis?.references ?? [], [thesis?.references])
   const existingCiteKeys = useMemo(
-    () => references.map(reference => reference.cite_key),
+    () => references.map((reference) => reference.cite_key),
     [references]
   )
   const [query, setQuery] = useState("")
@@ -147,15 +147,17 @@ export function ReferencesPane() {
   useEffect(() => {
     clearErrors(ERROR_TYPE)
     if (errorMessages.length > 0) {
-      const others = useValidationStore.getState().errors.filter(e => e.type !== ERROR_TYPE)
-      setErrors([...others, ...errorMessages.map(message => ({ type: ERROR_TYPE, message }))])
+      const others = useValidationStore.getState().errors.filter((e) => e.type !== ERROR_TYPE)
+      setErrors([...others, ...errorMessages.map((message) => ({ type: ERROR_TYPE, message }))])
     }
   }, [errorMessages, setErrors, clearErrors])
 
   const updateField = useCallback(
     (id: string, field: keyof Reference, value: string | number | undefined) => {
-      updateReferences(prev =>
-        prev.map(reference => (reference.id === id ? { ...reference, [field]: value } : reference))
+      updateReferences((prev) =>
+        prev.map((reference) =>
+          reference.id === id ? { ...reference, [field]: value } : reference
+        )
       )
     },
     [updateReferences]
@@ -168,7 +170,7 @@ export function ReferencesPane() {
       if (oldKey.length === 0 || newKey.length === 0 || oldKey === newKey) return
 
       // Rewrite [@oldKey] citations in the body to the new key.
-      updateContent(content => content.split(`[@${oldKey}]`).join(`[@${newKey}]`))
+      updateContent((content) => content.split(`[@${oldKey}]`).join(`[@${newKey}]`))
       committedKeys.current[reference.id] = newKey
     },
     [updateContent]
@@ -183,7 +185,7 @@ export function ReferencesPane() {
   }, [thesis, references, updateReferences])
 
   const visibleReferences = useMemo(
-    () => references.filter(reference => matchesQuery(reference, query.trim())),
+    () => references.filter((reference) => matchesQuery(reference, query.trim())),
     [references, query]
   )
 
@@ -203,7 +205,7 @@ export function ReferencesPane() {
           removeReference(reference.id)
         }}
         onToggle={() => {
-          setExpandedId(current => (current === reference.id ? null : reference.id))
+          setExpandedId((current) => (current === reference.id ? null : reference.id))
         }}
       />
     ),
@@ -219,7 +221,7 @@ export function ReferencesPane() {
             className="pl-8"
             placeholder={t("searchReferencesPlaceholder")}
             value={query}
-            onChange={e => {
+            onChange={(e) => {
               setQuery(e.target.value)
             }}
           />
@@ -228,7 +230,7 @@ export function ReferencesPane() {
           <ImportBibtexDialog
             existingCiteKeys={existingCiteKeys}
             thesisId={thesis.id}
-            onImport={imported => {
+            onImport={(imported) => {
               updateReferences([...references, ...imported])
             }}
           />
@@ -240,7 +242,7 @@ export function ReferencesPane() {
       </div>
 
       {errorMessages.length > 0 ? (
-        <FieldError errors={errorMessages.map(message => ({ message }))} />
+        <FieldError errors={errorMessages.map((message) => ({ message }))} />
       ) : null}
 
       {visibleReferences.length === 0 ? (
@@ -250,10 +252,10 @@ export function ReferencesPane() {
       ) : (
         <DraggableList
           className="space-y-2"
-          getItemId={reference => reference.id}
+          getItemId={(reference) => reference.id}
           items={visibleReferences}
           renderItem={renderRow}
-          onItemsReorder={reordered => {
+          onItemsReorder={(reordered) => {
             // Only reorder when the full list is visible; a filtered drag
             // would silently drop the hidden entries.
             if (reordered.length === references.length) {
@@ -353,7 +355,7 @@ function ReferenceEditor({
         </FieldLabel>
         <Select
           value={reference.entry_type.length > 0 ? reference.entry_type : undefined}
-          onValueChange={value => {
+          onValueChange={(value) => {
             onFieldChange("entry_type", value)
           }}
         >
@@ -361,7 +363,7 @@ function ReferenceEditor({
             <SelectValue placeholder={t("selectEntryType")} />
           </SelectTrigger>
           <SelectContent>
-            {ENTRY_TYPES.map(entryType => (
+            {ENTRY_TYPES.map((entryType) => (
               <SelectItem key={entryType} value={entryType}>
                 {entryTypeLabel(t, entryType)}
               </SelectItem>
@@ -379,7 +381,7 @@ function ReferenceEditor({
           placeholder={t("citeKeyPlaceholder")}
           value={reference.cite_key}
           onBlur={onCommitCiteKey}
-          onChange={e => {
+          onChange={(e) => {
             onFieldChange("cite_key", e.target.value)
           }}
         />
@@ -391,7 +393,7 @@ function ReferenceEditor({
           id={`reference-title-${reference.id}`}
           placeholder={t("refTitlePlaceholder")}
           value={reference.title ?? ""}
-          onChange={e => {
+          onChange={(e) => {
             onFieldChange("title", e.target.value)
           }}
         />
@@ -403,7 +405,7 @@ function ReferenceEditor({
           id={`reference-author-${reference.id}`}
           placeholder={t("authorNamePlaceholder")}
           value={reference.author ?? ""}
-          onChange={e => {
+          onChange={(e) => {
             onFieldChange("author", e.target.value)
           }}
         />
@@ -417,7 +419,7 @@ function ReferenceEditor({
           placeholder={t("yearPlaceholder")}
           type="number"
           value={reference.year ?? ""}
-          onChange={e => {
+          onChange={(e) => {
             onFieldChange(
               "year",
               e.target.value.length > 0 ? parseInt(e.target.value, 10) : undefined
@@ -426,7 +428,7 @@ function ReferenceEditor({
         />
       </Field>
 
-      {typeFields.map(field => {
+      {typeFields.map((field) => {
         const labelKeys = FIELD_LABEL_KEYS.get(field)
         if (labelKeys == null) return null
 
@@ -439,7 +441,7 @@ function ReferenceEditor({
               id={`reference-${field}-${reference.id}`}
               placeholder={t(labelKeys.placeholder)}
               value={referenceFieldValue(reference, field)}
-              onChange={e => {
+              onChange={(e) => {
                 onFieldChange(field, e.target.value)
               }}
             />
@@ -454,7 +456,7 @@ function ReferenceEditor({
           placeholder={t("urlPlaceholder")}
           type="url"
           value={reference.url ?? ""}
-          onChange={e => {
+          onChange={(e) => {
             onFieldChange("url", e.target.value)
           }}
         />
@@ -467,7 +469,7 @@ function ReferenceEditor({
           placeholder={t("notePlaceholder")}
           rows={2}
           value={reference.note ?? ""}
-          onChange={e => {
+          onChange={(e) => {
             onFieldChange("note", e.target.value)
           }}
         />

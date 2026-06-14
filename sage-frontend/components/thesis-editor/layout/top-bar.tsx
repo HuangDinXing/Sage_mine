@@ -55,7 +55,7 @@ export function TopBar() {
         {/* On small screens the editor itself becomes one of the views */}
         <Tabs
           value={isPanelOpen ? sideView : "off"}
-          onValueChange={value => {
+          onValueChange={(value) => {
             if (isSideView(value)) setSideView(value)
           }}
         >

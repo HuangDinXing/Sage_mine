@@ -117,7 +117,7 @@ export const ImageManagement = () => {
   const visibleImages = useMemo(() => {
     const query = search.trim().toLowerCase()
     const filtered = query
-      ? managedImages.filter(image => (image.alt || "").toLowerCase().includes(query))
+      ? managedImages.filter((image) => (image.alt || "").toLowerCase().includes(query))
       : managedImages
     return sortImages(filtered, sort)
   }, [managedImages, search, sort])
@@ -237,8 +237,8 @@ export const ImageManagement = () => {
                 ref={editInputRef}
                 className="h-8 text-sm"
                 value={editedImageName}
-                onChange={e => setEditedImageName(e.target.value)}
-                onKeyDown={e => {
+                onChange={(e) => setEditedImageName(e.target.value)}
+                onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     saveImageNameEdit(image.id).catch(() => {})
                   } else if (e.key === "Escape") {
@@ -357,9 +357,7 @@ export const ImageManagement = () => {
   const renderToolbar = () => (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
       <div className="text-sm text-muted-foreground">
-        {isListLoading
-          ? renderLoadingOverlay()
-          : t("imageCount", { count: managedImages.length })}
+        {isListLoading ? renderLoadingOverlay() : t("imageCount", { count: managedImages.length })}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
@@ -368,12 +366,12 @@ export const ImageManagement = () => {
             className="h-9 w-[200px] pl-8"
             placeholder={t("searchImagesPlaceholder")}
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <Select
           value={sort}
-          onValueChange={value => {
+          onValueChange={(value) => {
             if (value === "newest" || value === "oldest" || value === "name") setSort(value)
           }}
         >
@@ -416,7 +414,10 @@ export const ImageManagement = () => {
         onIndexChange={setLightboxIndex}
       />
 
-      <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("deleteImageConfirmTitle")}</AlertDialogTitle>

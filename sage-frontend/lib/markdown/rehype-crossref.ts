@@ -42,7 +42,12 @@ const captionPrefix = (labels: CrossRefLabels, kind: CrossRefKind, number: strin
   `${labels.captionTitle[kind] ?? ""} ${number}${labels.captionDelim}`
 
 const captionChildren = (prefix: string, text: string): HastNode[] => [
-  { type: "element", tagName: "strong", properties: {}, children: [{ type: "text", value: prefix }] },
+  {
+    type: "element",
+    tagName: "strong",
+    properties: {},
+    children: [{ type: "text", value: prefix }],
+  },
   { type: "text", value: text },
 ]
 
@@ -56,18 +61,21 @@ const tableCaption = (paragraph: HastNode, options: CrossRefOptions): HastNode |
   return {
     type: "element",
     tagName: "div",
-    properties: { id: match[2], className: ["crossref-caption", "my-2", "text-center", "text-sm", "text-muted-foreground"] },
+    properties: {
+      id: match[2],
+      className: ["crossref-caption", "my-2", "text-center", "text-sm", "text-muted-foreground"],
+    },
     children: captionChildren(captionPrefix(options.labels, target.kind, target.number), match[1]),
   }
 }
 
 const figure = (paragraph: HastNode, options: CrossRefOptions): HastNode | undefined => {
   const children = paragraph.children ?? []
-  const elements = children.filter(child => child.type === "element")
+  const elements = children.filter((child) => child.type === "element")
   const image = elements[0]
   if (elements.length !== 1 || image.tagName !== "img") return undefined
 
-  const text = children.map(child => (child.type === "text" ? child.value ?? "" : "")).join("")
+  const text = children.map((child) => (child.type === "text" ? (child.value ?? "") : "")).join("")
   const match = FIGURE_LABEL.exec(text.trimEnd())
   // Only an image and its marker — anything else means it isn't an implicit figure.
   if (match == null || text.replace(FIGURE_LABEL, "").trim() !== "") return undefined
@@ -80,13 +88,24 @@ const figure = (paragraph: HastNode, options: CrossRefOptions): HastNode | undef
   return {
     type: "element",
     tagName: "figure",
-    properties: { id: match[1], className: ["crossref-figure", "my-4", "flex", "flex-col", "items-center"] },
+    properties: {
+      id: match[1],
+      className: ["crossref-figure", "my-4", "flex", "flex-col", "items-center"],
+    },
     children: [
       image,
       {
         type: "element",
         tagName: "figcaption",
-        properties: { className: ["crossref-caption", "mt-2", "text-center", "text-sm", "text-muted-foreground"] },
+        properties: {
+          className: [
+            "crossref-caption",
+            "mt-2",
+            "text-center",
+            "text-sm",
+            "text-muted-foreground",
+          ],
+        },
         children: captionChildren(captionPrefix(options.labels, target.kind, target.number), alt),
       },
     ],

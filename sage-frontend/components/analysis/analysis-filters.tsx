@@ -66,15 +66,15 @@ export const FilterControls = ({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={onExport}>
+          <Button size="sm" variant="outline" onClick={onExport}>
             <Download className="mr-2 h-4 w-4" />
             {t("export")}
           </Button>
-          <Button variant="outline" size="sm" onClick={onExpandAll}>
+          <Button size="sm" variant="outline" onClick={onExpandAll}>
             <ChevronsDown className="mr-2 h-4 w-4" />
             {t("expandAll")}
           </Button>
-          <Button variant="outline" size="sm" onClick={onCollapseAll}>
+          <Button size="sm" variant="outline" onClick={onCollapseAll}>
             <ChevronsUp className="mr-2 h-4 w-4" />
             {t("collapseAll")}
           </Button>
@@ -85,7 +85,7 @@ export const FilterControls = ({
         <div className="min-w-[200px] flex-1">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="w-full justify-between">
+              <Button className="w-full justify-between" variant="outline">
                 <span className="flex items-center gap-2">
                   <Filter className="h-4 w-4" />
                   {selectedTypes.length === 0
@@ -95,7 +95,7 @@ export const FilterControls = ({
                 <ChevronDown className="h-4 w-4 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-[300px] p-0" align="start">
+            <PopoverContent align="start" className="w-[300px] p-0">
               <Command>
                 <CommandInput placeholder={t("searchMistakeTypesPlaceholder")} />
                 <CommandEmpty>{t("noTypesFound")}</CommandEmpty>
@@ -115,12 +115,12 @@ export const FilterControls = ({
                     </div>
                   </CommandItem>
                   <Separator className="my-2" />
-                  {allRuleTypes.map(type => (
+                  {allRuleTypes.map((type) => (
                     <CommandItem
                       key={type}
                       onSelect={() => {
                         if (selectedTypes.includes(type)) {
-                          onSelectTypes(selectedTypes.filter(t => t !== type))
+                          onSelectTypes(selectedTypes.filter((t) => t !== type))
                         } else {
                           onSelectTypes([...selectedTypes, type])
                         }
@@ -142,10 +142,10 @@ export const FilterControls = ({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              className="pl-9"
               placeholder={t("searchMistakesPlaceholder")}
               value={searchQuery}
-              onChange={e => onSearch(e.target.value)}
-              className="pl-9"
+              onChange={(e) => onSearch(e.target.value)}
             />
           </div>
         </div>
@@ -161,22 +161,22 @@ export const FilterControls = ({
           </SelectContent>
         </Select>
 
-        {(selectedTypes.length > 0 || searchQuery) && (
-          <Button variant="ghost" size="sm" onClick={onClearFilters}>
+        {selectedTypes.length > 0 || searchQuery ? (
+          <Button size="sm" variant="ghost" onClick={onClearFilters}>
             <X className="mr-2 h-4 w-4" />
             {t("clearFilters")}
           </Button>
-        )}
+        ) : null}
       </div>
 
       {selectedTypes.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {selectedTypes.map(type => (
+          {selectedTypes.map((type) => (
             <Badge
               key={type}
-              variant="secondary"
               className="cursor-pointer hover:bg-secondary/80"
-              onClick={() => onSelectTypes(selectedTypes.filter(t => t !== type))}
+              variant="secondary"
+              onClick={() => onSelectTypes(selectedTypes.filter((t) => t !== type))}
             >
               {type}
               <X className="ml-1 h-3 w-3" />

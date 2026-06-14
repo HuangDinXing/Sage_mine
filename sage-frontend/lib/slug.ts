@@ -1,9 +1,8 @@
-export function generateSlug(text: string): string {
-  return text
+export const generateSlug = (text: string): string =>
+  text
     .toLowerCase()
     .trim()
     .replace(/[^\w\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
-}

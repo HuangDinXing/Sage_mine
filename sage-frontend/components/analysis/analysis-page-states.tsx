@@ -102,15 +102,15 @@ const HeaderErrorMessage = () => {
 
 const ProcessingGlow = () => (
   <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-    <BorderBeam size={350} duration={8} borderWidth={2} colorFrom="#3b82f6" colorTo="#a855f7" />
+    <BorderBeam borderWidth={2} colorFrom="#3b82f6" colorTo="#a855f7" duration={8} size={350} />
     <BorderBeam
-      size={350}
-      duration={8}
+      reverse
       borderWidth={2}
       colorFrom="#3b82f6"
       colorTo="#a855f7"
       delay={4}
-      reverse
+      duration={8}
+      size={350}
     />
   </div>
 )
@@ -129,24 +129,24 @@ const AnalysisPageLayout = ({
 
   return (
     <>
-      {isProcessing && <ProcessingGlow />}
+      {isProcessing ? <ProcessingGlow /> : null}
       <div className="container mx-auto max-w-7xl space-y-6 px-4 py-8">
         <AnalysisPageHeader
-          thesis={thesis}
           statusPill={<StatusPill />}
           subtitle={<HeaderErrorMessage />}
+          thesis={thesis}
         >
           <HeaderActions
             isDeleting={status.isDeleting}
-            isTriggering={status.isTriggering}
-            isStopping={status.isStopping}
             isPausing={status.isPausing}
+            isStopping={status.isStopping}
+            isTriggering={status.isTriggering}
             status={analysisResult?.status ?? null}
-            onDelete={actions.onDelete}
-            onTrigger={actions.onTrigger}
-            onStop={actions.onStop}
-            onPause={actions.onPause}
             onBack={actions.onBack}
+            onDelete={actions.onDelete}
+            onPause={actions.onPause}
+            onStop={actions.onStop}
+            onTrigger={actions.onTrigger}
           />
         </AnalysisPageHeader>
         {children}
@@ -177,7 +177,7 @@ const ResultsSection = () => {
   const mistakes = analysisResult?.result ?? []
 
   const allRuleTypes = useMemo(
-    () => Array.from(new Set(mistakes.map(m => m.rule_type))),
+    () => Array.from(new Set(mistakes.map((m) => m.rule_type))),
     [mistakes]
   )
 
@@ -185,9 +185,9 @@ const ResultsSection = () => {
 
   const stats = useMemo<AnalysisStats>(() => {
     const totalMistakes = mistakes.length
-    const uniqueRuleTypes = new Set(mistakes.map(m => m.rule_type)).size
+    const uniqueRuleTypes = new Set(mistakes.map((m) => m.rule_type)).size
     const sortedChartData = [...chartData].sort((a, b) => b.value - a.value)
-    const topRuleTypes = sortedChartData.slice(0, 3).map(d => ({ name: d.name, count: d.value }))
+    const topRuleTypes = sortedChartData.slice(0, 3).map((d) => ({ name: d.name, count: d.value }))
     const averagePerType = uniqueRuleTypes > 0 ? (totalMistakes / uniqueRuleTypes).toFixed(1) : "0"
     return { totalMistakes, uniqueRuleTypes, topRuleTypes, averagePerType }
   }, [mistakes, chartData])
@@ -195,12 +195,12 @@ const ResultsSection = () => {
   const filteredMistakes = useMemo(() => {
     let filtered = mistakes
     if (filterState.selectedRuleTypes.length > 0) {
-      filtered = filtered.filter(m => filterState.selectedRuleTypes.includes(m.rule_type))
+      filtered = filtered.filter((m) => filterState.selectedRuleTypes.includes(m.rule_type))
     }
     if (filterState.searchQuery) {
       const query = filterState.searchQuery.toLowerCase()
       filtered = filtered.filter(
-        m =>
+        (m) =>
           m.explanation.toLowerCase().includes(query) ||
           m.suggestion.toLowerCase().includes(query) ||
           m.location.toLowerCase().includes(query) ||
@@ -213,13 +213,13 @@ const ResultsSection = () => {
   const handleCardClick = useCallback(
     (action: string) => {
       if (action === "show-all") {
-        setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" }))
+        setFilterState((prev) => ({ ...prev, selectedRuleTypes: [], searchQuery: "" }))
       } else if (action === "top-3") {
         const top3 = [...chartData]
           .sort((a, b) => b.value - a.value)
           .slice(0, 3)
-          .map(d => d.name)
-        setFilterState(prev => ({ ...prev, selectedRuleTypes: top3 }))
+          .map((d) => d.name)
+        setFilterState((prev) => ({ ...prev, selectedRuleTypes: top3 }))
       }
     },
     [chartData, setFilterState]
@@ -227,10 +227,10 @@ const ResultsSection = () => {
 
   const handleBarClick = useCallback(
     (ruleType: string) => {
-      setFilterState(prev => {
+      setFilterState((prev) => {
         const current = prev.selectedRuleTypes
         return current.includes(ruleType)
-          ? { ...prev, selectedRuleTypes: current.filter(t => t !== ruleType) }
+          ? { ...prev, selectedRuleTypes: current.filter((t) => t !== ruleType) }
           : { ...prev, selectedRuleTypes: [...current, ruleType] }
       })
     },
@@ -238,7 +238,7 @@ const ResultsSection = () => {
   )
 
   const handleExpandAll = useCallback(() => {
-    setExpandedAccordions(Array.from(new Set(filteredMistakes.map(m => m.rule_type))))
+    setExpandedAccordions(Array.from(new Set(filteredMistakes.map((m) => m.rule_type))))
   }, [filteredMistakes, setExpandedAccordions])
 
   const handleCollapseAll = useCallback(() => setExpandedAccordions([]), [setExpandedAccordions])
@@ -249,7 +249,7 @@ const ResultsSection = () => {
     })
   }, [filteredMistakes, thesis?.title, tToasts])
   const handleClearFilters = useCallback(
-    () => setFilterState(prev => ({ ...prev, selectedRuleTypes: [], searchQuery: "" })),
+    () => setFilterState((prev) => ({ ...prev, selectedRuleTypes: [], searchQuery: "" })),
     [setFilterState]
   )
 
@@ -266,23 +266,25 @@ const ResultsSection = () => {
       <div className="space-y-6 lg:col-span-3">
         <FilterControls
           allRuleTypes={allRuleTypes}
-          selectedTypes={filterState.selectedRuleTypes}
+          filteredCount={filteredMistakes.length}
           searchQuery={filterState.searchQuery}
+          selectedTypes={filterState.selectedRuleTypes}
           sortBy={filterState.sortBy}
           totalCount={mistakes.length}
-          filteredCount={filteredMistakes.length}
-          onSelectTypes={types => setFilterState(prev => ({ ...prev, selectedRuleTypes: types }))}
-          onSearch={query => setFilterState(prev => ({ ...prev, searchQuery: query }))}
-          onSort={sort => setFilterState(prev => ({ ...prev, sortBy: sort }))}
           onClearFilters={handleClearFilters}
-          onExpandAll={handleExpandAll}
           onCollapseAll={handleCollapseAll}
+          onExpandAll={handleExpandAll}
           onExport={handleExport}
+          onSearch={(query) => setFilterState((prev) => ({ ...prev, searchQuery: query }))}
+          onSelectTypes={(types) =>
+            setFilterState((prev) => ({ ...prev, selectedRuleTypes: types }))
+          }
+          onSort={(sort) => setFilterState((prev) => ({ ...prev, sortBy: sort }))}
         />
         <MistakesByRuleType
+          expandedValues={expandedAccordions}
           mistakes={filteredMistakes}
           sortBy={filterState.sortBy}
-          expandedValues={expandedAccordions}
           onExpandedChange={setExpandedAccordions}
         />
       </div>

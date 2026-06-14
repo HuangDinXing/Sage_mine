@@ -44,8 +44,8 @@ export const isNetworkError = (error: unknown): boolean =>
 export const joinUrl = (...paths: (string | undefined | null)[]): string =>
   paths
     .filter((path): path is string => typeof path === "string" && path.length > 0)
-    .map(path => path.replace(/^\/+|\/+$/gu, "")) // 移除開頭和結尾的斜線
-    .filter(path => path.length > 0) // 過濾掉空字串
+    .map((path) => path.replace(/^\/+|\/+$/gu, "")) // 移除開頭和結尾的斜線
+    .filter((path) => path.length > 0) // 過濾掉空字串
     .join("/")
 
 export const createApiEndpoint = (...paths: (string | undefined | null)[]): string => {

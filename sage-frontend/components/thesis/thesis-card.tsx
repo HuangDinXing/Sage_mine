@@ -43,8 +43,8 @@ export const ThesisCard = ({
   const t = useTranslations("home")
 
   // Filter out empty author/keyword names to avoid rendering blank entries
-  const authors: string[] = thesis.authors.filter(a => a.name.trim() !== "").map(a => a.name)
-  const keywords: string[] = thesis.keywords.filter(k => k.name.trim() !== "").map(k => k.name)
+  const authors: string[] = thesis.authors.filter((a) => a.name.trim() !== "").map((a) => a.name)
+  const keywords: string[] = thesis.keywords.filter((k) => k.name.trim() !== "").map((k) => k.name)
 
   const visibleKeywords = keywords.slice(0, MAX_VISIBLE_KEYWORDS)
   const hiddenKeywords = keywords.slice(MAX_VISIBLE_KEYWORDS)
@@ -105,7 +105,7 @@ export const ThesisCard = ({
         )}
         {keywords.length > 0 && (
           <div aria-label={t("keywordsLabel")} className="flex flex-wrap items-center gap-1.5">
-            {visibleKeywords.map(keyword => (
+            {visibleKeywords.map((keyword) => (
               <Badge
                 key={keyword}
                 className="px-2 py-0.5 text-xs font-normal text-muted-foreground"

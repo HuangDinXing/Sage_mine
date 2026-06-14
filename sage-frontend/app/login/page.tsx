@@ -3,8 +3,8 @@
 import type { FormEvent } from "react"
 import { useState } from "react"
 
-import { motion } from "motion/react"
 import { Loader2 } from "lucide-react"
+import { motion } from "motion/react"
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
@@ -91,7 +91,7 @@ export default function LoginPage() {
                   placeholder={t("emailPlaceholder")}
                   type="email"
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
                 {errors.email ? <p className="text-sm text-destructive">{errors.email}</p> : null}
               </div>
@@ -104,7 +104,7 @@ export default function LoginPage() {
                   id="password"
                   type="password"
                   value={password}
-                  onChange={e => setPassword(e.target.value)}
+                  onChange={(e) => setPassword(e.target.value)}
                 />
                 {errors.password ? (
                   <p className="text-sm text-destructive">{errors.password}</p>

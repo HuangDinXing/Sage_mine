@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { Home, Languages, Moon, Monitor, Sun } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useTheme } from "next-themes"
+
 import { useRouter } from "next/navigation"
 
 import { SETTINGS_NAV_ITEMS } from "@/components/layout/settings-nav"
@@ -36,7 +37,7 @@ export const CommandPalette = () => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
-        setOpen(current => !current)
+        setOpen((current) => !current)
       }
     }
     document.addEventListener("keydown", handleKeyDown)
@@ -66,7 +67,7 @@ export const CommandPalette = () => {
             <Home className="mr-2 h-4 w-4" />
             {t("home")}
           </CommandItem>
-          {SETTINGS_NAV_ITEMS.map(item => (
+          {SETTINGS_NAV_ITEMS.map((item) => (
             <CommandItem
               key={item.href}
               onSelect={() => {
@@ -115,7 +116,7 @@ export const CommandPalette = () => {
         </CommandGroup>
         <CommandSeparator />
         <CommandGroup heading={t("language")}>
-          {locales.map(locale => (
+          {locales.map((locale) => (
             <CommandItem
               key={locale}
               onSelect={() => {

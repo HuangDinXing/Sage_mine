@@ -3,6 +3,7 @@
 import { useTransition } from "react"
 
 import { useLocale, useTranslations } from "next-intl"
+
 import { useRouter } from "next/navigation"
 
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -33,7 +34,7 @@ export const UiLanguageSection = () => {
       <Select
         disabled={isPending}
         value={locale}
-        onValueChange={v => {
+        onValueChange={(v) => {
           if (isLocale(v) && v !== locale) {
             startTransition(async () => {
               await setUserLocale(v)
@@ -46,7 +47,7 @@ export const UiLanguageSection = () => {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {locales.map(key => (
+          {locales.map((key) => (
             <SelectItem key={key} value={key}>
               {LOCALE_LABELS[key]}
             </SelectItem>

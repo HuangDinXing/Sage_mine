@@ -23,7 +23,7 @@ export const useAnalysisFilters = ({
   onFilterStateChange,
 }: UseAnalysisFiltersOptions): UseAnalysisFiltersReturn => {
   const allRuleTypes = useMemo(
-    () => Array.from(new Set(mistakes.map(m => m.rule_type))),
+    () => Array.from(new Set(mistakes.map((m) => m.rule_type))),
     [mistakes]
   )
 
@@ -31,13 +31,13 @@ export const useAnalysisFilters = ({
     let filtered = mistakes
 
     if (filterState.selectedRuleTypes.length > 0) {
-      filtered = filtered.filter(m => filterState.selectedRuleTypes.includes(m.rule_type))
+      filtered = filtered.filter((m) => filterState.selectedRuleTypes.includes(m.rule_type))
     }
 
     if (filterState.searchQuery) {
       const query = filterState.searchQuery.toLowerCase()
       filtered = filtered.filter(
-        m =>
+        (m) =>
           m.explanation.toLowerCase().includes(query) ||
           m.suggestion.toLowerCase().includes(query) ||
           m.location.toLowerCase().includes(query) ||

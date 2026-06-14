@@ -30,7 +30,7 @@ export const LanguageSection = ({
       </FieldContent>
       <Select
         value={language}
-        onValueChange={v => {
+        onValueChange={(v) => {
           if (isLanguage(v)) {
             setLanguage(v)
           }
@@ -40,7 +40,7 @@ export const LanguageSection = ({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {LANGUAGE_OPTIONS.map(key => (
+          {LANGUAGE_OPTIONS.map((key) => (
             <SelectItem key={key} value={key}>
               {LANGUAGE_LABELS[key as Language]}
             </SelectItem>

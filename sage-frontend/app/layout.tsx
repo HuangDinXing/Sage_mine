@@ -48,13 +48,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <NuqsAdapter>
           <NextIntlClientProvider>
             <ReactQueryProvider>
-            <ThemeProvider enableSystem attribute="class" defaultTheme="light">
-              <NextTopLoader />
-              <AuthProvider>
-                <TooltipProvider>{children}</TooltipProvider>
-              </AuthProvider>
-              <Toaster />
-            </ThemeProvider>
+              <ThemeProvider enableSystem attribute="class" defaultTheme="light">
+                <NextTopLoader />
+                <AuthProvider>
+                  <TooltipProvider>{children}</TooltipProvider>
+                </AuthProvider>
+                <Toaster />
+              </ThemeProvider>
             </ReactQueryProvider>
           </NextIntlClientProvider>
         </NuqsAdapter>

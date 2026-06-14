@@ -42,8 +42,7 @@ const githubDarkTags = githubDarkStyle.flatMap((style) =>
   Array.isArray(style.tag) ? style.tag : [style.tag]
 )
 
-const findTag = (name: string) =>
-  githubDarkTags.find((tag) => tag?.toString?.() === name)
+const findTag = (name: string) => githubDarkTags.find((tag) => tag?.toString?.() === name)
 
 const proseStyleOverrides = (
   [

@@ -11,10 +11,7 @@ import { createApiEndpoint } from "@/lib/api/core"
 import { streamChat, TaskStatus } from "@/lib/chat/sse-client"
 import { useAuthStore } from "@/store/auth-store"
 
-export type ChatStreamUpdate =
-  | { type: "start" }
-  | { type: "chunk"; text: string }
-  | { type: "end" }
+export type ChatStreamUpdate = { type: "start" } | { type: "chunk"; text: string } | { type: "end" }
 
 interface ChatContextValue {
   // Task state
@@ -38,7 +35,7 @@ const isMessageData = (data: unknown): data is { message: string } =>
   typeof (data as { message: unknown }).message === "string"
 
 const invokeAll = <T,>(callbacks: Array<(arg: T) => void>, arg: T): void => {
-  callbacks.forEach(callback => {
+  callbacks.forEach((callback) => {
     try {
       callback(arg)
     } catch (error) {
@@ -49,7 +46,7 @@ const invokeAll = <T,>(callbacks: Array<(arg: T) => void>, arg: T): void => {
 
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [taskStatus, setTaskStatus] = useState<TaskStatus | null>(null)
-  const token = useAuthStore(state => state.token)
+  const token = useAuthStore((state) => state.token)
 
   // Callback refs
   const chatMessageCallbacksRef = useRef<Array<(message: string) => void>>([])

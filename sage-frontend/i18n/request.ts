@@ -1,8 +1,10 @@
-import { cookies, headers } from "next/headers"
-
 import { getRequestConfig } from "next-intl/server"
 
-import { defaultLocale, isLocale, LOCALE_COOKIE, locales, type Locale } from "./config"
+import { cookies, headers } from "next/headers"
+
+import { defaultLocale, isLocale, LOCALE_COOKIE, locales } from "./config"
+
+import type { Locale } from "./config"
 
 // Picks the best supported locale from the Accept-Language header,
 // honoring the browser's quality-ordered preferences.
@@ -12,7 +14,7 @@ const matchAcceptLanguage = (header: string | null): Locale | null => {
   }
   const tags = header
     .split(",")
-    .map(part => {
+    .map((part) => {
       const [tag, qPart] = part.trim().split(";q=")
       return { tag: tag.trim().toLowerCase(), q: qPart ? Number.parseFloat(qPart) : 1 }
     })
@@ -20,7 +22,7 @@ const matchAcceptLanguage = (header: string | null): Locale | null => {
     .sort((a, b) => b.q - a.q)
 
   for (const { tag } of tags) {
-    const exact = locales.find(l => l.toLowerCase() === tag)
+    const exact = locales.find((l) => l.toLowerCase() === tag)
     if (exact) {
       return exact
     }

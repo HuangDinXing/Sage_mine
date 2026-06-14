@@ -38,7 +38,7 @@ export const ThesisCardActions = ({
           size="icon"
           title={t("actions")}
           variant="ghost"
-          onClick={e => {
+          onClick={(e) => {
             e.preventDefault()
             e.stopPropagation()
           }}

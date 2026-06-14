@@ -18,7 +18,7 @@ export function useAnalysisApi() {
         }),
       enabled: Boolean(thesisId),
       retry: false,
-      refetchInterval: query => {
+      refetchInterval: (query) => {
         const status = query.state.data?.status
         return status === "processing" ? 3000 : false
       },

@@ -35,11 +35,11 @@ export interface CrossRefLabels {
 
 const EN_LABELS: CrossRefLabels = {
   ref: {
-    sec: value => `sec. ${value}`,
-    fig: value => `fig. ${value}`,
-    tbl: value => `tbl. ${value}`,
-    eq: value => `eq. ${value}`,
-    lst: value => `lst. ${value}`,
+    sec: (value) => `sec. ${value}`,
+    fig: (value) => `fig. ${value}`,
+    tbl: (value) => `tbl. ${value}`,
+    eq: (value) => `eq. ${value}`,
+    lst: (value) => `lst. ${value}`,
   },
   captionTitle: { fig: "Figure", tbl: "Table", lst: "Listing" },
   captionDelim: ": ",
@@ -47,11 +47,11 @@ const EN_LABELS: CrossRefLabels = {
 
 const ZH_LABELS: CrossRefLabels = {
   ref: {
-    sec: value => value,
-    fig: value => `圖 ${value}`,
-    tbl: value => `表 ${value}`,
-    eq: value => value,
-    lst: value => `程式 ${value}`,
+    sec: (value) => value,
+    fig: (value) => `圖 ${value}`,
+    tbl: (value) => `表 ${value}`,
+    eq: (value) => value,
+    lst: (value) => `程式 ${value}`,
   },
   captionTitle: { fig: "圖", tbl: "表", lst: "程式" },
   captionDelim: "：",
@@ -76,7 +76,7 @@ const ELEMENT_LABEL = /\{#((fig|tbl|eq|lst):[^\s}]+)\}/gu
 
 const ELEMENT_KINDS = ["fig", "tbl", "eq", "lst"] as const
 const toElementKind = (value: string): CrossRefKind | undefined =>
-  ELEMENT_KINDS.find(kind => kind === value)
+  ELEMENT_KINDS.find((kind) => kind === value)
 
 const numberSections = (prose: string, map: CrossRefMap): void => {
   const counters: number[] = []

@@ -152,7 +152,7 @@ export function useThesisApi() {
         true
       ),
     onSuccess: (_, { id, settingsData }) => {
-      queryClient.setQueryData<Thesis>(["thesis", id], old =>
+      queryClient.setQueryData<Thesis>(["thesis", id], (old) =>
         old == null ? old : { ...old, thesis_settings: { ...old.thesis_settings, ...settingsData } }
       )
       queryClient.invalidateQueries({ queryKey: ["thesis"], exact: true })
@@ -171,7 +171,7 @@ export function useThesisApi() {
         true
       ),
     onSuccess: (_, { id, metadataData }) => {
-      queryClient.setQueryData<Thesis>(["thesis", id], old => {
+      queryClient.setQueryData<Thesis>(["thesis", id], (old) => {
         if (old?.thesis_metadata == null) return old
         return { ...old, thesis_metadata: { ...old.thesis_metadata, ...metadataData } }
       })
@@ -190,10 +190,10 @@ export function useThesisApi() {
         true
       ),
     retry: false,
-    onSuccess: data => {
+    onSuccess: (data) => {
       // Only the PDF path changed server-side; patch it in to avoid discarding
       // unsaved editor content that a full refetch would overwrite.
-      queryClient.setQueryData<Thesis>(["thesis", data.id], old =>
+      queryClient.setQueryData<Thesis>(["thesis", data.id], (old) =>
         old == null ? old : { ...old, pdf_path: data.pdf_path }
       )
       queryClient.invalidateQueries({ queryKey: ["thesis"], exact: true })
@@ -265,7 +265,7 @@ export function useThesisApi() {
   const uploadThesisMutation = useMutation({
     mutationFn: async (file: File) =>
       await uploadFileWithProgress<Thesis>(`${BASE_URL}/upload`, file, {
-        onProgress: progress => {
+        onProgress: (progress) => {
           setUploadProgress(progress)
         },
         onSuccess: () => {

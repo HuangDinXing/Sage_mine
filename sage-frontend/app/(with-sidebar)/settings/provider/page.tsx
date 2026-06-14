@@ -18,7 +18,7 @@ import { LLMProvider, providerRequiresApiKey } from "@/types/user-config"
 
 const pickModel = (preferred: string, saved: string | undefined, models: ModelInfo[]) => {
   const target = preferred || saved
-  return target && models.some(m => m.name === target) ? target : models[0].name
+  return target && models.some((m) => m.name === target) ? target : models[0].name
 }
 
 const buildProviderConfig = ({

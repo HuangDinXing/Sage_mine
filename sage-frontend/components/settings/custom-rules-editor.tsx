@@ -206,7 +206,7 @@ export default function CustomRulesEditor({
           <InputGroupInput
             placeholder={t("searchPlaceholder")}
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={(e) => setQuery(e.target.value)}
           />
           <InputGroupAddon>
             <Search />
@@ -244,7 +244,7 @@ export default function CustomRulesEditor({
               <Input
                 id="rule-name"
                 value={form.name}
-                onChange={e => setForm(prev => ({ ...prev, name: e.target.value }))}
+                onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
               />
             </Field>
 
@@ -253,7 +253,7 @@ export default function CustomRulesEditor({
               <Textarea
                 id="rule-description"
                 value={form.description}
-                onChange={e => setForm(prev => ({ ...prev, description: e.target.value }))}
+                onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
               />
             </Field>
 
@@ -262,7 +262,7 @@ export default function CustomRulesEditor({
               <Textarea
                 id="rule-additional"
                 value={form.additional ?? ""}
-                onChange={e => setForm(prev => ({ ...prev, additional: e.target.value }))}
+                onChange={(e) => setForm((prev) => ({ ...prev, additional: e.target.value }))}
               />
             </Field>
           </FieldGroup>

@@ -1,4 +1,5 @@
 import { Decoration, EditorView, ViewPlugin } from "@uiw/react-codemirror"
+
 import type { DecorationSet, ViewUpdate } from "@uiw/react-codemirror"
 
 const citationMark = Decoration.mark({ class: "cm-citation" })
@@ -59,7 +60,7 @@ const citationHighlightPlugin = ViewPlugin.fromClass(
     }
   },
   {
-    decorations: v => v.decorations,
+    decorations: (v) => v.decorations,
   }
 )
 

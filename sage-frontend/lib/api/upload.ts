@@ -82,7 +82,7 @@ const setupProgressListener = (
   onProgress?: (progress: FileUploadProgress) => void
 ): void => {
   if (onProgress != null) {
-    xhr.upload.addEventListener("progress", event => {
+    xhr.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable) {
         const progress: FileUploadProgress = {
           loaded: event.loaded,

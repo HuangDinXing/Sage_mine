@@ -107,7 +107,7 @@ export const UnsavedChangesProvider = ({ children }: { children: React.ReactNode
   return (
     <UnsavedChangesContext.Provider value={contextValue}>
       {children}
-      <AlertDialog open={pendingHref != null} onOpenChange={open => !open && handleStay()}>
+      <AlertDialog open={pendingHref != null} onOpenChange={(open) => !open && handleStay()}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t("unsavedChangesTitle")}</AlertDialogTitle>

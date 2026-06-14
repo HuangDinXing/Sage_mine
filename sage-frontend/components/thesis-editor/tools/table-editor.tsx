@@ -111,7 +111,7 @@ export function TableEditor({
 
   const addColumn = () => {
     const newHeaders = [...tableData.headers, `Header ${tableData.headers.length + 1}`]
-    const newRows = tableData.rows.map(row => [...row, ""])
+    const newRows = tableData.rows.map((row) => [...row, ""])
     const newAlignments = [...tableData.alignments, "left"] as Alignment[]
     setTableData({
       headers: newHeaders,
@@ -125,7 +125,7 @@ export function TableEditor({
     const newHeaders = [...tableData.headers]
     newHeaders.splice(index, 1)
 
-    const newRows = tableData.rows.map(row => {
+    const newRows = tableData.rows.map((row) => {
       const newRow = [...row]
       newRow.splice(index, 1)
       return newRow
@@ -147,7 +147,7 @@ export function TableEditor({
 
     // Generate separator row with alignments
     markdown += `| ${tableData.alignments
-      .map(align => {
+      .map((align) => {
         if (align === "left") return ":---"
         if (align === "center") return ":---:"
         return "---:"
@@ -155,7 +155,7 @@ export function TableEditor({
       .join(" | ")} |\n`
 
     // Generate data rows
-    tableData.rows.forEach(row => {
+    tableData.rows.forEach((row) => {
       markdown += `| ${row.join(" | ")} |\n`
     })
 
@@ -174,7 +174,7 @@ export function TableEditor({
   return (
     <Dialog
       open={open}
-      onOpenChange={newOpen => {
+      onOpenChange={(newOpen) => {
         setOpen(newOpen)
         if (newOpen) {
           initializeTable()
@@ -207,7 +207,7 @@ export function TableEditor({
                 min="2"
                 type="number"
                 value={numRows}
-                onChange={e => setNumRows(Number.parseInt(e.target.value, 10) || 2)}
+                onChange={(e) => setNumRows(Number.parseInt(e.target.value, 10) || 2)}
               />
             </div>
             <div className="flex-1 space-y-2">
@@ -218,7 +218,7 @@ export function TableEditor({
                 min="1"
                 type="number"
                 value={numCols}
-                onChange={e => setNumCols(Number.parseInt(e.target.value, 10) || 1)}
+                onChange={(e) => setNumCols(Number.parseInt(e.target.value, 10) || 1)}
               />
             </div>
             <Button className="mt-8" onClick={initializeTable}>
@@ -238,7 +238,7 @@ export function TableEditor({
                           <Input
                             className="text-center"
                             value={header}
-                            onChange={e => updateHeader(index, e.target.value)}
+                            onChange={(e) => updateHeader(index, e.target.value)}
                           />
                           <div className="flex justify-center gap-1">
                             <Button
@@ -319,7 +319,7 @@ export function TableEditor({
                               tableData.alignments[colIndex] === "center" && "text-center",
                               tableData.alignments[colIndex] === "right" && "text-right"
                             )}
-                            onChange={e => updateCell(rowIndex, colIndex, e.target.value)}
+                            onChange={(e) => updateCell(rowIndex, colIndex, e.target.value)}
                           />
                         </td>
                       ))}
@@ -346,7 +346,7 @@ export function TableEditor({
                 id="table-caption"
                 placeholder={t("tableCaptionDefault")}
                 value={caption}
-                onChange={e => setCaption(e.target.value)}
+                onChange={(e) => setCaption(e.target.value)}
               />
             </div>
             <div className="space-y-2">
@@ -357,7 +357,7 @@ export function TableEditor({
                   id="table-label"
                   placeholder="table-1"
                   value={label}
-                  onChange={e => setLabel(e.target.value)}
+                  onChange={(e) => setLabel(e.target.value)}
                 />
               </div>
             </div>

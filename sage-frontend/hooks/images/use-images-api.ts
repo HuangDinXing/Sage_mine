@@ -67,7 +67,7 @@ export const useImagesApi = () => {
         },
         true
       ),
-    onSuccess: data => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["images", "detail", data.id] })
       queryClient.invalidateQueries({ queryKey: ["images", thesisId] })
     },

@@ -14,8 +14,14 @@ export function useThesisListActions() {
   const [thesisToDelete, setThesisToDelete] = useState<string | null>(null)
   const [triggeringThesisId, setTriggeringThesisId] = useState<string | null>(null)
 
-  const { thesisList, isListLoading, deleteThesis, isCreateLoading, isDeleteLoading, createThesisMutation } =
-    useThesisApi()
+  const {
+    thesisList,
+    isListLoading,
+    deleteThesis,
+    isCreateLoading,
+    isDeleteLoading,
+    createThesisMutation,
+  } = useThesisApi()
 
   const { triggerAnalysisMutation } = useAnalysisApi()
 
@@ -26,9 +32,9 @@ export function useThesisListActions() {
       content: newThesis.content,
       abstract: newThesis.abstract,
       acknowledgement: newThesis.acknowledgement,
-      authors: newThesis.authors.map(author => ({ name: author.name, email: author.email })),
-      keywords: newThesis.keywords.map(keyword => ({ name: keyword.name })),
-      references: newThesis.references.map(ref => ({
+      authors: newThesis.authors.map((author) => ({ name: author.name, email: author.email })),
+      keywords: newThesis.keywords.map((keyword) => ({ name: keyword.name })),
+      references: newThesis.references.map((ref) => ({
         entry_type: "article",
         cite_key: ref.cite_key,
       })),

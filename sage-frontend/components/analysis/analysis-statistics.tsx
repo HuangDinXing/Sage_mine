@@ -110,7 +110,7 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
                 className="flex items-center justify-between text-sm"
               >
                 <span className="truncate">{item.name}</span>
-                <Badge variant="secondary" className="ml-2">
+                <Badge className="ml-2" variant="secondary">
                   {item.count}
                 </Badge>
               </div>
@@ -168,18 +168,18 @@ export const InteractiveBarChart = ({
         <CardDescription>{t("chartClickHint")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={400}>
+        <ResponsiveContainer height={400} width="100%">
           <BarChart data={topData} layout="vertical">
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis type="number" />
-            <YAxis dataKey="name" type="category" width={150} tick={{ fontSize: 12 }} />
+            <YAxis dataKey="name" tick={{ fontSize: 12 }} type="category" width={150} />
             <Tooltip content={<CustomTooltip />} />
             <Bar
+              cursor="pointer"
               dataKey="value"
               fill="hsl(var(--primary))"
               radius={[0, 4, 4, 0]}
               onClick={handleBarClick}
-              cursor="pointer"
             >
               {topData.map((entry, index) => (
                 <Cell

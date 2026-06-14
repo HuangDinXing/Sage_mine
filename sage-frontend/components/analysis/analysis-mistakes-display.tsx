@@ -16,9 +16,8 @@ import type { MistakeSource, ThesisMistake } from "@/types/analysis"
 
 import { truncateText } from "./analysis-utils"
 
-const getMistakeKey = (mistake: ThesisMistake, index: number): string => {
-  return `${mistake.rule_type}-${mistake.location}-${index}`
-}
+const getMistakeKey = (mistake: ThesisMistake, index: number): string =>
+  `${mistake.rule_type}-${mistake.location}-${index}`
 
 const SOURCE_CONFIG: Record<
   MistakeSource,
@@ -60,16 +59,16 @@ const SourceBadge = ({ source }: { source: MistakeSource }) => {
 const MistakeList = ({ mistakes }: { mistakes: ThesisMistake[] }) => {
   const t = useTranslations("analysis")
   return (
-    <Accordion type="single" collapsible className="space-y-2">
+    <Accordion collapsible className="space-y-2" type="single">
       {mistakes.map((mistake, index) => {
         const key = getMistakeKey(mistake, index)
         return (
-          <AccordionItem key={key} value={key} className="group rounded-lg border bg-card px-4">
+          <AccordionItem key={key} className="group rounded-lg border bg-card px-4" value={key}>
             <AccordionTrigger className="hover:no-underline">
               <div className="flex w-full items-center justify-between gap-3 text-left">
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="w-fit truncate text-xs">
+                    <Badge className="w-fit truncate text-xs" variant="outline">
                       {mistake.location}
                     </Badge>
                     <SourceBadge source={mistake.source} />
@@ -120,7 +119,7 @@ export const MistakesByRuleType = ({
   const t = useTranslations("analysis")
   const groupedMistakes = useMemo(() => {
     const groups: Record<string, ThesisMistake[]> = {}
-    mistakes.forEach(mistake => {
+    mistakes.forEach((mistake) => {
       if (!groups[mistake.rule_type]) {
         groups[mistake.rule_type] = []
       }
@@ -151,13 +150,13 @@ export const MistakesByRuleType = ({
 
   return (
     <Accordion
-      type="multiple"
       className="space-y-4"
+      type="multiple"
       value={expandedValues}
       onValueChange={onExpandedChange}
     >
       {Object.entries(groupedMistakes).map(([ruleType, items]) => (
-        <AccordionItem key={ruleType} value={ruleType} className="rounded-lg border-2">
+        <AccordionItem key={ruleType} className="rounded-lg border-2" value={ruleType}>
           <AccordionTrigger className="px-4 hover:no-underline">
             <div className="flex items-center gap-3">
               <AlertCircle className="h-5 w-5 text-destructive" />

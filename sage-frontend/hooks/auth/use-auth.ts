@@ -9,6 +9,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { APIError, HTTP_STATUS, sendApiRequest } from "@/lib/api/client"
 import { useAuthStore } from "@/store/auth-store"
 import type { LoginResponse, User } from "@/types/auth"
+
 import { queryClient } from "../../lib/react-query/client"
 
 const AUTH_ROUTES = ["/login", "/register"] as const
@@ -28,7 +29,7 @@ export function useAuth() {
   const pathname = usePathname()
   const { user, isAuthenticated, setAuth, clearAuth, setUser } = useAuthStore()
 
-  const isOnAuthPage = AUTH_ROUTES.some(route => route === pathname)
+  const isOnAuthPage = AUTH_ROUTES.some((route) => route === pathname)
 
   const { isLoading, error: userError } = useQuery({
     queryKey: ["user"],

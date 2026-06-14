@@ -40,13 +40,13 @@ export const ConversionModeSection = ({
       <FieldDescription>{t("conversionModeDescription")}</FieldDescription>
       <RadioGroup
         value={conversionMode}
-        onValueChange={v => {
+        onValueChange={(v) => {
           if (isConversionMode(v)) {
             setConversionMode(v)
           }
         }}
       >
-        {CONVERSION_MODE_OPTIONS.map(mode => (
+        {CONVERSION_MODE_OPTIONS.map((mode) => (
           <FieldLabel key={mode} htmlFor={`conversion-mode-${mode}`}>
             <Field orientation="horizontal">
               <FieldContent>

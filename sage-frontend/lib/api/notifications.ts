@@ -11,7 +11,7 @@ import type { APIError } from "./core"
 // 無法使用 useTranslations，改以 cookie 判斷 locale + createTranslator 處理。
 function getClientLocale(): Locale {
   const prefix = `${LOCALE_COOKIE}=`
-  const entry = document.cookie.split("; ").find(part => part.startsWith(prefix))
+  const entry = document.cookie.split("; ").find((part) => part.startsWith(prefix))
   const candidate = entry == null ? undefined : decodeURIComponent(entry.slice(prefix.length))
   return isLocale(candidate) ? candidate : defaultLocale
 }

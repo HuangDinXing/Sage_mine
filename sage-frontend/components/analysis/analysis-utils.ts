@@ -48,7 +48,7 @@ type RowLike = {
   font?: CellStyle
   alignment?: Alignment
   fill?: Fill
-  getCell(col: number): CellLike
+  getCell: (col: number) => CellLike
 }
 
 type DataValidationOptions = {
@@ -71,11 +71,11 @@ type ColumnDef = {
 
 type WorksheetLike = {
   columns: ColumnDef[]
-  getCell(addr: string): CellLike
-  getRow(n: number): RowLike
-  mergeCells(range: string): void
-  addRow(values: unknown[]): void
-  dataValidations: { add(range: string, opts: DataValidationOptions): void }
+  getCell: (addr: string) => CellLike
+  getRow: (n: number) => RowLike
+  mergeCells: (range: string) => void
+  addRow: (values: unknown[]) => void
+  dataValidations: { add: (range: string, opts: DataValidationOptions) => void }
 }
 
 type WorksheetOptions = {
@@ -85,8 +85,8 @@ type WorksheetOptions = {
 type WorkbookLike = {
   creator: string
   created: Date
-  addWorksheet(name: string, opts?: WorksheetOptions): WorksheetLike
-  xlsx: { writeBuffer(): Promise<ArrayBuffer> }
+  addWorksheet: (name: string, opts?: WorksheetOptions) => WorksheetLike
+  xlsx: { writeBuffer: () => Promise<ArrayBuffer> }
 }
 
 type ExcelJSModule = {
@@ -97,11 +97,11 @@ type ExcelJSModule = {
 // `??=` (ES2021 logical-assignment) caches the in-flight Promise so concurrent
 // exports share one network round-trip.
 let excelJSPromise: Promise<ExcelJSModule> | null = null
-const getExcelJS = (): Promise<ExcelJSModule> =>
-  (excelJSPromise ??= import("exceljs").then(
+const getExcelJS = async (): Promise<ExcelJSModule> =>
+  await (excelJSPromise ??= import("exceljs").then(
     // exceljs is CJS; with esModuleInterop, `.default` is the namespace.
     // Fall back to the module itself when no default is present.
-    m => (m as unknown as { default?: ExcelJSModule }).default ?? (m as unknown as ExcelJSModule)
+    (m) => (m as unknown as { default?: ExcelJSModule }).default ?? (m as unknown as ExcelJSModule)
   ))
 
 export type StatusInfo = {
@@ -166,11 +166,11 @@ export const getStatusInfo = (status?: string): StatusInfo => {
 
 export const truncateText = (text: string, maxLength: number): string => {
   if (text.length <= maxLength) return text
-  return text.slice(0, maxLength) + "..."
+  return `${text.slice(0, maxLength)}...`
 }
 
 export const calculateRuleTypeDistribution = (mistakes: ThesisMistake[]): ChartDataItem[] =>
-  Object.entries(Object.groupBy(mistakes, m => m.rule_type)).map(([name, items]) => ({
+  Object.entries(Object.groupBy(mistakes, (m) => m.rule_type)).map(([name, items]) => ({
     name,
     value: items?.length ?? 0,
   }))
@@ -297,8 +297,8 @@ const COL = Object.fromEntries(
   DATA_COLUMNS.map((c, i) => [c.key, String.fromCharCode(65 + i)])
 ) as Record<DataColumnKey, string>
 
-const DATA_HEADERS = DATA_COLUMNS.map(c => c.header)
-const DATA_COLUMN_WIDTHS = DATA_COLUMNS.map(c => c.width)
+const DATA_HEADERS = DATA_COLUMNS.map((c) => c.header)
+const DATA_COLUMN_WIDTHS = DATA_COLUMNS.map((c) => c.width)
 
 const ALL_CATEGORIES = [CATEGORY_LABELS.one, CATEGORY_LABELS.two, CATEGORY_LABELS.three] as const
 
@@ -466,7 +466,7 @@ interface SummaryRowSpec {
 }
 
 const SUMMARY_ROWS: readonly SummaryRowSpec[] = [
-  ...ALL_CATEGORIES.flatMap(cat => ALL_SOURCES.map(src => ({ category: cat, source: src }))),
+  ...ALL_CATEGORIES.flatMap((cat) => ALL_SOURCES.map((src) => ({ category: cat, source: src }))),
   { category: null, source: "AGENT" },
   { category: null, source: "LLM" },
   { category: null, source: "LIANG-ADAPTED" },
@@ -568,7 +568,7 @@ const buildSummarySection = (sheet: WorksheetLike, startRow: number): number => 
 // ─────────────────────────────────────────────────────────────────────────────
 const buildMetricsSheet = (workbook: WorkbookLike): void => {
   const sheet = workbook.addWorksheet(METRICS_SHEET)
-  sheet.columns = METRICS_COLUMN_WIDTHS.map(width => ({ width }))
+  sheet.columns = METRICS_COLUMN_WIDTHS.map((width) => ({ width }))
 
   buildSummarySection(sheet, 1)
 }

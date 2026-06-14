@@ -111,7 +111,7 @@ const ConversationDropdown = ({
           {t("newConversation")}
         </DropdownMenuItem>
         {conversations.length > 0 && <DropdownMenuSeparator />}
-        {conversations.map(conversation => (
+        {conversations.map((conversation) => (
           <DropdownMenuItem
             key={conversation.id}
             className="flex items-center justify-between"
@@ -128,7 +128,7 @@ const ConversationDropdown = ({
               disabled={isDeleteLoading}
               size="sm"
               variant="ghost"
-              onClick={e => {
+              onClick={(e) => {
                 handleDeleteClick(e, conversation.id)
               }}
             >
@@ -300,19 +300,19 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
   useEffect(() => {
     const unsubscribeMessage = onChatMessage((message: string) => {
       const aiMessage: Message = { type: "ai", content: message }
-      setMessages(prev => [...prev, aiMessage])
+      setMessages((prev) => [...prev, aiMessage])
       // 當使用者接收到新訊息時自動滾動
       setTimeout(() => {
         scrollToBottom(true)
       }, 0) // 等待 DOM 更新
     })
 
-    const unsubscribeStream = onChatStream(update => {
+    const unsubscribeStream = onChatStream((update) => {
       if (update.type === "start") {
         setIsStreaming(true)
-        setMessages(prev => [...prev, { type: "ai", content: "" }])
+        setMessages((prev) => [...prev, { type: "ai", content: "" }])
       } else if (update.type === "chunk") {
-        setMessages(prev => {
+        setMessages((prev) => {
           const next = [...prev]
           const last = next[next.length - 1]
           next[next.length - 1] = { ...last, content: last.content + update.text }
@@ -348,7 +348,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
     }
 
     const userMessage: Message = { type: "human", content: message }
-    setMessages(prev => [...prev, userMessage])
+    setMessages((prev) => [...prev, userMessage])
     setInput("")
     setError(null)
 
@@ -390,7 +390,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
       // Immediately pick the next conversation from the current (pre-refetch) list,
       // excluding the deleted one. This prevents the auto-select effect from firing
       // with stale data and re-selecting the just-deleted conversation.
-      const remaining = (conversations ?? []).filter(c => c.id !== conversationId)
+      const remaining = (conversations ?? []).filter((c) => c.id !== conversationId)
       const sorted = [...remaining].sort(
         (a, b) => new Date(b.created_at ?? 0).getTime() - new Date(a.created_at ?? 0).getTime()
       )
@@ -434,7 +434,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-medium">
               {selectedConversationId
-                ? (conversations?.find(c => c.id === selectedConversationId)?.name ??
+                ? (conversations?.find((c) => c.id === selectedConversationId)?.name ??
                   t("conversationFallbackName", {
                     id: selectedConversationId.slice(0, CONVERSATION_ID_PREVIEW_LENGTH),
                   }))
@@ -493,7 +493,7 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
         <div className="border-t p-4">
           <form
             className="flex gap-2"
-            onSubmit={e => {
+            onSubmit={(e) => {
               e.preventDefault()
               handleSendMessage()
             }}
@@ -502,8 +502,8 @@ export function ChatPreview({ thesis }: ChatPreviewProps) {
               className="max-h-[120px] min-h-[40px] flex-1"
               placeholder={t(STATUS_MESSAGES.ASK_THESIS)}
               value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => {
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault()
                   handleSendMessage()

@@ -34,7 +34,7 @@ const DEFAULT_DEBOUNCE = 300
 // first, then citations split the remaining prose text.
 const CITATION_STYLES = ["ieee", "nature", "apa-numeric"] as const
 const toCitationStyle = (value: string | undefined): CitationStyle =>
-  CITATION_STYLES.find(style => style === value) ?? "ieee"
+  CITATION_STYLES.find((style) => style === value) ?? "ieee"
 
 const REMARK_PLUGINS = [remarkGfm, remarkMath] satisfies Options["remarkPlugins"]
 
@@ -174,7 +174,7 @@ const MarkdownBase = ({
   const deferred = useDebouncedValue(content, debounceMs)
 
   const refMap = useMemo(
-    () => new Map((references ?? []).map(ref => [ref.cite_key, ref])),
+    () => new Map((references ?? []).map((ref) => [ref.cite_key, ref])),
     [references]
   )
 

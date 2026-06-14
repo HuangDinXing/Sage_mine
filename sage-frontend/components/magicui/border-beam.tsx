@@ -1,8 +1,10 @@
 "use client"
 
-import { motion, type MotionStyle, type Transition } from "motion/react"
+import { motion } from "motion/react"
 
 import { cn } from "@/lib/utils"
+
+import type { MotionStyle, Transition } from "motion/react"
 
 interface BorderBeamProps {
   /** Width (px) of the moving beam square; controls beam length. */
@@ -44,42 +46,40 @@ export const BorderBeam = ({
   initialOffset = 0,
   borderWidth = 1,
   pathRadius = 0,
-}: BorderBeamProps) => {
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 rounded-[inherit]"
-      style={{
-        padding: `${borderWidth}px`,
-        WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-        WebkitMaskComposite: "xor",
-        mask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-        maskComposite: "exclude",
+}: BorderBeamProps) => (
+  <div
+    className="pointer-events-none absolute inset-0 rounded-[inherit]"
+    style={{
+      padding: `${borderWidth}px`,
+      WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+      WebkitMaskComposite: "xor",
+      mask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
+      maskComposite: "exclude",
+    }}
+  >
+    <motion.div
+      className={cn("absolute aspect-square", className)}
+      initial={{ offsetDistance: `${initialOffset}%` }}
+      animate={{
+        offsetDistance: reverse
+          ? [`${100 - initialOffset}%`, `${-initialOffset}%`]
+          : [`${initialOffset}%`, `${100 + initialOffset}%`],
       }}
-    >
-      <motion.div
-        className={cn("absolute aspect-square", className)}
-        style={
-          {
-            width: size,
-            offsetPath: `rect(0 auto auto 0 round ${pathRadius}px)`,
-            background: `linear-gradient(to left, ${colorFrom}, ${colorTo}, transparent)`,
-            ...style,
-          } as MotionStyle
-        }
-        initial={{ offsetDistance: `${initialOffset}%` }}
-        animate={{
-          offsetDistance: reverse
-            ? [`${100 - initialOffset}%`, `${-initialOffset}%`]
-            : [`${initialOffset}%`, `${100 + initialOffset}%`],
-        }}
-        transition={{
-          repeat: Infinity,
-          ease: "linear",
-          duration,
-          delay: -delay,
-          ...transition,
-        }}
-      />
-    </div>
-  )
-}
+      style={
+        {
+          width: size,
+          offsetPath: `rect(0 auto auto 0 round ${pathRadius}px)`,
+          background: `linear-gradient(to left, ${colorFrom}, ${colorTo}, transparent)`,
+          ...style,
+        } as MotionStyle
+      }
+      transition={{
+        repeat: Infinity,
+        ease: "linear",
+        duration,
+        delay: -delay,
+        ...transition,
+      }}
+    />
+  </div>
+)

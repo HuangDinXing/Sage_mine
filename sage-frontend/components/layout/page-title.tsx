@@ -8,7 +8,7 @@ import { SETTINGS_NAV_ITEMS } from "@/components/layout/settings-nav"
 
 const getPageTitleKey = (pathname: string): string => {
   if (/^\/thesis\/[^/]+\/analysis$/.test(pathname)) return "analysis.reportTitle"
-  return SETTINGS_NAV_ITEMS.find(item => item.href === pathname)?.titleKey ?? "nav.home"
+  return SETTINGS_NAV_ITEMS.find((item) => item.href === pathname)?.titleKey ?? "nav.home"
 }
 
 // Page title shown in the top header bar next to the sidebar trigger,

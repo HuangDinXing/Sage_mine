@@ -44,8 +44,8 @@ export function KeyboardShortcutsHelp() {
   const t = useTranslations("thesisEditor.shared")
 
   // Group shortcuts by category
-  const formatShortcuts = KEYBOARD_SHORTCUTS.filter(s => s.category === "formatting")
-  const editShortcuts = KEYBOARD_SHORTCUTS.filter(s => s.category === "editing")
+  const formatShortcuts = KEYBOARD_SHORTCUTS.filter((s) => s.category === "formatting")
+  const editShortcuts = KEYBOARD_SHORTCUTS.filter((s) => s.category === "editing")
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -118,12 +118,12 @@ export function KeyboardShortcutsHelp() {
           <div className="mt-6 text-sm text-muted-foreground">
             <p>
               {t.rich("shortcutsMacNote", {
-                cmd: chunks => (
+                cmd: (chunks) => (
                   <kbd className="rounded-md border border-gray-200 bg-gray-100 px-1 py-0.5 text-xs font-semibold dark:border-gray-600 dark:bg-gray-700">
                     {chunks}
                   </kbd>
                 ),
-                ctrl: chunks => (
+                ctrl: (chunks) => (
                   <kbd className="rounded-md border border-gray-200 bg-gray-100 px-1 py-0.5 text-xs font-semibold dark:border-gray-600 dark:bg-gray-700">
                     {chunks}
                   </kbd>

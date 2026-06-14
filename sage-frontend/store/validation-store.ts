@@ -18,16 +18,16 @@ export const useValidationStore = create<ValidationState>()((set, get) => ({
   errors: [],
   hasErrors: false,
 
-  setErrors: errors => {
+  setErrors: (errors) => {
     set({
-      errors: errors,
+      errors,
       hasErrors: errors.length > 0,
     })
   },
 
   clearErrors: (type?: string) => {
     if (type) {
-      const filteredErrors = get().errors.filter(error => error.type !== type)
+      const filteredErrors = get().errors.filter((error) => error.type !== type)
       set({
         errors: filteredErrors,
         hasErrors: filteredErrors.length > 0,

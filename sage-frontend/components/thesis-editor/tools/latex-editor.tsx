@@ -118,7 +118,7 @@ export function LatexEditor({
                     ? "E = mc^2"
                     : "\\frac{d}{dx}\\left( \\int_{0}^{x} f(u)\\,du\\right)=f(x)"
                 }
-                onChange={e => setLatexCode(e.target.value)}
+                onChange={(e) => setLatexCode(e.target.value)}
               />
             </div>
             <Button disabled={!latexCode.trim()} onClick={generatePreview}>

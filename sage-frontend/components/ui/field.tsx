@@ -42,7 +42,7 @@ const FieldGroup = ({ className, ...props }: React.ComponentProps<"div">) => (
   <div
     data-slot="field-group"
     className={cn(
-      "group/field-group @container/field-group flex w-full flex-col gap-7 data-[slot=checkbox-group]:gap-3 [&>[data-slot=field-group]]:gap-4",
+      "group/field-group flex w-full flex-col gap-7 @container/field-group data-[slot=checkbox-group]:gap-3 [&>[data-slot=field-group]]:gap-4",
       className
     )}
     {...props}
@@ -120,7 +120,7 @@ const FieldDescription = ({ className, ...props }: React.ComponentProps<"p">) =>
   <p
     data-slot="field-description"
     className={cn(
-      "text-muted-foreground text-sm font-normal leading-normal group-has-[[data-orientation=horizontal]]/field:text-balance",
+      "text-sm font-normal leading-normal text-muted-foreground group-has-[[data-orientation=horizontal]]/field:text-balance",
       "last:mt-0 [&:nth-last-child(2)]:-mt-1 [[data-variant=legend]+&]:-mt-1.5",
       "[&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4",
       className
@@ -186,7 +186,7 @@ function FieldError({
 
   return (
     <div
-      className={cn("text-destructive text-sm font-normal", className)}
+      className={cn("text-sm font-normal text-destructive", className)}
       data-slot="field-error"
       role="alert"
       {...props}

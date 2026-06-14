@@ -51,10 +51,10 @@ export const HeaderActions = ({
       {isProcessing ? (
         <>
           <Button
+            className="text-destructive hover:bg-destructive/10"
             disabled={stopPauseDisabled}
             size="sm"
             variant="outline"
-            className="text-destructive hover:bg-destructive/10"
             onClick={onStop}
           >
             {isStopping ? (
@@ -90,12 +90,12 @@ export const HeaderActions = ({
             {t(getTriggerButtonKey(status, isTriggering))}
           </Button>
 
-          {status && status !== "pending" && (
+          {status && status !== "pending" ? (
             <Button
+              className="text-destructive hover:bg-destructive/10"
               disabled={isDeleting}
               size="sm"
               variant="outline"
-              className="text-destructive hover:bg-destructive/10"
               onClick={onDelete}
             >
               {isDeleting ? (
@@ -110,7 +110,7 @@ export const HeaderActions = ({
                 </>
               )}
             </Button>
-          )}
+          ) : null}
         </>
       )}
     </div>

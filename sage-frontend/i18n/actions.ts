@@ -2,7 +2,9 @@
 
 import { cookies } from "next/headers"
 
-import { isLocale, LOCALE_COOKIE, type Locale } from "./config"
+import { isLocale, LOCALE_COOKIE } from "./config"
+
+import type { Locale } from "./config"
 
 export async function setUserLocale(locale: Locale) {
   if (!isLocale(locale)) {

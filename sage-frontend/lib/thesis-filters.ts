@@ -14,12 +14,14 @@ export const THESIS_SORT_OPTIONS = ["updated", "created", "title"] as const
 
 export type ThesisSortOption = (typeof THESIS_SORT_OPTIONS)[number]
 
-const STATUS_GROUPS: Record<Exclude<ThesisStatusFilter, "all" | "notAnalyzed">, ReviewTaskStatus[]> =
-  {
-    inProgress: ["pending", "processing", "paused"],
-    completed: ["completed", "stopped"],
-    failed: ["failed"],
-  }
+const STATUS_GROUPS: Record<
+  Exclude<ThesisStatusFilter, "all" | "notAnalyzed">,
+  ReviewTaskStatus[]
+> = {
+  inProgress: ["pending", "processing", "paused"],
+  completed: ["completed", "stopped"],
+  failed: ["failed"],
+}
 
 export function matchesStatusFilter(thesis: Thesis, filter: ThesisStatusFilter): boolean {
   // The API serializes a missing review task as null, despite the optional type
@@ -35,10 +37,10 @@ export function matchesSearchQuery(thesis: Thesis, query: string): boolean {
   if (q === "") return true
   const haystack = [
     thesis.title,
-    ...thesis.authors.map(a => a.name),
-    ...thesis.keywords.map(k => k.name),
+    ...thesis.authors.map((a) => a.name),
+    ...thesis.keywords.map((k) => k.name),
   ]
-  return haystack.some(text => text.toLowerCase().includes(q))
+  return haystack.some((text) => text.toLowerCase().includes(q))
 }
 
 const toTime = (value: Date | undefined): number =>
@@ -49,7 +51,7 @@ export function filterAndSortTheses(
   { query, status, sort }: { query: string; status: ThesisStatusFilter; sort: ThesisSortOption }
 ): Thesis[] {
   const filtered = theses.filter(
-    thesis => matchesStatusFilter(thesis, status) && matchesSearchQuery(thesis, query)
+    (thesis) => matchesStatusFilter(thesis, status) && matchesSearchQuery(thesis, query)
   )
 
   return filtered.sort((a, b) => {

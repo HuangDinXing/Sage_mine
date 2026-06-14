@@ -19,13 +19,8 @@ import {
 } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useThesisFilters } from "@/hooks/use-thesis-filters"
-import {
-  THESIS_SORT_OPTIONS,
-  THESIS_STATUS_FILTERS
-  
-  
-} from "@/lib/thesis-filters"
-import type {ThesisSortOption, ThesisStatusFilter} from "@/lib/thesis-filters";
+import { THESIS_SORT_OPTIONS, THESIS_STATUS_FILTERS } from "@/lib/thesis-filters"
+import type { ThesisSortOption, ThesisStatusFilter } from "@/lib/thesis-filters"
 
 import { ThesisUpload } from "./thesis-upload"
 
@@ -66,7 +61,7 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
           <InputGroupInput
             placeholder={t("searchPlaceholder")}
             value={filters.q}
-            onChange={async e => await setFilters({ q: e.target.value })}
+            onChange={async (e) => await setFilters({ q: e.target.value })}
           />
           <InputGroupAddon>
             <Search />
@@ -87,7 +82,7 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
         <div className="flex flex-wrap items-center gap-2 @3xl:ml-auto">
           <Select
             value={filters.sort}
-            onValueChange={async value => await setFilters({ sort: value as ThesisSortOption })}
+            onValueChange={async (value) => await setFilters({ sort: value as ThesisSortOption })}
           >
             <SelectTrigger
               aria-label={t("sortAria")}
@@ -97,7 +92,7 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {THESIS_SORT_OPTIONS.map(option => (
+              {THESIS_SORT_OPTIONS.map((option) => (
                 <SelectItem key={option} value={option}>
                   {t(SORT_LABEL_KEYS[option])}
                 </SelectItem>
@@ -119,11 +114,11 @@ export default function ThesisToolbar({ isCreateLoading = false, onCreate }: The
         type="single"
         value={filters.status}
         variant="outline"
-        onValueChange={async value =>
+        onValueChange={async (value) =>
           await setFilters({ status: (value || "all") as ThesisStatusFilter })
         }
       >
-        {THESIS_STATUS_FILTERS.map(status => (
+        {THESIS_STATUS_FILTERS.map((status) => (
           <ToggleGroupItem key={status} className="rounded-full px-3" value={status}>
             {t(STATUS_LABEL_KEYS[status])}
           </ToggleGroupItem>

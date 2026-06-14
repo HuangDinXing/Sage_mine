@@ -74,7 +74,7 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => {
 
         <TableEditor
           trigger={<ActionButton icon={<Table className="h-4 w-4" />} label={t("insertTable")} />}
-          onInsert={tableMarkdown => editorRef.current?.insertContent(`\n${tableMarkdown}\n`)}
+          onInsert={(tableMarkdown) => editorRef.current?.insertContent(`\n${tableMarkdown}\n`)}
         />
 
         <CitationPicker
@@ -82,7 +82,7 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => {
           trigger={
             <ActionButton icon={<BookOpen className="h-4 w-4" />} label={t("insertCitation")} />
           }
-          onSelect={citeKey => editorRef.current?.insertContent(`[@${citeKey}]`)}
+          onSelect={(citeKey) => editorRef.current?.insertContent(`[@${citeKey}]`)}
         />
 
         <KeyboardShortcutsHelp />

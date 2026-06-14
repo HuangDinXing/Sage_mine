@@ -49,7 +49,7 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
     if (!showReminder) return
     setCountdown(5)
     const interval = setInterval(() => {
-      setCountdown(prev => {
+      setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(interval)
           return 0
@@ -210,7 +210,7 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
               onDragLeave={handleDragLeave}
               onDragOver={handleDragOver}
               onDrop={handleDrop}
-              onKeyDown={e => {
+              onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault()
                   fileInputRef.current?.click()
@@ -241,7 +241,7 @@ export function ThesisUpload({ trigger }: ThesisUploadProps) {
                     className="h-6 w-6 p-0"
                     size="sm"
                     variant="ghost"
-                    onClick={e => {
+                    onClick={(e) => {
                       e.stopPropagation()
                       setSelectedFile(null)
                       if (fileInputRef.current) {

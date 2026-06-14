@@ -15,18 +15,18 @@ export interface ThesisState {
   setHasUnsavedChanges: (hasChanges: boolean) => void
 }
 
-export const useThesisStore = create<ThesisState>()(set => ({
+export const useThesisStore = create<ThesisState>()((set) => ({
   saveStatus: "idle",
   lastSavedAt: null,
   hasUnsavedChanges: false,
 
-  setSaveStatus: status => {
+  setSaveStatus: (status) => {
     set(
       status === "saved" ? { saveStatus: status, lastSavedAt: Date.now() } : { saveStatus: status }
     )
   },
 
-  setHasUnsavedChanges: hasChanges => {
+  setHasUnsavedChanges: (hasChanges) => {
     set({ hasUnsavedChanges: hasChanges })
   },
 }))

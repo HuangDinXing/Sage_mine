@@ -45,7 +45,12 @@ interface PaneItemConfig {
 // shared sidebar so the editor reads as a contextual extension of the same nav.
 const PANE_ITEMS: PaneItemConfig[] = [
   { pane: "editor", icon: Edit, labelKey: "tabContent" },
-  { pane: "info", icon: FileText, labelKey: "tabInfo", errorTypes: ["title", "authors", "keywords"] },
+  {
+    pane: "info",
+    icon: FileText,
+    labelKey: "tabInfo",
+    errorTypes: ["title", "authors", "keywords"],
+  },
   { pane: "references", icon: BookOpen, labelKey: "tabReferences", errorTypes: ["references"] },
   { pane: "images", icon: ImageIcon, labelKey: "tabImages" },
   { pane: "output", icon: SlidersHorizontal, labelKey: "tabOutput" },
@@ -58,41 +63,41 @@ function ThesisPaneNav() {
   const t = useTranslations("thesisEditor.shared")
   const tNav = useTranslations("nav")
   const { pane, setPane } = useEditorTabs()
-  const errors = useValidationStore(state => state.errors)
+  const errors = useValidationStore((state) => state.errors)
 
   return (
     <SidebarGroup>
       <SidebarGroupLabel>{tNav("thesis")}</SidebarGroupLabel>
       <SidebarGroupContent>
-          <SidebarMenu>
-            {PANE_ITEMS.map(({ pane: target, icon: Icon, labelKey, errorTypes }) => {
-              const errorCount = errorTypes
-                ? errors.filter(e => errorTypes.includes(e.type)).length
-                : 0
+        <SidebarMenu>
+          {PANE_ITEMS.map(({ pane: target, icon: Icon, labelKey, errorTypes }) => {
+            const errorCount = errorTypes
+              ? errors.filter((e) => errorTypes.includes(e.type)).length
+              : 0
 
-              return (
-                <SidebarMenuItem key={target}>
-                  <SidebarMenuButton
-                    isActive={pane === target}
-                    tooltip={t(labelKey)}
-                    onClick={() => {
-                      setPane(target)
-                    }}
-                  >
-                    <Icon className={errorCount > 0 ? "text-red-500" : undefined} />
-                    <span>{t(labelKey)}</span>
-                  </SidebarMenuButton>
-                  {errorCount > 0 ? (
-                    <SidebarMenuBadge className="bg-destructive text-destructive-foreground">
-                      {errorCount}
-                    </SidebarMenuBadge>
-                  ) : null}
-                </SidebarMenuItem>
-              )
-            })}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+            return (
+              <SidebarMenuItem key={target}>
+                <SidebarMenuButton
+                  isActive={pane === target}
+                  tooltip={t(labelKey)}
+                  onClick={() => {
+                    setPane(target)
+                  }}
+                >
+                  <Icon className={errorCount > 0 ? "text-red-500" : undefined} />
+                  <span>{t(labelKey)}</span>
+                </SidebarMenuButton>
+                {errorCount > 0 ? (
+                  <SidebarMenuBadge className="bg-destructive text-destructive-foreground">
+                    {errorCount}
+                  </SidebarMenuBadge>
+                ) : null}
+              </SidebarMenuItem>
+            )
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
   )
 }
 
@@ -147,7 +152,7 @@ export function AppSidebar() {
             <SidebarGroupLabel>{t("nav.settings")}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {SETTINGS_NAV_ITEMS.map(item => (
+                {SETTINGS_NAV_ITEMS.map((item) => (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       asChild

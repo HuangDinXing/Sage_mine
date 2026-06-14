@@ -13,7 +13,7 @@ export const ProviderRequiredAlert = () => {
       <AlertCircle className="h-4 w-4" />
       <AlertDescription>
         {t.rich("providerRequiredAlert", {
-          link: chunks => (
+          link: (chunks) => (
             <Link className="underline" href="/settings/provider">
               {chunks}
             </Link>

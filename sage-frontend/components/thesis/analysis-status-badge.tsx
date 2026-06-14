@@ -49,7 +49,7 @@ export function AnalysisStatusBadge({
         disabled={isTriggering}
         size="sm"
         variant="outline"
-        onClick={e => handleClick(e, onTriggerAnalysis)}
+        onClick={(e) => handleClick(e, onTriggerAnalysis)}
       >
         {isTriggering ? (
           <>
@@ -76,7 +76,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={e => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewAnalysis)}
       >
         <Loader2 className="h-3 w-3 animate-spin" />
         {t("analyzing")}
@@ -91,7 +91,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={e => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewAnalysis)}
       >
         <CheckCircle2 className="h-3 w-3 text-green-600" />
         {t("viewAnalysis")}
@@ -106,7 +106,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={e => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewAnalysis)}
       >
         <AlertCircle className="h-3 w-3 text-red-600" />
         {t("failed")}
@@ -121,7 +121,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={e => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewAnalysis)}
       >
         <PauseCircle className="h-3 w-3 text-amber-500" />
         {t("paused")}
@@ -136,7 +136,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={e => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewAnalysis)}
       >
         <StopCircle className="h-3 w-3 text-slate-500" />
         {t("stopped")}

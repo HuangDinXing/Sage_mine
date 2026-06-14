@@ -33,12 +33,13 @@ const CROSSREF_PREFIX = /^(?:sec|fig|tbl|tab|eq|lst|thm|def):/u
 
 export const isCrossRefKey = (key: string): boolean => CROSSREF_PREFIX.test(key)
 
-const shouldSkip = (node: HastNode): boolean =>
-  node.tagName != null && SKIP_TAGS.has(node.tagName)
+const shouldSkip = (node: HastNode): boolean => node.tagName != null && SKIP_TAGS.has(node.tagName)
 
 const isKatex = (node: HastNode): boolean => {
   const cls = node.properties?.className
-  return Array.isArray(cls) && cls.some(name => typeof name === "string" && name.includes("katex"))
+  return (
+    Array.isArray(cls) && cls.some((name) => typeof name === "string" && name.includes("katex"))
+  )
 }
 
 const extractKeys = (group: string): string[] => {

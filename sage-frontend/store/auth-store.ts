@@ -29,7 +29,7 @@ const createInitialState = (): AuthState => ({
 
 export const useAuthStore = create<AuthStore>()(
   persist(
-    set => ({
+    (set) => ({
       ...createInitialState(),
       setAuth: (token, user) =>
         set({
@@ -38,8 +38,8 @@ export const useAuthStore = create<AuthStore>()(
           isAuthenticated: true,
         }),
       clearAuth: () => set(createInitialState()),
-      setUser: user => set({ user }),
-      updateToken: token => set({ token }),
+      setUser: (user) => set({ user }),
+      updateToken: (token) => set({ token }),
       setHasHydrated: (state: boolean) => set({ _hasHydrated: state }),
     }),
     {
@@ -49,7 +49,7 @@ export const useAuthStore = create<AuthStore>()(
         user,
         isAuthenticated,
       }),
-      onRehydrateStorage: () => state => {
+      onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true)
       },
     }

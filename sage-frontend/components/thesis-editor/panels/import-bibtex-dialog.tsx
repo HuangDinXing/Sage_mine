@@ -68,7 +68,7 @@ export function ImportBibtexDialog({
     async (trimmed: string) => {
       try {
         const { references, errorCount } = await parseBibtex(trimmed)
-        const seen = new Set(existingCiteKeys.map(key => key.trim()))
+        const seen = new Set(existingCiteKeys.map((key) => key.trim()))
         const drafts: Reference[] = []
         let duplicates = 0
         for (const reference of references) {
@@ -181,7 +181,7 @@ export function ImportBibtexDialog({
               className="min-h-[200px] font-mono text-xs"
               placeholder={t("bibtexPlaceholder")}
               value={text}
-              onChange={e => {
+              onChange={(e) => {
                 updateText(e.target.value)
               }}
             />

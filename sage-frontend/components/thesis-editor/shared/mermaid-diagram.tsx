@@ -124,7 +124,7 @@ export const MermaidDiagram = (props: { source: string; id: string }) => {
               ctx.drawImage(img, 0, 0)
 
               // 轉為 PNG Blob
-              canvas.toBlob(blob => {
+              canvas.toBlob((blob) => {
                 if (blob) {
                   const file = new File([blob], filename, { type: "image/png" })
                   resolve(file)

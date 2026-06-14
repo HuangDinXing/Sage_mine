@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 
-import { motion } from "motion/react"
 import { Loader2 } from "lucide-react"
+import { motion } from "motion/react"
 import { useTranslations } from "next-intl"
 
 import { useRouter } from "next/navigation"
@@ -73,7 +73,7 @@ export default function RegisterPage() {
     const passwordValidation = validatePassword(password)
     if (!passwordValidation.isValid) {
       newErrors.password = passwordValidation.errors
-        .map(key => tValidation(key))
+        .map((key) => tValidation(key))
         .join(tValidation("listSeparator"))
       hasErrors = true
     }
@@ -114,7 +114,7 @@ export default function RegisterPage() {
                   placeholder={t("usernamePlaceholder")}
                   type="text"
                   value={username}
-                  onChange={e => setUsername(e.target.value)}
+                  onChange={(e) => setUsername(e.target.value)}
                 />
                 {errors.username ? (
                   <p className="text-sm text-destructive">{errors.username}</p>
@@ -129,7 +129,7 @@ export default function RegisterPage() {
                   placeholder={t("registerEmailPlaceholder")}
                   type="email"
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={(e) => setEmail(e.target.value)}
                 />
                 {errors.email ? <p className="text-sm text-destructive">{errors.email}</p> : null}
               </div>
@@ -142,7 +142,7 @@ export default function RegisterPage() {
                   placeholder={t("passwordPlaceholder")}
                   type="password"
                   value={password}
-                  onChange={e => setPassword(e.target.value)}
+                  onChange={(e) => setPassword(e.target.value)}
                 />
                 {errors.password ? (
                   <p className="text-sm text-destructive">{errors.password}</p>
@@ -157,7 +157,7 @@ export default function RegisterPage() {
                   placeholder={t("confirmPasswordPlaceholder")}
                   type="password"
                   value={confirmPassword}
-                  onChange={e => setConfirmPassword(e.target.value)}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                 />
                 {errors.confirmPassword ? (
                   <p className="text-sm text-destructive">{errors.confirmPassword}</p>

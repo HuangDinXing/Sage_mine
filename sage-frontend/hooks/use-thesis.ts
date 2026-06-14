@@ -65,28 +65,28 @@ const persistThesis = async (
 function useThesisSetters(mutateThesis: MutateThesis) {
   const updateContent = useCallback(
     (value: Updater<string>) => {
-      mutateThesis(current => ({ ...current, content: resolve(value, current.content) }))
+      mutateThesis((current) => ({ ...current, content: resolve(value, current.content) }))
     },
     [mutateThesis]
   )
 
   const setTitle = useCallback(
     (value: Updater<string>) => {
-      mutateThesis(current => ({ ...current, title: resolve(value, current.title) }))
+      mutateThesis((current) => ({ ...current, title: resolve(value, current.title) }))
     },
     [mutateThesis]
   )
 
   const setAbstract = useCallback(
     (value: Updater<string>) => {
-      mutateThesis(current => ({ ...current, abstract: resolve(value, current.abstract) }))
+      mutateThesis((current) => ({ ...current, abstract: resolve(value, current.abstract) }))
     },
     [mutateThesis]
   )
 
   const setAcknowledgement = useCallback(
     (value: Updater<string>) => {
-      mutateThesis(current => ({
+      mutateThesis((current) => ({
         ...current,
         acknowledgement: resolve(value, current.acknowledgement),
       }))
@@ -96,42 +96,42 @@ function useThesisSetters(mutateThesis: MutateThesis) {
 
   const updateAuthors = useCallback(
     (value: Updater<Author[]>) => {
-      mutateThesis(current => ({ ...current, authors: resolve(value, current.authors) }))
+      mutateThesis((current) => ({ ...current, authors: resolve(value, current.authors) }))
     },
     [mutateThesis]
   )
 
   const removeAuthor = useCallback(
     (id: string) => {
-      updateAuthors(prev => prev.filter(author => author.id !== id))
+      updateAuthors((prev) => prev.filter((author) => author.id !== id))
     },
     [updateAuthors]
   )
 
   const updateKeywords = useCallback(
     (value: Updater<Keyword[]>) => {
-      mutateThesis(current => ({ ...current, keywords: resolve(value, current.keywords) }))
+      mutateThesis((current) => ({ ...current, keywords: resolve(value, current.keywords) }))
     },
     [mutateThesis]
   )
 
   const removeKeyword = useCallback(
     (id: string) => {
-      updateKeywords(prev => prev.filter(keyword => keyword.id !== id))
+      updateKeywords((prev) => prev.filter((keyword) => keyword.id !== id))
     },
     [updateKeywords]
   )
 
   const updateReferences = useCallback(
     (value: Updater<Reference[]>) => {
-      mutateThesis(current => ({ ...current, references: resolve(value, current.references) }))
+      mutateThesis((current) => ({ ...current, references: resolve(value, current.references) }))
     },
     [mutateThesis]
   )
 
   const removeReference = useCallback(
     (id: string) => {
-      updateReferences(prev => prev.filter(reference => reference.id !== id))
+      updateReferences((prev) => prev.filter((reference) => reference.id !== id))
     },
     [updateReferences]
   )
@@ -157,7 +157,7 @@ export function useThesis({ thesisId, autoSave = false }: UseThesisOperationsOpt
 
   const { saveStatus, lastSavedAt, hasUnsavedChanges, setSaveStatus, setHasUnsavedChanges } =
     useThesisStore(
-      useShallow(state => ({
+      useShallow((state) => ({
         saveStatus: state.saveStatus,
         lastSavedAt: state.lastSavedAt,
         hasUnsavedChanges: state.hasUnsavedChanges,
@@ -176,9 +176,9 @@ export function useThesis({ thesisId, autoSave = false }: UseThesisOperationsOpt
   // (depends only on queryClient/id) keeps the CodeMirror keymap from
   // rebuilding on every keystroke.
   const mutateThesis = useCallback<MutateThesis>(
-    updater => {
+    (updater) => {
       if (thesisId == null) return
-      queryClient.setQueryData<Thesis>(thesisKey(thesisId), current =>
+      queryClient.setQueryData<Thesis>(thesisKey(thesisId), (current) =>
         current == null ? current : updater(current)
       )
       setHasUnsavedChanges(true)
@@ -198,7 +198,9 @@ export function useThesis({ thesisId, autoSave = false }: UseThesisOperationsOpt
     (key: ThesisKey, before: Thesis, content: string, silent: boolean) => {
       if (queryClient.getQueryData<Thesis>(key) !== before) return
       if (!silent) {
-        queryClient.setQueryData<Thesis>(key, prev => (prev == null ? prev : { ...prev, content }))
+        queryClient.setQueryData<Thesis>(key, (prev) =>
+          prev == null ? prev : { ...prev, content }
+        )
       }
       setHasUnsavedChanges(false)
     },

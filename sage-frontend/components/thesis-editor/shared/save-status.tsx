@@ -9,9 +9,9 @@ import { useThesisStore } from "@/store"
 // button: the user should never have to think about saving.
 export function SaveStatus() {
   const t = useTranslations("thesisEditor.shared")
-  const saveStatus = useThesisStore(state => state.saveStatus)
-  const hasUnsavedChanges = useThesisStore(state => state.hasUnsavedChanges)
-  const lastSavedAt = useThesisStore(state => state.lastSavedAt)
+  const saveStatus = useThesisStore((state) => state.saveStatus)
+  const hasUnsavedChanges = useThesisStore((state) => state.hasUnsavedChanges)
+  const lastSavedAt = useThesisStore((state) => state.lastSavedAt)
 
   if (saveStatus === "saving") {
     return (

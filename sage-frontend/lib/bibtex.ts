@@ -31,13 +31,13 @@ const isString = (value: string | Name): value is string => typeof value === "st
 
 const formatCreators = (names: Name[]): string | undefined => {
   const parts = names
-    .map(name => {
+    .map((name) => {
       if (name.name != null && name.name.length > 0) return name.name
       const last = [name.prefix, name.lastName].filter(Boolean).join(" ")
       const lastFirst = [last, name.firstName].filter(Boolean).join(", ")
       return [lastFirst, name.suffix].filter(Boolean).join(", ")
     })
-    .filter(part => part.length > 0)
+    .filter((part) => part.length > 0)
   return parts.length > 0 ? parts.join(" and ") : undefined
 }
 
@@ -72,7 +72,7 @@ export async function parseBibtex(input: string): Promise<ParsedBibtex> {
   // commands are still resolved to plain unicode.
   const bib = parse(input, { sentenceCase: false })
 
-  const references = bib.entries.map<ReferenceCreate>(entry => {
+  const references = bib.entries.map<ReferenceCreate>((entry) => {
     const { fields } = entry
     return {
       entry_type: mapEntryType(entry.type),

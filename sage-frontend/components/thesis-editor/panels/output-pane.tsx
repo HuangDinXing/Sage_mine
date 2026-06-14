@@ -32,7 +32,7 @@ const LANGUAGE_OPTIONS = ["zh-TW", "en"] as const
 type SettingsFields = ThesisSettingsUpdate
 
 const pickOption = <T extends string>(value: string, options: readonly T[], fallback: T): T =>
-  options.find(option => option === value) ?? fallback
+  options.find((option) => option === value) ?? fallback
 
 const settingsFieldsFrom = (settings: ThesisSettings | undefined): SettingsFields => ({
   template_name: pickOption(settings?.template_name ?? "", TEMPLATE_OPTIONS, "thesis"),
@@ -47,7 +47,7 @@ export function OutputPane() {
   const tToasts = useTranslations("toasts")
   const { thesis } = useThesisDataContext()
   const { updateThesisSettings } = useThesisApi()
-  const setSaveStatus = useThesisStore(state => state.setSaveStatus)
+  const setSaveStatus = useThesisStore((state) => state.setSaveStatus)
   const { toast } = useToast()
 
   const settings = thesis?.thesis_settings
@@ -100,7 +100,7 @@ export function OutputPane() {
         </FieldContent>
         <Select
           value={fields.template_name}
-          onValueChange={value => {
+          onValueChange={(value) => {
             commitField("template_name", value)
           }}
         >
@@ -123,7 +123,7 @@ export function OutputPane() {
         </FieldContent>
         <Select
           value={fields.csl_style}
-          onValueChange={value => {
+          onValueChange={(value) => {
             commitField("csl_style", value)
           }}
         >
@@ -147,7 +147,7 @@ export function OutputPane() {
         </FieldContent>
         <Select
           value={fields.language}
-          onValueChange={value => {
+          onValueChange={(value) => {
             commitField("language", value)
           }}
         >

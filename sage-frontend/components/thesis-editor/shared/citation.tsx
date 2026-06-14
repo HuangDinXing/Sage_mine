@@ -25,7 +25,7 @@ interface CitationProps {
 
 const fullLabel = (ref: Reference): string =>
   [ref.author, ref.title, ref.journal, ref.year]
-    .filter(value => value != null && String(value).trim() !== "")
+    .filter((value) => value != null && String(value).trim() !== "")
     .join(". ")
 
 // Interleave nodes with a string separator: [a, b] -> [a, sep, b].
@@ -51,14 +51,22 @@ const scrollToAnchor = (event: MouseEvent<HTMLAnchorElement>, id: string): void 
 // pandoc-crossref reference: renders the localised, numbered label (e.g.
 // "fig. 3" / "第 4.6 節") as an in-preview anchor link. Falls back to the raw
 // label when the target has no number (e.g. an unresolved key).
-const CrossRef = ({ id, crossRef, labels }: { id: string; crossRef: CrossRefMap; labels: CrossRefLabels }) => {
+const CrossRef = ({
+  id,
+  crossRef,
+  labels,
+}: {
+  id: string
+  crossRef: CrossRefMap
+  labels: CrossRefLabels
+}) => {
   const target = crossRef.get(id)
   const text = target ? labels.ref[target.kind](target.number) : id
   return (
     <a
       className="text-primary no-underline hover:underline"
       href={`#${id}`}
-      onClick={event => scrollToAnchor(event, id)}
+      onClick={(event) => scrollToAnchor(event, id)}
     >
       {text}
     </a>
@@ -77,19 +85,30 @@ interface NumericProps {
 // bracketed "[1, 3]" for ieee/apa-numeric, superscript "1,3" for nature.
 const NumericCitation = ({ keys, refMap, numbers, style, notFoundLabel }: NumericProps) => {
   const resolved = keys
-    .map(key => ({ key, num: numbers.get(key), ref: refMap.get(key) }))
-    .filter((entry): entry is { key: string; num: number; ref: Reference | undefined } => entry.num != null)
+    .map((key) => ({ key, num: numbers.get(key), ref: refMap.get(key) }))
+    .filter(
+      (entry): entry is { key: string; num: number; ref: Reference | undefined } =>
+        entry.num != null
+    )
     .sort((a, b) => a.num - b.num)
 
-  const missing = keys.filter(key => !numbers.has(key))
+  const missing = keys.filter((key) => !numbers.has(key))
 
-  const numberNodes: ReactNode[] = resolved.map(entry => (
-    <span key={`n-${entry.key}`} className="cursor-help" title={entry.ref ? fullLabel(entry.ref) : undefined}>
+  const numberNodes: ReactNode[] = resolved.map((entry) => (
+    <span
+      key={`n-${entry.key}`}
+      className="cursor-help"
+      title={entry.ref ? fullLabel(entry.ref) : undefined}
+    >
       {entry.num}
     </span>
   ))
-  const missingNodes: ReactNode[] = missing.map(key => (
-    <span key={`m-${key}`} className="text-destructive underline decoration-dotted" title={notFoundLabel}>
+  const missingNodes: ReactNode[] = missing.map((key) => (
+    <span
+      key={`m-${key}`}
+      className="text-destructive underline decoration-dotted"
+      title={notFoundLabel}
+    >
       ?
     </span>
   ))
@@ -100,11 +119,7 @@ const NumericCitation = ({ keys, refMap, numbers, style, notFoundLabel }: Numeri
   if (isSuperscript) {
     return <sup className="citation">{parts}</sup>
   }
-  return (
-    <span className="citation text-primary">
-      [{parts}]
-    </span>
-  )
+  return <span className="citation text-primary">[{parts}]</span>
 }
 
 /**
@@ -118,7 +133,7 @@ export const Citation = ({ citeKeys, refMap, numbers, style, crossRef, labels }:
   if (keys.length === 0) return null
 
   const crossRefKeys = keys.filter(isCrossRefKey)
-  const bibKeys = keys.filter(key => !isCrossRefKey(key))
+  const bibKeys = keys.filter((key) => !isCrossRefKey(key))
 
   return (
     <>

@@ -88,10 +88,10 @@ export const ImageLightbox = ({
   const date = formatDate(image)
 
   return (
-    <Dialog open={isOpen} onOpenChange={open => !open && onIndexChange(null)}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onIndexChange(null)}>
       <DialogContent
         className="flex h-[90vh] w-[95vw] max-w-5xl flex-col gap-0 p-0"
-        onKeyDown={e => {
+        onKeyDown={(e) => {
           if (e.key === "ArrowLeft") goPrev()
           else if (e.key === "ArrowRight") goNext()
         }}
@@ -159,7 +159,7 @@ export const ImageLightbox = ({
                   disabled={zoom <= MIN_ZOOM}
                   size="icon"
                   variant="ghost"
-                  onClick={() => setZoom(z => Math.max(MIN_ZOOM, z - ZOOM_STEP))}
+                  onClick={() => setZoom((z) => Math.max(MIN_ZOOM, z - ZOOM_STEP))}
                 >
                   <ZoomOut className="h-4 w-4" />
                 </Button>
@@ -181,7 +181,7 @@ export const ImageLightbox = ({
                   disabled={zoom >= MAX_ZOOM}
                   size="icon"
                   variant="ghost"
-                  onClick={() => setZoom(z => Math.min(MAX_ZOOM, z + ZOOM_STEP))}
+                  onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + ZOOM_STEP))}
                 >
                   <ZoomIn className="h-4 w-4" />
                 </Button>

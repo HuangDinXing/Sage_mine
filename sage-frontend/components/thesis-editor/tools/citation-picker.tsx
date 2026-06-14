@@ -7,7 +7,6 @@ import { useTranslations } from "next-intl"
 
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-
 import type { Reference } from "@/types/models"
 
 interface CitationPickerProps {
@@ -25,7 +24,7 @@ export function CitationPicker({ trigger, references, onSelect }: CitationPicker
     if (!search.trim()) return references
     const query = search.toLowerCase()
     return references.filter(
-      ref =>
+      (ref) =>
         ref.cite_key.toLowerCase().includes(query) ||
         (ref.title?.toLowerCase().includes(query) ?? false) ||
         (ref.author?.toLowerCase().includes(query) ?? false)
@@ -43,14 +42,14 @@ export function CitationPicker({ trigger, references, onSelect }: CitationPicker
       <PopoverTrigger asChild>
         <div className="inline-flex">{trigger}</div>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-0" onWheel={e => e.stopPropagation()}>
+      <PopoverContent align="start" className="w-80 p-0" onWheel={(e) => e.stopPropagation()}>
         <div className="flex items-center border-b px-3 py-2">
           <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
           <Input
             className="h-auto border-0 bg-transparent p-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
             placeholder={t("searchReferencesPlaceholder")}
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
           />
         </div>
         <div className="max-h-64 overflow-y-auto overscroll-contain">
@@ -59,7 +58,7 @@ export function CitationPicker({ trigger, references, onSelect }: CitationPicker
               {references.length === 0 ? t("noReferencesYet") : t("noMatchingReferences")}
             </div>
           ) : (
-            filteredReferences.map(ref => (
+            filteredReferences.map((ref) => (
               <button
                 key={ref.id}
                 className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-muted/50"

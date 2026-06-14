@@ -92,7 +92,7 @@ const ApiKeyField = ({
                 ? t("apiKeyPlaceholder")
                 : maskedApiKey
             }
-            onChange={e => setApiKey(e.target.value)}
+            onChange={(e) => setApiKey(e.target.value)}
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
@@ -143,7 +143,7 @@ const EndpointField = ({
             id="endpoint"
             placeholder="http://localhost:11434"
             value={endpoint}
-            onChange={e => setEndpoint(e.target.value)}
+            onChange={(e) => setEndpoint(e.target.value)}
           />
         </InputGroup>
         <FetchModelsButton
@@ -181,7 +181,7 @@ const ModelSelect = ({
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {models.map(m => (
+        {models.map((m) => (
           <SelectItem key={m.name} value={m.name}>
             {m.name}
           </SelectItem>
@@ -246,7 +246,7 @@ export function ProviderSection({
         </FieldContent>
         <Select
           value={provider}
-          onValueChange={v => {
+          onValueChange={(v) => {
             if (isLLMProvider(v)) {
               setProvider(v)
             }
@@ -256,7 +256,7 @@ export function ProviderSection({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {PROVIDER_OPTIONS.map(p => (
+            {PROVIDER_OPTIONS.map((p) => (
               <SelectItem key={p} value={p}>
                 {PROVIDER_LABELS[p]}
               </SelectItem>

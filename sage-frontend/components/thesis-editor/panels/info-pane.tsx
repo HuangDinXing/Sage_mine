@@ -54,8 +54,8 @@ const useSyncValidationErrors = (type: string, messages: string[]) => {
   useEffect(() => {
     clearErrors(type)
     if (serialized.length > 0) {
-      const others = useValidationStore.getState().errors.filter(e => e.type !== type)
-      setErrors([...others, ...serialized.split("\n").map(message => ({ type, message }))])
+      const others = useValidationStore.getState().errors.filter((e) => e.type !== type)
+      setErrors([...others, ...serialized.split("\n").map((message) => ({ type, message }))])
     }
   }, [type, serialized, setErrors, clearErrors])
 }
@@ -110,7 +110,7 @@ function BasicsSection() {
           id="thesis-title"
           placeholder={tMeta("titlePlaceholder")}
           value={title}
-          onChange={e => {
+          onChange={(e) => {
             setTitle(e.target.value)
           }}
         />
@@ -126,7 +126,7 @@ function BasicsSection() {
           placeholder={tMeta("abstractPlaceholder")}
           rows={6}
           value={thesis.abstract}
-          onChange={e => {
+          onChange={(e) => {
             setAbstract(e.target.value)
             resizeTextarea(e.currentTarget)
           }}
@@ -142,7 +142,7 @@ function BasicsSection() {
           placeholder={tMeta("acknowledgementPlaceholder")}
           rows={6}
           value={thesis.acknowledgement}
-          onChange={e => {
+          onChange={(e) => {
             setAcknowledgement(e.target.value)
             resizeTextarea(e.currentTarget)
           }}
@@ -188,8 +188,8 @@ function AuthorsSection() {
 
   const updateAuthorField = useCallback(
     (id: string, field: "name" | "email", value: string) => {
-      updateAuthors(prev =>
-        prev.map(author => (author.id === id ? { ...author, [field]: value } : author))
+      updateAuthors((prev) =>
+        prev.map((author) => (author.id === id ? { ...author, [field]: value } : author))
       )
     },
     [updateAuthors]
@@ -215,7 +215,7 @@ function AuthorsSection() {
             className="flex-1"
             placeholder={tMeta("authorNamePlaceholder")}
             value={author.name}
-            onChange={e => {
+            onChange={(e) => {
               updateAuthorField(author.id, "name", e.target.value)
             }}
           />
@@ -226,7 +226,7 @@ function AuthorsSection() {
             placeholder={tMeta("authorEmailPlaceholder")}
             type="email"
             value={email}
-            onChange={e => {
+            onChange={(e) => {
               updateAuthorField(author.id, "email", e.target.value)
             }}
           />
@@ -258,14 +258,14 @@ function AuthorsSection() {
       ) : (
         <DraggableList
           className="space-y-2"
-          getItemId={author => author.id}
+          getItemId={(author) => author.id}
           items={authors}
           renderItem={renderAuthorRow}
           onItemsReorder={updateAuthors}
         />
       )}
       {authorErrors.length > 0 ? (
-        <FieldError errors={authorErrors.map(message => ({ message }))} />
+        <FieldError errors={authorErrors.map((message) => ({ message }))} />
       ) : null}
 
       <Field orientation="horizontal">
@@ -288,7 +288,7 @@ function KeywordsSection() {
   const commitDraft = useCallback(() => {
     const name = draft.trim()
     if (thesis == null || name.length === 0) return
-    if (!keywords.some(keyword => keyword.name === name)) {
+    if (!keywords.some((keyword) => keyword.name === name)) {
       updateKeywords([...keywords, createFullKeyword(name, thesis.id)])
     }
     setDraft("")
@@ -301,7 +301,7 @@ function KeywordsSection() {
 
       {keywords.length > 0 ? (
         <div className="flex flex-wrap gap-2">
-          {keywords.map(keyword => (
+          {keywords.map((keyword) => (
             <Badge key={keyword.id} className="gap-1 pr-1 text-sm font-normal" variant="secondary">
               {keyword.name}
               <button
@@ -322,10 +322,10 @@ function KeywordsSection() {
       <Input
         placeholder={tMeta("keywordsInputPlaceholder")}
         value={draft}
-        onChange={e => {
+        onChange={(e) => {
           setDraft(e.target.value)
         }}
-        onKeyDown={e => {
+        onKeyDown={(e) => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing) {
             e.preventDefault()
             commitDraft()
@@ -360,7 +360,7 @@ function PublicationSection() {
   const tToasts = useTranslations("toasts")
   const { thesis } = useThesisDataContext()
   const { updateThesisMetadata } = useThesisApi()
-  const setSaveStatus = useThesisStore(state => state.setSaveStatus)
+  const setSaveStatus = useThesisStore((state) => state.setSaveStatus)
   const { toast } = useToast()
 
   const metadata = thesis?.thesis_metadata
@@ -427,7 +427,7 @@ function PublicationSection() {
           onBlur={() => {
             persist(fields).catch(() => {})
           }}
-          onChange={e => {
+          onChange={(e) => {
             setField("advisor", e.target.value)
           }}
         />
@@ -443,7 +443,7 @@ function PublicationSection() {
           onBlur={() => {
             persist(fields).catch(() => {})
           }}
-          onChange={e => {
+          onChange={(e) => {
             setField("doi", e.target.value)
           }}
         />
@@ -461,7 +461,7 @@ function PublicationSection() {
             onBlur={() => {
               persist(fields).catch(() => {})
             }}
-            onChange={e => {
+            onChange={(e) => {
               setField("defense_year", e.target.value)
             }}
           />
@@ -472,7 +472,7 @@ function PublicationSection() {
           label={t("defenseMonthLabel")}
           value={fields.defense_month}
           values={MONTH_VALUES}
-          onCommit={value => {
+          onCommit={(value) => {
             commitField("defense_month", value)
           }}
         />
@@ -482,7 +482,7 @@ function PublicationSection() {
           label={t("defenseDayLabel")}
           value={fields.defense_day}
           values={DAY_VALUES}
-          onCommit={value => {
+          onCommit={(value) => {
             commitField("defense_day", value)
           }}
         />
@@ -508,7 +508,7 @@ const DatePartSelect = ({
     <FieldLabel htmlFor={id}>{label}</FieldLabel>
     <Select
       value={value.length > 0 ? value : undefined}
-      onValueChange={selected => {
+      onValueChange={(selected) => {
         onCommit(selected === CLEAR_VALUE ? "" : selected)
       }}
     >
@@ -517,7 +517,7 @@ const DatePartSelect = ({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={CLEAR_VALUE}>—</SelectItem>
-        {values.map(option => (
+        {values.map((option) => (
           <SelectItem key={option} value={option}>
             {option}
           </SelectItem>
