@@ -542,14 +542,14 @@ export default [
   },
   // API routes
   {
-    files: ["app/api/**/*"],
+    files: ["src/app/api/**/*"],
     rules: {
       "import/no-anonymous-default-export": "off",
     },
   },
   // Component files with specific relaxed rules
   {
-    files: ["components/**/*", "app/**/*.tsx"],
+    files: ["src/components/**/*", "src/app/**/*.tsx"],
     rules: {
       "@typescript-eslint/strict-boolean-expressions": "off", // Common in React components
       "max-statements": ["warn", 30], // React components can be longer
