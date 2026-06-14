@@ -39,7 +39,8 @@ export function AnalysisStatusBadge({
   }
 
   // If there's no review task yet, allow starting analysis.
-  if (reviewTask === undefined) {
+  // 後端對未分析的論文會回傳 review_task: null，需一併涵蓋 null 與 undefined。
+  if (reviewTask == null) {
     const isTriggering = triggeringThesisId === thesisId
 
     return (
