@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { ChevronDown, ChevronRight, Plus, Search, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl"
@@ -176,27 +176,32 @@ export function ReferencesPane() {
     [references, query]
   )
 
+  // Stable, id-based handlers so each memoized row keeps a constant prop set —
+  // editing or expanding one reference no longer re-renders the whole list.
+  const toggleRow = useCallback((id: string) => {
+    setExpandedId((current) => (current === id ? null : id))
+  }, [])
+
+  const removeRow = useCallback(
+    (id: string) => {
+      setExpandedId((current) => (current === id ? null : current))
+      removeReference(id)
+    },
+    [removeReference]
+  )
+
   const renderRow = useCallback(
     (reference: Reference) => (
       <ReferenceRow
         expanded={expandedId === reference.id}
         reference={reference}
-        onCommitCiteKey={() => {
-          commitCiteKey(reference)
-        }}
-        onFieldChange={(field, value) => {
-          updateField(reference.id, field, value)
-        }}
-        onRemove={() => {
-          if (expandedId === reference.id) setExpandedId(null)
-          removeReference(reference.id)
-        }}
-        onToggle={() => {
-          setExpandedId((current) => (current === reference.id ? null : reference.id))
-        }}
+        onCommitCiteKey={commitCiteKey}
+        onFieldChange={updateField}
+        onRemove={removeRow}
+        onToggle={toggleRow}
       />
     ),
-    [expandedId, commitCiteKey, updateField, removeReference]
+    [expandedId, commitCiteKey, updateField, removeRow, toggleRow]
   )
 
   return (
@@ -258,13 +263,16 @@ export function ReferencesPane() {
 interface ReferenceRowProps {
   reference: Reference
   expanded: boolean
-  onToggle: () => void
-  onRemove: () => void
-  onFieldChange: (field: keyof Reference, value: string | number | undefined) => void
-  onCommitCiteKey: () => void
+  onToggle: (id: string) => void
+  onRemove: (id: string) => void
+  onFieldChange: (id: string, field: keyof Reference, value: string | number | undefined) => void
+  onCommitCiteKey: (reference: Reference) => void
 }
 
-function ReferenceRow({
+// Memoized: the parent passes stable id-based handlers, so a row only re-renders
+// when its own reference or expanded state changes — not when a sibling is
+// edited or the list re-renders.
+const ReferenceRow = memo(function ReferenceRow({
   reference,
   expanded,
   onToggle,
@@ -283,7 +291,9 @@ function ReferenceRow({
         <button
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
           type="button"
-          onClick={onToggle}
+          onClick={() => {
+            onToggle(reference.id)
+          }}
         >
           {expanded ? (
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -308,7 +318,9 @@ function ReferenceRow({
           size="icon"
           title={t("removeReference")}
           variant="ghost"
-          onClick={onRemove}
+          onClick={() => {
+            onRemove(reference.id)
+          }}
         >
           <Trash2 className="h-4 w-4" />
           <span className="sr-only">{t("removeReference")}</span>
@@ -318,19 +330,26 @@ function ReferenceRow({
       {expanded ? (
         <ReferenceEditor
           reference={reference}
-          onCommitCiteKey={onCommitCiteKey}
-          onFieldChange={onFieldChange}
+          onCommitCiteKey={() => {
+            onCommitCiteKey(reference)
+          }}
+          onFieldChange={(field, value) => {
+            onFieldChange(reference.id, field, value)
+          }}
         />
       ) : null}
     </div>
   )
+})
+
+interface ReferenceEditorProps {
+  reference: Reference
+  // Bound to the row's id by the parent, so the editor stays field/value-based.
+  onFieldChange: (field: keyof Reference, value: string | number | undefined) => void
+  onCommitCiteKey: () => void
 }
 
-function ReferenceEditor({
-  reference,
-  onFieldChange,
-  onCommitCiteKey,
-}: Pick<ReferenceRowProps, "reference" | "onFieldChange" | "onCommitCiteKey">) {
+function ReferenceEditor({ reference, onFieldChange, onCommitCiteKey }: ReferenceEditorProps) {
   const t = useTranslations(METADATA_NS)
   const typeFields = TYPE_FIELDS.get(reference.entry_type) ?? []
 

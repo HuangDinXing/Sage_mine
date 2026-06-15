@@ -71,8 +71,8 @@ export function ThesisList() {
               {displayedList.map((thesis: Thesis) => (
                 <ThesisCard
                   key={thesis.id}
+                  isTriggering={triggeringThesisId === thesis.id}
                   thesis={thesis}
-                  triggeringThesisId={triggeringThesisId}
                   onDelete={openDeleteDialog}
                   onTriggerAnalysis={handleTriggerAnalysis}
                   onViewAnalysis={handleViewAnalysis}

@@ -13,7 +13,8 @@ import { MetadataPane } from "@/features/thesis-editor/components/panels/metadat
 import { ThesisPreview } from "@/features/thesis-editor/components/preview"
 import {
   ThesisEditorProvider,
-  useThesisDataContext,
+  useThesisActions,
+  useThesisData,
 } from "@/features/thesis-editor/components/providers"
 import { ErrorState, LoadingState, TabTransition } from "@/features/thesis-editor/components/shared"
 import type { EditorPane, SideView } from "@/features/thesis-editor/components/types"
@@ -47,7 +48,8 @@ const SideViewContent = ({ view, thesis }: { view: SideView; thesis: Thesis }) =
 
 function ThesisEditorContent() {
   const t = useTranslations("thesisEditor.shared")
-  const { thesis, isLoading, error, handleSave } = useThesisDataContext()
+  const { thesis, isLoading, error } = useThesisData()
+  const { handleSave } = useThesisActions()
   const { sideView, pane } = useEditorTabs()
   const isMobile = useIsMobile()
 
@@ -75,7 +77,7 @@ function ThesisEditorContent() {
   // Navigation lives in the shared AppSidebar rail (see app/thesis/[id]/page).
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <TopBar />
+      <TopBar title={thesis.title} />
 
       <div className="flex min-h-0 flex-1 p-2 pt-0">
         <Workspace isMobile={isMobile} pane={pane} sideView={sideView} thesis={thesis} />

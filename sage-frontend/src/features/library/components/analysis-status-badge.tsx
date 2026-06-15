@@ -18,7 +18,7 @@ export interface AnalysisStatusBadgeProps {
   onTriggerAnalysis: (id: string) => void
   onViewAnalysis: (id: string) => void
   thesisId: string
-  triggeringThesisId: string | null
+  isTriggering: boolean
 }
 
 export function AnalysisStatusBadge({
@@ -26,7 +26,7 @@ export function AnalysisStatusBadge({
   onTriggerAnalysis,
   onViewAnalysis,
   thesisId,
-  triggeringThesisId,
+  isTriggering,
 }: AnalysisStatusBadgeProps) {
   const t = useTranslations("home")
   const baseClass = "h-7 gap-1 text-xs"
@@ -41,8 +41,6 @@ export function AnalysisStatusBadge({
   // If there's no review task yet, allow starting analysis.
   // 後端對未分析的論文會回傳 review_task: null，需一併涵蓋 null 與 undefined。
   if (reviewTask == null) {
-    const isTriggering = triggeringThesisId === thesisId
-
     return (
       <Button
         aria-label={isTriggering ? t("analyzing") : t("startAnalysis")}

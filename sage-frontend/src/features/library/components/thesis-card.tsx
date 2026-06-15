@@ -30,7 +30,9 @@ export interface ThesisCardProps {
   onTriggerAnalysis: (id: string) => void
   onViewAnalysis: (id: string) => void
   thesis: Thesis
-  triggeringThesisId: string | null
+  // Pre-computed per card (not the shared triggeringThesisId) so that starting
+  // an analysis only re-renders the affected card, not the whole list.
+  isTriggering: boolean
 }
 
 const ThesisCardComponent = ({
@@ -38,7 +40,7 @@ const ThesisCardComponent = ({
   onTriggerAnalysis,
   onViewAnalysis,
   thesis,
-  triggeringThesisId,
+  isTriggering,
 }: ThesisCardProps) => {
   const t = useTranslations("home")
 
@@ -62,7 +64,7 @@ const ThesisCardComponent = ({
         />
       </div>
 
-      {triggeringThesisId === thesis.id && (
+      {isTriggering && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -140,9 +142,9 @@ const ThesisCardComponent = ({
         </span>
         <div className="relative z-[5] shrink-0">
           <AnalysisStatusBadge
+            isTriggering={isTriggering}
             reviewTask={thesis.review_task}
             thesisId={thesis.id}
-            triggeringThesisId={triggeringThesisId}
             onTriggerAnalysis={onTriggerAnalysis}
             onViewAnalysis={onViewAnalysis}
           />

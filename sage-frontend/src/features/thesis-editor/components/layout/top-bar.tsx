@@ -8,13 +8,14 @@ import {
   PanelRightOpen,
   Pencil,
 } from "lucide-react"
+import { memo } from "react"
+
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
 import { SaveStatus } from "@/features/thesis-editor/components/shared/save-status"
 import type { SideView } from "@/features/thesis-editor/components/types"
 import { isSideView } from "@/features/thesis-editor/components/types"
@@ -32,11 +33,17 @@ const viewTabs: ViewTabConfig[] = [
   { value: "chat", icon: MessageSquare, labelKey: "tabChat" },
 ]
 
+interface TopBarProps {
+  title: string
+}
+
 // Minimal top bar: document identity + save state on the left, view
 // switching on the right. Everything else lives in the icon rail.
-export function TopBar() {
+// Memoized + title passed as a prop (not pulled from the per-keystroke thesis
+// context) so editing the body doesn't re-render the bar; SaveStatus keeps its
+// own store subscription and still updates independently.
+function TopBarBase({ title }: TopBarProps) {
   const t = useTranslations("thesisEditor.shared")
-  const { thesis } = useThesisDataContext()
   const { sideView, setSideView } = useEditorTabs()
 
   const isPanelOpen = sideView !== "off"
@@ -45,8 +52,8 @@ export function TopBar() {
     <header className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 md:flex-nowrap">
       <div className="flex min-w-0 flex-1 items-center gap-2">
         <SidebarTrigger className="-ml-1 shrink-0" />
-        <h1 className="truncate text-sm font-medium" title={thesis?.title ?? ""}>
-          {thesis?.title ?? ""}
+        <h1 className="truncate text-sm font-medium" title={title}>
+          {title}
         </h1>
         <SaveStatus />
       </div>
@@ -103,3 +110,5 @@ export function TopBar() {
     </header>
   )
 }
+
+export const TopBar = memo(TopBarBase)

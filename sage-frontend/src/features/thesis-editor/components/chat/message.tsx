@@ -1,5 +1,6 @@
 "use client"
 
+import { memo } from "react"
 import { useMemo } from "react"
 
 import { Markdown } from "@/features/thesis-editor/components/shared/markdown"
@@ -10,7 +11,9 @@ interface MessageProps {
   type: "user" | "assistant"
 }
 
-export const Message = ({ content, type }: MessageProps) => {
+// Memoized so that streaming a reply (only the last message's content grows)
+// doesn't re-run every earlier message in the log on each chunk.
+const MessageBase = ({ content, type }: MessageProps) => {
   if (content === "") return null
 
   if (type === "user") {
@@ -19,6 +22,8 @@ export const Message = ({ content, type }: MessageProps) => {
 
   return <AssistantMessage content={content} />
 }
+
+export const Message = memo(MessageBase)
 
 const UserMessage = ({ content }: { content: string }) => (
   <div className="flex justify-end">

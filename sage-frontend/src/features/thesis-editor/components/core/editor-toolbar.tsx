@@ -12,16 +12,18 @@ import {
   ListOrdered,
   Table,
 } from "lucide-react"
+import { memo } from "react"
+
 import { useTranslations } from "next-intl"
 
 import { ActionButton } from "@/components/shared/action-button"
 import type { CodeMirrorEditorRef } from "@/features/thesis-editor/components/core/code-mirror-editor"
-import { useThesisDataContext } from "@/features/thesis-editor/components/providers"
 import { CitationPicker } from "@/features/thesis-editor/components/tools/citation-picker"
 import { KeyboardShortcutsHelp } from "@/features/thesis-editor/components/tools/keyboard-shortcuts-help"
 import { LatexEditor } from "@/features/thesis-editor/components/tools/latex-editor"
 import { TableEditor } from "@/features/thesis-editor/components/tools/table-editor"
 import type { InsertOptions } from "@/features/thesis-editor/hooks/thesis/use-editor-commands"
+import type { Reference } from "@/types"
 
 interface ToolbarAction {
   icon: React.ComponentType<{ className?: string }>
@@ -43,12 +45,14 @@ const TOOLBAR_ACTIONS: readonly ToolbarAction[] = [
 
 interface EditorToolbarProps {
   editorRef: React.RefObject<CodeMirrorEditorRef | null>
+  references: Reference[]
 }
 
-export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => {
+// Memoized so it stays put while the user types: its props (a stable editorRef
+// and the preserved references array) don't change per keystroke, even though
+// its parent re-renders to feed the new content to CodeMirror.
+const EditorToolbarBase = ({ editorRef, references }: EditorToolbarProps) => {
   const t = useTranslations("thesisEditor.tools")
-  const { thesis } = useThesisDataContext()
-  const references = thesis?.references ?? []
 
   return (
     <div className="flex items-center justify-between border-b bg-background px-3 py-2">
@@ -100,3 +104,5 @@ export const EditorToolbar = ({ editorRef }: EditorToolbarProps) => {
     </div>
   )
 }
+
+export const EditorToolbar = memo(EditorToolbarBase)
