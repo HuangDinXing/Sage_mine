@@ -40,7 +40,7 @@ setuptools>=70.0.0  # Required for Python 3.13 compat (pkgutil.ImpImporter remov
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.3.0
-python-multipart>=0.0.18
+python-multipart>=0.0.32
 
 # File handling
 aiofiles==24.1.0
