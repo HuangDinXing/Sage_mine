@@ -31,14 +31,12 @@ export function AnalysisStatusBadge({
   const t = useTranslations("home")
   const baseClass = "h-7 gap-1 text-xs"
 
-  // Helper to stop propagation and prevent default on click handlers
   function handleClick(e: React.MouseEvent, cb?: (id: string) => void) {
     e.preventDefault()
     e.stopPropagation()
     if (cb !== undefined) cb(thesisId)
   }
 
-  // If there's no review task yet, allow starting analysis.
   // 後端對未分析的論文會回傳 review_task: null，需一併涵蓋 null 與 undefined。
   if (reviewTask == null) {
     return (

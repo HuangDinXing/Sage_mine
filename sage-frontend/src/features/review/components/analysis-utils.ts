@@ -427,7 +427,7 @@ const OVERALL_LABEL = "整體"
 // eslint-disable-next-line no-magic-numbers -- fixed worksheet column widths (layout data)
 const METRICS_COLUMN_WIDTHS = [30, 14, 10, 8, 8, 14, 22]
 
-// 統計指標 sheet 只剩單一彙總表（類別×來源＋整體），由 buildSummarySection 依序寫入，
+// 統計指標 sheet 為單一彙總表（類別×來源＋整體），由 buildSummarySection 依序寫入，
 // 無跨段 row 依賴，故不需預先計算列範圍。
 const SPACER_ROWS = 1
 

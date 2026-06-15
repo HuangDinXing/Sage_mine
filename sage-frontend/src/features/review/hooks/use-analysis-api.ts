@@ -10,7 +10,6 @@ const PROCESSING_POLL_INTERVAL_MS = 3000
 export function useAnalysisApi() {
   const queryClient = useQueryClient()
 
-  // Query for analysis result by thesis ID
   const useGetAnalysisResult = (thesisId: string) =>
     useQuery({
       queryKey: ["analysis", thesisId],
@@ -26,7 +25,6 @@ export function useAnalysisApi() {
       },
     })
 
-  // Trigger analysis mutation
   const triggerAnalysisMutation = useMutation({
     mutationFn: async (thesisId: string) =>
       await sendApiRequest<ReviewTaskResult>(
@@ -74,7 +72,6 @@ export function useAnalysisApi() {
     retry: false,
   })
 
-  // Delete analysis result mutation
   const deleteAnalysisMutation = useMutation({
     mutationFn: async (thesisId: string) =>
       await sendApiRequest<null>(
@@ -93,16 +90,13 @@ export function useAnalysisApi() {
   })
 
   return {
-    // Data queries
     useGetAnalysisResult,
 
-    // Loading states
     isTriggeringAnalysis: triggerAnalysisMutation.isPending,
     isStoppingAnalysis: stopAnalysisMutation.isPending,
     isPausingAnalysis: pauseAnalysisMutation.isPending,
     isDeletingAnalysis: deleteAnalysisMutation.isPending,
 
-    // Raw mutations
     triggerAnalysisMutation,
     stopAnalysisMutation,
     pauseAnalysisMutation,

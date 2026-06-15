@@ -19,7 +19,6 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { renderLatex } from "@/features/thesis-editor/lib/latex-renderer"
 
-// Import KaTeX CSS
 import "katex/dist/katex.min.css"
 
 interface LatexEditorProps {
@@ -44,7 +43,7 @@ export function LatexEditor({
   const [error, setError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<string>("inline")
 
-  // Use controlled open state if provided, otherwise use internal state
+  // Supports both controlled and uncontrolled open state.
   const open = controlledOpen ?? internalOpen
   const setOpen = onOpenChange ?? setInternalOpen
 
@@ -85,7 +84,6 @@ export function LatexEditor({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      {/* Use custom trigger if provided, otherwise use default */}
       <DialogTrigger asChild>
         {trigger ?? (
           <Button className="h-8 w-8 p-0" size="sm" title={t("insertLatex")} variant="ghost">

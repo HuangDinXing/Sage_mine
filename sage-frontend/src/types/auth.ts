@@ -1,4 +1,4 @@
-// Authentication types and constants
+// Authentication types
 
 export interface User {
   id: string // UUID

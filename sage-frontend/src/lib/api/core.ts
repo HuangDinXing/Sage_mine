@@ -1,12 +1,10 @@
 import { useAuthStore } from "@/store/auth-store"
 import type { ApiResponse } from "@/types/api"
 
-// API 核心配置和類型定義
 export const API_CONFIG = {
   baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api",
 } as const
 
-// HTTP 狀態碼常數
 export const HTTP_STATUS = {
   OK: 200,
   BAD_REQUEST: 400,
@@ -15,7 +13,6 @@ export const HTTP_STATUS = {
   SERVICE_UNAVAILABLE: 503,
 } as const
 
-// 統一的錯誤類
 export class APIError extends Error {
   constructor(
     public message: string,
@@ -27,7 +24,6 @@ export class APIError extends Error {
   }
 }
 
-// 請求選項類型
 interface RequestOptions<T = unknown> {
   method?: string
   data?: T
@@ -45,8 +41,8 @@ const isNetworkError = (error: unknown): boolean =>
 const joinUrl = (...paths: (string | undefined | null)[]): string =>
   paths
     .filter((path): path is string => typeof path === "string" && path.length > 0)
-    .map((path) => path.replace(/^\/+|\/+$/gu, "")) // 移除開頭和結尾的斜線
-    .filter((path) => path.length > 0) // 過濾掉空字串
+    .map((path) => path.replace(/^\/+|\/+$/gu, ""))
+    .filter((path) => path.length > 0)
     .join("/")
 
 export const createApiEndpoint = (...paths: (string | undefined | null)[]): string => {

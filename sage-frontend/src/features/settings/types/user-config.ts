@@ -1,5 +1,3 @@
-// User configuration types
-
 export enum Language {
   EN = "en",
   ZH_TW = "zh-TW",
@@ -30,7 +28,6 @@ export const LANGUAGE_OPTIONS = Object.values(Language) as Language[]
 export const isLanguage = (v: unknown): v is Language =>
   typeof v === "string" && (Object.values(Language) as string[]).includes(v)
 
-// LLM Provider types
 export enum LLMProvider {
   GOOGLE = "google",
   OPENAI = "openai",
@@ -48,7 +45,6 @@ export const PROVIDER_OPTIONS = Object.values(LLMProvider) as LLMProvider[]
 export const isLLMProvider = (v: unknown): v is LLMProvider =>
   typeof v === "string" && (Object.values(LLMProvider) as string[]).includes(v)
 
-// Provider config types
 interface BaseProviderConfig {
   provider: LLMProvider
   chat_model_large: string
@@ -72,11 +68,9 @@ interface OllamaProviderConfig extends BaseProviderConfig {
 
 export type ProviderConfig = GoogleProviderConfig | OpenAIProviderConfig | OllamaProviderConfig
 
-// Helper to check if provider requires API key
 export const providerRequiresApiKey = (provider: LLMProvider): boolean =>
   provider === LLMProvider.GOOGLE || provider === LLMProvider.OPENAI
 
-// Model types
 enum ModelType {
   CHAT = "chat",
 }
@@ -86,7 +80,6 @@ export interface ModelInfo {
   type: ModelType
 }
 
-// List models request
 export interface ListModelsRequest {
   provider: LLMProvider
   api_key?: string

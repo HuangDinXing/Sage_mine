@@ -122,22 +122,18 @@ export function useAuth() {
     isLoading || loginMutation.isPending || logoutMutation.isPending || registerMutation.isPending
 
   return {
-    // State
     isAuthenticated,
     user,
     isLoading: isAnyLoading,
 
-    // Actions
     login,
     logout,
     register,
 
-    // Individual loading states
     isLoginLoading: loginMutation.isPending,
     isLogoutLoading: logoutMutation.isPending,
     isRegisterLoading: registerMutation.isPending,
 
-    // Errors
     loginError: loginMutation.error,
     logoutError: logoutMutation.error,
     registerError: registerMutation.error,

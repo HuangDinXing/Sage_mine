@@ -91,7 +91,6 @@ export function KeyboardShortcutsHelp() {
   const [open, setOpen] = useState(false)
   const t = useTranslations("thesisEditor.shared")
 
-  // Group shortcuts by category
   const formatShortcuts = KEYBOARD_SHORTCUTS.filter((s) => s.category === "formatting")
   const editShortcuts = KEYBOARD_SHORTCUTS.filter((s) => s.category === "editing")
 

@@ -3,8 +3,9 @@ import { useTranslations } from "next-intl"
 import type { Thesis } from "@/types/thesis"
 
 export interface AnalysisPageHeaderProps {
-  /** Optional inline status indicator rendered next to the page title. */
+  /** Thesis whose title is shown as the subtitle; a loading label shows until it resolves. */
   thesis?: Thesis | null
+  /** Optional inline status indicator rendered next to the page title. */
   statusPill?: React.ReactNode
   subtitle?: React.ReactNode
   children?: React.ReactNode

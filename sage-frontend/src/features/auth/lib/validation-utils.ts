@@ -1,4 +1,3 @@
-// 密碼驗證工具
 type PasswordValidationErrorKey =
   | "passwordMinLength"
   | "passwordUppercase"

@@ -15,7 +15,6 @@ export function renderLatex(latex: string, displayMode = false): string {
       trust: true,
       strict: false,
       macros: {
-        // Add any custom macros here
         "\\R": "\\mathbb{R}",
       },
     })

@@ -131,7 +131,6 @@ export function useThesisApi() {
     },
   })
 
-  // Generate PDF mutation
   const generatePdfMutation = useMutation({
     mutationFn: async (thesisId: string) =>
       await sendApiRequest<Thesis>(
@@ -195,36 +194,30 @@ export function useThesisApi() {
   }
 
   return {
-    // Data
     useGetThesis,
 
-    // Loading states
     isLoading:
       updateThesisMutation.isPending ||
       updateThesisSettingsMutation.isPending ||
       updateThesisMetadataMutation.isPending ||
       generatePdfMutation.isPending,
 
-    // Granular loading states
     isUpdateLoading: updateThesisMutation.isPending,
     isUpdateSettingsLoading: updateThesisSettingsMutation.isPending,
     isUpdateMetadataLoading: updateThesisMetadataMutation.isPending,
     isGeneratePdfLoading: generatePdfMutation.isPending,
 
-    // Methods
     updateThesis,
     downloadDocx,
     updateThesisSettings,
     updateThesisMetadata,
     generatePdf,
 
-    // Error states
     updateError: updateThesisMutation.error,
     updateSettingsError: updateThesisSettingsMutation.error,
     updateMetadataError: updateThesisMetadataMutation.error,
     generatePdfError: generatePdfMutation.error,
 
-    // Raw mutations (for advanced usage)
     updateThesisMutation,
     updateThesisSettingsMutation,
     updateThesisMetadataMutation,

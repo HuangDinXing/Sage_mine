@@ -11,9 +11,6 @@ import type {
 } from "@/features/settings/types/user-config"
 import { sendApiRequest } from "@/lib/api/client"
 
-// Re-exported so settings pages keep a single import site alongside the hook;
-// the implementation lives in lib/ to stay unit-testable without the API layer.
-
 const BASE_URL = "/user-config"
 const MODELS_URL = "/models/list"
 const USER_CONFIG_QUERY_KEY = ["user-config"]

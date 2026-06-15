@@ -14,11 +14,9 @@ import { useAuthStore } from "@/store/auth-store"
 export type ChatStreamUpdate = { type: "start" } | { type: "chunk"; text: string } | { type: "end" }
 
 interface ChatContextValue {
-  // Task state
   taskStatus: TaskStatus | null
   canSendMessage: boolean
 
-  // Chat methods
   sendChatMessage: (thesisId: string, conversationId: string, message: string) => Promise<void>
   onChatMessage: (callback: (message: string) => void) => () => void
   onChatStream: (callback: (update: ChatStreamUpdate) => void) => () => void
@@ -27,7 +25,6 @@ interface ChatContextValue {
 
 const ChatContext = createContext<ChatContextValue | null>(null)
 
-// Type guards
 const isMessageData = (data: unknown): data is { message: string } =>
   data !== null &&
   typeof data === "object" &&
@@ -48,7 +45,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [taskStatus, setTaskStatus] = useState<TaskStatus | null>(null)
   const token = useAuthStore((state) => state.token)
 
-  // Callback refs
   const chatMessageCallbacksRef = useRef<Array<(message: string) => void>>([])
   const chatStreamCallbacksRef = useRef<Array<(update: ChatStreamUpdate) => void>>([])
   const chatErrorCallbacksRef = useRef<Array<(error: string) => void>>([])

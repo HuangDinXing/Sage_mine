@@ -34,7 +34,6 @@ export default function LoginPage() {
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault()
 
-    // 清除之前的錯誤
     setErrors({
       email: "",
       password: "",
@@ -46,13 +45,11 @@ export default function LoginPage() {
       password: "",
     }
 
-    // 驗證 email 格式
     if (!validateEmail(email)) {
       newErrors.email = t("invalidEmail")
       hasErrors = true
     }
 
-    // 驗證密碼不為空
     if (!password.trim()) {
       newErrors.password = t("passwordRequired")
       hasErrors = true

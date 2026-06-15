@@ -2,7 +2,6 @@
 
 import type { ReviewTaskResult } from "./analysis"
 
-// Author related interfaces
 interface AuthorBase {
   name: string
   email?: string
@@ -16,8 +15,6 @@ export interface Author extends AuthorBase {
   created_at?: Date
   updated_at?: Date
 }
-
-// Keyword related interfaces
 interface KeywordBase {
   name: string
 }
@@ -30,8 +27,6 @@ export interface Keyword extends KeywordBase {
   created_at?: Date
   updated_at?: Date
 }
-
-// Reference related interfaces
 interface ReferenceBase {
   entry_type: string
   cite_key: string
@@ -56,8 +51,6 @@ export interface Reference extends ReferenceBase {
   created_at?: Date
   updated_at?: Date
 }
-
-// Thesis Settings related interfaces
 interface ThesisSettingsBase {
   template_name: string
   csl_style: string
@@ -72,8 +65,6 @@ export interface ThesisSettings extends ThesisSettingsBase {
   created_at?: Date
   updated_at?: Date
 }
-
-// Thesis Metadata related interfaces
 interface ThesisMetadataBase {
   advisor: string
   doi: string
@@ -90,8 +81,6 @@ export interface ThesisMetadata extends ThesisMetadataBase {
   created_at?: Date
   updated_at?: Date
 }
-
-// Thesis related interfaces
 interface ThesisBase {
   title: string
   content: string
@@ -128,8 +117,6 @@ export interface Thesis extends ThesisBase {
   conversations: Conversation[]
   review_task?: ReviewTaskResult
 }
-
-// Conversation related interfaces
 export interface Message {
   type: string
   content: string

@@ -101,25 +101,20 @@ export function useThesisCollection() {
   }
 
   return {
-    // Data
     thesisList,
     isListLoading,
     listError,
 
-    // Upload progress
     uploadProgress,
 
-    // Create
     createThesisMutation,
     isCreateLoading: createThesisMutation.isPending,
     createError: createThesisMutation.error,
 
-    // Delete
     deleteThesis,
     isDeleteLoading: deleteThesisMutation.isPending,
     deleteError: deleteThesisMutation.error,
 
-    // Upload
     uploadThesis,
     isUploadLoading: uploadThesisMutation.isPending,
     uploadError: uploadThesisMutation.error,

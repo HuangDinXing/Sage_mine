@@ -42,7 +42,6 @@ export default function RegisterPage() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    // 清除之前的錯誤
     setErrors({
       username: "",
       email: "",
@@ -58,19 +57,16 @@ export default function RegisterPage() {
       confirmPassword: "",
     }
 
-    // 驗證 username
     if (!username.trim()) {
       newErrors.username = t("usernameRequired")
       hasErrors = true
     }
 
-    // 驗證 email 格式
     if (!validateEmail(email)) {
       newErrors.email = t("invalidEmail")
       hasErrors = true
     }
 
-    // 驗證密碼強度
     const passwordValidation = validatePassword(password)
     if (!passwordValidation.isValid) {
       newErrors.password = passwordValidation.errors
@@ -79,7 +75,6 @@ export default function RegisterPage() {
       hasErrors = true
     }
 
-    // 驗證密碼確認
     if (password.length !== confirmPassword.length || password !== confirmPassword) {
       newErrors.confirmPassword = t("passwordsDoNotMatch")
       hasErrors = true
