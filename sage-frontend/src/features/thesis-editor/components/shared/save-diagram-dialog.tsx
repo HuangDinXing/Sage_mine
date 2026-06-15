@@ -4,7 +4,13 @@ import { Loader2, Save } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type {
@@ -38,6 +44,7 @@ export const SaveDiagramDialog = ({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>{t("saveDiagram")}</DialogTitle>
+          <DialogDescription>{t("saveDiagramDescription")}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4 py-4" onSubmit={form.handleSubmit(onSubmit)}>
           <div className="space-y-2">

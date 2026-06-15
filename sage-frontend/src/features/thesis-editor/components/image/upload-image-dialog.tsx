@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -102,6 +103,7 @@ export const UploadImageDialog = () => {
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>{t("uploadImage")}</DialogTitle>
+          <DialogDescription>{t("uploadImageDescription")}</DialogDescription>
         </DialogHeader>
         <UploadImageForm
           form={form}

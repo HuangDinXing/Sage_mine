@@ -29,6 +29,16 @@ const Document = dynamic(
 
 const Page = dynamic(async () => (await import("react-pdf")).Page, { ssr: false })
 
+// Suppress pdf.js' benign warn-level noise. Because every page is rendered
+// eagerly with a text layer, navigating away from the preview unmounts the
+// Document and destroys the worker while `getTextContent` tasks are still in
+// flight, which pdf.js logs as "Worker task was terminated" warnings. Lowering
+// verbosity to errors-only (VerbosityLevel.ERRORS = 0) silences those harmless
+// cancellation messages without affecting text selection. Defined at module
+// scope so the object identity stays stable across renders (react-pdf reloads
+// the document if `options` changes).
+const PDF_OPTIONS = { verbosity: 0 }
+
 interface DocxPreviewProps {
   thesis: Thesis
 }
@@ -111,6 +121,7 @@ export const DocxPreview = ({ thesis }: DocxPreviewProps) => {
           <Document
             file={pdfFileUrl}
             loading={<LoadingPdf />}
+            options={PDF_OPTIONS}
             onLoadError={onDocumentLoadError}
             onLoadSuccess={onDocumentLoadSuccess}
           >

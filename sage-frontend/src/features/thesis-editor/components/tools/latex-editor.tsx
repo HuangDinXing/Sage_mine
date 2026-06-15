@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -96,6 +97,7 @@ export function LatexEditor({
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
           <DialogTitle>{t("insertLatexFormula")}</DialogTitle>
+          <DialogDescription>{t("insertLatexFormulaDescription")}</DialogDescription>
         </DialogHeader>
         <Tabs
           className="mt-4"

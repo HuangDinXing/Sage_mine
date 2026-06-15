@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -168,6 +169,7 @@ export function ImportBibtexDialog({
       <DialogContent className="sm:max-w-[540px]">
         <DialogHeader>
           <DialogTitle>{t("importBibtex")}</DialogTitle>
+          <DialogDescription>{t("importBibtexDescription")}</DialogDescription>
         </DialogHeader>
 
         <Tabs value={tab} onValueChange={setTab}>

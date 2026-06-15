@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -45,6 +46,7 @@ export const RuleDialog = ({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{isEditing ? t("editRuleTitle") : t("addRuleTitle")}</DialogTitle>
+          <DialogDescription>{t("ruleDialogDescription")}</DialogDescription>
         </DialogHeader>
 
         <FieldGroup className="gap-4 pt-2">

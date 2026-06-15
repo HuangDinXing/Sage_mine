@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -113,6 +114,7 @@ export function KeyboardShortcutsHelp() {
       <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>{t("keyboardShortcutsTitle")}</DialogTitle>
+          <DialogDescription>{t("keyboardShortcutsDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="py-4">

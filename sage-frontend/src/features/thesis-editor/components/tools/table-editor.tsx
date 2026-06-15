@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -64,6 +65,7 @@ export function TableEditor({
       <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-[700px]">
         <DialogHeader>
           <DialogTitle>{t("insertTable")}</DialogTitle>
+          <DialogDescription>{t("insertTableDescription")}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
