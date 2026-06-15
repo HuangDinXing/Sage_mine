@@ -1,5 +1,7 @@
 "use client"
 
+import { memo } from "react"
+
 import {
   Bold,
   BookOpen,
@@ -12,8 +14,6 @@ import {
   ListOrdered,
   Table,
 } from "lucide-react"
-import { memo } from "react"
-
 import { useTranslations } from "next-intl"
 
 import { ActionButton } from "@/components/shared/action-button"
@@ -90,16 +90,6 @@ const EditorToolbarBase = ({ editorRef, references }: EditorToolbarProps) => {
         />
 
         <KeyboardShortcutsHelp />
-
-        {/* TODO: image feature */}
-        {/* {onAddImage && onImageInsert && (
-            <ImageManagement
-              trigger={<EditorAction icon={<Image className="h-4 w-4" />} label="Insert Image" />}
-              images={images || []}
-              onAddImage={onAddImage}
-              onInsertImage={onImageInsert}
-            />
-          )} */}
       </div>
     </div>
   )

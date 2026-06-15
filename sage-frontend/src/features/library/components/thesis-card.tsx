@@ -64,11 +64,11 @@ const ThesisCardComponent = ({
         />
       </div>
 
-      {isTriggering && (
+      {isTriggering ? (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      )}
+      ) : null}
 
       <CardHeader className="p-4 pb-2">
         <div className="flex items-start gap-3">

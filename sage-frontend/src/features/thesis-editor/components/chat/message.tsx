@@ -1,7 +1,6 @@
 "use client"
 
-import { memo } from "react"
-import { useMemo } from "react"
+import { memo, useMemo } from "react"
 
 import { Markdown } from "@/features/thesis-editor/components/shared/markdown"
 import { MermaidDiagram } from "@/features/thesis-editor/components/shared/mermaid-diagram"

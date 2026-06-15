@@ -1,5 +1,7 @@
 "use client"
 
+import { memo } from "react"
+
 import {
   Eye,
   FileOutput,
@@ -8,8 +10,6 @@ import {
   PanelRightOpen,
   Pencil,
 } from "lucide-react"
-import { memo } from "react"
-
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"

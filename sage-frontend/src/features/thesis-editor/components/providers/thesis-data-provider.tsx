@@ -134,6 +134,7 @@ export function useThesisActions(): ThesisActionsValue {
 // contexts, so it re-renders per keystroke — fine for tab-gated panes/dialogs
 // that aren't mounted while the user is typing in the editor. Components on the
 // hot path (editor, toolbar, top bar) use the split hooks above instead.
-export function useThesisDataContext(): ThesisDataValue & ThesisActionsValue {
-  return { ...useThesisData(), ...useThesisActions() }
-}
+export const useThesisDataContext = (): ThesisDataValue & ThesisActionsValue => ({
+  ...useThesisData(),
+  ...useThesisActions(),
+})
