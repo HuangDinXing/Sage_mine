@@ -1,5 +1,0 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-# 檢查提交訊息格式 (Conventional Commits)
-pnpm exec commitlint --edit ${1}

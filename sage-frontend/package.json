@@ -35,8 +35,7 @@
     "test:format": "pnpm run format:check",
     "test:all": "pnpm run test:eslint && pnpm run test:types && pnpm run test:format",
     "quality": "pnpm run lint:strict && pnpm run format:check && pnpm run type-check",
-    "quality:fix": "pnpm run lint:fix && pnpm run format",
-    "prepare": "husky"
+    "quality:fix": "pnpm run lint:fix && pnpm run format"
   },
   "dependencies": {
     "@codemirror/commands": "^6.6.0",

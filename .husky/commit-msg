@@ -1,0 +1,19 @@
+#!/usr/bin/env sh
+# Sage repo commit-msg hook
+# 用 commitlint 檢查訊息格式（Conventional Commits），於容器內透過 stdin 執行
+# 註：commitlint --edit 需要讀 commit 檔，但 .git 未掛進容器，故改用 stdin 傳入訊息內容
+
+COMPOSE="compose.dev.yaml"
+FRONTEND_SVC="sage-frontend"
+
+if docker compose -f "$COMPOSE" ps --status running --services 2>/dev/null | grep -qx "$FRONTEND_SVC"; then
+  cat "$1" | docker compose -f "$COMPOSE" exec -T "$FRONTEND_SVC" pnpm exec commitlint
+  if [ $? -ne 0 ]; then
+    echo ""
+    echo "Commit message failed commitlint (Conventional Commits)."
+    echo "If you need to bypass, use: git commit --no-verify"
+    exit 1
+  fi
+else
+  echo "WARNING: $FRONTEND_SVC container not running; skipping commitlint."
+fi
