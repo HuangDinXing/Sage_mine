@@ -7,7 +7,7 @@
   "useTabs": false,
   "bracketSpacing": true,
   "bracketSameLine": false,
-  "arrowParens": "avoid",
+  "arrowParens": "always",
   "endOfLine": "lf",
   "quoteProps": "as-needed",
   "jsxSingleQuote": false,
@@ -17,11 +17,13 @@
   "vueIndentScriptAndStyle": false,
   "insertPragma": false,
   "requirePragma": false,
+  "plugins": ["prettier-plugin-tailwindcss"],
+  "tailwindConfig": "./tailwind.config.ts",
   "overrides": [
     {
       "files": "*.json",
       "options": {
-        "printWidth": 200
+        "printWidth": 120
       }
     },
     {

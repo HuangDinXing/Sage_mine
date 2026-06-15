@@ -1,0 +1,135 @@
+// Thesis aggregate types — the cross-feature domain model
+
+import type { ReviewTaskResult } from "./analysis"
+
+interface AuthorBase {
+  name: string
+  email?: string
+}
+
+type AuthorCreate = AuthorBase
+
+export interface Author extends AuthorBase {
+  id: string
+  thesis_id: string
+  created_at?: Date
+  updated_at?: Date
+}
+interface KeywordBase {
+  name: string
+}
+
+type KeywordCreate = KeywordBase
+
+export interface Keyword extends KeywordBase {
+  id: string
+  thesis_id: string
+  created_at?: Date
+  updated_at?: Date
+}
+interface ReferenceBase {
+  entry_type: string
+  cite_key: string
+  title?: string
+  author?: string
+  year?: number
+  journal?: string
+  volume?: string
+  number?: string
+  pages?: string
+  publisher?: string
+  booktitle?: string
+  url?: string
+  note?: string
+}
+
+export type ReferenceCreate = ReferenceBase
+
+export interface Reference extends ReferenceBase {
+  id: string
+  thesis_id: string
+  created_at?: Date
+  updated_at?: Date
+}
+interface ThesisSettingsBase {
+  template_name: string
+  csl_style: string
+  language: string
+}
+
+export type ThesisSettingsUpdate = ThesisSettingsBase
+
+export interface ThesisSettings extends ThesisSettingsBase {
+  id: string
+  thesis_id: string
+  created_at?: Date
+  updated_at?: Date
+}
+interface ThesisMetadataBase {
+  advisor: string
+  doi: string
+  defense_year: string
+  defense_month: string
+  defense_day: string
+}
+
+export type ThesisMetadataUpdate = ThesisMetadataBase
+
+export interface ThesisMetadata extends ThesisMetadataBase {
+  id: string
+  thesis_id: string
+  created_at?: Date
+  updated_at?: Date
+}
+interface ThesisBase {
+  title: string
+  content: string
+  abstract: string
+  acknowledgement: string
+}
+
+export interface ThesisCreate extends ThesisBase {
+  authors: AuthorCreate[]
+  keywords: KeywordCreate[]
+  references: ReferenceCreate[]
+}
+
+export interface ThesisUpdate {
+  title?: string
+  content?: string
+  abstract?: string
+  acknowledgement?: string
+  authors?: Author[]
+  keywords?: Keyword[]
+  references?: Reference[]
+}
+
+export interface Thesis extends ThesisBase {
+  id: string
+  pdf_path?: string
+  created_at?: Date
+  updated_at?: Date
+  authors: Author[]
+  keywords: Keyword[]
+  references: Reference[]
+  thesis_settings: ThesisSettings
+  thesis_metadata?: ThesisMetadata
+  conversations: Conversation[]
+  review_task?: ReviewTaskResult
+}
+export interface Message {
+  type: string
+  content: string
+}
+
+export interface Conversation {
+  id: string
+  name: string
+  created_at?: Date
+  updated_at?: Date
+}
+
+export interface ConversationCreate {
+  name: string
+  thesis_id: string
+}

@@ -49,12 +49,11 @@ class ExportService:
         pdf_path = await self._do_export(thesis, "pdf", affiliation=affiliation)
 
         try:
-            update_data = ThesisUpdateData.model_validate(
-                {
-                    **thesis.model_dump(),
-                    "thesis_id": thesis.id,
-                    "pdf_path": FileUtil.absolute_to_url(pdf_path),
-                },
+            # Update only pdf_path so a concurrent content save is never
+            # overwritten by the snapshot read at the start of the export.
+            update_data = ThesisUpdateData(
+                thesis_id=thesis.id,
+                pdf_path=FileUtil.absolute_to_url(pdf_path),
             )
 
             updated_thesis = await self._thesis_service.update_thesis(

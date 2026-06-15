@@ -1,97 +1,106 @@
-from uuid import UUID
+import json
+from collections.abc import AsyncGenerator
+from typing import Annotated
+from uuid import UUID, uuid4
 
 from dependency_injector.wiring import Provide, inject
+from fastapi import APIRouter, Depends
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from agents.agent import Agent
 from agents.common.checkpoint_manager import CheckpointManager
-from agents.common.task_manager import TaskManager, TaskStatus
+from agents.common.notification import STREAM_END, Notification, StreamEvent
 from core.containers import ApplicationContainer
 from core.uow import UnitOfWork
 from db.database import Database
-from exceptions.exceptions import TaskNotFoundError
+from dependencies.auth import CurrentUser
 from schemas.agent import ChatRequestData
 from services.conversation_service import ConversationService
 from utils.background_tasks import BackgroundTaskSet
-from websocket.context import RPCContext
-from websocket.method_registry import MethodRegistry
+
+router = APIRouter(prefix="/agent", tags=["agent"])
 
 _background_tasks = BackgroundTaskSet()
 
 
-class Response(BaseModel):
-    success: bool
+class ChatRequest(BaseModel):
     message: str
+    conversation_id: UUID
+    thesis_id: UUID
 
 
 @inject
 async def _execute_chat_task(
     request: ChatRequestData,
-    task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
+    notification: Notification = Provide[ApplicationContainer.notification],
     database: Database = Provide[ApplicationContainer.database],
     checkpoint_manager: CheckpointManager = Provide[
         ApplicationContainer.checkpoint_manager
     ],
     agent: Agent = Provide[ApplicationContainer.agent],
 ) -> None:
-    async with (
-        task_manager.track_task(request.client_id),
-        database.get_session() as session,
-    ):
-        uow = UnitOfWork(session)
-        conversation_service = ConversationService(
-            uow=uow,
-            checkpoint_manager=checkpoint_manager,
-            agent=agent,
-        )
-        await conversation_service.chat(
-            request=request,
-        )
+    try:
+        async with database.get_session() as session:
+            uow = UnitOfWork(session)
+            conversation_service = ConversationService(
+                uow=uow,
+                checkpoint_manager=checkpoint_manager,
+                agent=agent,
+            )
+            await conversation_service.chat(
+                request=request,
+            )
+    finally:
+        await notification.end_stream(request.client_id)
 
 
+def _format_sse(event: StreamEvent) -> str:
+    data = json.dumps(event.data, ensure_ascii=False)
+    return f"event: {event.event}\ndata: {data}\n\n"
+
+
+@router.post("/chat/")
 @inject
 async def chat(
-    message: str,
-    conversation_id: UUID,
-    thesis_id: UUID,
-    context: RPCContext,
-) -> Response:
+    request: ChatRequest,
+    user: CurrentUser,
+    notification: Annotated[
+        Notification,
+        Depends(Provide[ApplicationContainer.notification]),
+    ],
+) -> StreamingResponse:
+    """Start a chat task and stream agent events back via SSE."""
+    client_id = uuid4()
+    queue = notification.open_stream(client_id)
+
     _background_tasks.create(
         _execute_chat_task(
             ChatRequestData(
-                message=message,
-                conversation_id=conversation_id,
-                thesis_id=thesis_id,
-                user_id=context.user_id,
-                client_id=context.client_id,
+                message=request.message,
+                conversation_id=request.conversation_id,
+                thesis_id=request.thesis_id,
+                user_id=user.id,
+                client_id=client_id,
             ),
         ),
     )
 
-    return Response(
-        success=True,
-        message="Chat task started",
+    async def event_stream() -> AsyncGenerator[str]:
+        try:
+            while True:
+                event = await queue.get()
+                yield _format_sse(event)
+                if event is STREAM_END:
+                    break
+        finally:
+            notification.close_stream(client_id)
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
     )
-
-
-@inject
-async def get_task_status(
-    context: RPCContext,
-    task_manager: TaskManager = Provide[ApplicationContainer.task_manager],
-) -> TaskStatus:
-    task = await task_manager.get_task(context.client_id)
-
-    if not task:
-        msg = f"Task not found for client_id={context.client_id}"
-        raise TaskNotFoundError(msg)
-
-    return task.status
-
-
-@inject
-def register_agent_routes(
-    method_registry: MethodRegistry = Provide[ApplicationContainer.method_registry],
-) -> None:
-    """Register agent RPC methods with the method registry."""
-    method_registry.register("agent.chat")(chat)
-    method_registry.register("agent.get_task_status")(get_task_status)

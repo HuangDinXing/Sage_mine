@@ -1,0 +1,56 @@
+.prose.markdown-content {
+  @apply max-w-none overflow-hidden break-words;
+}
+.prose.markdown-content * {
+  @apply text-[13px] leading-[2];
+}
+.prose.markdown-content h1 {
+  @apply my-2 text-[18px] font-semibold;
+}
+.prose.markdown-content h2 {
+  @apply my-2 text-[16px] font-semibold;
+}
+.prose.markdown-content h3 {
+  @apply my-2 text-[14px] font-semibold;
+}
+.prose.markdown-content h4,
+.prose.markdown-content h5,
+.prose.markdown-content h6 {
+  @apply my-2 text-[13px] font-semibold;
+}
+.prose.markdown-content p {
+  @apply my-1 break-words text-[13px];
+}
+.prose.markdown-content pre {
+  @apply my-2 overflow-hidden whitespace-pre-wrap break-words rounded border border-gray-300 bg-transparent p-2 text-[13px] dark:border-gray-600;
+}
+.prose.markdown-content pre code {
+  @apply whitespace-pre-wrap break-words bg-transparent p-0 text-[13px];
+}
+.prose.markdown-content code {
+  @apply rounded border-none bg-gray-100 px-1 text-[13px] dark:bg-gray-800;
+}
+.prose.markdown-content ul,
+.prose.markdown-content ol {
+  @apply my-1;
+}
+.prose.markdown-content li {
+  @apply my-0 break-words text-[13px];
+}
+.prose.markdown-content table {
+  @apply w-full table-fixed text-[13px];
+}
+.prose.markdown-content td,
+.prose.markdown-content th {
+  @apply break-words text-[13px];
+}
+.prose.markdown-content a {
+  @apply break-words break-all text-[13px];
+}
+.prose.markdown-content blockquote {
+  @apply my-2 text-[13px];
+}
+.prose.markdown-content strong,
+.prose.markdown-content em {
+  @apply text-[13px];
+}

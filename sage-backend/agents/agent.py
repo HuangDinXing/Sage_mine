@@ -1,17 +1,26 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import structlog
-from deepagents import create_deep_agent
-from langchain_core.messages import HumanMessage
+from langchain.agents import create_agent
+from langchain.agents.middleware.summarization import SummarizationMiddleware
+from langchain_core.messages import AIMessageChunk, HumanMessage
 
 from agents.common.context import AgentContext
 from agents.common.notification_middleware import NotificationMiddleware
 from agents.common.providers.factory import ModelFactory
 from agents.common.thesis_store import thesis_scope
-from agents.prompts import DEEP_AGENT_SYSTEM_PROMPT
+from agents.prompts import CHAT_AGENT_SYSTEM_PROMPT
 from agents.review.tool import review_tool
+from agents.tools.markdown import (
+    grep,
+    list_formulas,
+    list_headings,
+    list_images,
+    list_tables,
+    read_lines,
+)
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
 from schemas import Language
 
@@ -32,6 +41,25 @@ _LANGUAGE_LABEL_MAP = {
     Language.EN: "English (en)",
     Language.ZH_TW: "Traditional Chinese (繁體中文)",
 }
+
+
+def _chunk_text(chunk: AIMessageChunk) -> str:
+    """Extract user-facing text from a message chunk.
+
+    Content may be a plain string or a list of provider content blocks;
+    tool-call deltas carry no text and yield an empty string.
+    """
+    content = chunk.content
+    if isinstance(content, str):
+        return content
+
+    parts: list[str] = []
+    for block in content:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict) and block.get("type") == "text":
+            parts.append(block.get("text", ""))
+    return "".join(parts)
 
 
 class Agent:
@@ -95,11 +123,23 @@ class Agent:
                 config=provider_config,
                 size="large",
             )
+            summarization_model = ModelFactory.create_chat_model(
+                config=provider_config,
+                size="small",
+            )
 
-            agent_engine = create_deep_agent(
+            agent_engine = create_agent(
                 model=model,
-                tools=[review_tool],
-                system_prompt=DEEP_AGENT_SYSTEM_PROMPT.format(
+                tools=[
+                    review_tool,
+                    list_headings,
+                    read_lines,
+                    grep,
+                    list_images,
+                    list_formulas,
+                    list_tables,
+                ],
+                system_prompt=CHAT_AGENT_SYSTEM_PROMPT.format(
                     language_label=language_label,
                 ),
                 checkpointer=self._checkpoint_manager.get_checkpointer(),
@@ -109,19 +149,23 @@ class Agent:
                         notification=self.__notification,
                         client_id=client_id,
                     ),
+                    SummarizationMiddleware(
+                        model=summarization_model,
+                        trigger=("tokens", 100000),
+                        keep=("messages", 6),
+                        trim_tokens_to_summarize=None,
+                    ),
                 ],
                 store=self.__store,
             )
 
             async with thesis_scope(self.__store, thesis):
-                await agent_engine.ainvoke(  # type: ignore[call-overload]
-                    input=initial_input,
-                    config={
-                        "configurable": {
-                            "thread_id": str(conversation_id),
-                        },
-                    },
+                await self.__stream_response(
+                    agent_engine=agent_engine,
+                    initial_input=initial_input,
+                    conversation_id=conversation_id,
                     context=context,
+                    client_id=client_id,
                 )
         except APIKeyNotFoundError:
             await self.__notification.send_error(
@@ -147,3 +191,43 @@ class Agent:
             )
 
             raise
+
+    async def __stream_response(
+        self,
+        agent_engine: Any,
+        initial_input: dict[str, Any],
+        conversation_id: UUID,
+        context: AgentContext,
+        client_id: UUID,
+    ) -> None:
+        """Run the agent and forward LLM tokens as message_start/chunk/end events."""
+        current_message_id: str | None = None
+
+        try:
+            async for chunk, _metadata in agent_engine.astream(
+                input=initial_input,
+                config={
+                    "configurable": {
+                        "thread_id": str(conversation_id),
+                    },
+                },
+                context=context,
+                stream_mode="messages",
+            ):
+                if not isinstance(chunk, AIMessageChunk):
+                    continue
+
+                text = _chunk_text(chunk)
+                if not text:
+                    continue
+
+                if chunk.id != current_message_id:
+                    if current_message_id is not None:
+                        await self.__notification.send_message_end(client_id)
+                    current_message_id = chunk.id
+                    await self.__notification.send_message_start(client_id)
+
+                await self.__notification.send_message_chunk(client_id, text)
+        finally:
+            if current_message_id is not None:
+                await self.__notification.send_message_end(client_id)

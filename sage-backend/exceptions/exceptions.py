@@ -76,14 +76,6 @@ class APIKeyNotFoundError(NotFoundError):
         super().__init__("API key")
 
 
-class TaskNotFoundError(NotFoundError):
-    def __init__(self, message: str | None = None) -> None:
-        if message:
-            AppError.__init__(self, message)
-        else:
-            super().__init__("Task")
-
-
 class DatabaseMigrationError(AppError):
     """Raised when database migration fails during application startup."""
 

@@ -1,0 +1,30 @@
+#!/usr/bin/env sh
+# Sage repo pre-push hook
+# 完整前端品質檢查（lint:strict + type-check）放在 push 前，避免每次 commit 太重。
+# toolchain 只在 Docker，故於容器內執行。
+
+COMPOSE="compose.dev.yaml"
+FRONTEND_SVC="sage-frontend"
+
+if docker compose -f "$COMPOSE" ps --status running --services 2>/dev/null | grep -qx "$FRONTEND_SVC"; then
+  echo "Running frontend ESLint (strict) before push..."
+  docker compose -f "$COMPOSE" exec -T "$FRONTEND_SVC" pnpm lint:strict
+  if [ $? -ne 0 ]; then
+    echo ""
+    echo "ESLint failed. Fix with: docker compose -f $COMPOSE exec $FRONTEND_SVC pnpm lint:fix"
+    echo "To bypass: git push --no-verify"
+    exit 1
+  fi
+
+  echo "Running frontend type-check before push..."
+  docker compose -f "$COMPOSE" exec -T "$FRONTEND_SVC" pnpm type-check
+  if [ $? -ne 0 ]; then
+    echo ""
+    echo "TypeScript type check failed. Please fix type errors."
+    echo "To bypass: git push --no-verify"
+    exit 1
+  fi
+else
+  echo "WARNING: $FRONTEND_SVC container not running; skipping frontend lint/type-check before push."
+  echo "Start it: docker compose -f $COMPOSE up -d $FRONTEND_SVC"
+fi

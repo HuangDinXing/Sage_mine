@@ -25,7 +25,7 @@ jobs:
           python-version: "3.13"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v8.2.0
 
       - name: Install dependencies
         run: |
@@ -53,12 +53,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "23"
+          node-version: "22"
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
-          version: latest
+          version: "10.26.2"
 
       - name: Install dependencies
         run: |
@@ -68,12 +68,22 @@ jobs:
       - name: Run ESLint
         run: |
           cd sage-frontend
-          pnpm lint || true
+          pnpm lint
 
       - name: Run type checking
         run: |
           cd sage-frontend
-          pnpm type-check || true
+          pnpm type-check
+
+      - name: Check formatting
+        run: |
+          cd sage-frontend
+          pnpm format:check
+
+      - name: Build
+        run: |
+          cd sage-frontend
+          pnpm build
 
   security-check:
     name: Security Check
@@ -90,7 +100,7 @@ jobs:
           bandit -r . -f json -o bandit-report.json || true
 
       - name: Upload Bandit results
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: bandit-security-report
           path: sage-backend/bandit-report.json
@@ -101,7 +111,7 @@ jobs:
           npm audit --json > npm-audit.json || true
 
       - name: Upload npm audit results
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: npm-audit-report
           path: sage-frontend/npm-audit.json

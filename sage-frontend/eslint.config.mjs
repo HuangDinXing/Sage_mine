@@ -3,16 +3,10 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals"
 import nextTypescript from "eslint-config-next/typescript"
 import { fixupPluginRules } from "@eslint/compat"
 import js from "@eslint/js"
-import nextPlugin from "@next/eslint-plugin-next"
-import typescript from "@typescript-eslint/eslint-plugin"
 import typescriptParser from "@typescript-eslint/parser"
-import importPlugin from "eslint-plugin-import"
-import jsxA11y from "eslint-plugin-jsx-a11y"
 import preferArrow from "eslint-plugin-prefer-arrow"
 import prettier from "eslint-plugin-prettier"
 import promise from "eslint-plugin-promise"
-import react from "eslint-plugin-react"
-import reactHooks from "eslint-plugin-react-hooks"
 import security from "eslint-plugin-security"
 import sonarjs from "eslint-plugin-sonarjs"
 import tailwindcss from "eslint-plugin-tailwindcss"
@@ -94,12 +88,10 @@ export default [
       },
     },
     plugins: {
-      "@typescript-eslint": typescript,
-      "@next/next": fixupPluginRules(nextPlugin),
-      react: fixupPluginRules(react),
-      "react-hooks": fixupPluginRules(reactHooks),
-      "jsx-a11y": fixupPluginRules(jsxA11y),
-      import: fixupPluginRules(importPlugin),
+      // @typescript-eslint, @next/next, react, react-hooks, jsx-a11y, and import
+      // are already registered by the eslint-config-next spreads above; redefining
+      // them here throws "Cannot redefine plugin" under flat config. Only register
+      // the extra plugins next does not provide.
       "unused-imports": fixupPluginRules(unusedImports),
       "prefer-arrow": fixupPluginRules(preferArrow),
       tailwindcss: fixupPluginRules(tailwindcss),
@@ -133,11 +125,11 @@ export default [
           caughtErrorsIgnorePattern: "^_",
         },
       ],
-      "@typescript-eslint/no-explicit-any": "warn",
-      "@typescript-eslint/no-unsafe-assignment": "warn",
-      "@typescript-eslint/no-unsafe-member-access": "warn",
-      "@typescript-eslint/no-unsafe-call": "warn",
-      "@typescript-eslint/no-unsafe-return": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
       "@typescript-eslint/prefer-nullish-coalescing": "error",
       "@typescript-eslint/prefer-optional-chain": "error",
       "@typescript-eslint/no-unnecessary-condition": "error",
@@ -189,7 +181,7 @@ export default [
       "@typescript-eslint/no-empty-object-type": "error",
       "@typescript-eslint/no-wrapper-object-types": "error",
       "@typescript-eslint/no-unnecessary-template-expression": "error",
-      "@typescript-eslint/no-unsafe-type-assertion": "warn",
+      "@typescript-eslint/no-unsafe-type-assertion": "error",
       "@typescript-eslint/return-await": ["error", "always"],
 
       // ========================================
@@ -260,7 +252,7 @@ export default [
       // React Hooks rules
       // ========================================
       "react-hooks/rules-of-hooks": "error",
-      "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/exhaustive-deps": "error",
 
       // ========================================
       // Accessibility rules
@@ -453,6 +445,7 @@ export default [
       "no-nested-ternary": "warn",
       "no-param-reassign": ["error", { props: false }],
       "no-shadow": "off", // Disabled in favor of @typescript-eslint/no-shadow
+      "@typescript-eslint/no-shadow": ["error", { ignoreTypeValueShadow: true }],
       "no-use-before-define": "off", // Disabled in favor of @typescript-eslint/no-use-before-define
       "default-case": "error",
       "default-case-last": "error",
@@ -549,14 +542,14 @@ export default [
   },
   // API routes
   {
-    files: ["app/api/**/*"],
+    files: ["src/app/api/**/*"],
     rules: {
       "import/no-anonymous-default-export": "off",
     },
   },
   // Component files with specific relaxed rules
   {
-    files: ["components/**/*", "app/**/*.tsx"],
+    files: ["src/components/**/*", "src/app/**/*.tsx"],
     rules: {
       "@typescript-eslint/strict-boolean-expressions": "off", // Common in React components
       "max-statements": ["warn", 30], // React components can be longer

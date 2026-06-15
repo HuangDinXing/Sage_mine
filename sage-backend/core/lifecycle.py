@@ -10,7 +10,6 @@ import structlog
 from core.containers import ApplicationContainer
 from core.uow import UnitOfWork
 from exceptions.exceptions import DatabaseMigrationError
-from routers.agent_router import register_agent_routes
 from schemas.review_task import ReviewTaskStatus, ReviewTaskUpdateData
 
 logger = structlog.get_logger()
@@ -81,8 +80,6 @@ class LifecycleManager:
                 "main",
             ],
         )
-
-        register_agent_routes()
 
         await self._mark_in_flight_as_paused()
 

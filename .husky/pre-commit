@@ -1,0 +1,50 @@
+#!/usr/bin/env sh
+# Sage repo pre-commit hook
+# 由 git config core.hooksPath=.husky 啟用（toolchain 只在 Docker，故前端檢查走容器）
+
+COMPOSE="compose.dev.yaml"
+FRONTEND_SVC="sage-frontend"
+
+# ---------- 1. gitleaks secret scan（在 host 執行）----------
+GITLEAKS_PATH="/c/Users/ZenBook/AppData/Local/Microsoft/WinGet/Packages/Gitleaks.Gitleaks_Microsoft.Winget.Source_8wekyb3d8bbwe/gitleaks.exe"
+if command -v gitleaks >/dev/null 2>&1; then
+  GITLEAKS="gitleaks"
+elif [ -f "$GITLEAKS_PATH" ]; then
+  GITLEAKS="$GITLEAKS_PATH"
+else
+  GITLEAKS=""
+fi
+
+if [ -n "$GITLEAKS" ]; then
+  echo "Running gitleaks secret scan..."
+  "$GITLEAKS" protect --staged -v
+  if [ $? -ne 0 ]; then
+    echo ""
+    echo "ERROR: gitleaks detected secrets in staged changes!"
+    echo "If this is a false positive, use: git commit --no-verify"
+    exit 1
+  fi
+else
+  echo "gitleaks not found; skipping secret scan."
+fi
+
+# ---------- 2. 前端格式檢查（快；只在有 staged 前端檔案時，於容器內執行）----------
+# 完整 lint:strict 與 type-check 屬於整包檢查，較重，已移至 pre-push。
+FRONT_STAGED=$(git diff --cached --name-only --diff-filter=ACMR -- sage-frontend/)
+if [ -n "$FRONT_STAGED" ]; then
+  if docker compose -f "$COMPOSE" ps --status running --services 2>/dev/null | grep -qx "$FRONTEND_SVC"; then
+    echo "Frontend changes detected; checking formatting (prettier)..."
+    docker compose -f "$COMPOSE" exec -T "$FRONTEND_SVC" pnpm format:check
+    if [ $? -ne 0 ]; then
+      echo ""
+      echo "Formatting issues found."
+      echo "Fix with: docker compose -f $COMPOSE exec $FRONTEND_SVC pnpm format"
+      exit 1
+    fi
+  else
+    echo "WARNING: $FRONTEND_SVC container not running; skipping format check."
+    echo "Start it: docker compose -f $COMPOSE up -d $FRONTEND_SVC"
+  fi
+fi
+
+echo "Pre-commit checks passed!"
