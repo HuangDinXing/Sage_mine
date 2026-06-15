@@ -1,10 +1,8 @@
-import asyncio
 from uuid import UUID
 
 import structlog
 from fastapi import HTTPException
-from langchain_core.messages import SystemMessage
-from langchain_core.output_parsers import StrOutputParser
+from langchain_core.messages import AnyMessage, SystemMessage
 
 from agents.agent import Agent
 from agents.common.agent_utils import is_tool_call_message
@@ -16,6 +14,26 @@ from schemas.conversation import ConversationCreateData, ConversationResponse
 from schemas.thesis.thesis import ThesisResponse
 
 logger = structlog.get_logger()
+
+
+def _message_text(message: AnyMessage) -> str:
+    """Extract plain text from a stored message without invoking a Runnable.
+
+    Using StrOutputParser().ainvoke() here would emit a LangSmith run per
+    message, flooding the trace project with the conversation history every
+    time it is loaded. Content is either a string or a list of content blocks.
+    """
+    content = message.content
+    if isinstance(content, str):
+        return content
+
+    parts: list[str] = []
+    for block in content:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict) and block.get("type") == "text":
+            parts.append(block.get("text", ""))
+    return "".join(parts)
 
 
 class ConversationService:
@@ -125,18 +143,9 @@ class ConversationService:
             if not is_tool_call_message(msg) and not isinstance(msg, SystemMessage)
         ]
 
-        if not filtered_messages:
-            return []
-
-        parser = StrOutputParser()
-
-        contents = await asyncio.gather(
-            *(parser.ainvoke(msg) for msg in filtered_messages),
-        )
-
         return [
-            Message(type=msg.type, content=content)
-            for msg, content in zip(filtered_messages, contents, strict=False)
+            Message(type=msg.type, content=_message_text(msg))
+            for msg in filtered_messages
         ]
 
     async def delete_conversation(
