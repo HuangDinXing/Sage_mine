@@ -3,6 +3,6 @@
 // 取用,避免把整個編輯器元件樹打包進首頁 / 側邊欄等共用 chunk。
 export { useThesisApi } from "./hooks/thesis/use-thesis-api"
 export { useThesisId } from "./hooks/thesis/use-thesis-id"
-export { useEditorTabs } from "./hooks/thesis/use-editor-tabs"
+export { useEditorView } from "./hooks/thesis/use-editor-view"
 export { useValidationStore } from "./store"
 export type { EditorPane } from "./components/types"

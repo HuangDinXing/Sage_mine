@@ -1,6 +1,6 @@
 import { toast } from "sonner"
 
-import type { ThesisMistake, ChartDataItem } from "@/types/analysis"
+import type { ThesisMistake, ChartDataItem } from "@/types/review"
 
 // Every computed lookup in this module indexes a controlled Record / fixed
 // array (config maps, rule-order indexes, column letters) by a derived key,

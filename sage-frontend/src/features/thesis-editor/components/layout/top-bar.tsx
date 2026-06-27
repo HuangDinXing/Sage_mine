@@ -19,7 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { SaveStatus } from "@/features/thesis-editor/components/shared/save-status"
 import type { SideView } from "@/features/thesis-editor/components/types"
 import { isSideView } from "@/features/thesis-editor/components/types"
-import { useEditorTabs } from "@/features/thesis-editor/hooks/thesis/use-editor-tabs"
+import { useEditorView } from "@/features/thesis-editor/hooks/thesis/use-editor-view"
 
 interface ViewTabConfig {
   value: SideView
@@ -28,9 +28,9 @@ interface ViewTabConfig {
 }
 
 const viewTabs: ViewTabConfig[] = [
-  { value: "preview", icon: Eye, labelKey: "tabPreview" },
-  { value: "docx", icon: FileOutput, labelKey: "tabFile" },
-  { value: "chat", icon: MessageSquare, labelKey: "tabChat" },
+  { value: "preview", icon: Eye, labelKey: "viewPreview" },
+  { value: "docx", icon: FileOutput, labelKey: "viewFile" },
+  { value: "chat", icon: MessageSquare, labelKey: "viewChat" },
 ]
 
 interface TopBarProps {
@@ -44,7 +44,7 @@ interface TopBarProps {
 // own store subscription and still updates independently.
 function TopBarBase({ title }: TopBarProps) {
   const t = useTranslations("thesisEditor.shared")
-  const { sideView, setSideView } = useEditorTabs()
+  const { sideView, setSideView } = useEditorView()
 
   const isPanelOpen = sideView !== "off"
 
@@ -70,7 +70,7 @@ function TopBarBase({ title }: TopBarProps) {
             <TabsTrigger className="md:hidden" value="off">
               <span className="flex items-center gap-1.5">
                 <Pencil className="h-4 w-4" />
-                <span className="text-xs">{t("tabEdit")}</span>
+                <span className="text-xs">{t("viewEdit")}</span>
               </span>
             </TabsTrigger>
             {viewTabs.map(({ value, icon: Icon, labelKey }) => (

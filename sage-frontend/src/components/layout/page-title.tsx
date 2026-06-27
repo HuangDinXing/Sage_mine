@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation"
 import { SETTINGS_NAV_ITEMS } from "@/features/settings"
 
 const getPageTitleKey = (pathname: string): string => {
-  if (/^\/thesis\/[^/]+\/analysis$/u.test(pathname)) return "analysis.reportTitle"
+  if (/^\/thesis\/[^/]+\/analysis$/u.test(pathname)) return "review.reportTitle"
   return SETTINGS_NAV_ITEMS.find((item) => item.href === pathname)?.titleKey ?? "nav.home"
 }
 

@@ -16,15 +16,15 @@ import type { Thesis } from "@/types"
 
 export interface ThesisCardActionsProps {
   onDelete: (id: string) => void
-  onTriggerAnalysis: (id: string) => void
-  onViewAnalysis: (id: string) => void
+  onTriggerReview: (id: string) => void
+  onViewReview: (id: string) => void
   thesis: Thesis
 }
 
 export const ThesisCardActions = ({
   onDelete,
-  onTriggerAnalysis,
-  onViewAnalysis,
+  onTriggerReview,
+  onViewReview,
   thesis,
 }: ThesisCardActionsProps) => {
   const t = useTranslations("home")
@@ -50,7 +50,7 @@ export const ThesisCardActions = ({
         <DropdownMenuLabel>{t("actions")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {thesis.review_task?.status === "completed" ? (
-          <DropdownMenuItem onClick={() => onViewAnalysis(thesis.id)}>
+          <DropdownMenuItem onClick={() => onViewReview(thesis.id)}>
             <FileSearch className="mr-2 h-4 w-4" />
             {t("viewAnalysisResults")}
           </DropdownMenuItem>
@@ -59,7 +59,7 @@ export const ThesisCardActions = ({
           disabled={
             thesis.review_task?.status === "processing" || thesis.review_task?.status === "pending"
           }
-          onClick={() => onTriggerAnalysis(thesis.id)}
+          onClick={() => onTriggerReview(thesis.id)}
         >
           <TrendingUp className="mr-2 h-4 w-4" />
           {thesis.review_task != null ? t("reAnalyze") : t("startAnalysis")}

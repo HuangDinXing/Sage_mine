@@ -14,7 +14,7 @@ const getErrorMessage = (error: unknown, fallbackMessage: string): string => {
  * @param context 僅用於 console 記錄的開發者字串（不需翻譯）
  * @param fallbackMessage 無法取得錯誤訊息時顯示給使用者的已翻譯字串
  */
-export const handleAnalysisError = (
+export const handleReviewError = (
   error: unknown,
   context: string,
   fallbackMessage: string

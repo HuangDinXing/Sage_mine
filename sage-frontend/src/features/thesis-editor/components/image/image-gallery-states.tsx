@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 const SKELETON_KEYS = ["a", "b", "c", "d", "e", "f"] as const
 
 export const ImageGalleryEmptyState = () => {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations("thesisEditor.panes")
   return (
     <Empty className="col-span-full border py-20">
       <EmptyHeader>
@@ -27,7 +27,7 @@ export const ImageGalleryEmptyState = () => {
 }
 
 export const ImageGalleryNoResultsState = () => {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations("thesisEditor.panes")
   return (
     <Empty className="col-span-full border py-20">
       <EmptyHeader>

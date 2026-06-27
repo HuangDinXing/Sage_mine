@@ -11,7 +11,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 // default depends on screen size: desktop opens the side-by-side preview,
 // while mobile (which has no split view) lands on the editor itself. An
 // explicit ?view= in the URL is always honored, on both screen sizes.
-export function useEditorTabs() {
+export function useEditorView() {
   const isMobile = useIsMobile()
   const [viewParam, setSideView] = useQueryState("view", parseAsStringLiteral(SIDE_VIEWS))
   const [pane, setPane] = useQueryState<EditorPane>(

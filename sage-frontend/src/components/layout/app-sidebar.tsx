@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/sidebar"
 import { SETTINGS_NAV_ITEMS } from "@/features/settings"
 import type { EditorPane } from "@/features/thesis-editor"
-import { useEditorTabs, useValidationStore } from "@/features/thesis-editor"
+import { useEditorView, useValidationStore } from "@/features/thesis-editor"
 
 interface PaneItemConfig {
   pane: EditorPane
@@ -43,16 +43,16 @@ interface PaneItemConfig {
 // the single source for the editor's pane navigation, now surfaced through the
 // shared sidebar so the editor reads as a contextual extension of the same nav.
 const PANE_ITEMS: PaneItemConfig[] = [
-  { pane: "editor", icon: Edit, labelKey: "tabContent" },
+  { pane: "editor", icon: Edit, labelKey: "paneContent" },
   {
     pane: "info",
     icon: FileText,
-    labelKey: "tabInfo",
+    labelKey: "paneInfo",
     errorTypes: ["title", "authors", "keywords"],
   },
-  { pane: "references", icon: BookOpen, labelKey: "tabReferences", errorTypes: ["references"] },
-  { pane: "images", icon: ImageIcon, labelKey: "tabImages" },
-  { pane: "output", icon: SlidersHorizontal, labelKey: "tabOutput" },
+  { pane: "references", icon: BookOpen, labelKey: "paneReferences", errorTypes: ["references"] },
+  { pane: "images", icon: ImageIcon, labelKey: "paneImages" },
+  { pane: "output", icon: SlidersHorizontal, labelKey: "paneOutput" },
 ]
 
 // The thesis pane navigation only renders inside the editor route. It is split
@@ -61,7 +61,7 @@ const PANE_ITEMS: PaneItemConfig[] = [
 function ThesisPaneNav() {
   const t = useTranslations("thesisEditor.shared")
   const tNav = useTranslations("nav")
-  const { pane, setPane } = useEditorTabs()
+  const { pane, setPane } = useEditorView()
   const errors = useValidationStore((state) => state.errors)
 
   return (

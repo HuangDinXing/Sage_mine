@@ -310,7 +310,7 @@
       "noMatchingReferences": "沒有符合搜尋的參考文獻",
       "untitledReference": "未命名文獻"
     },
-    "modes": {
+    "panes": {
       "templateName": "範本名稱",
       "selectTemplate": "選擇範本",
       "thesisTemplate": "學位論文範本",
@@ -434,8 +434,8 @@
       "altTextLabel": "替代文字 *",
       "diagramAltPlaceholder": "圖表的說明文字",
       "mermaidRenderError": "Mermaid 渲染錯誤：{error}",
-      "tabContent": "編輯器",
-      "tabEdit": "編輯",
+      "paneContent": "編輯器",
+      "viewEdit": "編輯",
       "backToHome": "返回首頁",
       "collapsePanel": "收合右側面板",
       "expandPanel": "展開右側面板",
@@ -443,17 +443,17 @@
       "saveStatusSaved": "已儲存",
       "saveStatusError": "儲存失敗",
       "saveStatusPending": "編輯中…",
-      "tabInfo": "論文資料",
-      "tabReferences": "參考文獻",
-      "tabImages": "圖片",
-      "tabOutput": "格式與輸出",
+      "paneInfo": "論文資料",
+      "paneReferences": "參考文獻",
+      "paneImages": "圖片",
+      "paneOutput": "格式與輸出",
       "paneInfoDescription": "封面與前頁使用的論文資料，變更會自動儲存。",
       "paneReferencesDescription": "管理引用的文獻，點擊任一筆即可展開編輯。",
       "paneImagesDescription": "管理文件中使用的圖片，並複製其 Markdown 語法。",
       "paneOutputDescription": "控制輸出文件的版面與引用格式，變更會自動儲存。",
-      "tabPreview": "預覽",
-      "tabFile": "檔案",
-      "tabChat": "聊天",
+      "viewPreview": "預覽",
+      "viewFile": "檔案",
+      "viewChat": "聊天",
       "keyboardShortcutsTitle": "鍵盤快捷鍵",
       "keyboardShortcutsDescription": "編輯器可用的鍵盤快捷鍵。",
       "shortcutsFormattingHeading": "格式",
@@ -473,7 +473,7 @@
       "shortcutUnindent": "減少縮排"
     }
   },
-  "analysis": {
+  "review": {
     "reportTitle": "論文弱點分析報告",
     "backToList": "返回列表",
     "startAnalysis": "開始分析",

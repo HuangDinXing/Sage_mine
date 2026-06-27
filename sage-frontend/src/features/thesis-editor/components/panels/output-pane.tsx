@@ -43,7 +43,7 @@ const settingsFieldsFrom = (settings: ThesisSettings | undefined): SettingsField
 // Output formatting (template / citation style / language). Selects persist
 // immediately and silently; progress shows in the top-bar save status.
 export function OutputPane() {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations("thesisEditor.panes")
   const tToasts = useTranslations("toasts")
   const { thesis } = useThesisDataContext()
   const { updateThesisSettings } = useThesisApi()

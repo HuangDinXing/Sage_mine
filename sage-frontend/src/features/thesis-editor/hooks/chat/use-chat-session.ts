@@ -16,7 +16,7 @@ const byNewest = (a: Conversation, b: Conversation): number =>
 
 // Owns the chat panel's session: conversation selection, the local message log,
 // SSE streaming subscriptions, and the send/create/delete handlers. The view
-// (chat-preview) only renders what this returns.
+// (chat-panel) only renders what this returns.
 export function useChatSession(thesisId: string) {
   const t = useTranslations(CHAT_NAMESPACE)
   const [selectedConversationId, setSelectedConversationId] = useState("")

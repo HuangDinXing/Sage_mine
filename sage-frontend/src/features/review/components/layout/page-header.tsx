@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl"
 
 import type { Thesis } from "@/types/thesis"
 
-export interface AnalysisPageHeaderProps {
+export interface ReviewPageHeaderProps {
   /** Thesis whose title is shown as the subtitle; a loading label shows until it resolves. */
   thesis?: Thesis | null
   /** Optional inline status indicator rendered next to the page title. */
@@ -11,13 +11,13 @@ export interface AnalysisPageHeaderProps {
   children?: React.ReactNode
 }
 
-export const AnalysisPageHeader = ({
+export const ReviewPageHeader = ({
   thesis,
   statusPill,
   subtitle,
   children,
-}: AnalysisPageHeaderProps) => {
-  const t = useTranslations("analysis")
+}: ReviewPageHeaderProps) => {
+  const t = useTranslations("review")
   const tCommon = useTranslations("common")
 
   return (

@@ -6,16 +6,16 @@ import { toast } from "sonner"
 import { useParams, useRouter } from "next/navigation"
 
 import {
-  AnalysisContent,
-  AnalysisProvider,
-  handleAnalysisError,
+  ReviewContent,
+  ReviewProvider,
+  handleReviewError,
   LoadingState,
-  useAnalysisApi,
+  useReviewApi,
 } from "@/features/review"
 import { useThesisApi } from "@/features/thesis-editor"
-import type { AnalysisActions, AnalysisStatus } from "@/types/analysis"
+import type { ReviewActions, ReviewStatus } from "@/types/review"
 
-export default function ThesisAnalysisPage() {
+export default function ThesisReviewPage() {
   const tToasts = useTranslations("toasts")
   const params = useParams()
   const router = useRouter()
@@ -25,53 +25,53 @@ export default function ThesisAnalysisPage() {
   const { data: thesis } = useGetThesis(thesisId)
 
   const {
-    useGetAnalysisResult,
-    triggerAnalysisMutation,
-    stopAnalysisMutation,
-    pauseAnalysisMutation,
-    deleteAnalysisMutation,
-    isTriggeringAnalysis,
-    isStoppingAnalysis,
-    isPausingAnalysis,
-    isDeletingAnalysis,
-  } = useAnalysisApi()
+    useGetReviewResult,
+    triggerReviewMutation,
+    stopReviewMutation,
+    pauseReviewMutation,
+    deleteReviewMutation,
+    isTriggeringReview,
+    isStoppingReview,
+    isPausingReview,
+    isDeletingReview,
+  } = useReviewApi()
 
-  const { data: analysisResult, isLoading } = useGetAnalysisResult(thesisId)
+  const { data: analysisResult, isLoading } = useGetReviewResult(thesisId)
 
-  const handleTriggerAnalysis = async () => {
+  const handleTriggerReview = async () => {
     try {
-      await triggerAnalysisMutation.mutateAsync(thesisId)
+      await triggerReviewMutation.mutateAsync(thesisId)
       toast.success(tToasts("analysisStarted"))
     } catch (error) {
-      handleAnalysisError(error, "Trigger Analysis", tToasts("unknownErrorRetry"))
+      handleReviewError(error, "Trigger Review", tToasts("unknownErrorRetry"))
     }
   }
 
-  const handleStopAnalysis = async () => {
+  const handleStopReview = async () => {
     try {
-      await stopAnalysisMutation.mutateAsync(thesisId)
+      await stopReviewMutation.mutateAsync(thesisId)
       toast.success(tToasts("analysisStopped"))
     } catch (error) {
-      handleAnalysisError(error, "Stop Analysis", tToasts("unknownErrorRetry"))
+      handleReviewError(error, "Stop Review", tToasts("unknownErrorRetry"))
     }
   }
 
-  const handlePauseAnalysis = async () => {
+  const handlePauseReview = async () => {
     try {
-      await pauseAnalysisMutation.mutateAsync(thesisId)
+      await pauseReviewMutation.mutateAsync(thesisId)
       toast.success(tToasts("analysisPaused"))
     } catch (error) {
-      handleAnalysisError(error, "Pause Analysis", tToasts("unknownErrorRetry"))
+      handleReviewError(error, "Pause Review", tToasts("unknownErrorRetry"))
     }
   }
 
-  const handleDeleteAnalysis = async () => {
+  const handleDeleteReview = async () => {
     try {
-      await deleteAnalysisMutation.mutateAsync(thesisId)
+      await deleteReviewMutation.mutateAsync(thesisId)
       toast.success(tToasts("analysisDeleted"))
       router.push("/")
     } catch (error) {
-      handleAnalysisError(error, "Delete Analysis", tToasts("unknownErrorRetry"))
+      handleReviewError(error, "Delete Review", tToasts("unknownErrorRetry"))
     }
   }
 
@@ -79,19 +79,19 @@ export default function ThesisAnalysisPage() {
     router.push("/")
   }
 
-  const actions: AnalysisActions = {
-    onTrigger: handleTriggerAnalysis,
-    onStop: handleStopAnalysis,
-    onPause: handlePauseAnalysis,
-    onDelete: handleDeleteAnalysis,
+  const actions: ReviewActions = {
+    onTrigger: handleTriggerReview,
+    onStop: handleStopReview,
+    onPause: handlePauseReview,
+    onDelete: handleDeleteReview,
     onBack: handleBack,
   }
 
-  const status: AnalysisStatus = {
-    isTriggering: isTriggeringAnalysis,
-    isStopping: isStoppingAnalysis,
-    isPausing: isPausingAnalysis,
-    isDeleting: isDeletingAnalysis,
+  const status: ReviewStatus = {
+    isTriggering: isTriggeringReview,
+    isStopping: isStoppingReview,
+    isPausing: isPausingReview,
+    isDeleting: isDeletingReview,
   }
 
   if (isLoading) {
@@ -99,14 +99,14 @@ export default function ThesisAnalysisPage() {
   }
 
   return (
-    <AnalysisProvider
+    <ReviewProvider
       actions={actions}
       analysisResult={analysisResult}
       isLoading={isLoading}
       status={status}
       thesis={thesis}
     >
-      <AnalysisContent />
-    </AnalysisProvider>
+      <ReviewContent />
+    </ReviewProvider>
   )
 }

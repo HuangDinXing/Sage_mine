@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/card"
 import type { Thesis } from "@/types"
 
-import { AnalysisStatusBadge } from "./analysis-status-badge"
+import { ReviewStatusBadge } from "./review-status-badge"
 import { ThesisCardActions } from "./thesis-card-actions"
 
 const CONTENT_PREVIEW_LENGTH = 100
@@ -27,8 +27,8 @@ const MAX_VISIBLE_KEYWORDS = 3
 
 export interface ThesisCardProps {
   onDelete: (id: string) => void
-  onTriggerAnalysis: (id: string) => void
-  onViewAnalysis: (id: string) => void
+  onTriggerReview: (id: string) => void
+  onViewReview: (id: string) => void
   thesis: Thesis
   // Pre-computed per card (not the shared triggeringThesisId) so that starting
   // an analysis only re-renders the affected card, not the whole list.
@@ -37,8 +37,8 @@ export interface ThesisCardProps {
 
 const ThesisCardComponent = ({
   onDelete,
-  onTriggerAnalysis,
-  onViewAnalysis,
+  onTriggerReview,
+  onViewReview,
   thesis,
   isTriggering,
 }: ThesisCardProps) => {
@@ -59,8 +59,8 @@ const ThesisCardComponent = ({
         <ThesisCardActions
           thesis={thesis}
           onDelete={onDelete}
-          onTriggerAnalysis={onTriggerAnalysis}
-          onViewAnalysis={onViewAnalysis}
+          onTriggerReview={onTriggerReview}
+          onViewReview={onViewReview}
         />
       </div>
 
@@ -141,12 +141,12 @@ const ThesisCardComponent = ({
           })}
         </span>
         <div className="relative z-[5] shrink-0">
-          <AnalysisStatusBadge
+          <ReviewStatusBadge
             isTriggering={isTriggering}
             reviewTask={thesis.review_task}
             thesisId={thesis.id}
-            onTriggerAnalysis={onTriggerAnalysis}
-            onViewAnalysis={onViewAnalysis}
+            onTriggerReview={onTriggerReview}
+            onViewReview={onViewReview}
           />
         </div>
       </CardFooter>

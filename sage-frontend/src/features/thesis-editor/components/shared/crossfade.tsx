@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 
-interface TabTransitionProps {
+interface CrossfadeProps {
   transitionKey: string
   /** null fades the current content out, leaving nothing behind. */
   children: ReactNode
@@ -12,7 +12,7 @@ interface TabTransitionProps {
 }
 
 // initial={false} keeps panels from fading on first mount — only later switches.
-export function TabTransition({ transitionKey, children, className }: TabTransitionProps) {
+export function Crossfade({ transitionKey, children, className }: CrossfadeProps) {
   const reduceMotion = useReducedMotion()
 
   return (

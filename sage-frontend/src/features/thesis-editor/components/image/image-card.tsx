@@ -67,7 +67,7 @@ const ImageCardBase = ({
   onCancelEdit,
   onDelete,
 }: ImageCardProps) => {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations("thesisEditor.panes")
   const tCommon = useTranslations("common")
 
   return (

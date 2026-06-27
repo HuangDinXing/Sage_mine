@@ -9,7 +9,7 @@ import { WelcomeScreen } from "@/features/thesis-editor/components/chat/welcome-
 import type { TaskStatus } from "@/features/thesis-editor/lib/chat/sse-client"
 import type { Message } from "@/types/thesis"
 
-interface ChatMessagesProps {
+interface MessageScrollAreaProps {
   scrollAreaRef: React.RefObject<HTMLDivElement | null>
   conversationCount: number
   selectedConversationId: string
@@ -20,7 +20,7 @@ interface ChatMessagesProps {
   onStartConversation: () => void
 }
 
-export const ChatMessages = ({
+export const MessageScrollArea = ({
   scrollAreaRef,
   conversationCount,
   selectedConversationId,
@@ -29,7 +29,7 @@ export const ChatMessages = ({
   isStreaming,
   isCreateLoading,
   onStartConversation,
-}: ChatMessagesProps) => {
+}: MessageScrollAreaProps) => {
   const t = useTranslations("thesisEditor.chat")
 
   return (

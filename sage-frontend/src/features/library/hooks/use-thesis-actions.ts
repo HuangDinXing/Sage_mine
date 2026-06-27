@@ -5,7 +5,7 @@ import { useCallback, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { createEmptyThesis } from "@/features/library/lib/factories"
-import { useAnalysisApi } from "@/features/review"
+import { useReviewApi } from "@/features/review"
 
 import { useThesisCollection } from "./use-thesis-collection"
 
@@ -27,7 +27,7 @@ export function useThesisActions() {
     createThesisMutation,
   } = useThesisCollection()
 
-  const { triggerAnalysisMutation } = useAnalysisApi()
+  const { triggerReviewMutation } = useReviewApi()
 
   const handleCreate = useCallback(async () => {
     const newThesis = createEmptyThesis()
@@ -67,25 +67,25 @@ export function useThesisActions() {
     setThesisToDelete(null)
   }, [deleteThesis, thesisToDelete])
 
-  const handleViewAnalysis = useCallback(
+  const handleViewReview = useCallback(
     (thesisId: string) => {
       router.push(`/thesis/${thesisId}/analysis`)
     },
     [router]
   )
 
-  const handleTriggerAnalysis = useCallback(
+  const handleTriggerReview = useCallback(
     async (thesisId: string) => {
       setTriggeringThesisId(thesisId)
       try {
-        await triggerAnalysisMutation.mutateAsync(thesisId)
+        await triggerReviewMutation.mutateAsync(thesisId)
       } catch (error) {
         console.error(error)
       } finally {
         setTriggeringThesisId(null)
       }
     },
-    [triggerAnalysisMutation]
+    [triggerReviewMutation]
   )
 
   return {
@@ -99,7 +99,7 @@ export function useThesisActions() {
     handleCreate,
     openDeleteDialog,
     confirmDelete,
-    handleViewAnalysis,
-    handleTriggerAnalysis,
+    handleViewReview,
+    handleTriggerReview,
   }
 }

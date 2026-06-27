@@ -12,9 +12,9 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import type { MistakeSource, ThesisMistake } from "@/types/analysis"
+import type { MistakeSource, ThesisMistake } from "@/types/review"
 
-import { truncateText } from "./analysis-utils"
+import { truncateText } from "./review-utils"
 
 const EXPLANATION_PREVIEW_LENGTH = 100
 
@@ -46,7 +46,7 @@ const SOURCE_CONFIG: Record<
 }
 
 const SourceBadge = ({ source }: { source: MistakeSource }) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
   // eslint-disable-next-line security/detect-object-injection -- source is a typed MistakeSource union
   const config = SOURCE_CONFIG[source]
   return (
@@ -60,7 +60,7 @@ const SourceBadge = ({ source }: { source: MistakeSource }) => {
 }
 
 const MistakeList = ({ mistakes }: { mistakes: ThesisMistake[] }) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
   return (
     <Accordion collapsible className="space-y-2" type="single">
       {mistakes.map((mistake, index) => {
@@ -119,7 +119,7 @@ export const MistakesByRuleType = ({
   expandedValues,
   onExpandedChange,
 }: MistakesByRuleTypeProps) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
   const groupedMistakes = useMemo(() => {
     const groups = new Map<string, ThesisMistake[]>()
     mistakes.forEach((mistake) => {

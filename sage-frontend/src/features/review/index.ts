@@ -1,5 +1,5 @@
-// review feature 公開 API(論文分析報告;資料夾已更名,內部符號仍為 analysis-*)
+// review feature 公開 API(論文弱點審查報告)
 export * from "./components"
-export { AnalysisProvider } from "./context/analysis-context"
-export { useAnalysisApi } from "./hooks/use-analysis-api"
-export { handleAnalysisError } from "./lib/error-handler"
+export { ReviewProvider } from "./context/review-context"
+export { useReviewApi } from "./hooks/use-review-api"
+export { handleReviewError } from "./lib/review-error"

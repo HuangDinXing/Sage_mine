@@ -5,20 +5,20 @@ import { useEffect, useRef } from "react"
 import { useTranslations } from "next-intl"
 
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
-import { ChatPreview } from "@/features/thesis-editor/components/chat/chat-preview"
+import { ChatPanel } from "@/features/thesis-editor/components/chat/chat-panel"
 import { MarkdownEditor } from "@/features/thesis-editor/components/core/markdown-editor"
 import { DocxPreview } from "@/features/thesis-editor/components/file/docx-preview"
 import { TopBar } from "@/features/thesis-editor/components/layout/top-bar"
-import { MetadataPane } from "@/features/thesis-editor/components/panels/metadata-pane"
+import { PaneView } from "@/features/thesis-editor/components/panels/pane-view"
 import { ThesisPreview } from "@/features/thesis-editor/components/preview"
 import {
   ThesisEditorProvider,
   useThesisActions,
   useThesisData,
 } from "@/features/thesis-editor/components/providers"
-import { ErrorState, LoadingState, TabTransition } from "@/features/thesis-editor/components/shared"
+import { ErrorState, LoadingState, Crossfade } from "@/features/thesis-editor/components/shared"
 import type { EditorPane, SideView } from "@/features/thesis-editor/components/types"
-import { useEditorTabs } from "@/features/thesis-editor/hooks/thesis/use-editor-tabs"
+import { useEditorView } from "@/features/thesis-editor/hooks/thesis/use-editor-view"
 import { useSidePanelSlide } from "@/features/thesis-editor/hooks/thesis/use-side-panel-slide"
 import { useGlobalSave } from "@/hooks/use-global-save"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -39,7 +39,7 @@ const SideViewContent = ({ view, thesis }: { view: SideView; thesis: Thesis }) =
     case "docx":
       return <DocxPreview thesis={thesis} />
     case "chat":
-      return <ChatPreview thesis={thesis} />
+      return <ChatPanel thesis={thesis} />
     case "off":
     default:
       return null
@@ -50,7 +50,7 @@ function ThesisEditorContent() {
   const t = useTranslations("thesisEditor.shared")
   const { thesis, isLoading, error } = useThesisData()
   const { handleSave } = useThesisActions()
-  const { sideView, pane } = useEditorTabs()
+  const { sideView, pane } = useEditorView()
   const isMobile = useIsMobile()
 
   useGlobalSave(
@@ -123,9 +123,9 @@ function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
       <div className={showEditor ? "h-full" : "hidden"}>
         <MarkdownEditor />
       </div>
-      <TabTransition className="h-full" transitionKey={pane}>
-        {pane !== "editor" ? <MetadataPane pane={pane} /> : null}
-      </TabTransition>
+      <Crossfade className="h-full" transitionKey={pane}>
+        {pane !== "editor" ? <PaneView pane={pane} /> : null}
+      </Crossfade>
     </>
   )
 
@@ -137,9 +137,9 @@ function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
     return (
       <div className={`min-w-0 flex-1 ${panelCardClass}`}>
         {isPanelOpen ? (
-          <TabTransition className="h-full overflow-hidden" transitionKey={sideView}>
+          <Crossfade className="h-full overflow-hidden" transitionKey={sideView}>
             <SideViewContent thesis={thesis} view={sideView} />
-          </TabTransition>
+          </Crossfade>
         ) : (
           editorPane
         )}
@@ -177,9 +177,9 @@ function Workspace({ thesis, sideView, pane, isMobile }: WorkspaceProps) {
         <div ref={cardRef} className={panelCardClass}>
           {/* Width pinned during the slide (see useSidePanelSlide); auto at rest. */}
           <div className="h-full" style={{ width: slideWidth }}>
-            <TabTransition className="h-full" transitionKey={sideView}>
+            <Crossfade className="h-full" transitionKey={sideView}>
               <SideViewContent thesis={thesis} view={sideView} />
-            </TabTransition>
+            </Crossfade>
           </div>
         </div>
       </ResizablePanel>

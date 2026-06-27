@@ -11,23 +11,23 @@ import {
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
-import type { ReviewTaskResult } from "@/types/analysis"
+import type { ReviewTaskResult } from "@/types/review"
 
-export interface AnalysisStatusBadgeProps {
+export interface ReviewStatusBadgeProps {
   reviewTask?: ReviewTaskResult
-  onTriggerAnalysis: (id: string) => void
-  onViewAnalysis: (id: string) => void
+  onTriggerReview: (id: string) => void
+  onViewReview: (id: string) => void
   thesisId: string
   isTriggering: boolean
 }
 
-export function AnalysisStatusBadge({
+export function ReviewStatusBadge({
   reviewTask,
-  onTriggerAnalysis,
-  onViewAnalysis,
+  onTriggerReview,
+  onViewReview,
   thesisId,
   isTriggering,
-}: AnalysisStatusBadgeProps) {
+}: ReviewStatusBadgeProps) {
   const t = useTranslations("home")
   const baseClass = "h-7 gap-1 text-xs"
 
@@ -46,7 +46,7 @@ export function AnalysisStatusBadge({
         disabled={isTriggering}
         size="sm"
         variant="outline"
-        onClick={(e) => handleClick(e, onTriggerAnalysis)}
+        onClick={(e) => handleClick(e, onTriggerReview)}
       >
         {isTriggering ? (
           <>
@@ -73,7 +73,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={(e) => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewReview)}
       >
         <Loader2 className="h-3 w-3 animate-spin" />
         {t("analyzing")}
@@ -88,7 +88,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={(e) => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewReview)}
       >
         <CheckCircle2 className="h-3 w-3 text-green-600" />
         {t("viewAnalysis")}
@@ -103,7 +103,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={(e) => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewReview)}
       >
         <AlertCircle className="h-3 w-3 text-red-600" />
         {t("failed")}
@@ -118,7 +118,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={(e) => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewReview)}
       >
         <PauseCircle className="h-3 w-3 text-amber-500" />
         {t("paused")}
@@ -133,7 +133,7 @@ export function AnalysisStatusBadge({
         className={baseClass}
         size="sm"
         variant="outline"
-        onClick={(e) => handleClick(e, onViewAnalysis)}
+        onClick={(e) => handleClick(e, onViewReview)}
       >
         <StopCircle className="h-3 w-3 text-slate-500" />
         {t("stopped")}

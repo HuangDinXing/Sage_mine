@@ -31,7 +31,7 @@ export interface FilterState {
   sortBy: "type" | "count" | "location"
 }
 
-export interface AnalysisStats {
+export interface ReviewStats {
   totalMistakes: number
   uniqueRuleTypes: number
   topRuleTypes: Array<{ name: string; count: number }>
@@ -43,7 +43,7 @@ export interface ChartDataItem {
   value: number
 }
 
-export interface AnalysisActions {
+export interface ReviewActions {
   onTrigger: () => Promise<void>
   onStop: () => Promise<void>
   onPause: () => Promise<void>
@@ -51,7 +51,7 @@ export interface AnalysisActions {
   onBack: () => void
 }
 
-export interface AnalysisStatus {
+export interface ReviewStatus {
   isTriggering: boolean
   isStopping: boolean
   isPausing: boolean

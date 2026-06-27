@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { resolveConversationName } from "@/features/thesis-editor/components/chat/conversation-name"
+import { resolveConversationName } from "@/features/thesis-editor/lib/chat/resolve-conversation-name"
 import type { Conversation } from "@/types/thesis"
 
 interface ConversationDropdownProps {

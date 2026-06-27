@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl"
 
-import { ImageManagement } from "@/features/thesis-editor/components/image/image-management"
+import { ImageGallery } from "@/features/thesis-editor/components/image/image-gallery"
 import { InfoPane } from "@/features/thesis-editor/components/panels/info-pane"
 import { OutputPane } from "@/features/thesis-editor/components/panels/output-pane"
 import { ReferencesPane } from "@/features/thesis-editor/components/panels/references-pane"
@@ -12,10 +12,10 @@ type FormPane = Exclude<EditorPane, "editor">
 
 // Resolved with t() in the thesisEditor.shared namespace
 const PANE_TEXT = new Map<FormPane, { titleKey: string; descriptionKey: string }>([
-  ["info", { titleKey: "tabInfo", descriptionKey: "paneInfoDescription" }],
-  ["references", { titleKey: "tabReferences", descriptionKey: "paneReferencesDescription" }],
-  ["images", { titleKey: "tabImages", descriptionKey: "paneImagesDescription" }],
-  ["output", { titleKey: "tabOutput", descriptionKey: "paneOutputDescription" }],
+  ["info", { titleKey: "paneInfo", descriptionKey: "paneInfoDescription" }],
+  ["references", { titleKey: "paneReferences", descriptionKey: "paneReferencesDescription" }],
+  ["images", { titleKey: "paneImages", descriptionKey: "paneImagesDescription" }],
+  ["output", { titleKey: "paneOutput", descriptionKey: "paneOutputDescription" }],
 ])
 
 const PaneForm = ({ pane }: { pane: FormPane }) => {
@@ -25,7 +25,7 @@ const PaneForm = ({ pane }: { pane: FormPane }) => {
     case "references":
       return <ReferencesPane />
     case "images":
-      return <ImageManagement />
+      return <ImageGallery />
     case "output":
     default:
       return <OutputPane />
@@ -34,10 +34,10 @@ const PaneForm = ({ pane }: { pane: FormPane }) => {
 
 // Takes over the editor pane when a thesis-property item is selected in the
 // icon rail; the editor item in the rail switches back.
-export function MetadataPane({ pane }: { pane: FormPane }) {
+export function PaneView({ pane }: { pane: FormPane }) {
   const t = useTranslations("thesisEditor.shared")
   const { titleKey, descriptionKey } = PANE_TEXT.get(pane) ?? {
-    titleKey: "tabInfo",
+    titleKey: "paneInfo",
     descriptionKey: "paneInfoDescription",
   }
 

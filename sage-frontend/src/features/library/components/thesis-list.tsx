@@ -38,8 +38,8 @@ export function ThesisList() {
     handleCreate,
     openDeleteDialog,
     confirmDelete,
-    handleViewAnalysis,
-    handleTriggerAnalysis,
+    handleViewReview,
+    handleTriggerReview,
   } = useThesisActions()
   const { filters, hasActiveFilters, clearFilters } = useThesisFilters()
 
@@ -74,8 +74,8 @@ export function ThesisList() {
                   isTriggering={triggeringThesisId === thesis.id}
                   thesis={thesis}
                   onDelete={openDeleteDialog}
-                  onTriggerAnalysis={handleTriggerAnalysis}
-                  onViewAnalysis={handleViewAnalysis}
+                  onTriggerReview={handleTriggerReview}
+                  onViewReview={handleViewReview}
                 />
               ))}
             </div>

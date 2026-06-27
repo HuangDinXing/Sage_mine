@@ -53,7 +53,7 @@ export const FilterControls = ({
   onCollapseAll,
   onExport,
 }: FilterControlsProps) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
 
   return (
     <div className="space-y-4">

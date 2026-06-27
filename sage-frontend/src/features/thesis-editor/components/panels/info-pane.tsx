@@ -343,7 +343,7 @@ const publicationFieldsFrom = (metadata: ThesisMetadata | undefined): Publicatio
 })
 
 function PublicationSection() {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations("thesisEditor.panes")
   const tToasts = useTranslations("toasts")
   const { thesis } = useThesisDataContext()
   const { updateThesisMetadata } = useThesisApi()

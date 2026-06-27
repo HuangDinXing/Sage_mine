@@ -31,7 +31,7 @@ export const ImageGalleryToolbar = ({
   sort,
   onSortChange,
 }: ImageGalleryToolbarProps) => {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations("thesisEditor.panes")
 
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

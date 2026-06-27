@@ -2,7 +2,7 @@ import { ArrowLeft, Loader2, PauseCircle, RefreshCw, Square, Trash2 } from "luci
 import { useTranslations } from "next-intl"
 
 import { Button } from "@/components/ui/button"
-import type { ReviewTaskStatus } from "@/types/analysis"
+import type { ReviewTaskStatus } from "@/types/review"
 
 export interface HeaderActionsProps {
   status?: ReviewTaskStatus | null
@@ -39,7 +39,7 @@ const ProcessingActions = ({
   onStop,
   onPause,
 }: ProcessingActionsProps) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
 
   return (
     <>
@@ -85,7 +85,7 @@ const IdleActions = ({
   onTrigger,
   onDelete,
 }: IdleActionsProps) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
   const tCommon = useTranslations("common")
 
   return (
@@ -141,7 +141,7 @@ export const HeaderActions = ({
   onDelete,
   onBack,
 }: HeaderActionsProps) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
   const isProcessing = status === "processing"
   const stopPauseDisabled = isStopping || isPausing
 

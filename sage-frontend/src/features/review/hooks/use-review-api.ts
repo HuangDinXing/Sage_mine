@@ -7,12 +7,12 @@ import type { ReviewTaskResult } from "@/types"
 
 const PROCESSING_POLL_INTERVAL_MS = 3000
 
-export function useAnalysisApi() {
+export function useReviewApi() {
   const queryClient = useQueryClient()
 
-  const useGetAnalysisResult = (thesisId: string) =>
+  const useGetReviewResult = (thesisId: string) =>
     useQuery({
-      queryKey: ["analysis", thesisId],
+      queryKey: ["review", thesisId],
       queryFn: async () =>
         await sendApiRequest<ReviewTaskResult>(`/theses/${thesisId}/analysis`, {
           method: "GET",
@@ -25,7 +25,7 @@ export function useAnalysisApi() {
       },
     })
 
-  const triggerAnalysisMutation = useMutation({
+  const triggerReviewMutation = useMutation({
     mutationFn: async (thesisId: string) =>
       await sendApiRequest<ReviewTaskResult>(
         `/theses/${thesisId}/analysis`,
@@ -37,13 +37,13 @@ export function useAnalysisApi() {
     onSuccess: (_, thesisId) => {
       // Invalidate thesis list to update review_task field
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
-      queryClient.invalidateQueries({ queryKey: ["analysis", thesisId] })
+      queryClient.invalidateQueries({ queryKey: ["review", thesisId] })
     },
     retry: false,
   })
 
   // Stop analysis mutation (synchronous — response contains final state)
-  const stopAnalysisMutation = useMutation({
+  const stopReviewMutation = useMutation({
     mutationFn: async (thesisId: string) =>
       await sendApiRequest<ReviewTaskResult>(
         `/theses/${thesisId}/analysis/stop/`,
@@ -51,14 +51,14 @@ export function useAnalysisApi() {
         false
       ),
     onSuccess: (data, thesisId) => {
-      queryClient.setQueryData(["analysis", thesisId], data)
+      queryClient.setQueryData(["review", thesisId], data)
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
     retry: false,
   })
 
   // Pause analysis mutation (synchronous — response contains final state)
-  const pauseAnalysisMutation = useMutation({
+  const pauseReviewMutation = useMutation({
     mutationFn: async (thesisId: string) =>
       await sendApiRequest<ReviewTaskResult>(
         `/theses/${thesisId}/analysis/pause/`,
@@ -66,13 +66,13 @@ export function useAnalysisApi() {
         false
       ),
     onSuccess: (data, thesisId) => {
-      queryClient.setQueryData(["analysis", thesisId], data)
+      queryClient.setQueryData(["review", thesisId], data)
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
     },
     retry: false,
   })
 
-  const deleteAnalysisMutation = useMutation({
+  const deleteReviewMutation = useMutation({
     mutationFn: async (thesisId: string) =>
       await sendApiRequest<null>(
         `/theses/${thesisId}/analysis`,
@@ -84,22 +84,22 @@ export function useAnalysisApi() {
     onSuccess: (_, thesisId) => {
       // Invalidate thesis list to update review_task field
       queryClient.invalidateQueries({ queryKey: ["thesis"] })
-      queryClient.invalidateQueries({ queryKey: ["analysis", thesisId] })
+      queryClient.invalidateQueries({ queryKey: ["review", thesisId] })
     },
     retry: false,
   })
 
   return {
-    useGetAnalysisResult,
+    useGetReviewResult,
 
-    isTriggeringAnalysis: triggerAnalysisMutation.isPending,
-    isStoppingAnalysis: stopAnalysisMutation.isPending,
-    isPausingAnalysis: pauseAnalysisMutation.isPending,
-    isDeletingAnalysis: deleteAnalysisMutation.isPending,
+    isTriggeringReview: triggerReviewMutation.isPending,
+    isStoppingReview: stopReviewMutation.isPending,
+    isPausingReview: pauseReviewMutation.isPending,
+    isDeletingReview: deleteReviewMutation.isPending,
 
-    triggerAnalysisMutation,
-    stopAnalysisMutation,
-    pauseAnalysisMutation,
-    deleteAnalysisMutation,
+    triggerReviewMutation,
+    stopReviewMutation,
+    pauseReviewMutation,
+    deleteReviewMutation,
   }
 }

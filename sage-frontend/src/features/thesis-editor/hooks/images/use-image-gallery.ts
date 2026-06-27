@@ -23,27 +23,27 @@ export const useImageGallery = () => {
   const [deleteTarget, setDeleteTarget] = useState<Image | null>(null)
   const editInputRef = useRef<HTMLInputElement>(null)
 
-  const managedImages: Image[] = useMemo(() => images ?? [], [images])
+  const allImages: Image[] = useMemo(() => images ?? [], [images])
 
   // An image counts as referenced when its URL appears anywhere in the thesis
   // markdown — the same URL we emit when copying its Markdown snippet.
   const referencedIds = useMemo(() => {
     const content = thesis?.content ?? ""
     const ids = new Set<string>()
-    for (const image of managedImages) {
+    for (const image of allImages) {
       if (image.url !== "" && content.includes(image.url)) ids.add(image.id)
     }
     return ids
-  }, [thesis?.content, managedImages])
+  }, [thesis?.content, allImages])
 
   const visibleImages = useMemo(() => {
     const query = search.trim().toLowerCase()
     const filtered =
       query !== ""
-        ? managedImages.filter((image) => image.alt.toLowerCase().includes(query))
-        : managedImages
+        ? allImages.filter((image) => image.alt.toLowerCase().includes(query))
+        : allImages
     return sortImages(filtered, sort)
-  }, [managedImages, search, sort])
+  }, [allImages, search, sort])
 
   const handleCopy = useCallback((image: Image, kind: CopyKind) => {
     const text = kind === "md" ? buildImageMarkdown(image) : image.url
@@ -91,7 +91,7 @@ export const useImageGallery = () => {
   }, [deleteTarget, deleteImage])
 
   return {
-    managedImages,
+    allImages,
     visibleImages,
     referencedIds,
     isListLoading,

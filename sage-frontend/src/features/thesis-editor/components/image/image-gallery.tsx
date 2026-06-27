@@ -22,14 +22,14 @@ import { ImageGalleryToolbar } from "@/features/thesis-editor/components/image/i
 import { ImageLightbox } from "@/features/thesis-editor/components/image/image-lightbox"
 import { useImageGallery } from "@/features/thesis-editor/hooks/images/use-image-gallery"
 
-export const ImageManagement = () => {
-  const t = useTranslations("thesisEditor.modes")
+export const ImageGallery = () => {
+  const t = useTranslations("thesisEditor.panes")
   const tCommon = useTranslations("common")
   const gallery = useImageGallery()
 
   const renderGrid = () => {
     if (gallery.isListLoading) return <ImageGalleryLoadingState />
-    if (gallery.managedImages.length === 0) return <ImageGalleryEmptyState />
+    if (gallery.allImages.length === 0) return <ImageGalleryEmptyState />
     if (gallery.visibleImages.length === 0) return <ImageGalleryNoResultsState />
     return gallery.visibleImages.map((image, index) => (
       <ImageCard
@@ -55,7 +55,7 @@ export const ImageManagement = () => {
   return (
     <div>
       <ImageGalleryToolbar
-        count={gallery.managedImages.length}
+        count={gallery.allImages.length}
         isLoading={gallery.isListLoading}
         search={gallery.search}
         sort={gallery.sort}

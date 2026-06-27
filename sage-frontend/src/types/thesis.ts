@@ -1,6 +1,6 @@
 // Thesis aggregate types — the cross-feature domain model
 
-import type { ReviewTaskResult } from "./analysis"
+import type { ReviewTaskResult } from "./review"
 
 interface AuthorBase {
   name: string

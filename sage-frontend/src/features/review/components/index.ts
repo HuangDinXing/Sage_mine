@@ -1,1 +1,1 @@
-export { LoadingState, AnalysisContent } from "./analysis-page-states"
+export { LoadingState, ReviewContent } from "./review-page-states"

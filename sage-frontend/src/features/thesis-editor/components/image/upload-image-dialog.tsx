@@ -35,7 +35,7 @@ const makeUploadImageSchema = (t: TranslateFn) =>
 type UploadImageFormData = z.infer<ReturnType<typeof makeUploadImageSchema>>
 
 export const UploadImageDialog = () => {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations("thesisEditor.panes")
   const tValidation = useTranslations("validation")
   const uploadImageSchema = useMemo(() => makeUploadImageSchema(tValidation), [tValidation])
   const { thesis } = useThesisDataContext()
@@ -138,7 +138,7 @@ const UploadImageForm = ({
   onSubmit,
   onClose,
 }: UploadImageFormProps) => {
-  const t = useTranslations("thesisEditor.modes")
+  const t = useTranslations("thesisEditor.panes")
   const tShared = useTranslations("thesisEditor.shared")
   const tCommon = useTranslations("common")
   const { errors } = form.formState

@@ -5,12 +5,12 @@ import { useTranslations } from "next-intl"
 
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ChatComposer } from "@/features/thesis-editor/components/chat/chat-composer"
-import { ChatMessages } from "@/features/thesis-editor/components/chat/chat-messages"
 import { ConversationHeader } from "@/features/thesis-editor/components/chat/conversation-header"
+import { MessageScrollArea } from "@/features/thesis-editor/components/chat/message-scroll-area"
 import { useChatSession } from "@/features/thesis-editor/hooks/chat/use-chat-session"
 import type { Thesis } from "@/types/thesis"
 
-export function ChatPreview({ thesis }: { thesis: Thesis }) {
+export function ChatPanel({ thesis }: { thesis: Thesis }) {
   const t = useTranslations("thesisEditor.chat")
 
   const {
@@ -69,7 +69,7 @@ export function ChatPreview({ thesis }: { thesis: Thesis }) {
         />
       )}
 
-      <ChatMessages
+      <MessageScrollArea
         conversationCount={conversations.length}
         isCreateLoading={isCreateLoading}
         isStreaming={isStreaming}

@@ -25,7 +25,7 @@ import type { CopyKind } from "@/features/thesis-editor/lib/image-gallery"
 import type { Image } from "@/features/thesis-editor/types/image"
 import { createApiEndpoint } from "@/lib/api/core"
 
-const MODES_NS = "thesisEditor.modes"
+const MODES_NS = "thesisEditor.panes"
 const MIN_ZOOM = 1
 const MAX_ZOOM = 4
 const ZOOM_STEP = 0.5

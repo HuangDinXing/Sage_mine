@@ -7,19 +7,19 @@ import { useTranslations } from "next-intl"
 
 import { BorderBeam } from "@/components/magicui/border-beam"
 import {
-  useAnalysisActions,
-  useAnalysisData,
-  useAnalysisUIState,
-} from "@/features/review/context/analysis-context"
-import type { AnalysisStats, ReviewTaskStatus } from "@/types/analysis"
+  useReviewActions,
+  useReviewData,
+  useReviewUIState,
+} from "@/features/review/context/review-context"
+import type { ReviewStats, ReviewTaskStatus } from "@/types/review"
 import type { Thesis } from "@/types/thesis"
 
-import { FilterControls } from "./analysis-filters"
-import { HeaderActions } from "./analysis-header"
-import { MistakesByRuleType } from "./analysis-mistakes-display"
-import { InteractiveBarChart, StatisticsCards } from "./analysis-statistics"
-import { calculateRuleTypeDistribution, exportToXLSX } from "./analysis-utils"
-import { AnalysisPageHeader } from "./layout/page-header"
+import { ReviewPageHeader } from "./layout/page-header"
+import { FilterControls } from "./review-filters"
+import { HeaderActions } from "./review-header"
+import { MistakesByRuleType } from "./review-mistakes-display"
+import { InteractiveBarChart, StatisticsCards } from "./review-statistics"
+import { calculateRuleTypeDistribution, exportToXLSX } from "./review-utils"
 
 const TOP_RULE_TYPES_COUNT = 3
 
@@ -62,8 +62,8 @@ const PILL_CONFIG: Record<
 }
 
 const StatusPill = () => {
-  const t = useTranslations("analysis")
-  const { analysisResult } = useAnalysisData()
+  const t = useTranslations("review")
+  const { analysisResult } = useReviewData()
   const status = analysisResult?.status
 
   if (status == null || status === "completed") return null
@@ -89,8 +89,8 @@ const StatusPill = () => {
 
 // Inline error message under header subtitle (only for `failed`)
 const HeaderErrorMessage = () => {
-  const t = useTranslations("analysis")
-  const { analysisResult } = useAnalysisData()
+  const t = useTranslations("review")
+  const { analysisResult } = useReviewData()
   if (analysisResult?.status !== "failed") return null
   const message = analysisResult.error_message ?? t("unknownError")
   return (
@@ -120,21 +120,21 @@ const ProcessingGlow = () => (
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
 
-const AnalysisPageLayout = ({
+const ReviewPageLayout = ({
   children,
   isProcessing = false,
 }: {
   children: React.ReactNode
   isProcessing?: boolean
 }) => {
-  const { thesis, analysisResult } = useAnalysisData()
-  const { actions, status } = useAnalysisActions()
+  const { thesis, analysisResult } = useReviewData()
+  const { actions, status } = useReviewActions()
 
   return (
     <>
       {isProcessing ? <ProcessingGlow /> : null}
       <div className="container mx-auto max-w-7xl space-y-6 px-4 py-8">
-        <AnalysisPageHeader
+        <ReviewPageHeader
           statusPill={<StatusPill />}
           subtitle={<HeaderErrorMessage />}
           thesis={thesis}
@@ -151,7 +151,7 @@ const AnalysisPageLayout = ({
             onStop={actions.onStop}
             onTrigger={actions.onTrigger}
           />
-        </AnalysisPageHeader>
+        </ReviewPageHeader>
         {children}
       </div>
     </>
@@ -162,7 +162,7 @@ const AnalysisPageLayout = ({
 
 export const LoadingState = ({ thesis }: { thesis: Thesis | null | undefined }) => (
   <div className="container mx-auto max-w-7xl space-y-6 px-4 py-8">
-    <AnalysisPageHeader thesis={thesis} />
+    <ReviewPageHeader thesis={thesis} />
     <div className="flex min-h-[400px] items-center justify-center">
       <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
     </div>
@@ -173,9 +173,9 @@ export const LoadingState = ({ thesis }: { thesis: Thesis | null | undefined }) 
 
 const ResultsSection = () => {
   const tToasts = useTranslations("toasts")
-  const { thesis, analysisResult } = useAnalysisData()
+  const { thesis, analysisResult } = useReviewData()
   const { filterState, setFilterState, expandedAccordions, setExpandedAccordions } =
-    useAnalysisUIState()
+    useReviewUIState()
 
   const mistakes = useMemo(() => analysisResult?.result ?? [], [analysisResult])
 
@@ -186,7 +186,7 @@ const ResultsSection = () => {
 
   const chartData = useMemo(() => calculateRuleTypeDistribution(mistakes), [mistakes])
 
-  const stats = useMemo<AnalysisStats>(() => {
+  const stats = useMemo<ReviewStats>(() => {
     const totalMistakes = mistakes.length
     const uniqueRuleTypes = new Set(mistakes.map((m) => m.rule_type)).size
     const sortedChartData = [...chartData].sort((a, b) => b.value - a.value)
@@ -301,16 +301,16 @@ const ResultsSection = () => {
 
 // ─── Unified content component ────────────────────────────────────────────────
 
-export const AnalysisContent = () => {
-  const t = useTranslations("analysis")
-  const { analysisResult } = useAnalysisData()
+export const ReviewContent = () => {
+  const t = useTranslations("review")
+  const { analysisResult } = useReviewData()
   const status = analysisResult?.status ?? null
   const isProcessing = status === "processing"
   const hasResults = (analysisResult?.result?.length ?? 0) > 0
 
   if (analysisResult == null) {
     return (
-      <AnalysisPageLayout>
+      <ReviewPageLayout>
         <div className="flex min-h-[400px] items-center justify-center">
           <div className="max-w-md text-center">
             <FileSearch className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
@@ -318,7 +318,7 @@ export const AnalysisContent = () => {
             <p className="text-muted-foreground">{t("noAnalysisDescription")}</p>
           </div>
         </div>
-      </AnalysisPageLayout>
+      </ReviewPageLayout>
     )
   }
 
@@ -337,5 +337,5 @@ export const AnalysisContent = () => {
     )
   }
 
-  return <AnalysisPageLayout isProcessing={isProcessing}>{body}</AnalysisPageLayout>
+  return <ReviewPageLayout isProcessing={isProcessing}>{body}</ReviewPageLayout>
 }

@@ -310,7 +310,7 @@
       "noMatchingReferences": "No references match your search",
       "untitledReference": "Untitled reference"
     },
-    "modes": {
+    "panes": {
       "templateName": "Template Name",
       "selectTemplate": "Select template",
       "thesisTemplate": "Thesis Template",
@@ -434,8 +434,8 @@
       "altTextLabel": "Alt Text *",
       "diagramAltPlaceholder": "Description of the diagram",
       "mermaidRenderError": "Mermaid render error: {error}",
-      "tabContent": "Editor",
-      "tabEdit": "Edit",
+      "paneContent": "Editor",
+      "viewEdit": "Edit",
       "backToHome": "Back to home",
       "collapsePanel": "Collapse side panel",
       "expandPanel": "Expand side panel",
@@ -443,17 +443,17 @@
       "saveStatusSaved": "Saved",
       "saveStatusError": "Save failed",
       "saveStatusPending": "Editing…",
-      "tabInfo": "Thesis Info",
-      "tabReferences": "References",
-      "tabImages": "Images",
-      "tabOutput": "Format & Output",
+      "paneInfo": "Thesis Info",
+      "paneReferences": "References",
+      "paneImages": "Images",
+      "paneOutput": "Format & Output",
       "paneInfoDescription": "Thesis details used on the cover and front matter; changes are saved automatically.",
       "paneReferencesDescription": "Manage cited works — click an entry to edit it.",
       "paneImagesDescription": "Manage the images used in your document and copy their Markdown.",
       "paneOutputDescription": "Controls the exported document's layout and citation format; changes are saved automatically.",
-      "tabPreview": "Preview",
-      "tabFile": "File",
-      "tabChat": "Chat",
+      "viewPreview": "Preview",
+      "viewFile": "File",
+      "viewChat": "Chat",
       "keyboardShortcutsTitle": "Keyboard Shortcuts",
       "keyboardShortcutsDescription": "Available keyboard shortcuts for the editor.",
       "shortcutsFormattingHeading": "Formatting",
@@ -473,7 +473,7 @@
       "shortcutUnindent": "Unindent"
     }
   },
-  "analysis": {
+  "review": {
     "reportTitle": "Thesis Weakness Review Report",
     "backToList": "Back to List",
     "startAnalysis": "Start Analysis",

@@ -13,7 +13,7 @@ import {
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { ChartDataItem, AnalysisStats } from "@/types/analysis"
+import type { ChartDataItem, ReviewStats } from "@/types/review"
 
 const CHART_COLORS = [
   "hsl(var(--chart-1))",
@@ -44,7 +44,7 @@ const renderTooltipStrong = (chunks: React.ReactNode): React.ReactNode => (
 )
 
 const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
   if (active === true && payload != null && payload.length > 0) {
     return (
       <div className="rounded-lg border bg-background p-3 shadow-lg">
@@ -62,12 +62,12 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
 }
 
 export interface StatisticsCardsProps {
-  stats: AnalysisStats
+  stats: ReviewStats
   onCardClick: (action: string) => void
 }
 
 export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Card
@@ -154,7 +154,7 @@ export const InteractiveBarChart = ({
   selectedTypes,
   onBarClick,
 }: InteractiveBarChartProps) => {
-  const t = useTranslations("analysis")
+  const t = useTranslations("review")
   const topData = data.slice(0, TOP_BARS_COUNT)
 
   const handleBarClick = (barData: BarClickData) => {
