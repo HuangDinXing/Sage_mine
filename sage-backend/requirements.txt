@@ -96,7 +96,7 @@ structlog>=24.1.0
 # Config
 # >=2.14.0 required by docling 2.108 (docling-core>=2.84). API used (BaseSettings,
 # SettingsConfigDict) is unchanged from 2.10, so the bump is drop-in.
-pydantic-settings>=2.14.0
+pydantic-settings>=2.14.2
 
 # Rate Limiting
 slowapi==0.1.9
