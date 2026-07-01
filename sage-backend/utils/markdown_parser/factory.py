@@ -25,28 +25,15 @@ class MarkdownParserFactory:
         file_extension: str,
         conversion_mode: ConversionMode = ConversionMode.MARKER,
     ) -> MarkdownParser:
-        """Select the appropriate parser based on file type and user preference.
-
-        Args:
-            file_extension: File extension including dot (e.g. ".pdf", ".docx").
-            conversion_mode: User's preferred conversion backend.
-
-        Returns:
-            The appropriate MarkdownParser instance.
-
-        Raises:
-            UnsupportedParsingError: If the file extension is not supported.
-        """
+        """Pick the backend: DOCX -> docling (marker can't read it), PDF -> user preference."""
         ext = file_extension.lower()
 
         if ext not in (".pdf", ".docx"):
             raise UnsupportedParsingError(ext)
 
-        # DOCX always uses docling; marker doesn't support it
         if ext == ".docx":
             return self._parsers["docling"]
 
-        # PDF respects user preference
         if conversion_mode == ConversionMode.MARKER:
             return self._parsers["marker"]
 

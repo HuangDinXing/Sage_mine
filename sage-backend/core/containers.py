@@ -71,12 +71,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     docling_markdown_parser: providers.Singleton[DoclingMarkdownParser] = (
         providers.Singleton(
-            "utils.markdown_parser.docling_markdown_parser.DoclingMarkdownParser",
+            "utils.markdown_parser.backends.docling.DoclingMarkdownParser",
         )
     )
     marker_markdown_parser: providers.Singleton[MarkerMarkdownParser] = (
         providers.Singleton(
-            "utils.markdown_parser.marker_markdown_parser.MarkerMarkdownParser",
+            "utils.markdown_parser.backends.marker.MarkerMarkdownParser",
         )
     )
     markdown_parser_factory: providers.Singleton[MarkdownParserFactory] = (

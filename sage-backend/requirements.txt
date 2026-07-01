@@ -69,7 +69,10 @@ docling-hierarchical-pdf==0.1.5
 # PDF conversion with Docling (alternative to pymupdf4llm)
 # Provides better layout detection, table structure, and image positioning using ML models
 # Models are downloaded on first use (~1GB to ~/.cache/docling/models)
-docling==2.75.0
+# 2.108: pulls docling-slim + docling-core>=2.84 + docling-parse 7.x. Image alt/caption
+# order, the TOC swap, and '&'/'&amp;' handling are done via custom serializers +
+# escape_html=False (docling_serializers.py); the 2.77 msword fix drops the https:/ bug.
+docling==2.108.0
 # NOTE: onnxruntime-gpu for CUDA 13.x is installed separately in Dockerfile using nightly build
 
 # ONNX Runtime dependencies (required for CUDA 13.x nightly build)

@@ -16,7 +16,7 @@ from services.user_config_service import UserConfigService
 from utils import Config
 from utils.converter import PdfConverter
 from utils.file_util import FileUtil
-from utils.markdown_parser import MarkdownParserFactory
+from utils.markdown_parser import ImageAsset, MarkdownParserFactory
 
 logger = structlog.get_logger()
 
@@ -96,10 +96,17 @@ class UploadService:
                 content=content,
             )
 
-        parsed = await self._parser.parse(content, provider_config)
+        try:
+            parsed = await self._parser.parse(content, provider_config)
+        except Exception:
+            # LLM extraction is best-effort enrichment; a failure must not discard
+            # the already-converted content/images (parse raises, not returns None).
+            logger.exception("thesis_parsing_failed_fallback", filename=filename)
+            parsed = None
+
         if parsed is None:
             return ThesisCreateRequest(
-                title=f"{filename} - Parsing Returned None",
+                title=f"{filename} - Parsing Failed",
                 content=content,
             )
 
@@ -177,7 +184,7 @@ class UploadService:
     async def _save_thesis(
         self,
         thesis: ThesisCreateRequest,
-        images: list[dict[str, str]],
+        images: list[ImageAsset],
         user_id: UUID,
     ) -> ThesisResponse:
         try:
@@ -195,8 +202,8 @@ class UploadService:
                 for image_data in images:
                     await uow.images.create(
                         ImageCreateData(
-                            alt=image_data["alt"],
-                            path=image_data["url"],
+                            alt=image_data.alt,
+                            path=image_data.url,
                             thesis_id=result.id,
                         ),
                     )
@@ -210,7 +217,7 @@ class UploadService:
                 error=str(e),
             )
             try:
-                FileUtil.delete_files([img["path"] for img in images])
+                FileUtil.delete_files([img.path for img in images])
             except Exception as cleanup_error:
                 logger.warning(
                     "image_cleanup_failed",
