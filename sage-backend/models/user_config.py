@@ -43,8 +43,9 @@ class UserConfig(Base):
         default=None,
     )
 
+    # Widened to 20 for the MinerU modes ("mineru-pipeline" is 15 chars).
     conversion_mode: Mapped[str] = mapped_column(
-        String(10),
+        String(20),
         nullable=False,
         default="marker",
     )

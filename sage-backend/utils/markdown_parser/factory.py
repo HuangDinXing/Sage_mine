@@ -14,10 +14,14 @@ class MarkdownParserFactory:
         self,
         docling_parser: MarkdownParser,
         marker_parser: MarkdownParser,
+        mineru_pipeline_parser: MarkdownParser,
+        mineru_vlm_parser: MarkdownParser,
     ) -> None:
-        self._parsers: dict[str, MarkdownParser] = {
-            "docling": docling_parser,
-            "marker": marker_parser,
+        self._parsers: dict[ConversionMode, MarkdownParser] = {
+            ConversionMode.DOCLING: docling_parser,
+            ConversionMode.MARKER: marker_parser,
+            ConversionMode.MINERU_PIPELINE: mineru_pipeline_parser,
+            ConversionMode.MINERU_VLM: mineru_vlm_parser,
         }
 
     def get_parser(
@@ -25,16 +29,13 @@ class MarkdownParserFactory:
         file_extension: str,
         conversion_mode: ConversionMode = ConversionMode.MARKER,
     ) -> MarkdownParser:
-        """Pick the backend: DOCX -> docling (marker can't read it), PDF -> user preference."""
+        """Pick the backend: DOCX -> docling (others can't read it), PDF -> user preference."""
         ext = file_extension.lower()
 
         if ext not in (".pdf", ".docx"):
             raise UnsupportedParsingError(ext)
 
         if ext == ".docx":
-            return self._parsers["docling"]
+            return self._parsers[ConversionMode.DOCLING]
 
-        if conversion_mode == ConversionMode.MARKER:
-            return self._parsers["marker"]
-
-        return self._parsers["docling"]
+        return self._parsers[conversion_mode]

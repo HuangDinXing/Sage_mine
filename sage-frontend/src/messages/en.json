@@ -134,7 +134,9 @@
       "conversionModeLegend": "File Conversion Mode",
       "conversionModeDescription": "Select the backend used to convert PDF files",
       "conversionModeDoclingDescription": "Default backend for PDF conversion. DOCX files always use Docling.",
-      "conversionModeMarkerDescription": "Alternative PDF backend optimized for academic papers."
+      "conversionModeMarkerDescription": "Alternative PDF backend optimized for academic papers.",
+      "conversionModeMineruPipelineDescription": "MinerU classic CV pipeline backend. Text-layer based, runs on CPU, higher quality than Marker.",
+      "conversionModeMineruVlmDescription": "MinerU2.5 vision-language model backend. Highest quality; requires a GPU (8GB+) or a remote inference server."
     },
     "provider": {
       "providerLabel": "Provider",

@@ -75,6 +75,7 @@ module = [
     "deepagents.*",
     "transformers.*",
     "marker.*",
+    "mineru.*",
     "docling_parse.*",
     "hierarchical.*",
     "cv2",

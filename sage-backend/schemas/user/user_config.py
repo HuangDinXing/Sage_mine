@@ -22,6 +22,8 @@ class Language(str, Enum):
 class ConversionMode(str, Enum):
     DOCLING = "docling"
     MARKER = "marker"
+    MINERU_PIPELINE = "mineru-pipeline"
+    MINERU_VLM = "mineru-vlm"
 
 
 class Rule(BaseModel):
@@ -52,7 +54,10 @@ class UserConfigUpdateRequest(BaseModel):
 
     conversion_mode: ConversionMode = Field(
         ConversionMode.MARKER,
-        description="File conversion backend (docling, marker). Only applies to PDF files; DOCX always uses docling.",
+        description=(
+            "File conversion backend (docling, marker, mineru-pipeline, "
+            "mineru-vlm). Only applies to PDF files; DOCX always uses docling."
+        ),
     )
 
 
@@ -89,7 +94,9 @@ class UserConfigResponse(BaseModel):
     )
     conversion_mode: ConversionMode = Field(
         ConversionMode.MARKER,
-        description="File conversion backend (docling, marker)",
+        description=(
+            "File conversion backend (docling, marker, mineru-pipeline, mineru-vlm)"
+        ),
     )
     created_at: datetime.datetime
     updated_at: datetime.datetime

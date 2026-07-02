@@ -6,11 +6,15 @@ export enum Language {
 export enum ConversionMode {
   DOCLING = "docling",
   MARKER = "marker",
+  MINERU_PIPELINE = "mineru-pipeline",
+  MINERU_VLM = "mineru-vlm",
 }
 
 export const CONVERSION_MODE_LABELS: Record<ConversionMode, string> = {
   [ConversionMode.DOCLING]: "Docling",
   [ConversionMode.MARKER]: "Marker",
+  [ConversionMode.MINERU_PIPELINE]: "MinerU Pipeline",
+  [ConversionMode.MINERU_VLM]: "MinerU VLM",
 }
 
 export const CONVERSION_MODE_OPTIONS = Object.values(ConversionMode) as ConversionMode[]
