@@ -224,7 +224,7 @@ Audit the thesis for violations of this rule.
                 ),
                 SummarizationMiddleware(
                     model=sub_agent_model,
-                    trigger=("tokens", 100000),
+                    trigger=("tokens", 150000),
                     keep=("messages", 6),
                     trim_tokens_to_summarize=None,
                 ),
