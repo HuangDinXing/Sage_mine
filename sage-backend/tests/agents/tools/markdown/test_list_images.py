@@ -93,6 +93,21 @@ class TestExtractImages:
             Image(line_number=5, raw="![real](real.png)"),
         ]
 
+    def test_escaped_brackets_in_alt_are_kept_whole(self) -> None:
+        # Backends escape literal [ and ] in figure captions
+        # (utils.markdown_parser.base.escape_image_alt).
+        content = (
+            "intro\n"  # 1
+            "\n"  # 2
+            "![圖3 \\[來源: IEEE\\]](a.png)\n"  # 3
+        )
+
+        result = _extract_images(content)
+
+        assert result == [
+            Image(line_number=3, raw="![圖3 \\[來源: IEEE\\]](a.png)"),
+        ]
+
     def test_html_block_images_are_ignored(self) -> None:
         content = (
             "intro\n"  # 1

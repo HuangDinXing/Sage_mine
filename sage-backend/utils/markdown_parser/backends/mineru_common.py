@@ -25,6 +25,7 @@ from utils.markdown_parser.base import (
     ParsingError,
     RenderResult,
     cleanup_files_on_failure,
+    escape_image_alt,
 )
 from utils.markdown_parser.steps.html_tables import flatten_html_tables
 
@@ -155,7 +156,7 @@ class MineruMarkdownParser(MarkdownParser):
                     Path(rel_path).name,
                 )
                 images.append(ImageAsset(alt=caption, url=url, path=absolute_path))
-                replacements[rel_path] = f"![{caption}]({url})"
+                replacements[rel_path] = f"![{escape_image_alt(caption)}]({url})"
             return replacements[rel_path]
 
         with cleanup_files_on_failure(images):

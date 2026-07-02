@@ -25,6 +25,7 @@ from docling_core.transforms.serializer.markdown import (
 )
 from docling_core.types.doc import DocItemLabel
 
+from utils.markdown_parser.base import escape_image_alt
 from utils.markdown_parser.toc.context import stash_toc_placeholder
 
 if TYPE_CHECKING:
@@ -63,7 +64,7 @@ class CaptionedPictureSerializer(MarkdownPictureSerializer):
             if img_res.text:
                 alt = self._alt_by_ref.get(item.self_ref)
                 parts.append(
-                    img_res.text.replace("![Image](", f"![{alt}](", 1)
+                    img_res.text.replace("![Image](", f"![{escape_image_alt(alt)}](", 1)
                     if alt
                     else img_res.text
                 )

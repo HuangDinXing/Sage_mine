@@ -32,6 +32,15 @@ class ImageAsset:
     path: str
 
 
+def escape_image_alt(text: str) -> str:
+    """Backslash-escape characters that would close an ``![alt](url)`` label.
+
+    Captions become alt text verbatim; a literal ``]`` (or ``[``) ends the
+    label early and the image link stops parsing downstream.
+    """
+    return text.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+
+
 @contextmanager
 def cleanup_files_on_failure(images: list[ImageAsset]) -> Iterator[None]:
     try:
