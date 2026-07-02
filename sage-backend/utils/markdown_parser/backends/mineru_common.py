@@ -26,6 +26,7 @@ from utils.markdown_parser.base import (
     RenderResult,
     cleanup_files_on_failure,
 )
+from utils.markdown_parser.steps.html_tables import flatten_html_tables
 
 logger = structlog.get_logger()
 
@@ -91,6 +92,9 @@ class MineruMarkdownParser(MarkdownParser):
             # MinerU has no TOC serializer hook (unlike marker/docling), so
             # nothing gets stashed; TOC pages render as MinerU emits them.
             toc_blocks={},
+            # MinerU emits tables as raw HTML, which neither the agent tools
+            # nor the frontend renderer can read; flatten to pipe tables.
+            pre_table_steps=(flatten_html_tables,),
         )
         return RenderResult(content=content, images=images, steps=steps)
 
