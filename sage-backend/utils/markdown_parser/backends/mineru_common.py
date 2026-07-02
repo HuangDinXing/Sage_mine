@@ -69,9 +69,11 @@ def _load_captions(md_dir: Path) -> dict[str, str]:
 class MineruMarkdownParser(MarkdownParser):
     """Template for both MinerU converters; subclasses pick the backend."""
 
-    # OCR language hint, pipeline backend only ("ch" covers Traditional
-    # Chinese / English mixed text); VLM and hybrid backends ignore it.
-    _LANG = "ch"
+    # OCR language hint, pipeline backend only; VLM and hybrid backends ignore
+    # it. "ch_server" = same PP-OCRv6 det model as "ch" but the medium (vs
+    # small) rec model: pure accuracy upgrade, still local-only, still covers
+    # Traditional Chinese / English mixed text.
+    _LANG = "ch_server"
 
     @abstractmethod
     def _do_parse_options(self) -> dict[str, Any]:
