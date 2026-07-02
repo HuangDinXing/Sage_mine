@@ -36,7 +36,7 @@ class Config(BaseSettings):
     )
 
     rule_analysis_timeout: int = Field(
-        default=600,
+        default=900,
         validation_alias="RULE_ANALYSIS_TIMEOUT",
     )
 

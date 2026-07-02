@@ -15,7 +15,7 @@ class GoogleChatProvider(BaseChatProvider):
     def __init__(self, model: str, **kwargs: object) -> None:
         super().__init__(model, **kwargs)
         self._api_key = kwargs.get("api_key")
-        self._temperature = kwargs.get("temperature", 0.0)
+        self._temperature = kwargs.get("temperature", 1.0)
         timeout = kwargs.get("timeout", 60)
         self._timeout = int(timeout) if isinstance(timeout, (int, str)) else 60
         max_retries = kwargs.get("max_retries", 2)
@@ -28,13 +28,19 @@ class GoogleChatProvider(BaseChatProvider):
             if thinking_level in {"minimal", "low", "medium", "high"}
             else None
         )
+        max_output_tokens = kwargs.get("max_output_tokens")
+        self._max_output_tokens = (
+            int(max_output_tokens)
+            if isinstance(max_output_tokens, (int, str))
+            else None
+        )
 
     def create(self) -> BaseChatModel:
         api_key = self._api_key if isinstance(self._api_key, str) else None
         temperature = (
             float(self._temperature)
             if isinstance(self._temperature, (int, float, str))
-            else 0.0
+            else 1.0
         )
         kwargs: dict[str, object] = {
             "model": self._model,
@@ -45,6 +51,8 @@ class GoogleChatProvider(BaseChatProvider):
         }
         if self._thinking_level is not None:
             kwargs["thinking_level"] = self._thinking_level
+        if self._max_output_tokens is not None:
+            kwargs["max_output_tokens"] = self._max_output_tokens
         return ChatGoogleGenerativeAI(**kwargs)
 
     @staticmethod
