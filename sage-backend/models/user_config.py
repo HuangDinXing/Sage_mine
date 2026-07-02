@@ -47,7 +47,7 @@ class UserConfig(Base):
     conversion_mode: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
-        default="marker",
+        default="mineru-pipeline",
     )
 
     created_at: Mapped[datetime] = mapped_column(

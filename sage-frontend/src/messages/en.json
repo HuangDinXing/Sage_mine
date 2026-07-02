@@ -133,9 +133,9 @@
       "outputLanguageDescription": "The language the AI Agent will use for responses",
       "conversionModeLegend": "File Conversion Mode",
       "conversionModeDescription": "Select the backend used to convert PDF files",
-      "conversionModeDoclingDescription": "Default backend for PDF conversion. DOCX files always use Docling.",
-      "conversionModeMarkerDescription": "Alternative PDF backend optimized for academic papers.",
-      "conversionModeMineruPipelineDescription": "Low tier: MinerU classic CV pipeline. Text-layer based, runs on CPU, higher quality than Marker.",
+      "conversionModeDoclingDescription": "The most basic PDF conversion quality of the backends. DOCX files always use Docling.",
+      "conversionModeMarkerDescription": "Earlier PDF backend; quality sits between Docling and MinerU.",
+      "conversionModeMineruPipelineDescription": "Default. Low tier: MinerU classic CV pipeline. Text-layer based, runs on CPU, higher quality than Marker.",
       "conversionModeMineruVlmDescription": "Mid tier: MinerU2.5 vision-language model (standard effort). Requires a GPU (8GB+) or a remote inference server.",
       "conversionModeMineruVlmHighDescription": "High tier: MinerU2.5 at maximum effort with in-depth chart analysis; slower. Requires a GPU (8GB+) or a remote inference server."
     },

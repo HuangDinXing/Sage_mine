@@ -20,7 +20,15 @@ export const CONVERSION_MODE_LABELS: Record<ConversionMode, string> = {
   [ConversionMode.MINERU_VLM_HIGH]: "MinerU VLM High",
 }
 
-export const CONVERSION_MODE_OPTIONS = Object.values(ConversionMode) as ConversionMode[]
+// Display order: conversion accuracy, best first
+// (OmniDocBench: MinerU VLM high > VLM > pipeline > Marker > Docling).
+export const CONVERSION_MODE_OPTIONS: ConversionMode[] = [
+  ConversionMode.MINERU_VLM_HIGH,
+  ConversionMode.MINERU_VLM,
+  ConversionMode.MINERU_PIPELINE,
+  ConversionMode.MARKER,
+  ConversionMode.DOCLING,
+]
 
 export const isConversionMode = (v: unknown): v is ConversionMode =>
   typeof v === "string" && (Object.values(ConversionMode) as string[]).includes(v)

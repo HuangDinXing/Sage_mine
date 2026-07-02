@@ -29,7 +29,7 @@ class MarkdownParserFactory:
     def get_parser(
         self,
         file_extension: str,
-        conversion_mode: ConversionMode = ConversionMode.MARKER,
+        conversion_mode: ConversionMode = ConversionMode.MINERU_PIPELINE,
     ) -> MarkdownParser:
         """Pick the backend: DOCX -> docling (others can't read it), PDF -> user preference."""
         ext = file_extension.lower()

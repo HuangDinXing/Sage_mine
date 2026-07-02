@@ -56,7 +56,7 @@ class UserConfigUpdateRequest(BaseModel):
     )
 
     conversion_mode: ConversionMode = Field(
-        ConversionMode.MARKER,
+        ConversionMode.MINERU_PIPELINE,
         description=(
             "File conversion backend (docling, marker, mineru-pipeline, "
             "mineru-vlm, mineru-vlm-high). Only applies to PDF files; DOCX "
@@ -79,7 +79,7 @@ class UserConfigUpdateData(BaseModel):
     language: Language
     custom_rules: str | None = None
     provider_config: dict[str, Any]
-    conversion_mode: ConversionMode = ConversionMode.MARKER
+    conversion_mode: ConversionMode = ConversionMode.MINERU_PIPELINE
 
 
 class UserConfigResponse(BaseModel):
@@ -97,7 +97,7 @@ class UserConfigResponse(BaseModel):
         description="LLM provider configuration",
     )
     conversion_mode: ConversionMode = Field(
-        ConversionMode.MARKER,
+        ConversionMode.MINERU_PIPELINE,
         description=(
             "File conversion backend (docling, marker, mineru-pipeline, "
             "mineru-vlm, mineru-vlm-high)"
