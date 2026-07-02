@@ -104,6 +104,9 @@ Audit the thesis for violations of this rule.
             create_model_retry_middleware,
         )
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
+        from agents.common.tool_dedup import (  # noqa: PLC0415
+            DedupToolCallsMiddleware,
+        )
         from agents.tools.image.assess_image_quality import (  # noqa: PLC0415
             assess_image_quality,
         )
@@ -235,6 +238,13 @@ Audit the thesis for violations of this rule.
                     trim_tokens_to_summarize=None,
                 ),
                 PatchToolCallsMiddleware(),
+                # Lead-only: its conversation persists across the whole rule
+                # run, so an identical read-only call can safely point back to
+                # the earlier result. Subagents start fresh per dispatch and
+                # must not dedup.
+                DedupToolCallsMiddleware(
+                    tool_names=[t.name for t in reviewer_tools],
+                ),
                 # Innermost model-call wrapper: retries transient provider
                 # failures (5xx/429/transport) without losing agent progress.
                 create_model_retry_middleware(),
