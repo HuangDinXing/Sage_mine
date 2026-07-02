@@ -23,6 +23,7 @@ import {
 } from "@/features/thesis-editor/lib/markdown/rehype-citations"
 import { rehypeCrossRef } from "@/features/thesis-editor/lib/markdown/rehype-crossref"
 import { rehypeHeadingAttrs } from "@/features/thesis-editor/lib/markdown/rehype-heading-attrs"
+import { remarkBr } from "@/features/thesis-editor/lib/markdown/remark-br"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { createApiEndpoint } from "@/lib/api/core"
 import { cn } from "@/lib/utils"
@@ -40,7 +41,7 @@ const CITATION_STYLES = ["ieee", "nature", "apa-numeric"] as const
 const toCitationStyle = (value: string | undefined): CitationStyle =>
   CITATION_STYLES.find((style) => style === value) ?? "ieee"
 
-const REMARK_PLUGINS = [remarkGfm, remarkMath] satisfies Options["remarkPlugins"]
+const REMARK_PLUGINS = [remarkGfm, remarkMath, remarkBr] satisfies Options["remarkPlugins"]
 
 // Concatenate the text of a hast subtree — recovers the raw source of a code
 // fence even after rehype-highlight has wrapped tokens in spans.
