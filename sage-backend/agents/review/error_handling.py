@@ -1,7 +1,7 @@
 from uuid import UUID
 
 import structlog
-from google.genai.errors import ClientError
+from google.genai.errors import ClientError, ServerError
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from langgraph.errors import GraphRecursionError
 
@@ -87,6 +87,35 @@ def create_error_response(
         "__context__",
         None,
     )
+
+    # Provider 5xx: transient service failure, not a bug — after the model-call
+    # retry middleware has already exhausted its attempts.
+    server_error = next(
+        (e for e in (exception, cause) if isinstance(e, ServerError)),
+        None,
+    )
+    if server_error is not None:
+        logger.warning(
+            "rule_analysis_server_error",
+            **_log_kwargs(rule, user_id, thesis_id),
+            http_code=server_error.code,
+            error_message=server_error.message,
+        )
+        return [
+            ReviewIssue(
+                rule_type=rule.name,
+                location=unknown_location,
+                explanation=get_message(
+                    ErrorKey.SERVER_ERROR_EXPLANATION,
+                    language,
+                ),
+                suggestion=get_message(
+                    ErrorKey.SERVER_ERROR_SUGGESTION,
+                    language,
+                ),
+            ),
+        ]
+
     is_client_error = isinstance(
         exception,
         ChatGoogleGenerativeAIError,

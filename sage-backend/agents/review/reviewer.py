@@ -100,6 +100,9 @@ Audit the thesis for violations of this rule.
             SummarizationMiddleware,
         )
 
+        from agents.common.model_retry import (  # noqa: PLC0415
+            create_model_retry_middleware,
+        )
         from agents.common.providers.factory import ModelFactory  # noqa: PLC0415
         from agents.tools.image.assess_image_quality import (  # noqa: PLC0415
             assess_image_quality,
@@ -142,7 +145,7 @@ Audit the thesis for violations of this rule.
                     detect_cross_page_tables,
                 ],
                 system_prompt=subagent_prompt,
-                middleware=[sub_agent_summarization],
+                middleware=[sub_agent_summarization, create_model_retry_middleware()],
                 context_schema=AgentContext,
                 store=self._store,
             ).with_config({"recursion_limit": 80}),
@@ -157,7 +160,7 @@ Audit the thesis for violations of this rule.
                     assess_image_quality,
                 ],
                 system_prompt=subagent_prompt,
-                middleware=[sub_agent_summarization],
+                middleware=[sub_agent_summarization, create_model_retry_middleware()],
                 context_schema=AgentContext,
                 store=self._store,
             ).with_config({"recursion_limit": 80}),
@@ -195,7 +198,10 @@ Audit the thesis for violations of this rule.
                         grep,
                     ],
                     system_prompt=subagent_prompt,
-                    middleware=[sub_agent_summarization],
+                    middleware=[
+                        sub_agent_summarization,
+                        create_model_retry_middleware(),
+                    ],
                     context_schema=AgentContext,
                     store=self._store,
                 ).with_config({"recursion_limit": 80}),
@@ -229,6 +235,9 @@ Audit the thesis for violations of this rule.
                     trim_tokens_to_summarize=None,
                 ),
                 PatchToolCallsMiddleware(),
+                # Innermost model-call wrapper: retries transient provider
+                # failures (5xx/429/transport) without losing agent progress.
+                create_model_retry_middleware(),
             ],
             response_format=RuleAnalysisResponse,
             context_schema=AgentContext,

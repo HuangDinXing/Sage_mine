@@ -11,6 +11,8 @@ class ErrorKey(StrEnum):
     ANALYSIS_FAILED_SUGGESTION = "analysis_failed_suggestion"
     RATE_LIMITED_EXPLANATION = "rate_limited_explanation"
     CLIENT_ERROR_EXPLANATION = "client_error_explanation"
+    SERVER_ERROR_EXPLANATION = "server_error_explanation"
+    SERVER_ERROR_SUGGESTION = "server_error_suggestion"
     TIMEOUT_EXPLANATION = "timeout_explanation"
     TIMEOUT_SUGGESTION = "timeout_suggestion"
 
@@ -59,6 +61,20 @@ _MESSAGES: dict[tuple[ErrorKey, Language], str] = {
     ),
     (ErrorKey.CLIENT_ERROR_EXPLANATION, Language.EN): (
         "Rule analysis failed due to an unknown client error."
+    ),
+    # -- 伺服器錯誤 --
+    (ErrorKey.SERVER_ERROR_EXPLANATION, Language.ZH_TW): (
+        "模型服務暫時無法回應(伺服器錯誤),此規則的分析已中止。"
+    ),
+    (ErrorKey.SERVER_ERROR_EXPLANATION, Language.EN): (
+        "The model service was temporarily unavailable (server error); "
+        "analysis of this rule was aborted."
+    ),
+    (ErrorKey.SERVER_ERROR_SUGGESTION, Language.ZH_TW): (
+        "此為服務暫時性故障,請稍後重新執行審查。"
+    ),
+    (ErrorKey.SERVER_ERROR_SUGGESTION, Language.EN): (
+        "This is a transient service failure. Please rerun the review later."
     ),
     # -- 逾時 --
     (ErrorKey.TIMEOUT_EXPLANATION, Language.ZH_TW): (
