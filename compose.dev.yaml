@@ -7,6 +7,11 @@ services:
       - "3000:3000"
     volumes:
       - ./sage-frontend:/app
+      # node_modules on a named volume (Linux-native ext4): the ./sage-frontend
+      # bind mount goes over 9p to Windows, where scanning node_modules' ~100k
+      # files makes tsc/eslint 10-20x slower. Populate with `pnpm install`
+      # inside the container after (re)creating the volume.
+      - sage-frontend-node-modules:/app/node_modules
       - sage-frontend-next:/app/.next
       - sage-frontend-pnpm-store:/app/.pnpm-store
     env_file: .env
@@ -97,6 +102,8 @@ services:
 
 volumes:
   postgres-data:
+    driver: local
+  sage-frontend-node-modules:
     driver: local
   sage-frontend-next:
     driver: local
