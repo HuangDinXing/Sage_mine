@@ -72,13 +72,64 @@ class TestGrepImpl:
         )
         assert result == expected
 
-    def test_literal_substring_semantics_not_regex(self) -> None:
+    def test_regex_class_covers_token_family_in_one_call(self) -> None:
+        content = "text [1] here\nplain prose\nsee [15] and [2]\ncites (2024) style\n"
+
+        result = _grep_impl(content, pattern=r"\[\d+\]", case_sensitive=True)
+
+        assert "1: text [1] here" in result
+        assert "3: see [15] and [2]" in result
+        assert "plain prose" not in result
+        assert "(2024)" not in result
+
+    def test_escaped_metacharacters_match_literally(self) -> None:
         content = "paragraph here\naxb only\na.b literally\n"
 
-        substring = _grep_impl(content, pattern="graph", case_sensitive=True)
+        result = _grep_impl(content, pattern=r"a\.b", case_sensitive=True)
 
-        assert "1: paragraph here" in substring
+        assert result.split("\n") == ["3: a.b literally"]
 
-        literal_dot = _grep_impl(content, pattern="a.b", case_sensitive=True)
+    def test_invalid_regex_returns_guidance_instead_of_raising(self) -> None:
+        result = _grep_impl("anything", pattern="[15", case_sensitive=True)
 
-        assert literal_dot.split("\n") == ["3: a.b literally"]
+        assert result.startswith("Invalid regex")
+        assert "[15" in result
+        assert "Escape" in result
+
+    def test_context_lines_marks_matches_and_separates_blocks(self) -> None:
+        content = "l1\nmatch A\nl3\nl4\nl5\nl6\nmatch B\nl8"
+
+        result = _grep_impl(
+            content,
+            pattern="match",
+            case_sensitive=True,
+            context_lines=1,
+        )
+
+        assert result == (
+            "1- l1\n2: match A\n3- l3\n--\n6- l6\n7: match B\n8- l8"
+        )
+
+    def test_context_windows_merge_when_overlapping(self) -> None:
+        content = "l1\nmatch A\nl3\nmatch B\nl5"
+
+        result = _grep_impl(
+            content,
+            pattern="match",
+            case_sensitive=True,
+            context_lines=1,
+        )
+
+        assert result == "1- l1\n2: match A\n3- l3\n4: match B\n5- l5"
+
+    def test_context_window_clamps_at_document_edges(self) -> None:
+        content = "match first\nl2\nl3\nmatch last"
+
+        result = _grep_impl(
+            content,
+            pattern="match",
+            case_sensitive=True,
+            context_lines=2,
+        )
+
+        assert result == "1: match first\n2- l2\n3- l3\n4: match last"
