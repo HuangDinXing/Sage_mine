@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class Image(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    alt: str = Field(..., min_length=1, max_length=255)
+    alt: str = Field(..., min_length=1, max_length=2000)
 
 
 class ImageCreateRequest(Image):
@@ -27,7 +27,7 @@ class ImageCreateData(BaseModel):
 class ImageUpdateRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    alt: str = Field(..., min_length=1, max_length=255)
+    alt: str = Field(..., min_length=1, max_length=2000)
 
 
 class ImageUpdateData(BaseModel):
