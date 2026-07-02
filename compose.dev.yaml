@@ -51,9 +51,16 @@ services:
       - OMP_NUM_THREADS=4
       # Flash Attention 2 (if installed)
       - DOCLING_CUDA_USE_FLASH_ATTENTION2=1
-      # Cache directories
+      # Cache directories — all model caches live under /app/.cache (bind-mounted via
+      # ./sage-backend) so they survive container recreation.
+      # docling and mineru download via huggingface_hub and are covered by HF_HOME.
       - HF_HOME=/app/.cache/huggingface
       - TORCH_HOME=/app/.cache/torch
+      # marker/surya models (datalab S3 downloads; surya settings read this env var,
+      # default would be /root/.cache/datalab/models which is lost on recreation)
+      - MODEL_CACHE_DIR=/app/.cache/datalab/models
+      # mineru models if MINERU_MODEL_SOURCE=modelscope is ever used (HF source uses HF_HOME)
+      - MODELSCOPE_CACHE=/app/.cache/modelscope
     depends_on:
       - postgres
     restart: unless-stopped

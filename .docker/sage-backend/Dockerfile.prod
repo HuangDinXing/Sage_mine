@@ -79,15 +79,37 @@ ENV UV_SYSTEM_PYTHON=1
 COPY ./sage-backend/requirements.txt ./sage-backend/overrides.txt ./
 COPY ./sage-backend/stubs ./stubs
 
+# Install cu130-flavored PyTorch FIRST: the requirements.txt resolution below then sees
+# its torch pin already satisfied (==2.9.1 matches 2.9.1+cu130) and never pulls the
+# cu128-flavored PyPI wheel. Previously torch was installed in the final stage, but uv
+# skipped it because python-deps had already installed a same-version PyPI wheel,
+# leaving the image on cu128. Keep versions in sync with the pins in requirements.txt.
+ARG TORCH_CUDA=cu130
+ARG TORCH_VERSION=2.9.1
+ARG TORCHVISION_VERSION=0.24.1
+# Two requirements, both mandatory (the old final-stage install never actually got cu130):
+# 1. Pin the +cu130 local tag explicitly — for a bare `==2.9.1` uv only selects the
+#    non-local (cu128-flavored) PyPI wheel
+# 2. The pytorch index must be --extra-index-url — uv gives extra indexes HIGHER priority
+#    than --index-url (opposite of pip), so torch/nvidia-*/triton are found on the cu130
+#    index first while everything else falls back to PyPI
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install \
+    torch==${TORCH_VERSION}+${TORCH_CUDA} \
+    torchvision==${TORCHVISION_VERSION}+${TORCH_CUDA} \
+    --index-url https://pypi.org/simple \
+    --extra-index-url https://download.pytorch.org/whl/${TORCH_CUDA}
+
 # Install Python packages with uv (10-100x faster than pip)
 # --override ignores marker-pdf's anthropic<0.47.0 constraint
 # (marker uses use_llm=False, so anthropic is never called at runtime)
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install -r requirements.txt --override overrides.txt
 
-# Install ONNX Runtime GPU for CUDA 13.x
+# Install ONNX Runtime GPU for CUDA 13.x (stable onnxruntime-cuda-13 feed; the nightly
+# feed was only needed before a stable CUDA 13 build existed)
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install --prerelease=allow --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
+    uv pip install --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/onnxruntime-cuda-13/pypi/simple/ onnxruntime-gpu==1.26.0
 
 # =============================================================================
 # Stage 3: Final production image with CUDA runtime
@@ -140,19 +162,7 @@ COPY --from=python-deps /usr/local/bin /usr/local/bin
 RUN rm -rf /usr/lib/python3/dist-packages/pkg_resources \
     /usr/lib/python3/dist-packages/setuptools
 
-# =============================================================================
-# Install PyTorch with CUDA support
-# =============================================================================
-ARG TORCH_CUDA=cu130
-ARG TORCH_VERSION=2.9.1
-ARG TORCHVISION_VERSION=0.24.1
-
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install \
-    torch==${TORCH_VERSION} \
-    torchvision==${TORCHVISION_VERSION} \
-    --index-url https://download.pytorch.org/whl/${TORCH_CUDA} \
-    --extra-index-url https://pypi.org/simple
+# PyTorch (cu130) is installed in the python-deps stage and arrives via the copy above
 
 # Copy application code
 COPY ./sage-backend .
