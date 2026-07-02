@@ -17,8 +17,35 @@ from schemas.thesis import (
     ThesisSettingsUpdateRequest,
     ThesisUpdateRequest,
 )
+from services.upload_service import MAX_FILE_SIZE_BYTES, VALID_EXTENSIONS
 
 router = APIRouter(prefix="/theses", tags=["thesis"])
+
+_UPLOAD_CHUNK_BYTES = 1024 * 1024
+
+
+async def _write_upload_to_disk(file: UploadFile, file_path: Path) -> None:
+    """Stream the upload in chunks so an oversized body is rejected
+    mid-transfer instead of landing on disk in full first."""
+    size = 0
+    with file_path.open("wb") as buffer:
+        while chunk := await file.read(_UPLOAD_CHUNK_BYTES):
+            size += len(chunk)
+            if size > MAX_FILE_SIZE_BYTES:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail=(
+                        "File size exceeds the maximum limit of "
+                        f"{MAX_FILE_SIZE_BYTES // (1024 * 1024)} MB"
+                    ),
+                )
+            buffer.write(chunk)
+
+    if size == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File content is empty",
+        )
 
 
 @router.post(
@@ -151,18 +178,30 @@ async def upload_thesis_file(
     background_tasks: BackgroundTasks,
     upload_service: UploadServiceDep,
 ) -> APIResponse[None]:
+    # Validate what we can before returning 201: the conversion itself runs in a
+    # background task, where an error can only be logged, never reported back.
     if not file.filename:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="File name must not be empty",
         )
 
+    suffix = Path(file.filename).suffix.lower()
+    if suffix not in VALID_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported file extension: {suffix!r}",
+        )
+
     sys_temp = Path(tempfile.gettempdir())
     upload_dir = sys_temp / str(uuid4())
     upload_dir.mkdir()
     file_path = upload_dir / file.filename
-    with file_path.open("wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
+    try:
+        await _write_upload_to_disk(file, file_path)
+    except Exception:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+        raise
 
     background_tasks.add_task(
         upload_service.upload,

@@ -80,16 +80,35 @@ ENV UV_SYSTEM_PYTHON=1
 COPY ./sage-backend/requirements.txt ./sage-backend/overrides.txt ./
 COPY ./sage-backend/stubs ./stubs
 
+# 先安裝 cu130 版 PyTorch：requirements.txt 解析時 torch pin 已被滿足（==2.9.1 可被
+# 2.9.1+cu130 滿足），不會再從 PyPI 拉 cu128 版 wheel。過去 torch 是在 final 階段安裝，
+# 但因 python-deps 已裝了同版本號的 PyPI wheel 而被 uv 跳過，映像實際上是 cu128 版。
+# 版本需與 requirements.txt 的 torch/torchvision pin 同步。
+ARG TORCH_CUDA=cu130
+ARG TORCH_VERSION=2.9.1
+ARG TORCHVISION_VERSION=0.24.1
+# 兩個關鍵，缺一不可（過去 final 階段的安裝因此從未真正裝到 cu130 wheel）：
+# 1. 顯式 pin +cu130 local tag——uv 遇到 bare `==2.9.1` 時只會選 PyPI 的非 local 版（cu128）
+# 2. pytorch index 要放在 --extra-index-url——uv 的 extra index 優先權「高於」--index-url
+#    （與 pip 相反），torch/nvidia-*/triton 因此先在 cu130 index 被找到，其餘 fallback 到 PyPI
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv pip install \
+    torch==${TORCH_VERSION}+${TORCH_CUDA} \
+    torchvision==${TORCHVISION_VERSION}+${TORCH_CUDA} \
+    --index-url https://pypi.org/simple \
+    --extra-index-url https://download.pytorch.org/whl/${TORCH_CUDA}
+
 # 使用 uv 安裝套件（比 pip 快 10-100x）
 # --override 讓 marker-pdf 的 anthropic<0.47.0 約束被忽略
 # (marker 的 use_llm=False，runtime 從不呼叫 anthropic)
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install -r requirements.txt --override overrides.txt
 
-# 安裝 ONNX Runtime GPU for CUDA 13.x (nightly build)
-# 官方文檔: https://onnxruntime.ai/docs/install/#nightly-for-cuda-13x
+# 安裝 ONNX Runtime GPU for CUDA 13.x（穩定版 onnxruntime-cuda-13 feed；
+# 先前用 nightly 是因當時 CUDA 13 尚無穩定版，現已可退役）
+# 官方文檔: https://onnxruntime.ai/docs/install/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install --prerelease=allow --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/ort-cuda-13-nightly/pypi/simple/ onnxruntime-gpu
+    uv pip install --index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/onnxruntime-cuda-13/pypi/simple/ onnxruntime-gpu==1.26.0
 
 # =============================================================================
 # 階段 3: 最終映像 (結合 CUDA + 已安裝的套件)
@@ -106,8 +125,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH \
     CUDA_MODULE_LOADING=LAZY \
     DOCLING_DEVICE=cuda \
-    OMP_NUM_THREADS=4 \
-    DOCLING_NUM_THREADS=4 \
     HF_HOME=/tmp/hf_cache \
     TORCH_HOME=/tmp/torch_cache \
     PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python
@@ -141,19 +158,7 @@ COPY --from=python-deps /usr/local/bin /usr/local/bin
 RUN rm -rf /usr/lib/python3/dist-packages/pkg_resources \
     /usr/lib/python3/dist-packages/setuptools
 
-# =============================================================================
-# 安裝 PyTorch with CUDA 支援 (這是唯一需要根據 CUDA 版本變動的部分)
-# =============================================================================
-ARG TORCH_CUDA=cu130
-ARG TORCH_VERSION=2.9.1
-ARG TORCHVISION_VERSION=0.24.1
-
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install \
-    torch==${TORCH_VERSION} \
-    torchvision==${TORCHVISION_VERSION} \
-    --index-url https://download.pytorch.org/whl/${TORCH_CUDA} \
-    --extra-index-url https://pypi.org/simple
+# PyTorch (cu130) 已於 python-deps 階段安裝，隨上方的套件複製一併帶入
 
 # 健康檢查腳本
 RUN echo '#!/bin/bash\n\

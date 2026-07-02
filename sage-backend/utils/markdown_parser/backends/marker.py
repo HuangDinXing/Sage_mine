@@ -22,6 +22,7 @@ from utils.markdown_parser.base import (
     MarkdownParser,
     RenderResult,
     cleanup_files_on_failure,
+    escape_image_alt,
 )
 from utils.markdown_parser.steps.code import (
     strip_continuation_arrows,
@@ -241,7 +242,10 @@ class MarkerMarkdownParser(MarkdownParser):
 
                 absolute_path, url = FileUtil.save_image_file(img_data, "image.png")
 
-                content = content.replace(f"![]({filename})", f"![{caption}]({url})")
+                content = content.replace(
+                    f"![]({filename})",
+                    f"![{escape_image_alt(caption)}]({url})",
+                )
 
                 images.append(ImageAsset(alt=caption, url=url, path=absolute_path))
 

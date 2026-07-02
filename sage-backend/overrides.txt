@@ -11,3 +11,15 @@ anthropic>=0.78.0
 # Stub packages satisfy the requirement without installing the real package.
 opencv-python @ file:./stubs/opencv-python-stub
 opencv-python-headless @ file:./stubs/opencv-python-headless-stub
+
+# mineru requires pypptx-with-oxml (its fork of python-pptx) which installs the SAME
+# top-level `pptx` package as python-pptx (needed by docling-slim[standard]) — installing
+# both clobbers files. Vanilla python-pptx 1.0.2 satisfies every pptx import mineru makes
+# (verified: Presentation, MSO_SHAPE_TYPE, PP_PLACEHOLDER, CT_TextLineBreak), and we only
+# feed PDF/DOCX to mineru anyway, so the fork is stubbed out.
+pypptx-with-oxml @ file:./stubs/pypptx-with-oxml-stub
+
+# marker-pdf==1.10.2 / surya-ocr declare Pillow<11.0.0, but mineru requires >=11.0.0.
+# marker/surya only use stable Image APIs (open/resize/crop/draw) that are unchanged
+# in Pillow 11, so the upper bound is safely overridden. Keep in sync with requirements.txt.
+pillow==11.3.0

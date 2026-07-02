@@ -5,6 +5,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from agents.common.providers.base import BaseChatProvider
+from exceptions.exceptions import AppError, InvalidAPIKeyError
 from schemas.provider.provider import ModelInfo, ModelType
 
 logger = structlog.get_logger()
@@ -54,8 +55,8 @@ class GoogleChatProvider(BaseChatProvider):
             msg = "api_key is required and must be a string"
             raise TypeError(msg)
 
+        client = genai.Client(api_key=api_key)
         try:
-            client = genai.Client(api_key=api_key)
             models = client.models.list()
 
             chat_models = [
@@ -71,11 +72,19 @@ class GoogleChatProvider(BaseChatProvider):
                 if model.name
             ]
         except genai_errors.ClientError as e:
-            logger.exception("google_model_list_failed", error=str(e))
-            raise ValueError(e.message) from e
+            logger.warning("google_model_list_failed", error=str(e))
+            # 401/403: wrong credential type; 400 API_KEY_INVALID: malformed key
+            if e.code in (401, 403) or "API_KEY_INVALID" in str(e):
+                msg = "Invalid Google API key. Please check your credentials."
+                raise InvalidAPIKeyError(msg) from e
+            msg = (
+                e.message
+                or "Failed to retrieve models from Google API. Please check your configuration and try again."
+            )
+            raise AppError(message=msg) from e
         except Exception as e:
             logger.exception("google_model_list_failed", error=str(e))
             msg = "Failed to retrieve models from Google API. Please check your configuration and try again."
-            raise ValueError(msg) from e
+            raise AppError(message=msg) from e
         finally:
             client.close()

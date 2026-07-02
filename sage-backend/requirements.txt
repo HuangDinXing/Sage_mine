@@ -30,8 +30,11 @@ alembic==1.16.1
 aiosqlite==0.20.0
 
 # Embeddings
-pypdf==5.4.0
-Pillow==10.4.0
+# pypdf 5.9.0: last 5.x release; mineru requires >=5.6.0. Not imported directly in our code.
+pypdf==5.9.0
+# Pillow 11.3.0: last 11.x; mineru requires >=11.0.0. marker-pdf/surya-ocr declare <11.0.0
+# but only use stable Image APIs — their pin is bypassed via overrides.txt.
+Pillow==11.3.0
 pdfplumber==0.11.4
 
 setuptools>=70.0.0  # Required for Python 3.13 compat (pkgutil.ImpImporter removed)
@@ -66,6 +69,14 @@ marker-pdf==1.10.2
 # Hierarchical header inference for Docling
 docling-hierarchical-pdf==0.1.5
 
+# PDF conversion with MinerU (backends: pipeline / vlm-engine / hybrid-engine / *-http-client)
+# [pipeline]: CV pipeline, CPU-capable; [vlm]: local VLM inference via transformers (needs >=8GB GPU).
+# Deliberately NOT [core] (would pull gradio web UI) and NOT [vllm] (vllm pins torch and
+# would conflict with the cu130 torch 2.9.1 installed in the Dockerfile final stage).
+# *-http-client backends need no extra deps (offload inference to a remote OpenAI-compatible server).
+# Model weights download on first use to HF_HOME (or set MINERU_MODEL_SOURCE=modelscope).
+mineru[pipeline,vlm]==3.4.0
+
 # PDF conversion with Docling (alternative to pymupdf4llm)
 # Provides better layout detection, table structure, and image positioning using ML models
 # Models are downloaded on first use (~1GB to ~/.cache/docling/models)
@@ -73,7 +84,15 @@ docling-hierarchical-pdf==0.1.5
 # order, the TOC swap, and '&'/'&amp;' handling are done via custom serializers +
 # escape_html=False (docling_serializers.py); the 2.77 msword fix drops the https:/ bug.
 docling==2.108.0
-# NOTE: onnxruntime-gpu for CUDA 13.x is installed separately in Dockerfile using nightly build
+# NOTE: onnxruntime-gpu for CUDA 13.x is installed separately in Dockerfile (stable onnxruntime-cuda-13 feed)
+
+# PyTorch: pinned so every environment resolves the same version (previously unpinned,
+# pulled transitively by marker/docling/mineru — a fresh resolve would drift to 2.10+).
+# In Docker builds the cu130-flavored wheels are installed BEFORE this file (python-deps
+# stage) and satisfy these pins (==2.9.1 matches 2.9.1+cu130). Keep in sync with
+# TORCH_VERSION / TORCHVISION_VERSION ARGs in .docker/sage-backend/Dockerfile.{dev,prod}.
+torch==2.9.1
+torchvision==0.24.1
 
 # ONNX Runtime dependencies (required for CUDA 13.x nightly build)
 coloredlogs

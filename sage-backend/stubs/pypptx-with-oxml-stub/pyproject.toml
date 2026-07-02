@@ -1,0 +1,9 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pypptx-with-oxml"
+version = "999.0.0"
+description = "Stub: redirects to python-pptx (mineru's fork would clobber the same pptx module)"
+dependencies = ["python-pptx>=1.0.2"]

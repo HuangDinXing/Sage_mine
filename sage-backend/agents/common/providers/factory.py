@@ -108,7 +108,7 @@ class ModelFactory:
 
         Raises:
             ValueError: If required parameters are missing
-            Exception: If model listing fails
+            AppError: If model listing fails (invalid key, connection error, etc.)
         """
         if provider == LLMProvider.OPENAI:
             if not api_key:

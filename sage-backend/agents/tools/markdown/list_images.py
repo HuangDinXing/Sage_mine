@@ -23,7 +23,9 @@ _NO_IMAGES_MSG = (
 
 _IMAGE_LINE_TEMPLATE = "{line}: {raw}"
 
-_IMAGE_PATTERN = re.compile(r"!\[(.*?)\]\((.*?)\)")
+# Alt text may contain backslash-escaped brackets (backends escape literal
+# [ and ] in figure captions), so consume "\x" pairs before a bare ] ends it.
+_IMAGE_PATTERN = re.compile(r"!\[((?:\\.|[^\[\]\\])*)\]\((.*?)\)")
 
 
 @dataclass

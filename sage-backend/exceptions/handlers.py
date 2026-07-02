@@ -44,10 +44,12 @@ async def validation_exception_handler(
     )
 
 
-async def general_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
-    error_response = APIResponse.error(
+async def general_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+    # The logging middleware already logs the traceback with a request_id;
+    # echoing str(exc) here would leak internals (paths, SQL) to the client.
+    error_response: APIResponse[Any] = APIResponse.error(
         message="Internal server error",
-        data={"error": str(exc)},
+        data=None,
     )
 
     return JSONResponse(

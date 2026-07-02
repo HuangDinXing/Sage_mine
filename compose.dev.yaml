@@ -7,6 +7,11 @@ services:
       - "3000:3000"
     volumes:
       - ./sage-frontend:/app
+      # node_modules on a named volume (Linux-native ext4): the ./sage-frontend
+      # bind mount goes over 9p to Windows, where scanning node_modules' ~100k
+      # files makes tsc/eslint 10-20x slower. Populate with `pnpm install`
+      # inside the container after (re)creating the volume.
+      - sage-frontend-node-modules:/app/node_modules
       - sage-frontend-next:/app/.next
       - sage-frontend-pnpm-store:/app/.pnpm-store
     env_file: .env
@@ -47,13 +52,23 @@ services:
     environment:
       # Docling GPU settings
       - DOCLING_DEVICE=cuda
-      - DOCLING_NUM_THREADS=4
-      - OMP_NUM_THREADS=4
+      # CPU threads for torch/OpenMP and docling. Override per machine in .env
+      # (e.g. OMP_NUM_THREADS=14 on a 20-thread laptop); conservative default
+      # keeps the dev machine responsive during CPU-bound conversions.
+      - DOCLING_NUM_THREADS=${DOCLING_NUM_THREADS:-4}
+      - OMP_NUM_THREADS=${OMP_NUM_THREADS:-4}
       # Flash Attention 2 (if installed)
       - DOCLING_CUDA_USE_FLASH_ATTENTION2=1
-      # Cache directories
+      # Cache directories — all model caches live under /app/.cache (bind-mounted via
+      # ./sage-backend) so they survive container recreation.
+      # docling and mineru download via huggingface_hub and are covered by HF_HOME.
       - HF_HOME=/app/.cache/huggingface
       - TORCH_HOME=/app/.cache/torch
+      # marker/surya models (datalab S3 downloads; surya settings read this env var,
+      # default would be /root/.cache/datalab/models which is lost on recreation)
+      - MODEL_CACHE_DIR=/app/.cache/datalab/models
+      # mineru models if MINERU_MODEL_SOURCE=modelscope is ever used (HF source uses HF_HOME)
+      - MODELSCOPE_CACHE=/app/.cache/modelscope
     depends_on:
       - postgres
     restart: unless-stopped
@@ -87,6 +102,8 @@ services:
 
 volumes:
   postgres-data:
+    driver: local
+  sage-frontend-node-modules:
     driver: local
   sage-frontend-next:
     driver: local
