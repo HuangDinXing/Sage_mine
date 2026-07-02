@@ -6,6 +6,7 @@ from langchain_ollama import ChatOllama
 
 from agents.common.providers.base import BaseChatProvider
 from core.containers import ApplicationContainer
+from exceptions.exceptions import AppError
 from schemas.provider.provider import ModelInfo, ModelType
 
 logger = structlog.get_logger()
@@ -28,15 +29,15 @@ async def _list_ollama_models(
             for model in data.get("models", [])
         ]
     except httpx.ConnectError as e:
-        logger.exception(
+        logger.warning(
             "ollama_model_list_failed",
             endpoint=endpoint,
             error=str(e),
         )
         msg = f"Failed to connect to Ollama at {endpoint}. Please ensure Ollama is running."
-        raise ValueError(msg) from e
+        raise AppError(message=msg) from e
     except httpx.TimeoutException as e:
-        logger.exception(
+        logger.warning(
             "ollama_model_list_failed",
             endpoint=endpoint,
             error=str(e),
@@ -44,15 +45,15 @@ async def _list_ollama_models(
         msg = (
             f"Connection to Ollama at {endpoint} timed out. Please check the endpoint."
         )
-        raise ValueError(msg) from e
+        raise AppError(message=msg) from e
     except httpx.HTTPStatusError as e:
-        logger.exception(
+        logger.warning(
             "ollama_model_list_failed",
             endpoint=endpoint,
             error=str(e),
         )
         msg = f"Ollama API returned error {e.response.status_code}. Please check the endpoint."
-        raise ValueError(msg) from e
+        raise AppError(message=msg) from e
     except Exception as e:
         logger.exception(
             "ollama_model_list_failed",
@@ -60,7 +61,7 @@ async def _list_ollama_models(
             error=str(e),
         )
         msg = "Failed to retrieve models from Ollama. Please check your configuration and try again."
-        raise ValueError(msg) from e
+        raise AppError(message=msg) from e
 
 
 class OllamaChatProvider(BaseChatProvider):
