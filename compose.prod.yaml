@@ -64,8 +64,11 @@ services:
       - LANGSMITH_PROJECT=${LANGSMITH_PROJECT:-}
       # Docling GPU settings
       - DOCLING_DEVICE=cuda
-      - DOCLING_NUM_THREADS=4
-      - OMP_NUM_THREADS=4
+      # CPU threads: OMP_NUM_THREADS is deliberately NOT set in prod so
+      # torch/OpenMP use every available core for CPU-bound conversion stages
+      # (e.g. MinerU pipeline OCR). Add OMP_NUM_THREADS here to limit it.
+      # DOCLING_NUM_THREADS only affects docling's CPU stages (GPU is primary).
+      - DOCLING_NUM_THREADS=${DOCLING_NUM_THREADS:-4}
       # Flash Attention 2 (if installed)
       - DOCLING_CUDA_USE_FLASH_ATTENTION2=1
       # Cache directories — all model caches live under /app/.cache, persisted via the
