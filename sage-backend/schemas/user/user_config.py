@@ -19,6 +19,13 @@ class Language(str, Enum):
     ZH_TW = "zh-TW"
 
 
+class ReviewerMode(str, Enum):
+    # exp is an experimental reviewer variant whose internals change over
+    # time; see agents/review/reviewer.py for the current behavior.
+    STABLE = "stable"
+    EXP = "exp"
+
+
 class ConversionMode(str, Enum):
     DOCLING = "docling"
     MARKER = "marker"
@@ -64,6 +71,14 @@ class UserConfigUpdateRequest(BaseModel):
         ),
     )
 
+    reviewer_mode: ReviewerMode = Field(
+        ReviewerMode.STABLE,
+        description=(
+            "Reviewer version: stable or exp (experimental, behavior may "
+            "change)."
+        ),
+    )
+
 
 class UserConfigCreateData(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -80,6 +95,7 @@ class UserConfigUpdateData(BaseModel):
     custom_rules: str | None = None
     provider_config: dict[str, Any]
     conversion_mode: ConversionMode = ConversionMode.MINERU_PIPELINE
+    reviewer_mode: ReviewerMode = ReviewerMode.STABLE
 
 
 class UserConfigResponse(BaseModel):
@@ -102,6 +118,10 @@ class UserConfigResponse(BaseModel):
             "File conversion backend (docling, marker, mineru-pipeline, "
             "mineru-vlm, mineru-vlm-high)"
         ),
+    )
+    reviewer_mode: ReviewerMode = Field(
+        ReviewerMode.STABLE,
+        description="Reviewer version (stable, exp)",
     )
     created_at: datetime.datetime
     updated_at: datetime.datetime

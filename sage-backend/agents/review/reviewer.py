@@ -12,6 +12,7 @@ from agents.review.error_handling import create_error_response, create_timeout_r
 from agents.review.prompts import (
     IMAGE_AGENT_DESC,
     RULE_AGENT_PROMPT,
+    RULE_AGENT_PROMPT_EXP,
     STYLE_AGENT_DESC,
     SUBAGENT_SYSTEM_PROMPT,
     TASK_SYSTEM_PROMPT,
@@ -30,7 +31,7 @@ from agents.tools.pdf import (
     detect_cross_page_tables,
     list_paragraph_styles,
 )
-from schemas import Language, Rule
+from schemas import Language, ReviewerMode, Rule
 from schemas.review_task import ReviewIssue, ReviewIssueLLM
 from utils import Config
 
@@ -116,31 +117,21 @@ Audit the thesis for violations of this rule.
             size="small",
         )
 
+        # exp mode drops the text-agent relay: the lead reads thesis text
+        # directly, so text findings skip one summarization hop.
+        is_exp = user_config.reviewer_mode == ReviewerMode.EXP
+
         language_label = _resolve_language_label(user_config.language)
         subagent_prompt = SUBAGENT_SYSTEM_PROMPT.format(language_label=language_label)
-        reviewer_prompt = RULE_AGENT_PROMPT.format(language_label=language_label)
+        reviewer_prompt = (RULE_AGENT_PROMPT_EXP if is_exp else RULE_AGENT_PROMPT).format(
+            language_label=language_label,
+        )
 
         sub_agent_summarization = SummarizationMiddleware(
             model=sub_agent_model,
             trigger=("tokens", 80000),
             keep=("messages", 6),
             trim_tokens_to_summarize=None,
-        )
-
-        text_agent = RunnableErrorBoundary(
-            create_agent(  # type: ignore[misc]
-                model=sub_agent_model,
-                tools=[
-                    list_headings,
-                    read_lines,
-                    grep,
-                ],
-                system_prompt=subagent_prompt,
-                middleware=[sub_agent_summarization],
-                context_schema=AgentContext,
-                store=self._store,
-            ).with_config({"recursion_limit": 80}),
-            name="text-agent",
         )
 
         style_agent = RunnableErrorBoundary(
@@ -173,36 +164,61 @@ Audit the thesis for violations of this rule.
             name="image-agent",
         )
 
+        reviewer_tools = [
+            list_headings,
+            list_images,
+            list_formulas,
+            list_tables,
+        ]
+        if is_exp:
+            reviewer_tools += [read_lines, grep]
+
+        subagents = [
+            CompiledSubAgent(
+                name="style-agent",
+                description=STYLE_AGENT_DESC,
+                runnable=style_agent,
+            ),
+            CompiledSubAgent(
+                name="image-agent",
+                description=IMAGE_AGENT_DESC,
+                runnable=image_agent,
+            ),
+        ]
+        if not is_exp:
+            text_agent = RunnableErrorBoundary(
+                create_agent(  # type: ignore[misc]
+                    model=sub_agent_model,
+                    tools=[
+                        list_headings,
+                        read_lines,
+                        grep,
+                    ],
+                    system_prompt=subagent_prompt,
+                    middleware=[sub_agent_summarization],
+                    context_schema=AgentContext,
+                    store=self._store,
+                ).with_config({"recursion_limit": 80}),
+                name="text-agent",
+            )
+            subagents.insert(
+                0,
+                CompiledSubAgent(
+                    name="text-agent",
+                    description=TEXT_AGENT_DESC,
+                    runnable=text_agent,
+                ),
+            )
+
         return create_agent(  # type: ignore[misc]
             reviewer_model,
             system_prompt=reviewer_prompt,
-            tools=[
-                list_headings,
-                list_images,
-                list_formulas,
-                list_tables,
-            ],
+            tools=reviewer_tools,
             middleware=[
                 TodoListMiddleware(),
                 SubAgentMiddleware(
                     backend=StateBackend(),
-                    subagents=[
-                        CompiledSubAgent(
-                            name="text-agent",
-                            description=TEXT_AGENT_DESC,
-                            runnable=text_agent,
-                        ),
-                        CompiledSubAgent(
-                            name="style-agent",
-                            description=STYLE_AGENT_DESC,
-                            runnable=style_agent,
-                        ),
-                        CompiledSubAgent(
-                            name="image-agent",
-                            description=IMAGE_AGENT_DESC,
-                            runnable=image_agent,
-                        ),
-                    ],
+                    subagents=subagents,
                     system_prompt=TASK_SYSTEM_PROMPT,
                     task_description=TASK_TOOL_DESCRIPTION,
                 ),

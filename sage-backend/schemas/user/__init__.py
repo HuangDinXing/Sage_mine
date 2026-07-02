@@ -9,6 +9,7 @@ from .affiliation import (
 from .user import UserCreateData, UserCreateRequest, UserLogin, UserResponse
 from .user_config import (
     Language,
+    ReviewerMode,
     Rule,
     UserConfigCreateData,
     UserConfigResponse,
@@ -24,6 +25,7 @@ __all__ = [
     "AffiliationUpdateRequest",
     # UserConfig models
     "Language",
+    "ReviewerMode",
     "Rule",
     "UserConfigCreateData",
     "UserConfigResponse",

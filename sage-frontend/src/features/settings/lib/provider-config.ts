@@ -88,6 +88,7 @@ export const buildProviderUpdate = (
   buildConfigUpdate(userConfig, { provider_config: providerConfig }) ?? {
     language: userConfig.language,
     conversion_mode: userConfig.conversion_mode,
+    reviewer_mode: userConfig.reviewer_mode,
     custom_rules: userConfig.custom_rules ?? [],
     provider_config: providerConfig,
   }

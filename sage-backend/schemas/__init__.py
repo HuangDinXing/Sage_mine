@@ -77,6 +77,7 @@ from .user import (
     AffiliationUpdateData,
     AffiliationUpdateRequest,
     Language,
+    ReviewerMode,
     Rule,
     UserConfigCreateData,
     UserConfigResponse,
@@ -131,6 +132,7 @@ __all__ = [
     "ReviewTaskResult",
     "ReviewTaskStatus",
     "ReviewTaskUpdateData",
+    "ReviewerMode",
     # Rules
     "Rule",
     "Thesis",

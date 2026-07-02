@@ -6,7 +6,9 @@ export type ReviewTaskStatus =
   | "paused"
   | "stopped"
 
-export type MistakeSource = "agent" | "pure_llm" | "liang_adapted_baseline"
+// "pure_llm" / "liang_adapted_baseline" are legacy sources kept so historical
+// results still render; new runs produce "agent" (stable) or "agent_exp" (exp).
+export type MistakeSource = "agent" | "agent_exp" | "pure_llm" | "liang_adapted_baseline"
 
 export interface ThesisMistake {
   rule_type: string

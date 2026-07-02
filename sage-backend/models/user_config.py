@@ -50,6 +50,14 @@ class UserConfig(Base):
         default="mineru-pipeline",
     )
 
+    # Review agent architecture: "stable" (text-agent relay) or "exp"
+    # (lead agent reads text directly).
+    reviewer_mode: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default="stable",
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utcnow,

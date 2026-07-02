@@ -177,6 +177,8 @@ class ApplicationContainer(containers.DeclarativeContainer):
         store=thesis_store,
         checkpoint_manager=checkpoint_manager,
     )
+    # Baseline reviewers kept for offline experiments; no longer wired into the
+    # review run (ReviewTaskRunner only launches the agent orchestrator).
     pure_llm_reviewer: providers.Factory[PureLLMReviewer] = providers.Factory(
         "agents.review.pure_llm_reviewer.PureLLMReviewer",
         config=config,
@@ -204,8 +206,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "agents.review.review_task_runner.ReviewTaskRunner",
         database=database,
         review_orchestrator=review_orchestrator,
-        pure_llm_reviewer=pure_llm_reviewer,
-        liang_adapted_baseline_reviewer=liang_adapted_baseline_reviewer,
         checkpoint_manager=checkpoint_manager,
     )
 

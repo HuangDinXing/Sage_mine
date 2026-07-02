@@ -14,6 +14,7 @@ export function buildConfigUpdate(
   return {
     language: current.language,
     conversion_mode: current.conversion_mode,
+    reviewer_mode: current.reviewer_mode,
     custom_rules: current.custom_rules ?? [],
     provider_config: current.provider_config,
     ...partial,

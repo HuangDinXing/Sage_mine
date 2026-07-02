@@ -27,7 +27,9 @@ class ReviewIssue(ReviewIssueLLM):
         title="Rule type",
         description="The rule that was violated.",
     )
-    source: Literal["agent", "pure_llm", "liang_adapted_baseline"] = Field(
+    # "pure_llm" / "liang_adapted_baseline" are no longer produced by new runs
+    # but remain valid so historical rows still deserialize.
+    source: Literal["agent", "agent_exp", "pure_llm", "liang_adapted_baseline"] = Field(
         default="agent",
         title="Source",
         description="The reviewer that produced this issue.",

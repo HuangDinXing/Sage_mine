@@ -1,6 +1,6 @@
 import React, { useMemo } from "react"
 
-import { AlertCircle, Bot, Brain, GraduationCap, Search } from "lucide-react"
+import { AlertCircle, Bot, Brain, FlaskConical, GraduationCap, Search } from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import {
@@ -30,6 +30,12 @@ const SOURCE_CONFIG: Record<
     icon: <Bot className="h-3 w-3" />,
     className:
       "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
+  },
+  agent_exp: {
+    labelKey: "sourceAgentExp",
+    icon: <FlaskConical className="h-3 w-3" />,
+    className:
+      "border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300",
   },
   pure_llm: {
     labelKey: "sourceLlm",

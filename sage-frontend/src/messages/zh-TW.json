@@ -137,7 +137,11 @@
       "conversionModeMarkerDescription": "早期的 PDF 後端，品質介於 Docling 與 MinerU 之間。",
       "conversionModeMineruPipelineDescription": "預設。低配路線：MinerU 傳統 CV 管線，走文字層、CPU 可跑，品質優於 Marker。",
       "conversionModeMineruVlmDescription": "中配路線：MinerU2.5 視覺語言模型（標準強度），需 GPU（8GB 以上）或遠端推理伺服器。",
-      "conversionModeMineruVlmHighDescription": "高配路線：MinerU2.5 最高強度，加入圖表深度分析、速度較慢，需 GPU（8GB 以上）或遠端推理伺服器。"
+      "conversionModeMineruVlmHighDescription": "高配路線：MinerU2.5 最高強度，加入圖表深度分析、速度較慢，需 GPU（8GB 以上）或遠端推理伺服器。",
+      "reviewerModeLegend": "審查器版本",
+      "reviewerModeDescription": "選擇論文審查使用的審查器版本",
+      "reviewerModeStableDescription": "預設。目前的穩定版審查器。",
+      "reviewerModeExpDescription": "實驗版本，仍在驗證中，行為可能隨時調整。"
     },
     "provider": {
       "providerLabel": "LLM 服務商",
@@ -519,6 +523,7 @@
     "sortByLocation": "依位置排序",
     "clearFilters": "清除篩選",
     "sourceAgent": "Agent",
+    "sourceAgentExp": "Agent Exp",
     "sourceLlm": "LLM",
     "sourceLiangAdapted": "Liang-adapted",
     "explanationLabel": "說明：",

@@ -137,7 +137,11 @@
       "conversionModeMarkerDescription": "Earlier PDF backend; quality sits between Docling and MinerU.",
       "conversionModeMineruPipelineDescription": "Default. Low tier: MinerU classic CV pipeline. Text-layer based, runs on CPU, higher quality than Marker.",
       "conversionModeMineruVlmDescription": "Mid tier: MinerU2.5 vision-language model (standard effort). Requires a GPU (8GB+) or a remote inference server.",
-      "conversionModeMineruVlmHighDescription": "High tier: MinerU2.5 at maximum effort with in-depth chart analysis; slower. Requires a GPU (8GB+) or a remote inference server."
+      "conversionModeMineruVlmHighDescription": "High tier: MinerU2.5 at maximum effort with in-depth chart analysis; slower. Requires a GPU (8GB+) or a remote inference server.",
+      "reviewerModeLegend": "Reviewer Version",
+      "reviewerModeDescription": "Select the reviewer version used for thesis reviews",
+      "reviewerModeStableDescription": "Default. The current stable reviewer.",
+      "reviewerModeExpDescription": "Experimental version under evaluation; behavior may change at any time."
     },
     "provider": {
       "providerLabel": "Provider",
@@ -519,6 +523,7 @@
     "sortByLocation": "Sort by Location",
     "clearFilters": "Clear Filters",
     "sourceAgent": "Agent",
+    "sourceAgentExp": "Agent Exp",
     "sourceLlm": "LLM",
     "sourceLiangAdapted": "Liang-adapted",
     "explanationLabel": "Explanation:",
