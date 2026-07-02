@@ -6,8 +6,10 @@ export enum Language {
 export enum ConversionMode {
   DOCLING = "docling",
   MARKER = "marker",
+  // MinerU quality presets, low to high hardware tier.
   MINERU_PIPELINE = "mineru-pipeline",
   MINERU_VLM = "mineru-vlm",
+  MINERU_VLM_HIGH = "mineru-vlm-high",
 }
 
 export const CONVERSION_MODE_LABELS: Record<ConversionMode, string> = {
@@ -15,6 +17,7 @@ export const CONVERSION_MODE_LABELS: Record<ConversionMode, string> = {
   [ConversionMode.MARKER]: "Marker",
   [ConversionMode.MINERU_PIPELINE]: "MinerU Pipeline",
   [ConversionMode.MINERU_VLM]: "MinerU VLM",
+  [ConversionMode.MINERU_VLM_HIGH]: "MinerU VLM High",
 }
 
 export const CONVERSION_MODE_OPTIONS = Object.values(ConversionMode) as ConversionMode[]

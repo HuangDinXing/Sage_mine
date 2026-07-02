@@ -16,12 +16,14 @@ class MarkdownParserFactory:
         marker_parser: MarkdownParser,
         mineru_pipeline_parser: MarkdownParser,
         mineru_vlm_parser: MarkdownParser,
+        mineru_vlm_high_parser: MarkdownParser,
     ) -> None:
         self._parsers: dict[ConversionMode, MarkdownParser] = {
             ConversionMode.DOCLING: docling_parser,
             ConversionMode.MARKER: marker_parser,
             ConversionMode.MINERU_PIPELINE: mineru_pipeline_parser,
             ConversionMode.MINERU_VLM: mineru_vlm_parser,
+            ConversionMode.MINERU_VLM_HIGH: mineru_vlm_high_parser,
         }
 
     def get_parser(

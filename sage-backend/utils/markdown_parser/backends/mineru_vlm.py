@@ -5,6 +5,10 @@ VLM, OmniDocBench v1.6 ~95.3 at medium effort). On machines without a big
 enough GPU, point ``server_url`` at a remote OpenAI-compatible server and use
 ``hybrid-http-client`` / ``vlm-http-client`` instead (env-configurable via
 ``MINERU_VLM_*``, see ``utils.config.Config``).
+
+Two quality presets, exposed as separate conversion modes: ``mineru-vlm``
+(effort=medium) and ``mineru-vlm-high`` (effort=high, adds image/chart
+analysis; MinerU2.5-Pro level, 35%+ slower).
 """
 
 from __future__ import annotations
@@ -39,3 +43,17 @@ class MineruVlmMarkdownParser(MineruMarkdownParser):
             "effort": self._effort,
             "server_url": self._server_url,
         }
+
+
+class MineruVlmHighMarkdownParser(MineruVlmMarkdownParser):
+    """High preset: pins effort=high. vlm-* backends ignore effort, so this
+    only differs from ``mineru-vlm`` on the hybrid-* backends."""
+
+    mode = "mineru-vlm-high"
+
+    def __init__(
+        self,
+        backend: str = "hybrid-engine",
+        server_url: str | None = None,
+    ) -> None:
+        super().__init__(backend=backend, effort="high", server_url=server_url)

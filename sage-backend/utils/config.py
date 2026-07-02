@@ -40,18 +40,14 @@ class Config(BaseSettings):
         validation_alias="RULE_ANALYSIS_TIMEOUT",
     )
 
-    # MinerU VLM converter (mineru-vlm conversion mode).
+    # MinerU VLM converter (mineru-vlm / mineru-vlm-high conversion modes;
+    # effort is fixed per mode: medium and high respectively).
     # Backends: hybrid-engine / vlm-engine run locally (GPU >= 8GB);
     # hybrid-http-client / vlm-http-client offload inference to server_url
     # (an OpenAI-compatible vLLM/SGLang/LMDeploy server).
     mineru_vlm_backend: str = Field(
         default="hybrid-engine",
         validation_alias="MINERU_VLM_BACKEND",
-    )
-    # Hybrid effort: "medium" (no image/chart analysis) or "high".
-    mineru_vlm_effort: str = Field(
-        default="medium",
-        validation_alias="MINERU_VLM_EFFORT",
     )
     mineru_vlm_server_url: str | None = Field(
         default=None,

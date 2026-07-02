@@ -135,8 +135,9 @@
       "conversionModeDescription": "選擇用於轉換 PDF 檔案的後端",
       "conversionModeDoclingDescription": "PDF 轉換的預設後端。DOCX 檔案一律使用 Docling。",
       "conversionModeMarkerDescription": "針對學術論文最佳化的另一種 PDF 後端。",
-      "conversionModeMineruPipelineDescription": "MinerU 傳統 CV 管線後端，走文字層、CPU 可跑，品質優於 Marker。",
-      "conversionModeMineruVlmDescription": "MinerU2.5 視覺語言模型後端，品質最高，需 GPU（8GB 以上）或遠端推理伺服器。"
+      "conversionModeMineruPipelineDescription": "低配路線：MinerU 傳統 CV 管線，走文字層、CPU 可跑，品質優於 Marker。",
+      "conversionModeMineruVlmDescription": "中配路線：MinerU2.5 視覺語言模型（標準強度），需 GPU（8GB 以上）或遠端推理伺服器。",
+      "conversionModeMineruVlmHighDescription": "高配路線：MinerU2.5 最高強度，加入圖表深度分析、速度較慢，需 GPU（8GB 以上）或遠端推理伺服器。"
     },
     "provider": {
       "providerLabel": "LLM 服務商",

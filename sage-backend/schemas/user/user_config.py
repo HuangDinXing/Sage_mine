@@ -22,8 +22,11 @@ class Language(str, Enum):
 class ConversionMode(str, Enum):
     DOCLING = "docling"
     MARKER = "marker"
+    # MinerU quality presets, low to high: pipeline (CPU-friendly CV route),
+    # vlm (hybrid effort=medium), vlm-high (hybrid effort=high + chart analysis).
     MINERU_PIPELINE = "mineru-pipeline"
     MINERU_VLM = "mineru-vlm"
+    MINERU_VLM_HIGH = "mineru-vlm-high"
 
 
 class Rule(BaseModel):
@@ -56,7 +59,8 @@ class UserConfigUpdateRequest(BaseModel):
         ConversionMode.MARKER,
         description=(
             "File conversion backend (docling, marker, mineru-pipeline, "
-            "mineru-vlm). Only applies to PDF files; DOCX always uses docling."
+            "mineru-vlm, mineru-vlm-high). Only applies to PDF files; DOCX "
+            "always uses docling."
         ),
     )
 
@@ -95,7 +99,8 @@ class UserConfigResponse(BaseModel):
     conversion_mode: ConversionMode = Field(
         ConversionMode.MARKER,
         description=(
-            "File conversion backend (docling, marker, mineru-pipeline, mineru-vlm)"
+            "File conversion backend (docling, marker, mineru-pipeline, "
+            "mineru-vlm, mineru-vlm-high)"
         ),
     )
     created_at: datetime.datetime

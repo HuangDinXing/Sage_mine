@@ -25,6 +25,7 @@ const CONVERSION_MODE_DESCRIPTION_KEYS = new Map<ConversionMode, string>([
   [ConversionMode.MARKER, "conversionModeMarkerDescription"],
   [ConversionMode.MINERU_PIPELINE, "conversionModeMineruPipelineDescription"],
   [ConversionMode.MINERU_VLM, "conversionModeMineruVlmDescription"],
+  [ConversionMode.MINERU_VLM_HIGH, "conversionModeMineruVlmHighDescription"],
 ])
 
 const CONVERSION_MODE_LABEL_MAP = new Map<string, string>(Object.entries(CONVERSION_MODE_LABELS))

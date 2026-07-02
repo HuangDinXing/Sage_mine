@@ -29,6 +29,7 @@ if TYPE_CHECKING:
         MarkdownParserFactory,
         MarkerMarkdownParser,
         MineruPipelineMarkdownParser,
+        MineruVlmHighMarkdownParser,
         MineruVlmMarkdownParser,
     )
 
@@ -90,9 +91,15 @@ class ApplicationContainer(containers.DeclarativeContainer):
         providers.Singleton(
             "utils.markdown_parser.backends.mineru_vlm.MineruVlmMarkdownParser",
             backend=config.provided.mineru_vlm_backend,
-            effort=config.provided.mineru_vlm_effort,
             server_url=config.provided.mineru_vlm_server_url,
         )
+    )
+    mineru_vlm_high_markdown_parser: providers.Singleton[
+        MineruVlmHighMarkdownParser
+    ] = providers.Singleton(
+        "utils.markdown_parser.backends.mineru_vlm.MineruVlmHighMarkdownParser",
+        backend=config.provided.mineru_vlm_backend,
+        server_url=config.provided.mineru_vlm_server_url,
     )
     markdown_parser_factory: providers.Singleton[MarkdownParserFactory] = (
         providers.Singleton(
@@ -101,6 +108,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
             marker_parser=marker_markdown_parser,
             mineru_pipeline_parser=mineru_pipeline_markdown_parser,
             mineru_vlm_parser=mineru_vlm_markdown_parser,
+            mineru_vlm_high_parser=mineru_vlm_high_markdown_parser,
         )
     )
     pdf_converter: providers.Singleton[PdfConverter] = providers.Singleton(
