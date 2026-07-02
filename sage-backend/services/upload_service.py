@@ -22,7 +22,7 @@ logger = structlog.get_logger()
 
 _conversion_semaphore = asyncio.Semaphore(1)
 
-MAX_FILE_SIZE_MB = 50 * 1024 * 1024  # max file size limit of 50MB
+MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024  # max file size limit of 50MB
 VALID_EXTENSIONS = (".docx", ".pdf")
 
 
@@ -163,7 +163,8 @@ class UploadService:
             pass
 
     def _validate_file(self, file_path: Path) -> None:
-        if file_path.suffix not in VALID_EXTENSIONS:
+        """Re-check what the upload route already validated (defence in depth)."""
+        if file_path.suffix.lower() not in VALID_EXTENSIONS:
             msg = f"Unsupported file extension: {file_path.suffix}"
             raise ValidationError(msg)
 
@@ -173,8 +174,8 @@ class UploadService:
 
         file_size = file_path.stat().st_size
 
-        if file_size > MAX_FILE_SIZE_MB:
-            msg = f"File size exceeds the maximum limit of {MAX_FILE_SIZE_MB / (1024 * 1024)} MB"
+        if file_size > MAX_FILE_SIZE_BYTES:
+            msg = f"File size exceeds the maximum limit of {MAX_FILE_SIZE_BYTES // (1024 * 1024)} MB"
             raise ValidationError(msg)
 
         if file_size == 0:
