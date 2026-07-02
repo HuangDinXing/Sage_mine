@@ -1,5 +1,7 @@
 """Tests for escape_image_alt: captions with brackets must not break links."""
 
+import mistune
+
 from utils.markdown_parser.base import escape_image_alt
 
 
@@ -14,8 +16,6 @@ class TestEscapeImageAlt:
         assert escape_image_alt("a\\b") == "a\\\\b"
 
     def test_escaped_caption_round_trips_through_mistune(self) -> None:
-        import mistune
-
         markdown = mistune.create_markdown(renderer=None)
         text = f"![{escape_image_alt('圖3 [來源: IEEE]')}](i.png)"
         tokens = markdown(text)
