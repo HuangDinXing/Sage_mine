@@ -1,6 +1,7 @@
 """Tests for flatten_html_tables: MinerU HTML tables -> GFM pipe tables."""
 
 from utils.markdown_parser.steps.html_tables import flatten_html_tables
+from utils.markdown_parser.steps.tables import compact_tables
 
 
 class TestFlattenHtmlTables:
@@ -50,11 +51,19 @@ class TestFlattenHtmlTables:
             "| a | tall |\n| --- | --- |\n| b | tall |"
         )
 
-    def test_pipe_in_cell_is_escaped(self) -> None:
+    def test_pipe_in_cell_becomes_entity(self) -> None:
         text = "<table><tr><td>x | y</td><td>z</td></tr><tr><td>1</td><td>2</td></tr></table>"
         assert flatten_html_tables(text) == (
-            "| x \\| y | z |\n| --- | --- |\n| 1 | 2 |"
+            "| x &#124; y | z |\n| --- | --- |\n| 1 | 2 |"
         )
+
+    def test_pipe_in_cell_survives_compact_tables(self) -> None:
+        # compact_tables runs right after this step and splits rows on "|"
+        # without honouring backslash escapes; the entity must keep every
+        # row at two columns or GFM parsers stop recognising the table.
+        text = "<table><tr><td>x | y</td><td>z</td></tr><tr><td>1</td><td>2</td></tr></table>"
+        compacted = compact_tables(flatten_html_tables(text))
+        assert compacted == "| x &#124; y | z |\n| --- | --- |\n| 1 | 2 |"
 
     def test_br_and_whitespace_collapse_to_single_space(self) -> None:
         text = (

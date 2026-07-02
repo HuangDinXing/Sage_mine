@@ -5,7 +5,9 @@ but nothing downstream reads HTML: the agent's table tools tokenise GFM pipe
 tables only, and the frontend's react-markdown drops raw HTML for XSS safety.
 Flattening is lossy by design — a ``rowspan`` value is repeated on every row it
 spans (fill-down), a ``colspan`` value lands in its first column and the rest
-stay empty. Cell text keeps its literal ``|`` escaped so the pipe grid survives.
+stay empty. Literal ``|`` in cell text becomes ``&#124;`` — the same convention
+docling uses — because ``compact_tables`` runs next and splits rows on ``|``
+without honouring backslash escapes, so ``\\|`` would be torn apart there.
 
 Pluggable: only the MinerU backends slot this into ``build_steps``'s
 ``pre_table_steps``; unplug it there once downstream consumers grow HTML
@@ -79,7 +81,7 @@ class _TableGrid(HTMLParser):
 
     def _commit_cell(self, text: str) -> None:
         self._drain_claimed()
-        value = _WS.sub(" ", text).strip().replace("|", "\\|")
+        value = _WS.sub(" ", text).strip().replace("|", "&#124;")
         rowspan, colspan = self._span
         for col_offset in range(colspan):
             cell_value = value if col_offset == 0 else ""
