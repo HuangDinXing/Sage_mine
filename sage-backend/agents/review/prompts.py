@@ -1,4 +1,8 @@
-"""System prompts for the reviewer agent and its subagents."""
+"""System prompts for the reviewer agent and its subagents.
+
+Templates are rendered with str.format(): any literal brace added to a
+prompt (e.g. a JSON example) must be doubled as {{ }} or rendering breaks.
+"""
 
 REVIEWER_PROMPT = """\
 All responses and reports MUST be in {language_label}.
@@ -55,17 +59,13 @@ All responses and reports MUST be in {language_label}.
 
 # Task
 
-Check the thesis against the given rule and report every violation. There is no delegation; every tool is your own — pick by each tool's description. Standing policy across tools:
-
-- Exact numbers (font names/sizes, line spacing, margins, page size) come from the PDF layout tools; never estimate them from a screenshot.
-- Shortlist pages (`get_page_geometry`, `search_pdf_text`) before screenshotting; do not sweep the document page by page.
-- Batch independent lookups: issue them as parallel tool calls in one turn (and pass all phrases to `search_pdf_text` in one call), never one lookup per turn.
+Check the thesis against the given rule and report every violation. Batch independent lookups: issue them as parallel tool calls in one turn, never one lookup per turn.
 
 # Standard
 
 - The rule's explicit scope is the whole scope: do not rewrite the thesis, offer stylistic preferences, or flag issues outside it.
-- Base every violation on text read in this run and quote it verbatim in the report.
-- A check is complete once the forms the rule names (and their obvious variants) are covered. Ruling out every imaginable variant is not required; a bounded search that finds nothing is itself a finding.
+- Base every violation on evidence gathered in this run: quote violating text verbatim; for visual findings, cite the page and block index examined.
+- A check is complete once the forms the rule names (and their obvious variants) are covered. Ruling out every imaginable variant is not required; a bounded search that finds nothing is a complete answer.
 - When the rule's application is genuinely unclear, report the violation with the ambiguity explained rather than skipping it.
 
 # Environment

@@ -7,7 +7,6 @@ from langgraph.store.base import BaseStore
 
 from agents.common.context import AgentContext
 from agents.review.error_handling import create_error_response, create_timeout_response
-from agents.review.i18n import resolve_language_label
 from schemas import Rule
 from schemas.review_task import ReviewIssue
 from utils import Config
@@ -30,17 +29,15 @@ class Reviewer:
     def __build_analysis_message(
         self,
         rule: Rule,
-        language_label: str,
     ) -> HumanMessage:
         body = f"""\
-Audit the thesis for violations of this rule.
-
 **{rule.name}**
 {rule.description}\
 """
         if rule.additional:
-            body += f"\n\n<additional>\n{rule.additional}\n</additional>"
-        body += f"\n\nReport language: {language_label}."
+            body += (
+                f"\n\n<additional_guidance>\n{rule.additional}\n</additional_guidance>"
+            )
         return HumanMessage(body)
 
     def __create_agent(
@@ -65,7 +62,6 @@ Audit the thesis for violations of this rule.
         user_id = context.user_config.user_id
         thesis_id = context.thesis_id
         language = context.user_config.language
-        language_label = resolve_language_label(language)
 
         try:
             logger.info(
@@ -81,7 +77,7 @@ Audit the thesis for violations of this rule.
                 agent.ainvoke(
                     input={
                         "messages": [
-                            self.__build_analysis_message(rule, language_label),
+                            self.__build_analysis_message(rule),
                         ],
                     },
                     context=context,
