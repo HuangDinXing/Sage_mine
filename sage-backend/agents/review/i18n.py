@@ -28,10 +28,8 @@ class ErrorKey(StrEnum):
 
 
 _MESSAGES: dict[tuple[ErrorKey, Language], str] = {
-    # -- 未知位置 --
     (ErrorKey.UNKNOWN_LOCATION, Language.ZH_TW): "未知位置",
     (ErrorKey.UNKNOWN_LOCATION, Language.EN): "Unknown location",
-    # -- 遞迴上限 --
     (ErrorKey.RECURSION_EXCEEDED_EXPLANATION, Language.ZH_TW): (
         "此規則檢查的範圍太大,超出了 Agent 執行次數的上限。"
     ),
@@ -45,7 +43,6 @@ _MESSAGES: dict[tuple[ErrorKey, Language], str] = {
         "Consider narrowing the rule scope (e.g., limit to specific chapters) "
         "or splitting this rule into smaller rules."
     ),
-    # -- 分析失敗 --
     (ErrorKey.ANALYSIS_FAILED_EXPLANATION, Language.ZH_TW): (
         "規則分析失敗,無法提供詳細資訊。"
     ),
@@ -58,21 +55,18 @@ _MESSAGES: dict[tuple[ErrorKey, Language], str] = {
     (ErrorKey.ANALYSIS_FAILED_SUGGESTION, Language.EN): (
         "Please retry later or contact support."
     ),
-    # -- 流量限制 --
     (ErrorKey.RATE_LIMITED_EXPLANATION, Language.ZH_TW): (
         "規則分析因流量限制而無法完成。"
     ),
     (ErrorKey.RATE_LIMITED_EXPLANATION, Language.EN): (
         "Rule analysis could not be completed due to rate limiting."
     ),
-    # -- 用戶端錯誤 --
     (ErrorKey.CLIENT_ERROR_EXPLANATION, Language.ZH_TW): (
         "未知的用戶端錯誤導致規則分析失敗。"
     ),
     (ErrorKey.CLIENT_ERROR_EXPLANATION, Language.EN): (
         "Rule analysis failed due to an unknown client error."
     ),
-    # -- 伺服器錯誤 --
     (ErrorKey.SERVER_ERROR_EXPLANATION, Language.ZH_TW): (
         "模型服務暫時無法回應(伺服器錯誤),此規則的分析已中止。"
     ),
@@ -86,7 +80,6 @@ _MESSAGES: dict[tuple[ErrorKey, Language], str] = {
     (ErrorKey.SERVER_ERROR_SUGGESTION, Language.EN): (
         "This is a transient service failure. Please rerun the review later."
     ),
-    # -- 逾時 --
     (ErrorKey.TIMEOUT_EXPLANATION, Language.ZH_TW): (
         "此規則檢查超過時間上限 ({timeout} 秒),已自動中止。"
     ),

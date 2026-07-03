@@ -57,11 +57,9 @@ class ReviewTaskRepository:
         self,
         data: ReviewTaskUpdateData,
     ) -> DBReviewTask | None:
-        # Only fields explicitly set on `data` are written: omitted fields
-        # keep their current column values, an explicit None clears one.
-        # Top-level `model_fields_set` + `include` rather than `exclude_unset`,
-        # which recurses into nested models and drops their defaulted fields
-        # (e.g. ReviewIssue.source) from the stored JSON.
+        # Fields not explicitly set on `data` keep their column values; an
+        # explicit None clears one. (`exclude_unset` is not usable here: it
+        # recurses into nested models and drops their defaulted fields.)
         fields_to_update = data.model_fields_set - {"thesis_id"}
         if not fields_to_update:
             return await self.get_by_thesis_id(data.thesis_id)

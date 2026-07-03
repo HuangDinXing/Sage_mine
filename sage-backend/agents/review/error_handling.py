@@ -34,11 +34,7 @@ def _log_kwargs(
 def _classify_provider_error(
     exception: Exception,
 ) -> tuple[int, BaseException] | None:
-    """First exception in the cause chain carrying an HTTP status code.
-
-    Provider-agnostic: relies on `provider_status_code`'s attribute probing
-    instead of importing each SDK's error types.
-    """
+    """First exception in the cause chain carrying an HTTP status code."""
     current: BaseException | None = exception
     for _ in range(_MAX_CAUSE_DEPTH):
         if current is None:
@@ -108,9 +104,8 @@ def create_error_response(
 
     classified = _classify_provider_error(exception)
 
-    # Provider 5xx (or a codeless transport failure): transient service
-    # failure, not a bug — after the model-call retry middleware has already
-    # exhausted its attempts.
+    # Reaching here means the model-call retry middleware already exhausted
+    # its attempts on this failure.
     if (classified is not None and classified[0] >= _HTTP_SERVER_ERROR_MIN) or (
         classified is None and is_transient_provider_error(exception)
     ):

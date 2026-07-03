@@ -81,8 +81,8 @@ class ReviewTaskRunner:
         self._review_orchestrator = review_orchestrator
         self._checkpoint_manager = checkpoint_manager
         self._inflight: dict[UUID, _Inflight] = {}
-        # Serializes dispatches: without it, two concurrent calls can both
-        # read a non-PROCESSING row and start two runs on the same thread_id.
+        # Two concurrent dispatches could both read a non-PROCESSING row and
+        # start duplicate runs on the same thread_id.
         self._dispatch_lock = asyncio.Lock()
 
     async def dispatch(
@@ -202,9 +202,8 @@ class ReviewTaskRunner:
 
     def _plan_dispatch(self, task: ReviewTask) -> _DispatchPlan:
         if task.status == ReviewTaskStatus.PAUSED:
-            # Keep the paused partial visible in result; the streaming
-            # callback then extends it cumulatively (seeded in `_run`),
-            # so the UI never sees a regression.
+            # Carry the paused partial so the UI never sees an empty result
+            # while the resumed run streams updates over it.
             carry_result = (
                 [ReviewIssue(**d) for d in task.result] if task.result else None
             )
@@ -238,8 +237,7 @@ class ReviewTaskRunner:
             ReviewTaskStatus.STOPPED if intent == "stop" else ReviewTaskStatus.PAUSED
         )
 
-        # `result` untouched: the row may hold a partial persisted by the
-        # crashed run's `on_partial`; settling must not wipe it.
+        # `result` untouched: the crashed run may have persisted a partial.
         await self._write_status(thesis_id, terminal)
 
         if intent == "stop":
@@ -279,8 +277,6 @@ class ReviewTaskRunner:
                 user_id=str(user_id),
                 error=str(e),
             )
-            # `result` untouched: keep whatever partial `on_partial` already
-            # persisted; a later fresh dispatch resets it anyway.
             await self._write_status(
                 thesis_id,
                 ReviewTaskStatus.FAILED,
@@ -297,9 +293,8 @@ class ReviewTaskRunner:
             thesis_id, user_id
         )
         buffers = _RunBuffers()
-        # Resume: fold in issues from earlier supersteps so partial writes
-        # and cancellation snapshots stay cumulative across pause/resume
-        # cycles. Fresh runs have no checkpoint, so this seeds nothing.
+        # On resume, the stream only emits newly run rules; seeding with the
+        # checkpoint's earlier issues keeps partial writes cumulative.
         buffers.agent_issues_so_far.extend(
             await self._review_orchestrator.get_partial_result(task_id),
         )
@@ -392,9 +387,6 @@ class ReviewTaskRunner:
         terminal = (
             ReviewTaskStatus.STOPPED if intent == "stop" else ReviewTaskStatus.PAUSED
         )
-        # Stop always overwrites with the partial (possibly empty); pause
-        # leaves the row's existing result untouched when there is nothing
-        # to report.
         result: list[ReviewIssue] | EllipsisType = (
             partial if intent == "stop" or partial else ...
         )

@@ -129,11 +129,6 @@ def _lead_tools(*, is_exp: bool) -> list[BaseTool]:
         list_tables,
     ]
     if is_exp:
-        # exp drops the text/style/image relays: the lead reads thesis text,
-        # page geometry, rendered pages, and image pixels itself. Page-break
-        # judgments (e.g. cross-page tables) go through search_pdf_text +
-        # screenshot_page instead of the classic heuristic, which is blind to
-        # borderless tables.
         tools += [
             read_lines,
             grep,
@@ -226,14 +221,13 @@ def _lead_middleware(
             trim_tokens_to_summarize=None,
         ),
         PatchToolCallsMiddleware(),
-        # Lead-only: its conversation persists across the whole rule run, so
-        # an identical read-only call can safely point back to the earlier
-        # result. Subagents start fresh per dispatch and must not dedup.
+        # Lead-only: dedup assumes a conversation that persists across the
+        # run; subagents start fresh per dispatch and must not dedup.
         DedupToolCallsMiddleware(
             tool_names=[t.name for t in reviewer_tools],
         ),
-        # Innermost model-call wrapper: retries transient provider failures
-        # (5xx/429/transport) without losing agent progress.
+        # Innermost: only the failed model call is retried, not the outer
+        # middleware.
         create_model_retry_middleware(),
     ]
     return middleware

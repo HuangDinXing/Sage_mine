@@ -49,7 +49,6 @@ def is_transient_provider_error(exc: Exception) -> bool:
         if code is not None:
             return code == _HTTP_RATE_LIMIT or code >= _HTTP_SERVER_ERROR_MIN
 
-        # Chase wrapped exceptions (e.g. ChatGoogleGenerativeAIError).
         current = current.__cause__ or current.__context__
 
     return False

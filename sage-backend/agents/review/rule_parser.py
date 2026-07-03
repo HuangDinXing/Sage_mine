@@ -23,7 +23,6 @@ def _parse_rule(content: str) -> Rule:
         msg = "Rule missing required <name> or <description> tag"
         raise ValueError(msg)
 
-    # Additional: remove name and description tags, keep remaining content
     additional = re.sub(
         r"<(name|description)>.*?</\1>",
         "",
@@ -80,7 +79,6 @@ def rules_to_string(rules: list[Rule]) -> str:
         block_lines.append(f"  <name>{r.name}</name>")
         block_lines.append(f"  <description>{r.description}</description>")
         if r.additional:
-            # Keep additional content as-is (may include markdown or other tags)
             block_lines.append("")
             block_lines.append(r.additional.strip())
         block_lines.append("</rule>")
