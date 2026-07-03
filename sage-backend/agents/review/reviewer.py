@@ -49,9 +49,9 @@ Audit the thesis for violations of this rule.
     ) -> Any:
         # Deferred: agent_builder pulls in the deepagents/langchain agent
         # stack, which is too heavy for module import time.
-        from agents.review.agent_builder import build_rule_agent  # noqa: PLC0415
+        from agents.review.agent_builder import build_reviewer_agent  # noqa: PLC0415
 
-        return build_rule_agent(context=context, store=self._store)
+        return build_reviewer_agent(context=context, store=self._store)
 
     async def ainvoke(
         self,

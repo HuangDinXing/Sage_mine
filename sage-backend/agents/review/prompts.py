@@ -1,6 +1,6 @@
-"""System prompts for the rule analysis agent and its subagents."""
+"""System prompts for the reviewer agent and its subagents."""
 
-RULE_AGENT_PROMPT = """\
+REVIEWER_PROMPT = """\
 All responses and reports MUST be in {language_label}.
 
 # Role
@@ -50,7 +50,7 @@ The thesis is Markdown. Empty lines between elements (e.g., image and caption) a
   Why: silently skipping ambiguous cases hides rule drift from the user.
 """
 
-RULE_AGENT_PROMPT_EXP = """\
+REVIEWER_PROMPT_EXP = """\
 All responses and reports MUST be in {language_label}.
 
 # Task

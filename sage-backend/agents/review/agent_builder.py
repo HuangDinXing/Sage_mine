@@ -33,8 +33,8 @@ from agents.common.tool_dedup import DedupToolCallsMiddleware
 from agents.review.i18n import resolve_language_label
 from agents.review.prompts import (
     IMAGE_AGENT_DESC,
-    RULE_AGENT_PROMPT,
-    RULE_AGENT_PROMPT_EXP,
+    REVIEWER_PROMPT,
+    REVIEWER_PROMPT_EXP,
     STYLE_AGENT_DESC,
     SUBAGENT_SYSTEM_PROMPT,
     TASK_SYSTEM_PROMPT,
@@ -75,7 +75,7 @@ class RuleAnalysisResponse(BaseModel):
     )
 
 
-def build_rule_agent(context: AgentContext, store: BaseStore) -> Any:
+def build_reviewer_agent(context: AgentContext, store: BaseStore) -> Any:
     user_config = context.user_config
     provider_config = user_config.provider_config
     assert provider_config is not None, "Provider config must not be None"
@@ -92,7 +92,7 @@ def build_rule_agent(context: AgentContext, store: BaseStore) -> Any:
     is_exp = user_config.reviewer_mode == ReviewerMode.EXP
     language_label = resolve_language_label(user_config.language)
 
-    reviewer_prompt = (RULE_AGENT_PROMPT_EXP if is_exp else RULE_AGENT_PROMPT).format(
+    reviewer_prompt = (REVIEWER_PROMPT_EXP if is_exp else REVIEWER_PROMPT).format(
         language_label=language_label,
         # Date only (no time) so the prompt stays stable within a day and
         # doesn't defeat provider prompt caching.
