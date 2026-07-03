@@ -31,7 +31,11 @@ from agents.tools.markdown import (
 )
 from agents.tools.pdf import (
     detect_cross_page_tables,
+    get_document_summary,
+    get_page_geometry,
     list_paragraph_styles,
+    read_page_layout,
+    screenshot_page,
 )
 from schemas import Language, ReviewerMode, Rule
 from schemas.review_task import ReviewIssue, ReviewIssueLLM
@@ -97,7 +101,10 @@ Audit the thesis for violations of this rule.
             SubAgentMiddleware,
         )
         from langchain.agents import create_agent  # noqa: PLC0415
-        from langchain.agents.middleware import TodoListMiddleware  # noqa: PLC0415
+        from langchain.agents.middleware import (  # noqa: PLC0415
+            AgentMiddleware,
+            TodoListMiddleware,
+        )
         from langchain.agents.middleware.summarization import (  # noqa: PLC0415
             SummarizationMiddleware,
         )
@@ -137,28 +144,6 @@ Audit the thesis for violations of this rule.
             current_date=datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d"),
         )
 
-        sub_agent_summarization = SummarizationMiddleware(
-            model=sub_agent_model,
-            trigger=("tokens", 80000),
-            keep=("messages", 6),
-            trim_tokens_to_summarize=None,
-        )
-
-        style_agent = RunnableErrorBoundary(
-            create_agent(  # type: ignore[misc]
-                model=sub_agent_model,
-                tools=[
-                    list_paragraph_styles,
-                    detect_cross_page_tables,
-                ],
-                system_prompt=subagent_prompt,
-                middleware=[sub_agent_summarization, create_model_retry_middleware()],
-                context_schema=AgentContext,
-                store=self._store,
-            ).with_config({"recursion_limit": 80}),
-            name="style-agent",
-        )
-
         reviewer_tools = [
             list_headings,
             list_images,
@@ -166,16 +151,53 @@ Audit the thesis for violations of this rule.
             list_tables,
         ]
         if is_exp:
-            reviewer_tools += [read_lines, grep, read_image, assess_image_quality]
+            # exp also drops the style/image relays: the lead reads thesis
+            # text, page geometry, rendered pages, and image pixels itself.
+            reviewer_tools += [
+                read_lines,
+                grep,
+                read_image,
+                assess_image_quality,
+                read_page_layout,
+                get_page_geometry,
+                get_document_summary,
+                screenshot_page,
+                detect_cross_page_tables,
+            ]
 
-        subagents = [
-            CompiledSubAgent(
-                name="style-agent",
-                description=STYLE_AGENT_DESC,
-                runnable=style_agent,
-            ),
-        ]
+        subagents = []
         if not is_exp:
+            sub_agent_summarization = SummarizationMiddleware(
+                model=sub_agent_model,
+                trigger=("tokens", 80000),
+                keep=("messages", 6),
+                trim_tokens_to_summarize=None,
+            )
+
+            style_agent = RunnableErrorBoundary(
+                create_agent(  # type: ignore[misc]
+                    model=sub_agent_model,
+                    tools=[
+                        list_paragraph_styles,
+                        detect_cross_page_tables,
+                    ],
+                    system_prompt=subagent_prompt,
+                    middleware=[
+                        sub_agent_summarization,
+                        create_model_retry_middleware(),
+                    ],
+                    context_schema=AgentContext,
+                    store=self._store,
+                ).with_config({"recursion_limit": 80}),
+                name="style-agent",
+            )
+            subagents.append(
+                CompiledSubAgent(
+                    name="style-agent",
+                    description=STYLE_AGENT_DESC,
+                    runnable=style_agent,
+                ),
+            )
             image_agent = RunnableErrorBoundary(
                 create_agent(  # type: ignore[misc]
                     model=sub_agent_model,
@@ -227,36 +249,41 @@ Audit the thesis for violations of this rule.
                 ),
             )
 
-        return create_agent(  # type: ignore[misc]
-            reviewer_model,
-            system_prompt=reviewer_prompt,
-            tools=reviewer_tools,
-            middleware=[
-                TodoListMiddleware(),
+        middleware: list[AgentMiddleware[Any, Any]] = [TodoListMiddleware()]
+        if subagents:
+            middleware.append(
                 SubAgentMiddleware(
                     backend=StateBackend(),
                     subagents=subagents,
                     system_prompt=TASK_SYSTEM_PROMPT,
                     task_description=TASK_TOOL_DESCRIPTION,
                 ),
-                SummarizationMiddleware(
-                    model=sub_agent_model,
-                    trigger=("tokens", 150000),
-                    keep=("messages", 6),
-                    trim_tokens_to_summarize=None,
-                ),
-                PatchToolCallsMiddleware(),
-                # Lead-only: its conversation persists across the whole rule
-                # run, so an identical read-only call can safely point back to
-                # the earlier result. Subagents start fresh per dispatch and
-                # must not dedup.
-                DedupToolCallsMiddleware(
-                    tool_names=[t.name for t in reviewer_tools],
-                ),
-                # Innermost model-call wrapper: retries transient provider
-                # failures (5xx/429/transport) without losing agent progress.
-                create_model_retry_middleware(),
-            ],
+            )
+        middleware += [
+            SummarizationMiddleware(
+                model=sub_agent_model,
+                trigger=("tokens", 150000),
+                keep=("messages", 6),
+                trim_tokens_to_summarize=None,
+            ),
+            PatchToolCallsMiddleware(),
+            # Lead-only: its conversation persists across the whole rule
+            # run, so an identical read-only call can safely point back to
+            # the earlier result. Subagents start fresh per dispatch and
+            # must not dedup.
+            DedupToolCallsMiddleware(
+                tool_names=[t.name for t in reviewer_tools],
+            ),
+            # Innermost model-call wrapper: retries transient provider
+            # failures (5xx/429/transport) without losing agent progress.
+            create_model_retry_middleware(),
+        ]
+
+        return create_agent(
+            reviewer_model,
+            system_prompt=reviewer_prompt,
+            tools=reviewer_tools,
+            middleware=middleware,
             response_format=RuleAnalysisResponse,
             context_schema=AgentContext,
             store=self._store,

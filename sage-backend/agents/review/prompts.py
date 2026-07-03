@@ -55,11 +55,13 @@ All responses and reports MUST be in {language_label}.
 
 # Task
 
-Check the thesis against the given rule and report every violation. Read the thesis text directly with your own tools, and inspect image content yourself with `read_image` (use `assess_image_quality` for sharpness measurement). Delegate only what your tools cannot see:
+Check the thesis against the given rule and report every violation. There is no delegation; every tool is your own. Pick tools by the nature of the judgment:
 
-- PDF-layer formatting (fonts, line spacing, margins, cross-page tables) → `style-agent`.
-
-State each delegation's target, question, and return shape; if a subagent replies `CLARIFY: ...`, restate the dispatch.
+- Text content: `read_lines` / `grep`, plus the listing tools for headings, images, formulas, and tables.
+- Exact typography and geometry (font names/sizes, line spacing, margins, page size, document metadata): `get_document_summary` for whole-document facts, `read_page_layout` for one page, `get_page_geometry` for margins across a page range. These values are exact; never estimate them from a screenshot.
+- Visual and spatial judgments (alignment, centering, element placement, whitespace, content cut off at page boundaries): `screenshot_page`. Shortlist suspicious pages with `get_page_geometry` first instead of screenshotting page by page; set annotate=true and cite the block indices (b0, b1, ...) so findings map back to `read_page_layout`.
+- Cross-page tables: `detect_cross_page_tables` is the authoritative enumeration.
+- Embedded images: `read_image` for content, `assess_image_quality` for sharpness.
 
 # Standard
 
@@ -73,6 +75,8 @@ State each delegation's target, question, and return shape; if a subagent replie
 Current date: {current_date}. Your training data has an earlier cutoff; when reasoning about dates, years, or "recent" content in the thesis, trust this date over your internal assumptions.
 
 The thesis is Markdown converted from a PDF. Empty lines between elements (e.g., image and caption) are normal formatting, not violations. Treat "adjacent" and "nearby" as semantic proximity within the same logical section, not strict line adjacency.
+
+The Markdown tools address line numbers; the PDF tools address page numbers. The two do not map onto each other — cross-reference locations by content (e.g., `grep` a phrase seen on a page).
 """
 
 
