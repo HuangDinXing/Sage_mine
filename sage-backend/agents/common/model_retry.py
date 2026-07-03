@@ -21,9 +21,13 @@ _HTTP_SERVER_ERROR_MIN = 500
 _MAX_CAUSE_DEPTH = 3
 
 
-def _status_code(exc: BaseException) -> int | None:
-    # google-genai APIError exposes `code`; openai APIStatusError exposes
-    # `status_code`. Attribute-based so no provider SDK import is required.
+def provider_status_code(exc: BaseException) -> int | None:
+    """HTTP status carried by a provider SDK error, if any.
+
+    google-genai APIError exposes `code`; openai/anthropic APIStatusError
+    expose `status_code`. Attribute-based so no provider SDK import is
+    required.
+    """
     for attr in ("code", "status_code"):
         value = getattr(exc, attr, None)
         if isinstance(value, int):
@@ -41,7 +45,7 @@ def is_transient_provider_error(exc: Exception) -> bool:
         if isinstance(current, (httpx.TransportError, TimeoutError)):
             return True
 
-        code = _status_code(current)
+        code = provider_status_code(current)
         if code is not None:
             return code == _HTTP_RATE_LIMIT or code >= _HTTP_SERVER_ERROR_MIN
 

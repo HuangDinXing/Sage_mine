@@ -1,4 +1,3 @@
-from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import pytest
@@ -12,9 +11,7 @@ from schemas.review_task import (
     ReviewTaskStatus,
     ReviewTaskUpdateData,
 )
-
-if TYPE_CHECKING:
-    from schemas.review_task.review_issue import ReviewIssue
+from schemas.review_task.review_issue import ReviewIssue
 
 
 @pytest.mark.asyncio
@@ -193,6 +190,43 @@ class TestReviewTaskRepository:
         assert updated_task.status == ReviewTaskStatus.PROCESSING.value
         assert updated_task.result is None
         assert updated_task.error_message is None
+
+    async def test_update_omitted_fields_keep_previous_values(
+        self,
+        test_session: AsyncSession,
+        test_thesis: Thesis,
+    ) -> None:
+        repo = ReviewTaskRepository(test_session)
+        issue = ReviewIssue(
+            rule_type="rule",
+            location="location",
+            explanation="explanation",
+            suggestion="suggestion",
+        )
+
+        await repo.create(data=ReviewTaskCreateData(thesis_id=test_thesis.id))
+        await repo.update(
+            data=ReviewTaskUpdateData(
+                thesis_id=test_thesis.id,
+                status=ReviewTaskStatus.PROCESSING,
+                result=[issue],
+                error_message="stale error",
+            ),
+        )
+        await test_session.commit()
+
+        updated_task = await repo.update(
+            data=ReviewTaskUpdateData(
+                thesis_id=test_thesis.id,
+                status=ReviewTaskStatus.PAUSED,
+            ),
+        )
+        await test_session.commit()
+
+        assert updated_task is not None
+        assert updated_task.status == ReviewTaskStatus.PAUSED.value
+        assert updated_task.result == [issue.model_dump()]
+        assert updated_task.error_message == "stale error"
 
     async def test_update_non_existing(
         self,

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from types import EllipsisType
 from typing import TYPE_CHECKING, Any, Literal
 
 import structlog
@@ -80,6 +81,9 @@ class ReviewTaskRunner:
         self._review_orchestrator = review_orchestrator
         self._checkpoint_manager = checkpoint_manager
         self._inflight: dict[UUID, _Inflight] = {}
+        # Serializes dispatches: without it, two concurrent calls can both
+        # read a non-PROCESSING row and start two runs on the same thread_id.
+        self._dispatch_lock = asyncio.Lock()
 
     async def dispatch(
         self,
@@ -87,6 +91,14 @@ class ReviewTaskRunner:
         user_id: UUID,
     ) -> None:
         """No-op if a task is already PROCESSING for this thesis."""
+        async with self._dispatch_lock:
+            await self._dispatch_locked(thesis_id=thesis_id, user_id=user_id)
+
+    async def _dispatch_locked(
+        self,
+        thesis_id: UUID,
+        user_id: UUID,
+    ) -> None:
         async with self._uow() as uow:
             task = await uow.review_tasks.get_by_thesis_id(thesis_id)
             if task is None:
@@ -190,8 +202,9 @@ class ReviewTaskRunner:
 
     def _plan_dispatch(self, task: ReviewTask) -> _DispatchPlan:
         if task.status == ReviewTaskStatus.PAUSED:
-            # Keep the paused partial visible in result until the streaming
-            # callback overwrites it (no empty flash for UI).
+            # Keep the paused partial visible in result; the streaming
+            # callback then extends it cumulatively (seeded in `_run`),
+            # so the UI never sees a regression.
             carry_result = (
                 [ReviewIssue(**d) for d in task.result] if task.result else None
             )
@@ -225,7 +238,9 @@ class ReviewTaskRunner:
             ReviewTaskStatus.STOPPED if intent == "stop" else ReviewTaskStatus.PAUSED
         )
 
-        await self._write_status(thesis_id, terminal, result=None)
+        # `result` untouched: the row may hold a partial persisted by the
+        # crashed run's `on_partial`; settling must not wipe it.
+        await self._write_status(thesis_id, terminal)
 
         if intent == "stop":
             await self._checkpoint_manager.delete_checkpoint(task_id)
@@ -264,10 +279,11 @@ class ReviewTaskRunner:
                 user_id=str(user_id),
                 error=str(e),
             )
+            # `result` untouched: keep whatever partial `on_partial` already
+            # persisted; a later fresh dispatch resets it anyway.
             await self._write_status(
                 thesis_id,
                 ReviewTaskStatus.FAILED,
-                result=None,
                 error_message=str(e),
             )
 
@@ -281,6 +297,12 @@ class ReviewTaskRunner:
             thesis_id, user_id
         )
         buffers = _RunBuffers()
+        # Resume: fold in issues from earlier supersteps so partial writes
+        # and cancellation snapshots stay cumulative across pause/resume
+        # cycles. Fresh runs have no checkpoint, so this seeds nothing.
+        buffers.agent_issues_so_far.extend(
+            await self._review_orchestrator.get_partial_result(task_id),
+        )
         source = _resolve_source(user_config)
 
         async def on_partial(new_issues: list[ReviewIssue]) -> None:
@@ -370,9 +392,12 @@ class ReviewTaskRunner:
         terminal = (
             ReviewTaskStatus.STOPPED if intent == "stop" else ReviewTaskStatus.PAUSED
         )
-        # Stop always overwrites with the partial (possibly empty); pause keeps
-        # the row's existing result if we found nothing new to report.
-        result = partial if intent == "stop" or partial else None
+        # Stop always overwrites with the partial (possibly empty); pause
+        # leaves the row's existing result untouched when there is nothing
+        # to report.
+        result: list[ReviewIssue] | EllipsisType = (
+            partial if intent == "stop" or partial else ...
+        )
 
         await self._write_status(thesis_id, terminal, result=result)
         if intent == "stop":
@@ -390,18 +415,19 @@ class ReviewTaskRunner:
         self,
         thesis_id: UUID,
         status: ReviewTaskStatus,
-        result: list[ReviewIssue] | None,
-        error_message: str | None = None,
+        *,
+        result: list[ReviewIssue] | None | EllipsisType = ...,
+        error_message: str | None | EllipsisType = ...,
     ) -> None:
+        """Update the row's status; `...` leaves a column untouched, None clears it."""
+        values: dict[str, Any] = {"thesis_id": thesis_id, "status": status}
+        if not isinstance(result, EllipsisType):
+            values["result"] = result
+        if not isinstance(error_message, EllipsisType):
+            values["error_message"] = error_message
+
         async with self._uow() as uow:
-            await uow.review_tasks.update(
-                ReviewTaskUpdateData(
-                    thesis_id=thesis_id,
-                    status=status,
-                    result=result,
-                    error_message=error_message,
-                ),
-            )
+            await uow.review_tasks.update(ReviewTaskUpdateData(**values))
 
     @asynccontextmanager
     async def _uow(self) -> AsyncIterator[UnitOfWork]:

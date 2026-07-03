@@ -1,10 +1,12 @@
 from uuid import UUID
 
 import structlog
-from google.genai.errors import ClientError, ServerError
-from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 from langgraph.errors import GraphRecursionError
 
+from agents.common.model_retry import (
+    is_transient_provider_error,
+    provider_status_code,
+)
 from agents.review.i18n import ErrorKey, get_message
 from schemas import Language, Rule
 from schemas.review_task import ReviewIssue
@@ -12,6 +14,9 @@ from schemas.review_task import ReviewIssue
 logger = structlog.get_logger()
 
 _HTTP_RATE_LIMIT_EXCEEDED = 429
+_HTTP_SERVER_ERROR_MIN = 500
+
+_MAX_CAUSE_DEPTH = 3
 
 
 def _log_kwargs(
@@ -24,6 +29,25 @@ def _log_kwargs(
         "user_id": str(user_id) if user_id else None,
         "thesis_id": str(thesis_id) if thesis_id else None,
     }
+
+
+def _classify_provider_error(
+    exception: Exception,
+) -> tuple[int, BaseException] | None:
+    """First exception in the cause chain carrying an HTTP status code.
+
+    Provider-agnostic: relies on `provider_status_code`'s attribute probing
+    instead of importing each SDK's error types.
+    """
+    current: BaseException | None = exception
+    for _ in range(_MAX_CAUSE_DEPTH):
+        if current is None:
+            return None
+        code = provider_status_code(current)
+        if code is not None:
+            return code, current
+        current = current.__cause__ or current.__context__
+    return None
 
 
 def create_timeout_response(
@@ -82,24 +106,19 @@ def create_error_response(
             ),
         ]
 
-    cause = getattr(exception, "__cause__", None) or getattr(
-        exception,
-        "__context__",
-        None,
-    )
+    classified = _classify_provider_error(exception)
 
-    # Provider 5xx: transient service failure, not a bug — after the model-call
-    # retry middleware has already exhausted its attempts.
-    server_error = next(
-        (e for e in (exception, cause) if isinstance(e, ServerError)),
-        None,
-    )
-    if server_error is not None:
+    # Provider 5xx (or a codeless transport failure): transient service
+    # failure, not a bug — after the model-call retry middleware has already
+    # exhausted its attempts.
+    if (classified is not None and classified[0] >= _HTTP_SERVER_ERROR_MIN) or (
+        classified is None and is_transient_provider_error(exception)
+    ):
         logger.warning(
             "rule_analysis_server_error",
             **_log_kwargs(rule, user_id, thesis_id),
-            http_code=server_error.code,
-            error_message=server_error.message,
+            http_code=classified[0] if classified else None,
+            error_message=str(classified[1] if classified else exception),
         )
         return [
             ReviewIssue(
@@ -116,12 +135,7 @@ def create_error_response(
             ),
         ]
 
-    is_client_error = isinstance(
-        exception,
-        ChatGoogleGenerativeAIError,
-    ) and isinstance(cause, ClientError)
-
-    if not is_client_error:
+    if classified is None:
         logger.exception(
             "rule_analysis_failed",
             **_log_kwargs(rule, user_id, thesis_id),
@@ -142,8 +156,8 @@ def create_error_response(
             ),
         ]
 
-    http_code = cause.code if cause else None
-    message = cause.message if cause else "Unknown error"
+    http_code, cause = classified
+    message = str(cause)
 
     if http_code == _HTTP_RATE_LIMIT_EXCEEDED:
         logger.warning(

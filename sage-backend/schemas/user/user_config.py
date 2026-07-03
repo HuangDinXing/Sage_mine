@@ -1,4 +1,5 @@
 import datetime
+import re
 from enum import Enum
 from typing import Any
 from uuid import UUID
@@ -36,12 +37,25 @@ class ConversionMode(str, Enum):
     MINERU_VLM_HIGH = "mineru-vlm-high"
 
 
+# Tags reserved by the <rule> serialization format (agents/review/rule_parser);
+# fields containing them would corrupt the serialize/parse round-trip.
+_RESERVED_RULE_TAGS = re.compile(r"</?(?:rule|name|description)>", re.IGNORECASE)
+
+
 class Rule(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     name: str
     description: str
     additional: str | None = None
+
+    @field_validator("name", "description", "additional")
+    @classmethod
+    def forbid_reserved_tags(cls, v: str | None) -> str | None:
+        if v is not None and (match := _RESERVED_RULE_TAGS.search(v)):
+            msg = f"Rule fields must not contain the reserved tag '{match.group(0)}'"
+            raise ValueError(msg)
+        return v
 
 
 class UserConfigUpdateRequest(BaseModel):

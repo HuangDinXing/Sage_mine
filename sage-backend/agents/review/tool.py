@@ -26,13 +26,13 @@ Use this tool when:
 - User asks to "check my thesis", "find errors", or "review formatting"
 - Preparing the thesis for submission and need compliance verification
 
-Returns a Chinese report (繁體中文) with each violation containing:
+Returns a report localized to the user's configured language, with each violation containing:
 - `rule_type`: The rule that was violated (e.g., "Reference格式")
 - `location`: Full path where the issue was found (e.g., "第三章 > 第 3.2 節")
 - `explanation`: Why this violates the rule with evidence
 - `suggestion`: Concrete fix the author can apply
 
-Example output:
+Example output (zh-TW):
   # 論文審查報告
   ## 錯誤 1
   ### 錯誤類型: Reference格式
@@ -68,7 +68,7 @@ async def review(
     finally:
         await checkpoint_manager.delete_checkpoint(task_id)
 
-    return generate_report(issues)
+    return generate_report(issues, user_config.language)
 
 
 @tool(description=REVIEW_TOOL_DESC)
