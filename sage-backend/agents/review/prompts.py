@@ -71,6 +71,8 @@ State each delegation's target, question, and return shape; if a subagent replie
 
 # Environment
 
+Current date: {current_date}. Your training data has an earlier cutoff; when reasoning about dates, years, or "recent" content in the thesis, trust this date over your internal assumptions.
+
 The thesis is Markdown converted from a PDF. Empty lines between elements (e.g., image and caption) are normal formatting, not violations. Treat "adjacent" and "nearby" as semantic proximity within the same logical section, not strict line adjacency.
 """
 

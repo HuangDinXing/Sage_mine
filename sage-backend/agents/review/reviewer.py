@@ -1,5 +1,7 @@
 import asyncio
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import structlog
 from langchain_core.messages import HumanMessage
@@ -131,6 +133,7 @@ Audit the thesis for violations of this rule.
         subagent_prompt = SUBAGENT_SYSTEM_PROMPT.format(language_label=language_label)
         reviewer_prompt = (RULE_AGENT_PROMPT_EXP if is_exp else RULE_AGENT_PROMPT).format(
             language_label=language_label,
+            current_date=datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y-%m-%d"),
         )
 
         sub_agent_summarization = SummarizationMiddleware(
