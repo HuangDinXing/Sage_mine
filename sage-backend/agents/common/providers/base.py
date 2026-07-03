@@ -1,15 +1,14 @@
 from abc import ABC, abstractmethod
-from typing import Any
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
-from schemas.provider.provider import ModelInfo
+from agents.common.providers.settings import ChatModelSettings
 
 
 class BaseChatProvider(ABC):
-    def __init__(self, model: str, **kwargs: object) -> None:
+    def __init__(self, model: str, settings: ChatModelSettings) -> None:
         self._model = model
-        self._config = kwargs
+        self._settings = settings
 
     @property
     def model_name(self) -> str:
@@ -17,9 +16,4 @@ class BaseChatProvider(ABC):
 
     @abstractmethod
     def create(self) -> BaseChatModel:
-        raise NotImplementedError
-
-    @staticmethod
-    @abstractmethod
-    async def list_models(**kwargs: Any) -> list[ModelInfo]:
         raise NotImplementedError

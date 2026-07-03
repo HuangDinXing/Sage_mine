@@ -48,6 +48,7 @@ interface ProviderFormProps {
   chatModelSmall: string
   setChatModelSmall: (v: string) => void
   models: ModelInfo[]
+  noSupportedModels: boolean
   isListingModels: boolean
   listModelsError: Error | null
   onFetchModels: () => void
@@ -69,6 +70,7 @@ export function ProviderForm({
   chatModelSmall,
   setChatModelSmall,
   models,
+  noSupportedModels,
   isListingModels,
   listModelsError,
   onFetchModels,
@@ -138,6 +140,13 @@ export function ProviderForm({
           <AlertDescription>
             {requiresApiKey ? t("fetchModelsErrorApiKey") : t("fetchModelsErrorEndpoint")}
           </AlertDescription>
+        </Alert>
+      ) : null}
+
+      {noSupportedModels ? (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{t("noSupportedModels")}</AlertDescription>
         </Alert>
       ) : null}
 

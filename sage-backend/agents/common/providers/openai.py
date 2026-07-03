@@ -5,8 +5,10 @@ from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
 from agents.common.providers.base import BaseChatProvider
+from agents.common.providers.capabilities import is_denylisted, resolve_capabilities
+from agents.common.providers.settings import ChatModelSettings
 from exceptions.exceptions import AppError, InvalidAPIKeyError
-from schemas.provider.provider import ModelInfo, ModelType
+from schemas.provider.provider import LLMProvider, ModelInfo, ModelType
 
 logger = structlog.get_logger()
 
@@ -15,7 +17,15 @@ async def _list_openai_models(api_key: str) -> list[ModelInfo]:
     client = openai.AsyncOpenAI(api_key=api_key)
     try:
         models = await client.models.list()
-        return [ModelInfo(name=model.id, type=ModelType.CHAT) for model in models.data]
+        return [
+            ModelInfo(
+                name=model.id,
+                type=ModelType.CHAT,
+                capabilities=resolve_capabilities(LLMProvider.OPENAI, model.id),
+            )
+            for model in models.data
+            if not is_denylisted(LLMProvider.OPENAI, model.id)
+        ]
     except openai.AuthenticationError as e:
         logger.warning("openai_model_list_failed", error=str(e))
         msg = "Invalid OpenAI API key. Please check your credentials."
@@ -44,46 +54,52 @@ async def _list_openai_models(api_key: str) -> list[ModelInfo]:
 
 
 class OpenAIChatProvider(BaseChatProvider):
-    def __init__(self, model: str, **kwargs: object) -> None:
-        super().__init__(model, **kwargs)
-        self._api_key = kwargs.get("api_key")
-        self._temperature = kwargs.get("temperature", 0.0)
-        timeout = kwargs.get("timeout", 60)
-        self._timeout = int(timeout) if isinstance(timeout, (int, str)) else 60
-        max_retries = kwargs.get("max_retries", 2)
-        self._max_retries = (
-            int(max_retries) if isinstance(max_retries, (int, str)) else 2
-        )
+    def __init__(self, model: str, api_key: str, settings: ChatModelSettings) -> None:
+        super().__init__(model, settings)
+        self._api_key = api_key
 
     def create(self) -> BaseChatModel:
-        api_key = None
+        settings = self._settings
+        capabilities = resolve_capabilities(LLMProvider.OPENAI, self._model)
 
-        if self._api_key and isinstance(self._api_key, str):
-            api_key = SecretStr(self._api_key)
-
-        temperature = (
-            float(self._temperature)
-            if isinstance(self._temperature, (int, float, str))
-            else 0.0
+        # Reasoning models (o-series, gpt-5) reject temperature != 1; they take
+        # reasoning_effort instead. Unknown models are treated as non-reasoning.
+        is_reasoning = capabilities is not None and bool(
+            capabilities.supports_reasoning,
         )
+        temperature = None if is_reasoning else settings.temperature
+        reasoning_effort = settings.reasoning_level if is_reasoning else None
+        # The neutral reasoning vocabulary is minimal/low/medium/high;
+        # o-series models only accept low/medium/high ("minimal" is gpt-5+).
+        if reasoning_effort == "minimal" and not self._model.lower().startswith(
+            "gpt-5",
+        ):
+            reasoning_effort = "low"
 
+        max_tokens = settings.max_output_tokens
+        if capabilities is not None and capabilities.max_output_tokens is not None:
+            # Cap to the model's own limit so the system default (sized for
+            # Gemini) never exceeds e.g. gpt-4.1's 32768.
+            max_tokens = (
+                min(max_tokens, capabilities.max_output_tokens)
+                if max_tokens is not None
+                else capabilities.max_output_tokens
+            )
+
+        # None-valued parameters are omitted from API requests by ChatOpenAI.
         return ChatOpenAI(
             model=self._model,
-            api_key=api_key,
+            api_key=SecretStr(self._api_key),
             temperature=temperature,
-            timeout=self._timeout,
-            max_retries=self._max_retries,
+            reasoning_effort=reasoning_effort,
+            max_completion_tokens=max_tokens,
+            timeout=settings.timeout,
+            max_retries=settings.max_retries,
             # Responses API is required for image content in tool results
             # (read_image); Chat Completions tool messages are text-only.
             use_responses_api=True,
         )
 
     @staticmethod
-    async def list_models(**kwargs: object) -> list[ModelInfo]:
-        api_key = kwargs.get("api_key")
-
-        if not isinstance(api_key, str):
-            msg = "api_key is required and must be a string"
-            raise TypeError(msg)
-
+    async def list_models(api_key: str) -> list[ModelInfo]:
         return await _list_openai_models(api_key)

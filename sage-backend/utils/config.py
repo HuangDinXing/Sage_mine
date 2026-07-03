@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -38,6 +40,56 @@ class Config(BaseSettings):
     rule_analysis_timeout: int = Field(
         default=900,
         validation_alias="RULE_ANALYSIS_TIMEOUT",
+    )
+
+    # Chat model system defaults, consumed by ModelFactory.configure().
+    # Users only pick provider/credentials/models; these knobs stay
+    # system-level and are tunable via env without code changes.
+    chat_small_timeout: int = Field(
+        default=180,
+        validation_alias="CHAT_SMALL_TIMEOUT",
+    )
+    chat_large_timeout: int = Field(
+        default=300,
+        validation_alias="CHAT_LARGE_TIMEOUT",
+    )
+    chat_max_retries: int = Field(
+        default=1,
+        validation_alias="CHAT_MAX_RETRIES",
+    )
+    chat_reasoning_level: Literal["minimal", "low", "medium", "high"] | None = Field(
+        default="low",
+        validation_alias="CHAT_REASONING_LEVEL",
+    )
+    chat_max_output_tokens: int | None = Field(
+        default=65536,
+        validation_alias="CHAT_MAX_OUTPUT_TOKENS",
+    )
+    google_chat_temperature: float = Field(
+        default=1.0,
+        validation_alias="GOOGLE_CHAT_TEMPERATURE",
+    )
+    openai_chat_temperature: float = Field(
+        default=0.0,
+        validation_alias="OPENAI_CHAT_TEMPERATURE",
+    )
+    ollama_chat_temperature: float = Field(
+        default=0.0,
+        validation_alias="OLLAMA_CHAT_TEMPERATURE",
+    )
+    # Context window requested from Ollama; without it Ollama's small default
+    # (2k-4k) silently truncates thesis-length inputs.
+    ollama_num_ctx: int = Field(
+        default=32768,
+        validation_alias="OLLAMA_NUM_CTX",
+    )
+    google_rate_limit_rps: float = Field(
+        default=30.0,
+        validation_alias="GOOGLE_RATE_LIMIT_RPS",
+    )
+    openai_rate_limit_rps: float = Field(
+        default=10.0,
+        validation_alias="OPENAI_RATE_LIMIT_RPS",
     )
 
     # MinerU VLM converter (mineru-vlm / mineru-vlm-high conversion modes;

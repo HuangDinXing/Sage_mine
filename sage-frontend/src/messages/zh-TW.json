@@ -158,13 +158,15 @@
       "fetching": "載入中…",
       "fetchModelsErrorApiKey": "無法載入模型，請檢查您的 API Key 後再試一次。",
       "fetchModelsErrorEndpoint": "無法載入模型，請檢查您的伺服器位址後再試一次。",
+      "noSupportedModels": "找不到相容的模型。論文審查需要支援影像輸入與工具呼叫 (tool calling) 的模型，載入的模型皆不符合。",
+      "reasoningBadge": "推理",
       "modelsLegend": "模型",
-      "modelsDescription": "從載入的模型中選擇各類任務要使用的模型",
+      "modelsDescription": "從載入的模型中選擇各類任務要使用的模型，僅列出支援影像輸入與工具呼叫的模型",
       "largeModelLabel": "主要模型 (大型)",
-      "largeModelDescription": "Agent 對話、規則審查與全文擷取",
+      "largeModelDescription": "審查主 Agent，負責主導審查與最終判斷，建議選用能力最強的模型",
       "largeModelPlaceholder": "選擇主要模型",
       "smallModelLabel": "輔助模型 (輕量)",
-      "smallModelDescription": "章節分類、論文資料／參考文獻擷取與影像分析",
+      "smallModelDescription": "審查子 Agent，分擔審查中的高頻子任務，建議選用快速且省成本的模型",
       "smallModelPlaceholder": "選擇輔助模型"
     },
     "affiliation": {

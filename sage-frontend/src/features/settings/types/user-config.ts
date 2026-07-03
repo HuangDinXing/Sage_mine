@@ -103,13 +103,24 @@ export type ProviderConfig = GoogleProviderConfig | OpenAIProviderConfig | Ollam
 export const providerRequiresApiKey = (provider: LLMProvider): boolean =>
   provider === LLMProvider.GOOGLE || provider === LLMProvider.OPENAI
 
-enum ModelType {
+export enum ModelType {
   CHAT = "chat",
+}
+
+// Mirrors backend schemas/provider/provider.py ModelCapabilities.
+// null/undefined means unknown (no registry entry for the model).
+export interface ModelCapabilities {
+  supports_vision?: boolean | null
+  supports_tools?: boolean | null
+  supports_reasoning?: boolean | null
+  context_window?: number | null
+  max_output_tokens?: number | null
 }
 
 export interface ModelInfo {
   name: string
   type: ModelType
+  capabilities?: ModelCapabilities | null
 }
 
 export interface ListModelsRequest {

@@ -1,71 +1,138 @@
 from __future__ import annotations
 
+import hashlib
+import threading
 from typing import TYPE_CHECKING, ClassVar, Literal, assert_never
 
 from langchain_core.rate_limiters import InMemoryRateLimiter
+from pydantic import BaseModel
 
 from agents.common.providers.google import GoogleChatProvider
 from agents.common.providers.openai import OpenAIChatProvider
-from schemas.provider.provider import LLMProvider, ModelInfo, ProviderConfig
+from agents.common.providers.settings import ChatModelSettings, ReasoningLevel
+from schemas.provider.provider import (
+    GoogleProviderConfig,
+    LLMProvider,
+    ModelInfo,
+    OllamaProviderConfig,
+    OpenAIProviderConfig,
+    ProviderConfig,
+)
 
 if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
 
     from agents.common.providers.base import BaseChatProvider
+    from agents.common.providers.ollama import OllamaChatProvider
+    from utils.config import Config
 
 
-def _get_ollama_chat_provider() -> type[BaseChatProvider]:
+def _get_ollama_chat_provider() -> type[OllamaChatProvider]:
     from agents.common.providers.ollama import OllamaChatProvider  # noqa: PLC0415
 
     return OllamaChatProvider
 
 
+class FactoryDefaults(BaseModel):
+    """System-level model defaults; overridden from Config at app startup."""
+
+    small_timeout: int = 180
+    large_timeout: int = 300
+    max_retries: int = 1
+    reasoning_level: ReasoningLevel | None = "low"
+    max_output_tokens: int | None = 65536
+    google_temperature: float = 1.0
+    openai_temperature: float = 0.0
+    ollama_temperature: float = 0.0
+    ollama_num_ctx: int = 32768
+    google_rate_limit_rps: float = 30.0
+    openai_rate_limit_rps: float = 10.0
+
+
 class ModelFactory:
-    _chat_providers: ClassVar[dict[LLMProvider, type[BaseChatProvider]]] = {
-        LLMProvider.GOOGLE: GoogleChatProvider,
-        LLMProvider.OPENAI: OpenAIChatProvider,
-    }
+    _defaults: ClassVar[FactoryDefaults] = FactoryDefaults()
 
-    _rate_limiters: ClassVar[dict[LLMProvider, InMemoryRateLimiter]] = {
-        LLMProvider.GOOGLE: InMemoryRateLimiter(
-            requests_per_second=30,
-            check_every_n_seconds=0.05,
-            max_bucket_size=50,
-        ),
-        LLMProvider.OPENAI: InMemoryRateLimiter(
-            requests_per_second=10,
-            check_every_n_seconds=0.1,
-            max_bucket_size=10,
-        ),
-    }
-
-    _size_defaults: ClassVar[dict[str, dict[str, object]]] = {
-        "small": {
-            "timeout": 180,
-            "max_retries": 1,
-            "thinking_level": "low",
-            "max_output_tokens": 65536,
-        },
-        "large": {
-            "timeout": 300,
-            "max_retries": 1,
-            "thinking_level": "low",
-            "max_output_tokens": 65536,
-        },
-    }
+    # Rate limits are enforced per API key by the providers, so limiters are
+    # keyed by credential instead of being shared process-wide across users.
+    _rate_limiters: ClassVar[dict[str, InMemoryRateLimiter]] = {}
+    _rate_limiters_lock: ClassVar[threading.Lock] = threading.Lock()
 
     @classmethod
-    def _get_chat_provider(cls, provider: LLMProvider) -> type[BaseChatProvider]:
-        if provider == LLMProvider.OLLAMA:
-            return _get_ollama_chat_provider()
+    def configure(cls, config: Config) -> None:
+        """Load defaults from app Config. Called once at startup."""
+        cls._defaults = FactoryDefaults(
+            small_timeout=config.chat_small_timeout,
+            large_timeout=config.chat_large_timeout,
+            max_retries=config.chat_max_retries,
+            reasoning_level=config.chat_reasoning_level,
+            max_output_tokens=config.chat_max_output_tokens,
+            google_temperature=config.google_chat_temperature,
+            openai_temperature=config.openai_chat_temperature,
+            ollama_temperature=config.ollama_chat_temperature,
+            ollama_num_ctx=config.ollama_num_ctx,
+            google_rate_limit_rps=config.google_rate_limit_rps,
+            openai_rate_limit_rps=config.openai_rate_limit_rps,
+        )
+        with cls._rate_limiters_lock:
+            cls._rate_limiters.clear()
 
-        provider_class = cls._chat_providers.get(provider)
+    @classmethod
+    def _resolve_settings(
+        cls,
+        provider: LLMProvider,
+        size: Literal["large", "small"],
+        timeout: int | None,
+    ) -> ChatModelSettings:
+        defaults = cls._defaults
 
-        if provider_class is None:
-            msg = f"Unsupported chat provider: {provider}"
-            raise ValueError(msg)
+        if provider == LLMProvider.GOOGLE:
+            temperature = defaults.google_temperature
+        elif provider == LLMProvider.OPENAI:
+            temperature = defaults.openai_temperature
+        elif provider == LLMProvider.OLLAMA:
+            temperature = defaults.ollama_temperature
+        else:
+            assert_never(provider)
 
-        return provider_class
+        if timeout is None:
+            timeout = (
+                defaults.large_timeout if size == "large" else defaults.small_timeout
+            )
+
+        return ChatModelSettings(
+            temperature=temperature,
+            timeout=timeout,
+            max_retries=defaults.max_retries,
+            reasoning_level=defaults.reasoning_level,
+            max_output_tokens=defaults.max_output_tokens,
+            num_ctx=defaults.ollama_num_ctx if provider == LLMProvider.OLLAMA else None,
+        )
+
+    @classmethod
+    def _get_rate_limiter(cls, config: ProviderConfig) -> InMemoryRateLimiter | None:
+        if isinstance(config, GoogleProviderConfig):
+            rps = cls._defaults.google_rate_limit_rps
+            credential = config.api_key
+        elif isinstance(config, OpenAIProviderConfig):
+            rps = cls._defaults.openai_rate_limit_rps
+            credential = config.api_key
+        else:
+            # Ollama is a local service; no rate limiting.
+            return None
+
+        digest = hashlib.sha256(credential.encode()).hexdigest()[:16]
+        key = f"{config.provider.value}:{digest}"
+
+        with cls._rate_limiters_lock:
+            limiter = cls._rate_limiters.get(key)
+            if limiter is None:
+                limiter = InMemoryRateLimiter(
+                    requests_per_second=rps,
+                    check_every_n_seconds=0.05,
+                    max_bucket_size=max(1.0, rps),
+                )
+                cls._rate_limiters[key] = limiter
+        return limiter
 
     @classmethod
     def create_chat_model(
@@ -77,23 +144,33 @@ class ModelFactory:
         model_name = (
             config.chat_model_large if size == "large" else config.chat_model_small
         )
-        provider_class = cls._get_chat_provider(config.provider)
+        settings = cls._resolve_settings(config.provider, size, timeout)
 
-        size_defaults = {**cls._size_defaults[size]}
-        if timeout is not None:
-            size_defaults["timeout"] = timeout
-
-        provider_instance = provider_class(
-            model=model_name,
-            **config.model_dump(
-                exclude={"provider", "chat_model_large", "chat_model_small"},
-            ),
-            **size_defaults,
-        )
+        provider_instance: BaseChatProvider
+        if isinstance(config, GoogleProviderConfig):
+            provider_instance = GoogleChatProvider(
+                model_name,
+                api_key=config.api_key,
+                settings=settings,
+            )
+        elif isinstance(config, OpenAIProviderConfig):
+            provider_instance = OpenAIChatProvider(
+                model_name,
+                api_key=config.api_key,
+                settings=settings,
+            )
+        elif isinstance(config, OllamaProviderConfig):
+            provider_instance = _get_ollama_chat_provider()(
+                model_name,
+                endpoint=config.endpoint,
+                settings=settings,
+            )
+        else:
+            assert_never(config)
 
         model = provider_instance.create()
 
-        rate_limiter = cls._rate_limiters.get(config.provider)
+        rate_limiter = cls._get_rate_limiter(config)
         if rate_limiter:
             model.rate_limiter = rate_limiter
 
@@ -106,15 +183,15 @@ class ModelFactory:
         api_key: str | None = None,
         endpoint: str | None = None,
     ) -> list[ModelInfo]:
-        """List available chat models for a provider.
+        """List available chat models for a provider, with capability metadata.
+
+        Known non-chat models (embeddings, audio, ...) are filtered out;
+        capability data is best-effort and None when unknown.
 
         Args:
             provider: The LLM provider
             api_key: API key (required for OpenAI, Google)
             endpoint: Endpoint (required for Ollama)
-
-        Returns:
-            List of ModelInfo objects with name and type
 
         Raises:
             ValueError: If required parameters are missing
@@ -124,24 +201,18 @@ class ModelFactory:
             if not api_key:
                 msg = "API key required for OpenAI"
                 raise ValueError(msg)
-            chat_provider = cls._get_chat_provider(LLMProvider.OPENAI)
-            chat_models = await chat_provider.list_models(api_key=api_key)
-            return sorted(chat_models, key=lambda m: m.name)
-
-        if provider == LLMProvider.GOOGLE:
+            models = await OpenAIChatProvider.list_models(api_key=api_key)
+        elif provider == LLMProvider.GOOGLE:
             if not api_key:
                 msg = "API key required for Google"
                 raise ValueError(msg)
-            chat_provider = cls._get_chat_provider(LLMProvider.GOOGLE)
-            chat_models = await chat_provider.list_models(api_key=api_key)
-            return sorted(chat_models, key=lambda m: m.name)
-
-        if provider == LLMProvider.OLLAMA:
+            models = await GoogleChatProvider.list_models(api_key=api_key)
+        elif provider == LLMProvider.OLLAMA:
             if not endpoint:
                 msg = "Base URL required for Ollama"
                 raise ValueError(msg)
-            chat_provider = cls._get_chat_provider(LLMProvider.OLLAMA)
-            chat_models = await chat_provider.list_models(endpoint=endpoint)
-            return sorted(chat_models, key=lambda m: m.name)
+            models = await _get_ollama_chat_provider().list_models(endpoint=endpoint)
+        else:
+            assert_never(provider)
 
-        assert_never(provider)
+        return sorted(models, key=lambda m: m.name)

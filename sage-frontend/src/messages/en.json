@@ -158,13 +158,15 @@
       "fetching": "Fetching...",
       "fetchModelsErrorApiKey": "Failed to fetch models. Please check your API key and try again.",
       "fetchModelsErrorEndpoint": "Failed to fetch models. Please check your endpoint and try again.",
+      "noSupportedModels": "No compatible models found. Thesis review requires models that support image input and tool calling; none of the fetched models qualify.",
+      "reasoningBadge": "Reasoning",
       "modelsLegend": "Models",
-      "modelsDescription": "Choose which of the fetched models to use for each kind of task",
+      "modelsDescription": "Choose which of the fetched models to use for each kind of task. Only models that support image input and tool calling are listed.",
       "largeModelLabel": "Large Model",
-      "largeModelDescription": "Agent conversations, rule review, and full-text extraction",
+      "largeModelDescription": "The lead reviewer agent that drives the review and makes final judgments. Pick your most capable model.",
       "largeModelPlaceholder": "Select a large model",
       "smallModelLabel": "Small Model",
-      "smallModelDescription": "Section classification, metadata/references extraction, and image analysis",
+      "smallModelDescription": "Reviewer sub-agents that handle the high-volume subtasks of a review. Pick a fast, cost-efficient model.",
       "smallModelPlaceholder": "Select a small model"
     },
     "affiliation": {

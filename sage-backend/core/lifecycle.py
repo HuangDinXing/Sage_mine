@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import structlog
 
+from agents.common.providers.factory import ModelFactory
 from core.containers import ApplicationContainer
 from core.uow import UnitOfWork
 from exceptions.exceptions import DatabaseMigrationError
@@ -47,6 +48,10 @@ class LifecycleManager:
         # Initialize DI container
         self.container = ApplicationContainer()
         app.container = self.container  # type: ignore[attr-defined]
+
+        # Load chat model system defaults (timeouts, reasoning level,
+        # rate limits, ...) from env-backed Config.
+        ModelFactory.configure(self.container.config())
 
         # Run database migrations
         logger.info("app_startup_migration_started")

@@ -1,3 +1,5 @@
+import asyncio
+
 import httpx
 import structlog
 from dependency_injector.wiring import Provide, inject
@@ -5,11 +7,63 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_ollama import ChatOllama
 
 from agents.common.providers.base import BaseChatProvider
+from agents.common.providers.settings import ChatModelSettings
 from core.containers import ApplicationContainer
 from exceptions.exceptions import AppError
-from schemas.provider.provider import ModelInfo, ModelType
+from schemas.provider.provider import ModelCapabilities, ModelInfo, ModelType
 
 logger = structlog.get_logger()
+
+_SHOW_CONCURRENCY = 8
+
+
+async def _fetch_model_capabilities(
+    endpoint: str,
+    model_name: str,
+    http_client: httpx.AsyncClient,
+    semaphore: asyncio.Semaphore,
+) -> ModelCapabilities | None:
+    """Resolve capabilities via /api/show; None if unavailable (old Ollama)."""
+    async with semaphore:
+        try:
+            response = await http_client.post(
+                f"{endpoint}/api/show",
+                json={"model": model_name},
+            )
+            response.raise_for_status()
+            data = response.json()
+        except Exception as e:
+            logger.warning(
+                "ollama_model_show_failed",
+                endpoint=endpoint,
+                model=model_name,
+                error=str(e),
+            )
+            return None
+
+    capability_names = data.get("capabilities")
+    if not isinstance(capability_names, list):
+        # Ollama < 0.6 has no capabilities field; report unknown, not all-False.
+        return None
+
+    model_info = data.get("model_info")
+    context_window = None
+    if isinstance(model_info, dict):
+        context_window = next(
+            (
+                value
+                for key, value in model_info.items()
+                if key.endswith(".context_length") and isinstance(value, int)
+            ),
+            None,
+        )
+
+    return ModelCapabilities(
+        supports_vision="vision" in capability_names,
+        supports_tools="tools" in capability_names,
+        supports_reasoning="thinking" in capability_names,
+        context_window=context_window,
+    )
 
 
 @inject
@@ -21,12 +75,8 @@ async def _list_ollama_models(
         response = await http_client.get(f"{endpoint}/api/tags")
         response.raise_for_status()
         data = response.json()
-        return [
-            ModelInfo(
-                name=model["name"],
-                type=ModelType.CHAT,
-            )
-            for model in data.get("models", [])
+        model_names: list[str] = [
+            model["name"] for model in data.get("models", []) if model.get("name")
         ]
     except httpx.ConnectError as e:
         logger.warning(
@@ -63,37 +113,38 @@ async def _list_ollama_models(
         msg = "Failed to retrieve models from Ollama. Please check your configuration and try again."
         raise AppError(message=msg) from e
 
+    semaphore = asyncio.Semaphore(_SHOW_CONCURRENCY)
+    capabilities = await asyncio.gather(
+        *(
+            _fetch_model_capabilities(endpoint, name, http_client, semaphore)
+            for name in model_names
+        ),
+    )
+
+    return [
+        ModelInfo(name=name, type=ModelType.CHAT, capabilities=caps)
+        for name, caps in zip(model_names, capabilities, strict=True)
+    ]
+
 
 class OllamaChatProvider(BaseChatProvider):
-    def __init__(self, model: str, **kwargs: object) -> None:
-        super().__init__(model, **kwargs)
-        self._endpoint = kwargs.get("endpoint")
-        self._temperature = kwargs.get("temperature", 0.0)
-        timeout = kwargs.get("timeout", 60)
-        self._timeout = int(timeout) if isinstance(timeout, (int, str)) else 60
+    def __init__(self, model: str, endpoint: str, settings: ChatModelSettings) -> None:
+        super().__init__(model, settings)
+        self._endpoint = endpoint
 
     def create(self) -> BaseChatModel:
-        base_url = str(self._endpoint) if self._endpoint is not None else None
-
-        temperature = (
-            float(self._temperature)
-            if isinstance(self._temperature, (int, float, str))
-            else 0.0
-        )
-
+        settings = self._settings
         return ChatOllama(
             model=self._model,
-            base_url=base_url,
-            temperature=temperature,
-            client_kwargs={"timeout": self._timeout},
+            base_url=self._endpoint,
+            temperature=settings.temperature,
+            # Without num_ctx Ollama uses its own small default (2k-4k) and
+            # silently truncates thesis-length inputs.
+            num_ctx=settings.num_ctx,
+            num_predict=settings.max_output_tokens,
+            client_kwargs={"timeout": settings.timeout},
         )
 
     @staticmethod
-    async def list_models(**kwargs: object) -> list[ModelInfo]:
-        endpoint = kwargs.get("endpoint")
-
-        if not isinstance(endpoint, str):
-            msg = "endpoint is required and must be a string"
-            raise TypeError(msg)
-
+    async def list_models(endpoint: str) -> list[ModelInfo]:
         return await _list_ollama_models(endpoint)
