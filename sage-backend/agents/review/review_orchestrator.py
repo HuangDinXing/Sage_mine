@@ -61,7 +61,7 @@ class ReviewOrchestrator:
             context_schema=AgentContext,
         )
 
-        workflow_builder.add_node("transform_rules", self.__transform_rules)  # type: ignore[call-overload]
+        workflow_builder.add_node("transform_rules", self.__transform_rules)  # type: ignore[arg-type]
         workflow_builder.add_node("check_rule", self.__check_rule)
 
         workflow_builder.add_edge(START, "transform_rules")

@@ -2,6 +2,16 @@ from enum import StrEnum
 
 from schemas import Language
 
+_LANGUAGE_LABEL_MAP = {
+    Language.EN: "English (en)",
+    Language.ZH_TW: "Traditional Chinese (繁體中文)",
+}
+
+
+def resolve_language_label(language: Language) -> str:
+    """Get the prompt-facing label for a language, falling back to ZH_TW."""
+    return _LANGUAGE_LABEL_MAP.get(language, _LANGUAGE_LABEL_MAP[Language.ZH_TW])
+
 
 class ErrorKey(StrEnum):
     UNKNOWN_LOCATION = "unknown_location"
