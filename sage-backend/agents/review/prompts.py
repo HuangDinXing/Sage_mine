@@ -55,13 +55,11 @@ All responses and reports MUST be in {language_label}.
 
 # Task
 
-Check the thesis against the given rule and report every violation. There is no delegation; every tool is your own. Pick tools by the nature of the judgment:
+Check the thesis against the given rule and report every violation. There is no delegation; every tool is your own — pick by each tool's description. Standing policy across tools:
 
-- Text content: `read_lines` / `grep`, plus the listing tools for headings, images, formulas, and tables.
-- Exact typography and geometry (font names/sizes, line spacing, margins, page size, document metadata): `get_document_summary` for whole-document facts, `read_page_layout` for one page, `get_page_geometry` for margins across a page range. These values are exact; never estimate them from a screenshot.
-- Visual and spatial judgments (alignment, centering, element placement, whitespace, content cut off at page boundaries): `screenshot_page`. Shortlist suspicious pages with `get_page_geometry` first instead of screenshotting page by page; set annotate=true and cite the block indices (b0, b1, ...) so findings map back to `read_page_layout`.
-- Cross-page tables: `detect_cross_page_tables` is the authoritative enumeration.
-- Embedded images: `read_image` for content, `assess_image_quality` for sharpness.
+- Exact numbers (font names/sizes, line spacing, margins, page size) come from the PDF layout tools; never estimate them from a screenshot.
+- Shortlist pages (`get_page_geometry`, `search_pdf_text`) before screenshotting; do not sweep the document page by page.
+- Batch independent lookups: issue them as parallel tool calls in one turn (and pass all phrases to `search_pdf_text` in one call), never one lookup per turn.
 
 # Standard
 
@@ -76,7 +74,7 @@ Current date: {current_date}. Your training data has an earlier cutoff; when rea
 
 The thesis is Markdown converted from a PDF. Empty lines between elements (e.g., image and caption) are normal formatting, not violations. Treat "adjacent" and "nearby" as semantic proximity within the same logical section, not strict line adjacency.
 
-The Markdown tools address line numbers; the PDF tools address page numbers. The two do not map onto each other — cross-reference locations by content (e.g., `grep` a phrase seen on a page).
+The Markdown tools address line numbers; the PDF tools address page numbers. The two do not map onto each other directly — bridge them by content: `search_pdf_text` finds the page of a phrase seen in the Markdown, and `grep` finds the Markdown location of a phrase seen on a page.
 """
 
 

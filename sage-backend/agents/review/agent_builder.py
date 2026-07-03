@@ -59,6 +59,7 @@ from agents.tools.pdf import (
     list_paragraph_styles,
     read_page_layout,
     screenshot_page,
+    search_pdf_text,
 )
 from schemas import ReviewerMode
 from schemas.review_task import ReviewIssueLLM
@@ -128,7 +129,10 @@ def _lead_tools(*, is_exp: bool) -> list[BaseTool]:
     ]
     if is_exp:
         # exp drops the text/style/image relays: the lead reads thesis text,
-        # page geometry, rendered pages, and image pixels itself.
+        # page geometry, rendered pages, and image pixels itself. Page-break
+        # judgments (e.g. cross-page tables) go through search_pdf_text +
+        # screenshot_page instead of the classic heuristic, which is blind to
+        # borderless tables.
         tools += [
             read_lines,
             grep,
@@ -138,7 +142,7 @@ def _lead_tools(*, is_exp: bool) -> list[BaseTool]:
             get_page_geometry,
             get_document_summary,
             screenshot_page,
-            detect_cross_page_tables,
+            search_pdf_text,
         ]
     return tools
 
