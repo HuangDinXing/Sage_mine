@@ -19,7 +19,7 @@ Renders one PDF page as an image you can inspect directly. Use it for visual and
 Set annotate=true to overlay numbered red boxes on the text blocks; the numbers match the b-indices returned by `read_page_layout`, so cite them when reporting visual findings.\
 """
 
-_DPI = 120
+_DPI = 200
 _BOX_COLOR = (1.0, 0.0, 0.0)
 _BOX_WIDTH = 0.7
 _LABEL_FONT_SIZE = 8.0
