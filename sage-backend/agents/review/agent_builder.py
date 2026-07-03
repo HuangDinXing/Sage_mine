@@ -61,6 +61,7 @@ from agents.tools.pdf import (
     screenshot_page,
     search_pdf_text,
 )
+from agents.tools.references import verify_references
 from schemas import ReviewerMode
 from schemas.review_task import ReviewIssueLLM
 
@@ -143,6 +144,7 @@ def _lead_tools(*, is_exp: bool) -> list[BaseTool]:
             get_document_summary,
             screenshot_page,
             search_pdf_text,
+            verify_references,
         ]
     return tools
 

@@ -53,3 +53,11 @@ class Config(BaseSettings):
         default=None,
         validation_alias="MINERU_VLM_SERVER_URL",
     )
+
+    # refchecker sidecar service (compose service `refchecker`); verifies
+    # bibliography entries against scholarly databases. See
+    # agents/tools/references/verify_references.py.
+    refchecker_url: str = Field(
+        default="http://refchecker:8000",
+        validation_alias="REFCHECKER_URL",
+    )
