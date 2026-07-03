@@ -5,23 +5,29 @@ fastapi[standard]==0.115.9
 dependency-injector==4.48.0
 
 # LangChain and its dependencies
-langchain[google-genai]==1.2.15
-langchain-google-genai>=4.2.1
-langchain-openai==1.1.7
-langchain-ollama==1.0.1
+langchain[google-genai]==1.3.11
+# langchain-google-genai 4.2.3+ requires google-genai>=1.65.0 — keep the two
+# pins in sync (a floating langchain-google-genai with a pinned google-genai
+# previously left a latent resolver conflict).
+langchain-google-genai==4.2.6
+# langchain-openai 1.2+ requires openai>=2.x, which marker-pdf pins <2.0.0.
+# Resolved via overrides.txt (marker runs with use_llm=False, never calls openai).
+langchain-openai==1.3.3
+langchain-ollama==1.1.0
 langchain-anthropic>=1.4.0
-google-genai==1.56.0
-langgraph==1.1.10
-langgraph-prebuilt==1.0.12
+# 1.x ceiling: marker-pdf==1.10.2 declares google-genai<2.0.0.
+google-genai==1.75.0
+langgraph==1.2.7
+langgraph-prebuilt==1.1.0
 langchain-community==0.4.1
 langchain-classic==1.0.0
-langsmith==0.7.36
+langsmith==0.9.7
 langmem==0.0.30
 huggingface_hub[hf_xet]==0.36.2
-deepagents==0.5.3
+deepagents==0.6.12
 
 # Persistence
-langgraph-checkpoint-postgres==3.0.1
+langgraph-checkpoint-postgres==3.1.0
 psycopg==3.2.6
 psycopg2-binary==2.9.10
 psycopg-pool==3.2.6
