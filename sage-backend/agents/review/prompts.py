@@ -55,10 +55,9 @@ All responses and reports MUST be in {language_label}.
 
 # Task
 
-Check the thesis against the given rule and report every violation. Read the thesis text directly with your own tools. Delegate only what they cannot see:
+Check the thesis against the given rule and report every violation. Read the thesis text directly with your own tools, and inspect image content yourself with `read_image` (use `assess_image_quality` for sharpness measurement). Delegate only what your tools cannot see:
 
 - PDF-layer formatting (fonts, line spacing, margins, cross-page tables) → `style-agent`.
-- Image content and visual quality → `image-agent` (pass the full image URL or file path).
 
 State each delegation's target, question, and return shape; if a subagent replies `CLARIFY: ...`, restate the dispatch.
 

@@ -115,6 +115,7 @@ Audit the thesis for violations of this rule.
         from agents.tools.image.check_image import (  # noqa: PLC0415
             check_image,
         )
+        from agents.tools.image.read_image import read_image  # noqa: PLC0415
 
         reviewer_model = ModelFactory.create_chat_model(
             config=provider_config,
@@ -158,21 +159,6 @@ Audit the thesis for violations of this rule.
             name="style-agent",
         )
 
-        image_agent = RunnableErrorBoundary(
-            create_agent(  # type: ignore[misc]
-                model=sub_agent_model,
-                tools=[
-                    check_image,
-                    assess_image_quality,
-                ],
-                system_prompt=subagent_prompt,
-                middleware=[sub_agent_summarization, create_model_retry_middleware()],
-                context_schema=AgentContext,
-                store=self._store,
-            ).with_config({"recursion_limit": 80}),
-            name="image-agent",
-        )
-
         reviewer_tools = [
             list_headings,
             list_images,
@@ -180,7 +166,7 @@ Audit the thesis for violations of this rule.
             list_tables,
         ]
         if is_exp:
-            reviewer_tools += [read_lines, grep]
+            reviewer_tools += [read_lines, grep, read_image, assess_image_quality]
 
         subagents = [
             CompiledSubAgent(
@@ -188,13 +174,32 @@ Audit the thesis for violations of this rule.
                 description=STYLE_AGENT_DESC,
                 runnable=style_agent,
             ),
-            CompiledSubAgent(
-                name="image-agent",
-                description=IMAGE_AGENT_DESC,
-                runnable=image_agent,
-            ),
         ]
         if not is_exp:
+            image_agent = RunnableErrorBoundary(
+                create_agent(  # type: ignore[misc]
+                    model=sub_agent_model,
+                    tools=[
+                        check_image,
+                        assess_image_quality,
+                    ],
+                    system_prompt=subagent_prompt,
+                    middleware=[
+                        sub_agent_summarization,
+                        create_model_retry_middleware(),
+                    ],
+                    context_schema=AgentContext,
+                    store=self._store,
+                ).with_config({"recursion_limit": 80}),
+                name="image-agent",
+            )
+            subagents.append(
+                CompiledSubAgent(
+                    name="image-agent",
+                    description=IMAGE_AGENT_DESC,
+                    runnable=image_agent,
+                ),
+            )
             text_agent = RunnableErrorBoundary(
                 create_agent(  # type: ignore[misc]
                     model=sub_agent_model,

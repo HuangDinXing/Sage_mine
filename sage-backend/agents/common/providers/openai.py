@@ -73,6 +73,9 @@ class OpenAIChatProvider(BaseChatProvider):
             temperature=temperature,
             timeout=self._timeout,
             max_retries=self._max_retries,
+            # Responses API is required for image content in tool results
+            # (read_image); Chat Completions tool messages are text-only.
+            use_responses_api=True,
         )
 
     @staticmethod
