@@ -8,14 +8,12 @@ DEFAULT_RULES_PATH = "/app/agents/review/default-rules.md"
 
 
 def _extract_tag(content: str, tag: str) -> str | None:
-    """Extract content from XML-like tag."""
     if match := re.search(rf"<{tag}>(.*?)</{tag}>", content, re.DOTALL):
         return match.group(1).strip()
     return None
 
 
 def _parse_rule(content: str) -> Rule:
-    """Parse single rule block into Rule object."""
     name = _extract_tag(content, "name")
     description = _extract_tag(content, "description")
 

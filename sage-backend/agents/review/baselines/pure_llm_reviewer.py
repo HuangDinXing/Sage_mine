@@ -6,24 +6,16 @@ import structlog
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
+from agents.review.i18n import resolve_language_label
 from agents.review.prompts import PURE_LLM_REVIEWER_PROMPT
 from agents.review.rule_parser import parse_rules, rules_to_string
-from schemas import Language, Rule
+from schemas import Rule
 from schemas.review_task import ReviewIssue
 from schemas.thesis.thesis import ThesisResponse
 from schemas.user.user_config import UserConfigResponse
 from utils import Config
 
 logger = structlog.get_logger()
-
-_LANGUAGE_LABEL_MAP = {
-    Language.EN: "English (en)",
-    Language.ZH_TW: "Traditional Chinese (繁體中文)",
-}
-
-
-def _resolve_language_label(language: Language) -> str:
-    return _LANGUAGE_LABEL_MAP.get(language, _LANGUAGE_LABEL_MAP[Language.ZH_TW])
 
 
 class _PureLLMIssue(BaseModel):
@@ -63,7 +55,7 @@ class PureLLMReviewer:
     ) -> list[SystemMessage | HumanMessage]:
         rules_text = "<rules>\n" + rules_to_string(rules) + "\n</rules>"
 
-        language_label = _resolve_language_label(user_config.language)
+        language_label = resolve_language_label(user_config.language)
 
         system_content = PURE_LLM_REVIEWER_PROMPT.format(language_label=language_label)
         system = SystemMessage(content=system_content)
