@@ -149,6 +149,101 @@ class TestRenderReference:
         assert _UNTITLED_LABEL in result
 
 
+def _et_al_result(
+    author_count: int,
+    *,
+    index: int = 1,
+    status: str = "error",
+    with_enrichment: bool = True,
+    warnings: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    result: dict[str, Any] = {
+        "index": index,
+        "title": "Some Paper",
+        "status": status,
+        "errors": [
+            {
+                "error_type": "author",
+                "error_details": f"Author count mismatch: 1 cited vs {author_count} correct",
+            },
+        ],
+        "warnings": warnings or [],
+        "matched_database": "Semantic Scholar",
+    }
+    if with_enrichment:
+        result["enrichment"] = {
+            "authors": [{"name": f"Author {i}"} for i in range(author_count)],
+        }
+    return result
+
+
+_ET_AL_ENTRY = ReferenceEntry(title="Some Paper", authors=["A. First"], et_al=True)
+
+
+class TestEtAlRule:
+    def test_six_or_fewer_authors_is_a_violation(self) -> None:
+        result = _render_reference(_et_al_result(6), 1, [_ET_AL_ENTRY])
+
+        assert result is not None
+        assert "6 authors" in result
+        assert "six or fewer" in result
+        # The raw, spurious count mismatch is replaced, not duplicated.
+        assert "Author count mismatch" not in result
+
+    def test_more_than_six_authors_suppresses_the_noise(self) -> None:
+        result = _render_reference(_et_al_result(12), 1, [_ET_AL_ENTRY])
+
+        assert result is None
+
+    def test_other_issues_survive_suppression(self) -> None:
+        warnings = [{"error_type": "year", "error_details": "2024 vs 2023"}]
+        result = _render_reference(
+            _et_al_result(12, warnings=warnings), 1, [_ET_AL_ENTRY]
+        )
+
+        assert result is not None
+        assert "year: 2024 vs 2023" in result
+        assert "Author count mismatch" not in result
+
+    def test_flag_unset_keeps_refchecker_author_error(self) -> None:
+        entry = ReferenceEntry(title="Some Paper", authors=["A. First"], et_al=False)
+
+        result = _render_reference(_et_al_result(5), 1, [entry])
+
+        assert result is not None
+        assert "Author count mismatch" in result
+
+    def test_count_falls_back_to_error_text_without_enrichment(self) -> None:
+        result = _render_reference(
+            _et_al_result(4, with_enrichment=False), 1, [_ET_AL_ENTRY]
+        )
+
+        assert result is not None
+        assert "4 authors" in result
+
+    def test_unverified_entry_is_not_judged(self) -> None:
+        ref = {"index": 1, "title": "Ghost Paper", "status": "unverified"}
+
+        result = _render_reference(ref, 1, [_ET_AL_ENTRY])
+
+        assert result is not None
+        assert "six or fewer" not in result
+        assert _NOT_FOUND_DETAIL in result
+
+    def test_entry_is_matched_by_result_index(self) -> None:
+        entries = [
+            ReferenceEntry(title="Big", et_al=True),
+            ReferenceEntry(title="Small", et_al=True),
+        ]
+        results = [_et_al_result(12, index=1), _et_al_result(5, index=2)]
+        check = {"status": "completed", "results": results, "total_refs": 2}
+
+        report = _render_report(check, entries)
+
+        assert "Checked 2 references: 1 with issues, 1 clean." in report
+        assert "six or fewer" in report
+
+
 class TestRenderReport:
     def test_all_clean_message(self) -> None:
         check = {"status": "completed", "results": [VERIFIED_REF], "total_refs": 1}

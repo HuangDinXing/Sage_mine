@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from utils.config import Config
 
 VERIFY_REFERENCES_DESC = """\
-Verifies bibliography entries against scholarly databases (CrossRef, OpenAlex, Semantic Scholar, DBLP, ACL Anthology) and reports entries that could not be found or whose metadata (authors, year, venue, DOI) conflicts with database records. Pass EVERY entry of the bibliography in ONE call, copying each field exactly as printed in the thesis — do not translate, paraphrase, or fix typos; the point is to check what the thesis actually cites. Verification can take minutes for a long bibliography; issue the call once.\
+Verifies bibliography entries against scholarly databases (CrossRef, OpenAlex, Semantic Scholar, DBLP, ACL Anthology) and reports entries that could not be found or whose metadata (authors, year, venue, DOI) conflicts with database records. Pass EVERY entry of the bibliography in ONE call, copying each field exactly as printed in the thesis — do not translate, paraphrase, or fix typos; the point is to check what the thesis actually cites. Set `et_al` on any entry whose author list is shortened with "et al." so the IEEE all-authors rule can be checked. Verification can take minutes for a long bibliography; issue the call once.\
 """
 
 _MAX_REFERENCES = 200
@@ -44,13 +44,25 @@ _MAX_LISTED_PROBLEMS = 60
 
 _IN_PROGRESS_STATUS = "in_progress"
 _COMPLETED_STATUS = "completed"
-_UNVERIFIED_STATUSES = frozenset({"unverified", "not_found", "error"})
+# Statuses refchecker uses when the paper itself was not found in any database.
+# "error" is deliberately excluded: it marks a *found* paper with metadata
+# problems, not a missing one.
+_NOT_FOUND_STATUSES = frozenset({"unverified", "not_found"})
+_FOUND_STATUSES = frozenset({"verified", "suggestion"})
+# IEEE style: six or fewer authors must all be named; only more than six may be
+# abbreviated with "et al.".
+_IEEE_ET_AL_MAX = 6
 
 _HEADER_TMPL = "Checked {total} references: {problems} with issues, {clean} clean."
 _ALL_CLEAN_MSG = "All {total} references were verified against the databases."
 _SKIPPED_UNTITLED_TMPL = "Note: skipped {count} entries with an empty title."
 _UNTITLED_LABEL = "(unparsed reference)"
 _NOT_FOUND_DETAIL = "not found in any of the checked databases"
+_ET_AL_ISSUE_TMPL = (
+    "author: the entry abbreviates its author list with 'et al.', but the "
+    "source has only {count} authors — IEEE style names every author when "
+    "there are six or fewer, so all {count} must be listed."
+)
 _TRUNCATED_TMPL = "... (+{count} more problematic references not shown)"
 _PROBLEMS_FOOTER = (
     "Note: an unverified entry is a signal, not proof of fabrication — books, "
@@ -84,6 +96,15 @@ class ReferenceEntry(BaseModel):
         description=(
             "Author names exactly as printed, one string per author; keep "
             "organization names as a single string and omit 'et al.'"
+        ),
+    )
+    et_al: bool = Field(
+        default=False,
+        description=(
+            "True if the entry shortens its author list with 'et al.' (or "
+            "等/等人). List only the names actually printed in `authors`; the "
+            "tool applies the IEEE rule that six or fewer authors must all be "
+            "named."
         ),
     )
     year: int | None = Field(default=None, description="Publication year")
@@ -143,8 +164,12 @@ def _build_bibtex(references: list[ReferenceEntry]) -> str:
     return "\n\n".join(entries)
 
 
+def _issue_type(issue: dict[str, Any]) -> str:
+    return issue.get("error_type") or issue.get("warning_type") or "issue"
+
+
 def _format_issue(issue: dict[str, Any]) -> str:
-    issue_type = issue.get("error_type") or issue.get("warning_type") or "issue"
+    issue_type = _issue_type(issue)
     details = issue.get("error_details") or issue.get("warning_details") or ""
     text = f"{issue_type}: {details}" if details else str(issue_type)
     if len(text) > _MAX_ISSUE_CHARS:
@@ -152,24 +177,85 @@ def _format_issue(issue: dict[str, Any]) -> str:
     return text
 
 
-def _render_reference(ref: dict[str, Any], index: int) -> str | None:
+def _entry_for(
+    ref: dict[str, Any],
+    entries: list[ReferenceEntry] | None,
+) -> ReferenceEntry | None:
+    """Map a result back to its submitted entry via refchecker's 1-based index."""
+    if not entries:
+        return None
+    idx = ref.get("index")
+    if isinstance(idx, int) and 1 <= idx <= len(entries):
+        return entries[idx - 1]
+    return None
+
+
+def _actual_author_count(ref: dict[str, Any]) -> int | None:
+    """The source's true author count, from structured metadata if present."""
+    enrichment = ref.get("enrichment") or {}
+    authors = enrichment.get("authors")
+    if isinstance(authors, list) and authors:
+        return len(authors)
+    # Fallback: refchecker prints "N cited vs M correct" in the author error.
+    for issue in ref.get("errors") or []:
+        if _issue_type(issue) == "author":
+            match = re.search(r"vs\s+(\d+)\s+correct", str(issue.get("error_details") or ""))
+            if match:
+                return int(match.group(1))
+    return None
+
+
+def _render_reference(
+    ref: dict[str, Any],
+    index: int,
+    entries: list[ReferenceEntry] | None = None,
+) -> str | None:
     """Render one problematic reference, or None if it verified cleanly."""
-    errors = ref.get("errors") or []
-    warnings = ref.get("warnings") or []
+    errors = list(ref.get("errors") or [])
+    warnings = list(ref.get("warnings") or [])
     status = str(ref.get("status") or "")
-    if not errors and not warnings and status not in _UNVERIFIED_STATUSES:
+
+    # Deterministic IEEE et al. check: refchecker only ever sees the pre-"et al."
+    # names, so its author-count comparison is spurious for these entries. When
+    # we know the true count, replace that noise with a definite verdict — a
+    # violation for six or fewer authors, silence (legitimate abbreviation) for
+    # more.
+    et_al_issue: str | None = None
+    entry = _entry_for(ref, entries)
+    if entry is not None and entry.et_al:
+        count = _actual_author_count(ref)
+        if count is not None:
+            errors = [e for e in errors if _issue_type(e) != "author"]
+            warnings = [w for w in warnings if _issue_type(w) != "author"]
+            if count <= _IEEE_ET_AL_MAX:
+                et_al_issue = _ET_AL_ISSUE_TMPL.format(count=count)
+
+    found = (
+        status in _FOUND_STATUSES
+        or bool(ref.get("enrichment"))
+        or bool(ref.get("matched_database"))
+    )
+    has_issues = bool(errors or warnings) or et_al_issue is not None
+    if not has_issues and found:
         return None
 
     title = ref.get("title") or ref.get("verified_title")
     label = f'"{title}"' if title else _UNTITLED_LABEL
     lines = [f"{index}. {label} [{status or 'issue'}]"]
+    if et_al_issue is not None:
+        lines.append(f"   - {et_al_issue}")
     lines += [f"   - {_format_issue(issue)}" for issue in [*errors, *warnings]]
-    if not errors and not warnings:
+    if not has_issues:
         lines.append(f"   - {_NOT_FOUND_DETAIL}")
     return "\n".join(lines)
 
 
-def _render_report(check: dict[str, Any], *, timed_out: bool = False) -> str:
+def _render_report(
+    check: dict[str, Any],
+    entries: list[ReferenceEntry] | None = None,
+    *,
+    timed_out: bool = False,
+) -> str:
     results = check.get("results") or []
     if not results:
         if timed_out:
@@ -179,7 +265,7 @@ def _render_report(check: dict[str, Any], *, timed_out: bool = False) -> str:
     problems = [
         rendered
         for index, ref in enumerate(results, start=1)
-        if (rendered := _render_reference(ref, index)) is not None
+        if (rendered := _render_reference(ref, index, entries)) is not None
     ]
 
     # On timeout, total_refs counts submitted entries, not processed ones;
@@ -206,7 +292,7 @@ def _render_report(check: dict[str, Any], *, timed_out: bool = False) -> str:
         )
     # The fabrication caveat only concerns entries the databases lack; a
     # report of pure metadata mismatches should not carry it.
-    if any(str(ref.get("status") or "") in _UNVERIFIED_STATUSES for ref in results):
+    if any(str(ref.get("status") or "") in _NOT_FOUND_STATUSES for ref in results):
         lines.append(_PROBLEMS_FOOTER)
     return "\n".join(lines)
 
@@ -214,13 +300,13 @@ def _render_report(check: dict[str, Any], *, timed_out: bool = False) -> str:
 async def _run_check(
     client: httpx.AsyncClient,
     base_url: str,
-    references_text: str,
+    entries: list[ReferenceEntry],
 ) -> str:
     response = await client.post(
         f"{base_url}/api/check",
         data={
             "source_type": "text",
-            "source_text": references_text,
+            "source_text": _build_bibtex(entries),
             "use_llm": "false",
         },
     )
@@ -236,11 +322,11 @@ async def _run_check(
         if check.get("status") != _IN_PROGRESS_STATUS:
             break
     else:
-        return _render_report(check, timed_out=True)
+        return _render_report(check, entries, timed_out=True)
 
     if check.get("status") != _COMPLETED_STATUS:
         return _ERR_CHECK_FAILED.format(status=check.get("status"))
-    return _render_report(check)
+    return _render_report(check, entries)
 
 
 @inject
@@ -252,7 +338,7 @@ async def _verify_references_impl(
     return await _run_check(
         http_client,
         config.refchecker_url.rstrip("/"),
-        _build_bibtex(references),
+        references,
     )
 
 
