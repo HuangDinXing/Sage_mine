@@ -10,17 +10,14 @@ from agents.common.thesis_store import get_thesis
 from ._line_tracking import line_tracking
 
 THESIS_TABLE_SEARCH_DESC = """\
-Returns every table and its line range in the thesis, as the complete, final enumeration.
-
-If the response reports no tables, the thesis contains no tables. Do not use `grep` to re-verify the absence.\
+Returns every table in the thesis with its line range and header row. The list is complete. Long header rows are clipped (marked `…`); use `read_lines` for the full table.\
 """
 
-_NO_TABLES_MSG = (
-    "No tables found in thesis. "
-    "This is the complete enumeration; do not grep to re-verify."
-)
+_NO_TABLES_MSG = "The thesis contains no tables; do not grep to re-verify."
 
 _TABLE_LINE_TEMPLATE = "{span}: {header}"
+
+_MAX_HEADER_CHARS = 150
 
 
 @dataclass
@@ -84,7 +81,11 @@ def _list_tables_impl(content: str) -> str:
     return "\n".join(
         _TABLE_LINE_TEMPLATE.format(
             span=f"{item.line_number}-{item.end_line}",
-            header=item.header_text,
+            header=(
+                item.header_text
+                if len(item.header_text) <= _MAX_HEADER_CHARS
+                else item.header_text[:_MAX_HEADER_CHARS] + "…"
+            ),
         )
         for item in items
     )

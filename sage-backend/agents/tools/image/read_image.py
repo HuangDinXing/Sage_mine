@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from ._loader import get_image_base64
 
 READ_IMAGE_DESC = """\
-Loads an image into the conversation so you can inspect its visible content yourself (text, labels, axes, layout). For sharpness or blur questions, use `assess_image_quality` instead.\
+Loads an image into the conversation so you can inspect its visible content yourself. For sharpness or blur questions, use `assess_image_quality` instead.\
 """
 
 _IMAGE_LOAD_FAILED_TMPL = "Error: failed to load image '{image_url}': {error}"

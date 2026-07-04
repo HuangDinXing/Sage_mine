@@ -11,15 +11,10 @@ from agents.common.thesis_store import get_thesis
 from ._line_tracking import line_tracking
 
 THESIS_IMAGE_SEARCH_DESC = """\
-Returns every image in the thesis as the complete, final enumeration.
-
-If the response reports no images, the thesis contains no images. Do not use `grep` to re-verify the absence.\
+Returns every image in the thesis with its line number. The list is complete.\
 """
 
-_NO_IMAGES_MSG = (
-    "No images found in thesis. "
-    "This is the complete enumeration; do not grep to re-verify."
-)
+_NO_IMAGES_MSG = "The thesis contains no images; do not grep to re-verify."
 
 _IMAGE_LINE_TEMPLATE = "{line}: {raw}"
 

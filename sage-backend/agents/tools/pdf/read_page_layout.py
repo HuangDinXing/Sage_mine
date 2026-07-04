@@ -12,17 +12,20 @@ from ._layout import parse_text_blocks
 from ._pdf import get_thesis_pdf_path
 
 READ_PAGE_LAYOUT_DESC = """\
-Returns every text block on one PDF page with its exact bounding box (pt), fonts with sizes, line count, median line gap, and a text preview. Block indices (b0, b1, ...) match the numbered boxes drawn by `screenshot_page` with annotate=true.
+Returns every text block on one PDF page with its exact bounding box (pt), fonts with sizes, line count, median leading (line top-to-top distance), and a text preview. Block indices (b0, b1, ...) match the numbered boxes drawn by `screenshot_page` with annotate=true.
 
-This is the authoritative source for font names, font sizes, and line spacing; never estimate those from a screenshot.\
+This is the authoritative source for font names, font sizes, and line spacing (leading).\
 """
 
-_PAGE_HEADER_TMPL = "Page {page} ({width:.0f}x{height:.0f} pt): {count} text block(s)"
+_PAGE_HEADER_TMPL = "Page {page} ({width:.0f}x{height:.0f}pt): {count} text block(s)"
 _BLOCK_LINE_TMPL = (
     "b{index} bbox=({x0:.0f},{y0:.0f},{x1:.0f},{y1:.0f}) "
     "fonts=[{fonts}] lines={lines}{gap} | {preview}"
 )
-_NO_TEXT_MSG = "Page {page} has no extractable text blocks."
+_NO_TEXT_MSG = (
+    "Page {page} has no extractable text blocks (likely image-only); "
+    "use `screenshot_page` to inspect it."
+)
 _ERR_PAGE_OUT_OF_RANGE = "Error: page {page} is out of range [1, {total}]."
 _LOAD_FAILED_TMPL = "Error: failed to read page layout: {error}"
 
@@ -54,7 +57,7 @@ def _read_page_layout_impl(pdf_path: str | Path, page_number: int) -> str:
         ]
         for block in blocks:
             gap = (
-                f" gap={block.median_line_gap}pt"
+                f" leading={block.median_line_gap}pt"
                 if block.median_line_gap is not None
                 else ""
             )

@@ -11,9 +11,9 @@ from agents.common.thesis_store import get_thesis
 from ._pdf import get_thesis_pdf_path
 
 SEARCH_PDF_TEXT_DESC = """\
-Searches the PDF text layer for literal phrases and returns each match's page number and bounding box. This is the bridge from Markdown findings to PDF pages: locate content in the Markdown (`grep`, `list_tables`, ...), then search a distinctive phrase from it here to learn which page it sits on, and inspect that page with `screenshot_page` or `read_page_layout`.
+Searches the PDF text layer for literal phrases and returns each match's page number and bounding box (pt); a match that wraps across lines returns one bbox per line.
 
-Pass every phrase you need in ONE call (e.g. all table captions at once); do not search one phrase per turn. Matching is case-insensitive and tolerates line wraps. Short or common phrases match many places; prefer a distinctive phrase of a few words (e.g. a caption or heading).\
+Pass every phrase you need in ONE call; do not search one phrase per turn. Matching is case-insensitive and tolerates line wraps. Short or common phrases match many places; prefer a distinctive phrase of a few words (e.g. a caption or heading).\
 """
 
 _MIN_QUERY_CHARS = 2
@@ -36,12 +36,7 @@ _LOAD_FAILED_TMPL = "Error: failed to search PDF text: {error}"
 
 
 class SearchPdfTextArgs(BaseModel):
-    queries: list[str] = Field(
-        ...,
-        description=(
-            "Literal phrases to locate; batch every phrase you need in one call"
-        ),
-    )
+    queries: list[str] = Field(..., description="Literal phrases to locate")
 
 
 def _format_matches(matches: list[tuple[int, pymupdf.Rect]], *, truncated: bool) -> str:

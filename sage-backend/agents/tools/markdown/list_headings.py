@@ -9,15 +9,10 @@ from agents.common.thesis_store import get_thesis
 from ._line_tracking import line_tracking
 
 THESIS_TOC_DESC = """\
-Returns every heading and its line range in the thesis, as the complete, final enumeration.
-
-If the response reports no headings, the thesis contains no sections. Do not use `grep` to re-verify the absence.\
+Returns every heading in the thesis with the line range of its section. The list is complete.\
 """
 
-_NO_HEADINGS_MSG = (
-    "No headings found in thesis. "
-    "This is the complete enumeration; do not grep to re-verify."
-)
+_NO_HEADINGS_MSG = "The thesis contains no headings; do not grep to re-verify."
 
 _HEADING_LINE_TEMPLATE = "{span}: {marker} {text}"
 

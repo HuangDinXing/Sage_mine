@@ -13,17 +13,18 @@ from agents.common.thesis_store import get_thesis
 from ._line_tracking import line_tracking
 
 THESIS_FORMULA_SEARCH_DESC = """\
-Returns every formula and its line range in the thesis, as the complete, final enumeration.
-
-If the response reports no formulas, the thesis contains no formulas. Do not use `grep` to re-verify the absence.\
+Returns every formula in the thesis with its line range. The list is complete. Formulas are shown whitespace-collapsed on one line; long ones are clipped in the middle (marked ` … `). Use `read_lines` for the exact source.\
 """
 
-_NO_FORMULAS_MSG = (
-    "No formulas found in thesis. "
-    "This is the complete enumeration; do not grep to re-verify."
-)
+_NO_FORMULAS_MSG = "The thesis contains no formulas; do not grep to re-verify."
 
 _FORMULA_LINE_TEMPLATE = "{span}: {formula}"
+
+# Formula rules judge the edges (numbering, terminal punctuation), so keep
+# head and tail and drop the middle.
+_MAX_FORMULA_CHARS = 120
+_HEAD_CHARS = 90
+_TAIL_CHARS = 25
 
 _INLINE_BLOCK_MATH_PATTERN = r"\$\$(?P<inline_block_math_text>.+?)\$\$"
 
@@ -154,6 +155,13 @@ def _extract_formulas(content: str) -> list[Formula]:
     return formulas
 
 
+def _clip_formula(text: str) -> str:
+    if len(text) <= _MAX_FORMULA_CHARS:
+        return text
+
+    return f"{text[:_HEAD_CHARS]} … {text[-_TAIL_CHARS:]}"
+
+
 def _list_formulas_impl(content: str) -> str:
     items = _extract_formulas(content)
 
@@ -163,7 +171,7 @@ def _list_formulas_impl(content: str) -> str:
     return "\n".join(
         _FORMULA_LINE_TEMPLATE.format(
             span=_format_span(item),
-            formula=item.text,
+            formula=_clip_formula(item.text),
         )
         for item in items
     )

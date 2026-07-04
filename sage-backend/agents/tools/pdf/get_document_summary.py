@@ -11,7 +11,7 @@ from agents.common.thesis_store import get_thesis
 from ._pdf import get_thesis_pdf_path
 
 GET_DOCUMENT_SUMMARY_DESC = """\
-Returns document-level PDF facts as the complete, final enumeration: page count, page sizes with counts (reveals inconsistent page sizes), PDF metadata (title, author, creator, producer, dates), and every embedded font with the pages it appears on.
+Returns document-level PDF facts: page count, page sizes with counts, PDF metadata (title, author, creator, producer, dates), and an exhaustive list of every font used with the pages it appears on.
 
 Use this first for whole-document rules (allowed fonts, page size); drill into single pages with `read_page_layout`.\
 """
@@ -71,7 +71,7 @@ def _get_document_summary_impl(pdf_path: str | Path) -> str:
                 for basefont, pages in sorted(font_pages.items())
             )
         else:
-            lines.append("Fonts: none embedded (no extractable text layer).")
+            lines.append("Fonts: none referenced (no extractable text layer).")
 
         return "\n".join(lines)
 

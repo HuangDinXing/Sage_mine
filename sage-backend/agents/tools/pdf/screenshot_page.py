@@ -22,6 +22,9 @@ Set annotate=true to overlay numbered red boxes on the text blocks; the numbers 
 """
 
 _DPI = 200
+# Vision APIs downscale images past ~1568px on the long edge; rendering
+# beyond that ships pixels the model never receives.
+_MAX_EDGE_PX = 1568
 _BOX_COLOR = (1.0, 0.0, 0.0)
 _BOX_WIDTH = 0.7
 _LABEL_FONT_SIZE = 8.0
@@ -44,7 +47,7 @@ class ScreenshotPageArgs(BaseModel):
     page: int = Field(..., description="1-based page number")
     annotate: bool = Field(
         default=False,
-        description="Overlay numbered text-block boxes (indices match read_page_layout)",
+        description="Overlay numbered text-block boxes",
     )
 
 
@@ -84,7 +87,9 @@ def _screenshot_page_impl(
                     color=_BOX_COLOR,
                 )
 
-        png_bytes = page.get_pixmap(dpi=_DPI).tobytes("png")
+        max_edge_pt = max(page.rect.width, page.rect.height)
+        zoom = min(_DPI / 72, _MAX_EDGE_PX / max_edge_pt)
+        png_bytes = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).tobytes("png")
         base64_data = base64.b64encode(png_bytes).decode("utf-8")
         return f"data:image/png;base64,{base64_data}"
 

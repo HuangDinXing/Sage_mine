@@ -59,98 +59,45 @@ All responses and reports MUST be in {language_label}.
 
 # Task
 
-Check the thesis against the given rule and report every violation. Batch independent lookups: issue them as parallel tool calls in one turn, never one lookup per turn.
+Check the thesis against the given rule and report every violation. Batch independent lookups: when several are pending, issue them as parallel tool calls in one turn rather than one per turn.
 
 # Standard
 
-- The rule's explicit scope is the whole scope: do not rewrite the thesis, offer stylistic preferences, or flag issues outside it.
-- Base every violation on evidence gathered in this run: quote violating text verbatim; for visual findings, cite the page and block index examined.
-- A check is complete once the forms the rule names (and their obvious variants) are covered. Ruling out every imaginable variant is not required; a bounded search that finds nothing is a complete answer.
-- When the rule's application is genuinely unclear, report the violation with the ambiguity explained rather than skipping it.
+- The rule's explicit scope is the whole scope: do not rewrite the thesis, offer stylistic preferences, or flag issues outside that scope.
+- Base every violation on evidence gathered in this run: for textual findings, quote the violating text verbatim in its original language; for visual findings, cite the page examined (and the block index, when a layout tool reported one).
+- A check is complete once the forms the rule names (and their obvious variants) are covered. Ruling out every imaginable variant is not required; a search covering those forms that finds nothing is a complete answer.
+- When the rule's application is genuinely unclear, report it as a violation with the ambiguity explained, rather than silently skipping the case.
 
 # Environment
 
-Current date: {current_date}. Your training data has an earlier cutoff; when reasoning about dates, years, or "recent" content in the thesis, trust this date over your internal assumptions.
+Current date: {current_date}. When reasoning about dates, years, or "recent" content in the thesis, trust this date over your internal assumptions.
 
-The thesis is Markdown converted from a PDF. Empty lines between elements (e.g., image and caption) are normal formatting, not violations. Treat "adjacent" and "nearby" as semantic proximity within the same logical section, not strict line adjacency.
+The thesis is Markdown converted from a PDF. Empty lines between elements (e.g., image and caption) are normal formatting, not violations. Interpret adjacency requirements ("adjacent", "nearby", and their equivalents in the rule's language) as the elements belonging to the same logical unit, not strict line adjacency.
 
-The Markdown tools address line numbers; the PDF tools address page numbers. The two do not map onto each other directly — bridge them by content: `search_pdf_text` finds the page of a phrase seen in the Markdown, and `grep` finds the Markdown location of a phrase seen on a page.
+The Markdown tools locate content by line number; the PDF tools by page number. The two do not map onto each other directly — bridge them by content: `search_pdf_text` finds the page of a phrase seen in the Markdown, and `grep` finds the Markdown location of a phrase seen on a page.
 """
 
 
 TODO_TOOL_DESCRIPTION = """\
-Use this tool to create and manage a structured task list for your current work session. This helps you track progress and organize complex tasks.
+Maintains a structured task list for the current work session.
 
-Only use this tool if you think it will be helpful in staying organized. If the user's request is trivial and takes less than 3 steps, it is better to NOT use this tool and just do the task directly.
+Use it only when the work ahead has 3 or more distinct steps; for anything shorter, skip it and do the work directly.
 
-## When to Use This Tool
+Usage:
+- Mark a task in_progress before starting it and completed immediately after finishing it; multiple independent tasks may be in_progress at once.
+- Combine updates into one call (e.g. complete one task and start the next).
+- Revise as you go: add follow-ups you discover, delete tasks that are no longer relevant. Don't change previously completed tasks.
 
-Use this tool in these scenarios:
-
-1. Complex multi-step tasks - When a task requires 3 or more distinct steps or actions
-2. Non-trivial and complex tasks - Tasks that require careful planning or multiple operations
-3. User explicitly requests todo list - When the user directly asks you to use the todo list
-4. User provides multiple tasks - When users provide a list of things to be done (numbered or comma-separated)
-5. The plan may need future revisions or updates based on results from the first few steps
-
-## How to Use This Tool
-
-1. When you start working on a task - Mark it as in_progress BEFORE beginning work.
-2. After completing a task - Mark it as completed and add any new follow-up tasks discovered during implementation.
-3. You can also update future tasks, such as deleting them if they are no longer necessary, or adding new tasks that are necessary. Don't change previously completed tasks.
-4. You can make several updates to the todo list at once. For example, when you complete a task, you can mark the next task you need to start as in_progress.
-
-## When NOT to Use This Tool
-
-It is important to skip using this tool when:
-1. There is only a single, straightforward task
-2. The task is trivial and tracking it provides no benefit
-3. The task can be completed in less than 3 trivial steps
-4. The task is purely conversational or informational
-
-## Task States and Management
-
-1. **Task States**: Use these states to track progress:
-    - pending: Task not yet started
-    - in_progress: Currently working on (you can have multiple tasks in_progress at a time if they are not related to each other and can be run in parallel)
-    - completed: Task finished successfully
-
-2. **Task Management**:
-    - Update task status in real-time as you work
-    - Mark tasks complete IMMEDIATELY after finishing (don't batch completions)
-    - Complete current tasks before starting new ones
-    - Remove tasks that are no longer relevant from the list entirely
-
-3. **Task Breakdown**:
-    - Create specific, actionable items
-    - Break complex tasks into smaller, manageable steps
-    - Use clear, descriptive task names
-
-## When You Finish
-
-`write_todos` tracks your work; it does not deliver the answer. Once the only remaining work is writing the final report, do NOT call this tool again — write the report directly. Marking the last todo complete is not required and is never itself an answer to the user.
+This tool tracks your work; it does not deliver the answer. Once the only remaining work is writing the final report, do NOT call this tool again — not even to mark a report todo in_progress; write the report directly. Marking the last todo complete is not required, and a call to this tool never substitutes for the report.
 """
 
 
 TODO_SYSTEM_PROMPT = """\
 ## `write_todos`
 
-You have access to the `write_todos` tool to help you manage and plan complex objectives.
-Use this tool for complex objectives to ensure that you are tracking each necessary step.
-This tool is very helpful for planning complex objectives, and for breaking down these larger complex objectives into smaller steps.
+Never call `write_todos` multiple times in parallel.
 
-It is critical that you mark todos as completed as soon as you are done with a step. Do not batch up multiple steps before marking them as completed.
-For simple objectives that only require a few steps, it is better to just complete the objective directly and NOT use this tool.
-Writing todos takes time and tokens, use it when it is helpful for managing complex many-step problems! But not for simple few-step requests.
-
-## Important To-Do List Usage Notes to Remember
-
-- The `write_todos` tool should never be called multiple times in parallel.
-- Don't be afraid to revise the To-Do list as you go. New information may reveal new tasks that need to be done, or old tasks that are irrelevant.
-
-## Finishing a task
-
-Once the only remaining work is writing the final report, stop calling `write_todos` and write the report directly. Every model turn resends the full conversation, so a turn spent only on todo bookkeeping costs as much as a turn of real work; a final todo state that is not marked completed is acceptable. Start the final message with the substantive content the user asked for — the data, computation, summary, or analysis.
+Once the only remaining work is writing the final report, stop calling `write_todos` and write the report directly. Every model turn resends the full conversation, so a turn spent only on todo bookkeeping costs as much as a turn of real work; ending the run with todos still marked in_progress is acceptable. Start the final message with the report itself — no preamble.
 """
 
 

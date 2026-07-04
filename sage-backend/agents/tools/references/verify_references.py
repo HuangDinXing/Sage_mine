@@ -31,9 +31,7 @@ if TYPE_CHECKING:
     from utils.config import Config
 
 VERIFY_REFERENCES_DESC = """\
-Verifies bibliography entries against scholarly databases (CrossRef, OpenAlex, Semantic Scholar, DBLP, ACL Anthology) and reports entries that could not be found or whose metadata (authors, year, venue, DOI) conflicts with database records. Pass EVERY entry of the bibliography in ONE call, copying each field exactly as printed in the thesis — do not translate, paraphrase, or fix typos; the point is to check what the thesis actually cites. Verification can take minutes for a long bibliography; issue the call once and wait.
-
-Always include the URL when an entry cites one: web, software, and dataset references are not covered by the scholarly databases, but their cited URL is fetched and checked as a fallback. An unverified entry is a signal, not proof of fabrication: books, standards, and non-English sources (e.g. Chinese-language theses) are often absent from these databases. Weigh the reported details before raising an issue, and never judge a link dead from memory alone.\
+Verifies bibliography entries against scholarly databases (CrossRef, OpenAlex, Semantic Scholar, DBLP, ACL Anthology) and reports entries that could not be found or whose metadata (authors, year, venue, DOI) conflicts with database records. Pass EVERY entry of the bibliography in ONE call, copying each field exactly as printed in the thesis — do not translate, paraphrase, or fix typos; the point is to check what the thesis actually cites. Verification can take minutes for a long bibliography; issue the call once.\
 """
 
 _MAX_REFERENCES = 200
@@ -53,15 +51,23 @@ _ALL_CLEAN_MSG = "All {total} references were verified against the databases."
 _SKIPPED_UNTITLED_TMPL = "Note: skipped {count} entries with an empty title."
 _UNTITLED_LABEL = "(unparsed reference)"
 _NOT_FOUND_DETAIL = "not found in any of the checked databases"
-_TRUNCATED_TMPL = "... (+{count} more problematic references, truncated)"
+_TRUNCATED_TMPL = "... (+{count} more problematic references not shown)"
+_PROBLEMS_FOOTER = (
+    "Note: an unverified entry is a signal, not proof of fabrication — books, "
+    "standards, and non-English sources (e.g. Chinese-language theses) are "
+    "often absent from these databases. Weigh the reported details before "
+    "raising an issue; a failed URL fetch reported here is the evidence for "
+    "a dead link — do not override it from memory."
+)
 _TIMEOUT_NOTE = (
     "Note: verification timed out; the report below covers only the "
-    "references processed so far."
+    "references processed so far. Do not resubmit; note the unchecked "
+    "remainder in your report."
 )
 _NO_RESULTS_YET_MSG = "No references were processed before the timeout."
 _ERR_NO_REFERENCES = "Error: references must contain at least one titled entry."
 _ERR_TOO_MANY_REFERENCES = (
-    "Error: {count} references exceeds limit of {limit} per call."
+    "Error: {count} references exceeds the limit of {limit} per call."
 )
 _ERR_NOTHING_PARSED = (
     "Error: the verification service could not parse any references from the "
@@ -75,7 +81,10 @@ class ReferenceEntry(BaseModel):
     title: str = Field(description="Title exactly as printed in the entry")
     authors: list[str] = Field(
         default_factory=list,
-        description="Author names exactly as printed, one string per author",
+        description=(
+            "Author names exactly as printed, one string per author; keep "
+            "organization names as a single string and omit 'et al.'"
+        ),
     )
     year: int | None = Field(default=None, description="Publication year")
     venue: str | None = Field(
@@ -99,10 +108,7 @@ class ReferenceEntry(BaseModel):
 class VerifyReferencesArgs(BaseModel):
     references: list[ReferenceEntry] = Field(
         ...,
-        description=(
-            "Bibliography entries with fields copied verbatim; batch the "
-            "whole bibliography in one call"
-        ),
+        description="Every entry of the bibliography, in the order printed",
     )
 
 
@@ -120,7 +126,8 @@ def _build_bibtex(references: list[ReferenceEntry]) -> str:
             "author": " and ".join(a.strip() for a in ref.authors if a.strip()),
             "year": str(ref.year) if ref.year else "",
             "journal": ref.venue or "",
-            "doi": ref.doi or "",
+            # theses often print DOIs in URL form; the databases match bare ids
+            "doi": re.sub(r"(?i)^https?://(dx\.)?doi\.org/", "", ref.doi or ""),
             # refchecker reads bare arXiv ids from the eprint field
             "eprint": re.sub(r"(?i)^arxiv:\s*", "", ref.arxiv_id or ""),
             "url": ref.url or "",
@@ -175,7 +182,11 @@ def _render_report(check: dict[str, Any], *, timed_out: bool = False) -> str:
         if (rendered := _render_reference(ref, index)) is not None
     ]
 
-    total = check.get("total_refs") or len(results)
+    # On timeout, total_refs counts submitted entries, not processed ones;
+    # reporting it would claim coverage the check never reached.
+    total = (
+        len(results) if timed_out else (check.get("total_refs") or len(results))
+    )
     lines = [_TIMEOUT_NOTE] if timed_out else []
     if not problems:
         lines.append(_ALL_CLEAN_MSG.format(total=total))
@@ -193,6 +204,10 @@ def _render_report(check: dict[str, Any], *, timed_out: bool = False) -> str:
         lines.append(
             _TRUNCATED_TMPL.format(count=len(problems) - _MAX_LISTED_PROBLEMS),
         )
+    # The fabrication caveat only concerns entries the databases lack; a
+    # report of pure metadata mismatches should not carry it.
+    if any(str(ref.get("status") or "") in _UNVERIFIED_STATUSES for ref in results):
+        lines.append(_PROBLEMS_FOOTER)
     return "\n".join(lines)
 
 

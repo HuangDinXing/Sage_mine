@@ -17,32 +17,32 @@ _MAX_LINE_CHARS = 150
 # 100-match enumeration fits under this.
 _MAX_OUTPUT_CHARS = 16000
 
-_EMPTY_PATTERN_MSG = "Pattern is empty."
+_EMPTY_PATTERN_MSG = "Error: pattern is empty."
 
 _INVALID_PATTERN_TEMPLATE = (
-    "Invalid regex {pattern!r}: {error}. "
-    "Escape characters that should match literally (e.g. \\[15\\]) or simplify "
-    "the pattern."
+    "Error: invalid regex {pattern!r}: {error}. "
+    "Escape or balance the offending character, or simplify the pattern."
 )
 
 _NO_MATCH_TEMPLATE = "No lines matched pattern {pattern!r}."
 
-_TRUNCATED_TEMPLATE = "{body}\n({total} matches; showing first {shown})"
+_TRUNCATED_TEMPLATE = (
+    "{body}\n({total} matches; showing first {shown} — narrow the pattern to "
+    "see the rest)"
+)
 
 _CHAR_TRUNCATED_TEMPLATE = (
     "{body}\n({total} matches; output truncated at {limit} characters — "
     "narrow the pattern, lower context_lines, or read specific ranges with "
-    "read_lines)"
+    "`read_lines`)"
 )
 
 GREP_THESIS_DESC = """\
-Locates lines in the thesis matching a regular expression (Python `re` syntax, applied per line). Use it as a locator — not for reading whole sections (combine `list_headings` with `read_lines` for that).
+Locates lines in the thesis matching a regular expression (Python `re` syntax, matched against each line independently — patterns cannot span lines). Use it as a locator — not for reading whole sections (combine `list_headings` with `read_lines` for that).
 
-One well-chosen pattern beats many probes: to audit a whole class of tokens, cover it with a character class or alternation (`\\[\\d+\\]` for citation markers, `\\(20\\d{2}\\)` for author-year citations) instead of enumerating variants one call at a time.
+One well-chosen pattern beats many probes: to audit a whole class of tokens, cover it with a character class or alternation instead of enumerating variants one call at a time.
 
-Escape `[ ] ( ) .` with a backslash to match them literally (`\\[15\\]`).
-
-Long lines are clipped to a window around the match (marked with `…`); use `read_lines` to see a clipped line in full.\
+Long lines are clipped to a window around the match (marked `…`); use `read_lines` to see a clipped line in full.\
 """
 
 
@@ -56,7 +56,7 @@ class GrepThesisArgs(BaseModel):
     )
     case_sensitive: bool = Field(
         default=True,
-        description="Set False to match variants of the same token regardless of case",
+        description="Set False for case-insensitive matching",
     )
     context_lines: int = Field(
         default=0,
@@ -65,8 +65,8 @@ class GrepThesisArgs(BaseModel):
         description=(
             "Lines of context to include before and after each matching line; "
             "matching lines are marked with ':', context lines with '-'. Keep "
-            "0 for broad class scans; add context only once the scope is "
-            "narrowed"
+            "0 for broad scans; request context only when the pattern will "
+            "hit few matches"
         ),
     )
 
