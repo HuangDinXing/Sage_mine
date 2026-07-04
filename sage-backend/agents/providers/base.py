@@ -10,10 +10,6 @@ class BaseChatProvider(ABC):
         self._model = model
         self._settings = settings
 
-    @property
-    def model_name(self) -> str:
-        return self._model
-
     @abstractmethod
     def create(self) -> BaseChatModel:
         raise NotImplementedError

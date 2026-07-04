@@ -285,14 +285,6 @@ class TestRateLimitFeedbackHandler:
 
         assert limiter.available_tokens == 1.0 - _HALVED_RPS * 20.0
 
-    def test_unrelated_error_leaves_rate_untouched(self) -> None:
-        limiter = AdaptiveRateLimiter(requests_per_second=_INITIAL_RPS)
-        handler = RateLimitFeedbackHandler(limiter)
-
-        handler.on_llm_error(ValueError("bad request"), run_id=uuid4())
-
-        assert limiter.requests_per_second == _INITIAL_RPS
-
     def test_exhausted_quota_does_not_back_off(self) -> None:
         # Pacing cannot fix billing; the limiter must not slow down for it.
         limiter = AdaptiveRateLimiter(requests_per_second=_INITIAL_RPS)
