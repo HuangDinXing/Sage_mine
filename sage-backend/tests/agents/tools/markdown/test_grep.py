@@ -102,7 +102,7 @@ class TestGrepImpl:
     def test_invalid_regex_returns_guidance_instead_of_raising(self) -> None:
         result = _grep_impl("anything", pattern="[15", case_sensitive=True)
 
-        assert result.startswith("Invalid regex")
+        assert result.startswith("Error: invalid regex")
         assert "[15" in result
         assert "Escape" in result
 
