@@ -47,6 +47,20 @@ _RATE_LIMIT_MARKERS = (
     "quota",
 )
 
+# Quota exhaustion that no wait will fix: billing caps and daily quotas.
+# Markers must be high-precision — a false positive here fails a recoverable
+# call immediately, which is worse than a false negative's pointless wait.
+# Notably "billing"/"check your plan" are NOT safe markers: Gemini's
+# retryable per-minute 429 message contains them too.
+_EXHAUSTED_QUOTA_MARKERS = (
+    # OpenAI error codes: no credit / monthly billing cap reached.
+    "insufficient_quota",
+    "billing_hard_limit_reached",
+    # Google daily-quota ids read like GenerateRequestsPerDayPerProjectPerModel;
+    # retryable per-minute ids say PerMinute instead.
+    "perday",
+)
+
 _RETRY_DELAY_PATTERNS = (
     # Gemini RetryInfo detail: "'retryDelay': '17s'"
     re.compile(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)\s*s", re.IGNORECASE),
@@ -163,8 +177,29 @@ class AdaptiveRateLimiter(InMemoryRateLimiter):
         logger.info("rate_limit_recovered", effective_rps=round(new_rps, 4))
 
 
+def is_quota_exhausted_error(error: BaseException) -> bool:
+    """True if the error (or a wrapped cause) is quota exhaustion no wait fixes.
+
+    These arrive as 429s but mean "out of credit" or "daily cap reached",
+    not "slow down": retrying wastes minutes per model call, so they are
+    excluded from rate-limit handling and should fail fast instead.
+    """
+    current: BaseException | None = error
+    for _ in range(_MAX_CAUSE_DEPTH):
+        if current is None:
+            return False
+        text = str(current).lower()
+        if any(marker in text for marker in _EXHAUSTED_QUOTA_MARKERS):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
+
+
 def is_rate_limit_error(error: BaseException) -> bool:
-    """True if the error (or a wrapped cause) is a provider rate limit."""
+    """True if the error (or a wrapped cause) is a *waitable* provider rate
+    limit; quota exhaustion (billing, daily caps) is deliberately excluded."""
+    if is_quota_exhausted_error(error):
+        return False
     current: BaseException | None = error
     for _ in range(_MAX_CAUSE_DEPTH):
         if current is None:

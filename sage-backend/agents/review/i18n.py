@@ -20,6 +20,8 @@ class ErrorKey(StrEnum):
     ANALYSIS_FAILED_EXPLANATION = "analysis_failed_explanation"
     ANALYSIS_FAILED_SUGGESTION = "analysis_failed_suggestion"
     RATE_LIMITED_EXPLANATION = "rate_limited_explanation"
+    QUOTA_EXHAUSTED_EXPLANATION = "quota_exhausted_explanation"
+    QUOTA_EXHAUSTED_SUGGESTION = "quota_exhausted_suggestion"
     CLIENT_ERROR_EXPLANATION = "client_error_explanation"
     SERVER_ERROR_EXPLANATION = "server_error_explanation"
     SERVER_ERROR_SUGGESTION = "server_error_suggestion"
@@ -60,6 +62,20 @@ _MESSAGES: dict[tuple[ErrorKey, Language], str] = {
     ),
     (ErrorKey.RATE_LIMITED_EXPLANATION, Language.EN): (
         "Rule analysis could not be completed due to rate limiting."
+    ),
+    (ErrorKey.QUOTA_EXHAUSTED_EXPLANATION, Language.ZH_TW): (
+        "API 額度已用盡(帳戶餘額不足或已達每日配額上限),此規則的分析已中止。"
+    ),
+    (ErrorKey.QUOTA_EXHAUSTED_EXPLANATION, Language.EN): (
+        "The API quota is exhausted (insufficient account credit or the "
+        "daily quota cap was reached); analysis of this rule was aborted."
+    ),
+    (ErrorKey.QUOTA_EXHAUSTED_SUGGESTION, Language.ZH_TW): (
+        "請檢查您的方案與帳單設定,或等待每日配額重置後再重新執行審查。"
+    ),
+    (ErrorKey.QUOTA_EXHAUSTED_SUGGESTION, Language.EN): (
+        "Check your plan and billing settings, or wait for the daily quota "
+        "to reset, then rerun the review."
     ),
     (ErrorKey.CLIENT_ERROR_EXPLANATION, Language.ZH_TW): (
         "未知的用戶端錯誤導致規則分析失敗。"

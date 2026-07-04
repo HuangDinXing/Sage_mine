@@ -7,6 +7,7 @@ from agents.providers.model_retry import (
     is_transient_provider_error,
     provider_status_code,
 )
+from agents.providers.rate_limiting import is_quota_exhausted_error
 from agents.review.i18n import ErrorKey, get_message
 from schemas import Language, Rule
 from schemas.review_task import ReviewIssue
@@ -155,6 +156,30 @@ def create_error_response(
     message = str(cause)
 
     if http_code == _HTTP_RATE_LIMIT_EXCEEDED:
+        # Same status code, different meaning: exhausted quota (billing,
+        # daily caps) is a user-actionable condition, not congestion, and
+        # skipped the rate-limit retry middleware to fail fast.
+        if is_quota_exhausted_error(exception):
+            logger.warning(
+                "rule_analysis_quota_exhausted",
+                **_log_kwargs(rule, user_id, thesis_id),
+                http_code=http_code,
+                error_message=message,
+            )
+            return [
+                ReviewIssue(
+                    rule_type=rule.name,
+                    location=unknown_location,
+                    explanation=get_message(
+                        ErrorKey.QUOTA_EXHAUSTED_EXPLANATION,
+                        language,
+                    ),
+                    suggestion=get_message(
+                        ErrorKey.QUOTA_EXHAUSTED_SUGGESTION,
+                        language,
+                    ),
+                ),
+            ]
         logger.warning(
             "rule_analysis_rate_limited",
             **_log_kwargs(rule, user_id, thesis_id),

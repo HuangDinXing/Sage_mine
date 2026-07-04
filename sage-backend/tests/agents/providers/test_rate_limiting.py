@@ -6,7 +6,23 @@ from langchain_core.outputs import ChatGeneration, LLMResult
 from agents.providers.rate_limiting import (
     AdaptiveRateLimiter,
     RateLimitFeedbackHandler,
+    is_quota_exhausted_error,
     is_rate_limit_error,
+)
+
+_OPENAI_INSUFFICIENT_QUOTA_MSG = (
+    "Error code: 429 - You exceeded your current quota, please check your "
+    "plan and billing details. 'type': 'insufficient_quota'"
+)
+_GOOGLE_DAILY_QUOTA_MSG = (
+    "429 RESOURCE_EXHAUSTED: You exceeded your current quota. "
+    "'quotaId': 'GenerateRequestsPerDayPerProjectPerModel'"
+)
+_GOOGLE_PER_MINUTE_QUOTA_MSG = (
+    "429 RESOURCE_EXHAUSTED: You exceeded your current quota, please check "
+    "your plan and billing details. "
+    "'quotaId': 'GenerateRequestsPerMinutePerProjectPerModel', "
+    "'retryDelay': '17s'"
 )
 
 _MIN_RPS = 1.0 / 60.0
@@ -154,6 +170,59 @@ class TestIsRateLimitError:
     def test_rejects_unrelated_error(self) -> None:
         assert not is_rate_limit_error(ValueError("bad input"))
 
+    def test_per_minute_quota_with_billing_prose_is_waitable(self) -> None:
+        # Gemini's retryable per-minute 429 also says "check your plan and
+        # billing details"; it must stay classified as waitable.
+        assert is_rate_limit_error(
+            _FakeHTTPError(_GOOGLE_PER_MINUTE_QUOTA_MSG, status_code=429),
+        )
+
+    def test_insufficient_quota_is_not_waitable(self) -> None:
+        assert not is_rate_limit_error(
+            _FakeHTTPError(_OPENAI_INSUFFICIENT_QUOTA_MSG, status_code=429),
+        )
+
+    def test_daily_quota_is_not_waitable(self) -> None:
+        assert not is_rate_limit_error(
+            _FakeHTTPError(_GOOGLE_DAILY_QUOTA_MSG, status_code=429),
+        )
+
+
+class TestIsQuotaExhaustedError:
+    def test_detects_openai_insufficient_quota(self) -> None:
+        assert is_quota_exhausted_error(
+            _FakeHTTPError(_OPENAI_INSUFFICIENT_QUOTA_MSG, status_code=429),
+        )
+
+    def test_detects_openai_billing_hard_limit(self) -> None:
+        assert is_quota_exhausted_error(
+            _FakeHTTPError("billing_hard_limit_reached", status_code=429),
+        )
+
+    def test_detects_google_daily_quota_id(self) -> None:
+        assert is_quota_exhausted_error(
+            _FakeHTTPError(_GOOGLE_DAILY_QUOTA_MSG, status_code=429),
+        )
+
+    def test_walks_cause_chain(self) -> None:
+        wrapper = RuntimeError("model call failed")
+        wrapper.__cause__ = _FakeHTTPError(
+            _OPENAI_INSUFFICIENT_QUOTA_MSG,
+            status_code=429,
+        )
+
+        assert is_quota_exhausted_error(wrapper)
+
+    def test_rejects_per_minute_quota(self) -> None:
+        assert not is_quota_exhausted_error(
+            _FakeHTTPError(_GOOGLE_PER_MINUTE_QUOTA_MSG, status_code=429),
+        )
+
+    def test_rejects_plain_rate_limit(self) -> None:
+        assert not is_quota_exhausted_error(
+            _FakeHTTPError("Rate limit reached. Please try again in 20s."),
+        )
+
 
 class TestRateLimitFeedbackHandler:
     def test_learns_limit_from_openai_headers(self) -> None:
@@ -221,5 +290,17 @@ class TestRateLimitFeedbackHandler:
         handler = RateLimitFeedbackHandler(limiter)
 
         handler.on_llm_error(ValueError("bad request"), run_id=uuid4())
+
+        assert limiter.requests_per_second == _INITIAL_RPS
+
+    def test_exhausted_quota_does_not_back_off(self) -> None:
+        # Pacing cannot fix billing; the limiter must not slow down for it.
+        limiter = AdaptiveRateLimiter(requests_per_second=_INITIAL_RPS)
+        handler = RateLimitFeedbackHandler(limiter)
+
+        handler.on_llm_error(
+            _FakeHTTPError(_OPENAI_INSUFFICIENT_QUOTA_MSG, status_code=429),
+            run_id=uuid4(),
+        )
 
         assert limiter.requests_per_second == _INITIAL_RPS
