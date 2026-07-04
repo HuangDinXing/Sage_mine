@@ -1,6 +1,7 @@
 """Pytest configuration and fixtures for testing."""
 
 import asyncio
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock
@@ -21,6 +22,17 @@ from models import Thesis, User
 from services.review_service import ReviewService
 
 fake = Faker()
+
+
+def pytest_configure(config: pytest.Config) -> None:  # noqa: ARG001
+    """Keep test runs out of LangSmith.
+
+    The dev container enables LANGSMITH_TRACING for the app; tests invoke
+    real tools and agent graphs, so without this override every pytest run
+    ships its fixture calls to the project as junk root traces.
+    """
+    os.environ["LANGSMITH_TRACING"] = "false"
+    os.environ["LANGCHAIN_TRACING_V2"] = "false"
 
 
 @pytest.fixture
