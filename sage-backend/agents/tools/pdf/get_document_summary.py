@@ -6,9 +6,8 @@ import pymupdf
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
 
-from ._pdf import compress_page_ranges, get_thesis_pdf_path
+from ._pdf import compress_page_ranges, resolve_thesis_pdf_path
 
 GET_DOCUMENT_SUMMARY_DESC = """\
 Returns document-level PDF facts: page count, page sizes with counts, PDF metadata (title, author, creator, producer, dates), and an exhaustive list of every font used with the pages it appears on.
@@ -63,9 +62,7 @@ async def get_document_summary(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
     try:
-        assert runtime.store is not None
-        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-        pdf_path = get_thesis_pdf_path(thesis)
+        pdf_path = await resolve_thesis_pdf_path(runtime)
 
         return await asyncio.to_thread(_get_document_summary_impl, pdf_path)
     except Exception as e:

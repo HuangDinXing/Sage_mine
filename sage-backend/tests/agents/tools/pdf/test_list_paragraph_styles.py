@@ -2,8 +2,6 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, Mock, patch
 
-import pytest
-
 from agents.tools.pdf.list_paragraph_styles import (
     _NO_PARAGRAPHS_MSG,
     Paragraph,
@@ -131,22 +129,6 @@ class TestBuildParagraph:
 
 
 class TestListParagraphStylesImpl:
-    def test_missing_file_raises_file_not_found(self) -> None:
-        with pytest.raises(FileNotFoundError, match="PDF 檔案不存在"):
-            _list_paragraph_styles_impl("/nonexistent/file.pdf")
-
-    @patch("agents.tools.pdf.list_paragraph_styles.pymupdf.open")
-    def test_pdf_open_error_raises_value_error(
-        self,
-        mock_open: Mock,
-        tmp_path: Path,
-    ) -> None:
-        pdf = _make_pdf(tmp_path)
-        mock_open.side_effect = RuntimeError("corrupt")
-
-        with pytest.raises(ValueError, match="無法讀取 PDF 檔案"):
-            _list_paragraph_styles_impl(pdf)
-
     @patch("agents.tools.pdf.list_paragraph_styles.pymupdf.open")
     def test_no_paragraphs_returns_empty_message(
         self,

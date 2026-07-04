@@ -6,9 +6,8 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
 
-from ._pdf import get_thesis_pdf_path
+from ._pdf import resolve_thesis_pdf_path
 
 SEARCH_PDF_TEXT_DESC = """\
 Searches the PDF text layer for literal phrases and returns each match's page number and bounding box (pt); a match that wraps across lines returns one bbox per line.
@@ -96,9 +95,7 @@ async def search_pdf_text(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
     try:
-        assert runtime.store is not None
-        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-        pdf_path = get_thesis_pdf_path(thesis)
+        pdf_path = await resolve_thesis_pdf_path(runtime)
 
         return await asyncio.to_thread(_search_pdf_text_impl, pdf_path, queries)
     except Exception as e:

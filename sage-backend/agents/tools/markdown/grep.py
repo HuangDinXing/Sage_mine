@@ -4,7 +4,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
+from agents.common.thesis_store import get_thesis_content
 
 _MAX_RESULTS = 100
 _MAX_CONTEXT_LINES = 5
@@ -189,11 +189,8 @@ async def grep(
     case_sensitive: bool = True,  # noqa: FBT001, FBT002
     context_lines: int = 0,
 ) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-
     return _grep_impl(
-        thesis.content or "",
+        await get_thesis_content(runtime),
         pattern,
         case_sensitive=case_sensitive,
         context_lines=context_lines,

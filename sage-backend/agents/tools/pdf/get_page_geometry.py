@@ -8,10 +8,9 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
 
 from ._layout import POINTS_PER_CM, BlockLayout, parse_text_blocks
-from ._pdf import compress_page_ranges, get_thesis_pdf_path
+from ._pdf import compress_page_ranges, resolve_thesis_pdf_path
 
 GET_PAGE_GEOMETRY_DESC = """\
 Returns per-page geometry for a page range: page size, text-area margins, and column count, plus the median margins and the pages deviating from them. Ranges wider than 20 pages return a compact report: pages matching the dominant size and column count with all margins near the median are grouped into one line; every other page is listed individually, tagged with what deviates. Request 20 pages or fewer for full per-page values.
@@ -275,9 +274,7 @@ async def get_page_geometry(
     end_page: int | None = None,
 ) -> str:
     try:
-        assert runtime.store is not None
-        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-        pdf_path = get_thesis_pdf_path(thesis)
+        pdf_path = await resolve_thesis_pdf_path(runtime)
 
         return await asyncio.to_thread(
             _get_page_geometry_impl,

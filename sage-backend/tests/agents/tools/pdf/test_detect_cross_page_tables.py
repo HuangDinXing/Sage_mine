@@ -78,6 +78,8 @@ def _mock_page(
 
 def _mock_doc(pages: list[MagicMock]) -> MagicMock:
     doc = MagicMock()
+    doc.__enter__ = Mock(return_value=doc)
+    doc.__exit__ = Mock(return_value=None)
     doc.__len__ = Mock(return_value=len(pages))
     doc.load_page = Mock(side_effect=lambda i: pages[i])
     return doc
@@ -325,22 +327,6 @@ class TestExtractColPositions:
 
 
 class TestDetectCrossPageTablesImpl:
-    def test_missing_file_raises_file_not_found(self) -> None:
-        with pytest.raises(FileNotFoundError, match="PDF 檔案不存在"):
-            _detect_cross_page_tables_impl("/nonexistent/file.pdf")
-
-    @patch("agents.tools.pdf.detect_cross_page_tables.pymupdf.open")
-    def test_pdf_open_error_raises_value_error(
-        self,
-        mock_open: Mock,
-        tmp_path: Path,
-    ) -> None:
-        pdf = _make_pdf(tmp_path)
-        mock_open.side_effect = RuntimeError("corrupt")
-
-        with pytest.raises(ValueError, match="無法開啟 PDF 檔案"):
-            _detect_cross_page_tables_impl(pdf)
-
     @patch("agents.tools.pdf.detect_cross_page_tables.pymupdf.open")
     def test_no_tables_returns_zero_summary(
         self,

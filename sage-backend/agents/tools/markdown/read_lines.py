@@ -2,7 +2,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
+from agents.common.thesis_store import get_thesis_content
 
 MAX_LINES = 50
 MAX_CHARS = 8000
@@ -79,7 +79,4 @@ async def read_lines(
     end_line: int,
     runtime: ToolRuntime[AgentContext],
 ) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-
-    return _read_lines_impl(thesis.content or "", start_line, end_line)
+    return _read_lines_impl(await get_thesis_content(runtime), start_line, end_line)

@@ -8,11 +8,10 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
 from schemas.provider.provider import LLMProvider
 
 from ._layout import parse_text_blocks
-from ._pdf import get_thesis_pdf_path
+from ._pdf import resolve_thesis_pdf_path
 
 SCREENSHOT_PAGE_DESC = """\
 Renders one PDF page as an image you can inspect directly. Use it for visual and spatial judgments: alignment, centering, element placement, whitespace, and content cut off at page boundaries. Do NOT use it to determine font names, font sizes, or line spacing — `read_page_layout` has the exact values.
@@ -117,9 +116,7 @@ async def screenshot_page(
     annotate: bool = False,
 ) -> list[dict[str, Any]] | str:
     try:
-        assert runtime.store is not None
-        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-        pdf_path = get_thesis_pdf_path(thesis)
+        pdf_path = await resolve_thesis_pdf_path(runtime)
 
         provider_config = runtime.context.user_config.provider_config
         provider = provider_config.provider if provider_config else None

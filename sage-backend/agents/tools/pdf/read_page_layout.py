@@ -6,10 +6,9 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
 
 from ._layout import parse_text_blocks
-from ._pdf import get_thesis_pdf_path
+from ._pdf import resolve_thesis_pdf_path
 
 READ_PAGE_LAYOUT_DESC = """\
 Returns every text block on one PDF page with its exact bounding box (pt), fonts with sizes, line count, median leading (line top-to-top distance), and a text preview. Block indices (b0, b1, ...) match the numbered boxes drawn by `screenshot_page` with annotate=true.
@@ -83,9 +82,7 @@ async def read_page_layout(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
     try:
-        assert runtime.store is not None
-        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-        pdf_path = get_thesis_pdf_path(thesis)
+        pdf_path = await resolve_thesis_pdf_path(runtime)
 
         return await asyncio.to_thread(_read_page_layout_impl, pdf_path, page)
     except Exception as e:

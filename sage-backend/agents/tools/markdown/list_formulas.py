@@ -8,7 +8,7 @@ from langchain.tools import ToolRuntime, tool
 from mistune.plugins.math import math as _default_math
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
+from agents.common.thesis_store import get_thesis_content
 
 from ._parsing import parse_blocks
 
@@ -169,7 +169,4 @@ def _list_formulas_impl(content: str) -> str:
 async def list_formulas(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-
-    return _list_formulas_impl(thesis.content or "")
+    return _list_formulas_impl(await get_thesis_content(runtime))

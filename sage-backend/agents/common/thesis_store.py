@@ -3,8 +3,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import UUID
 
+from langchain.tools import ToolRuntime
 from langgraph.store.base import BaseStore
 
+from agents.common.context import AgentContext
 from schemas.thesis.thesis import ThesisResponse
 
 THESIS_NAMESPACE: tuple[str, ...] = ("thesis",)
@@ -32,6 +34,20 @@ async def get_thesis(store: BaseStore, thesis_id: UUID) -> ThesisResponse:
 
 async def delete_thesis(store: BaseStore, thesis_id: UUID) -> None:
     await store.adelete(THESIS_NAMESPACE, str(thesis_id))
+
+
+async def get_thesis_from_runtime(
+    runtime: ToolRuntime[AgentContext],
+) -> ThesisResponse:
+    # The store is attached by thesis_scope before any tool can run.
+    assert runtime.store is not None
+    return await get_thesis(runtime.store, runtime.context.thesis_id)
+
+
+async def get_thesis_content(runtime: ToolRuntime[AgentContext]) -> str:
+    """Empty string when the thesis has no parsed markdown yet."""
+    thesis = await get_thesis_from_runtime(runtime)
+    return thesis.content or ""
 
 
 @asynccontextmanager

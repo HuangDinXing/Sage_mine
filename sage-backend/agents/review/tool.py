@@ -7,7 +7,7 @@ from dependency_injector.wiring import Provide, inject
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext  # noqa: TC001
-from agents.common.thesis_store import get_thesis
+from agents.common.thesis_store import get_thesis_from_runtime
 from core.uow import UnitOfWork
 from schemas.review_task import ReviewIssue, ReviewTaskStatus
 from schemas.thesis.thesis import ThesisResponse  # noqa: TC001
@@ -92,7 +92,6 @@ async def review(
 
 @tool(description=REVIEW_TOOL_DESC)
 async def review_tool(runtime: ToolRuntime[AgentContext]) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    thesis = await get_thesis_from_runtime(runtime)
 
     return await review(thesis, runtime.context.user_config)

@@ -1,5 +1,9 @@
 from pathlib import Path
 
+from langchain.tools import ToolRuntime
+
+from agents.common.context import AgentContext
+from agents.common.thesis_store import get_thesis_from_runtime
 from schemas.thesis.thesis import ThesisResponse
 
 # pymupdf marks text content with type 0, in both get_text("dict") blocks
@@ -36,3 +40,7 @@ def get_thesis_pdf_path(thesis: ThesisResponse) -> str:
         raise FileNotFoundError(msg)
 
     return pdf_path
+
+
+async def resolve_thesis_pdf_path(runtime: ToolRuntime[AgentContext]) -> str:
+    return get_thesis_pdf_path(await get_thesis_from_runtime(runtime))
