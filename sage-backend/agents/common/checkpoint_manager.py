@@ -7,13 +7,22 @@ import structlog
 from langchain_core.messages import AnyMessage
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 
 from agents.common.agent_utils import build_workflow_config
+from schemas import Rule
+from schemas.review_task import ReviewIssue
 from utils.config import Config
 
 logger = structlog.get_logger()
+
+# Custom Pydantic types that live in checkpointed graph state (see the review
+# graph's `rules`/`result` channels). LangGraph refuses to deserialize types
+# outside this allowlist and will hard-block them in a future version, so
+# register them explicitly on the checkpointer's serializer.
+_ALLOWED_MSGPACK_TYPES = (Rule, ReviewIssue)
 
 if TYPE_CHECKING:
     from psycopg import AsyncConnection
@@ -33,9 +42,11 @@ class CheckpointManager:
         """Open the connection pool and prepare the checkpointer schema."""
         logger.info("checkpoint_manager_setup_started")
 
+        serde = JsonPlusSerializer(allowed_msgpack_modules=_ALLOWED_MSGPACK_TYPES)
+
         if self.__config.environment == "testing":
             logger.info("checkpoint_manager_using_memory_saver", environment="testing")
-            self.__checkpointer = MemorySaver()
+            self.__checkpointer = MemorySaver(serde=serde)
             logger.info(
                 "checkpoint_manager_setup_completed",
                 checkpointer_type="MemorySaver",
@@ -54,7 +65,7 @@ class CheckpointManager:
         )
         await self.__pool.open(wait=True)
 
-        self.__checkpointer = AsyncPostgresSaver(self.__pool)
+        self.__checkpointer = AsyncPostgresSaver(self.__pool, serde=serde)
         await self.__checkpointer.setup()
 
         logger.info(
