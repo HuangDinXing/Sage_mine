@@ -253,7 +253,7 @@ class ReviewOrchestrator:
 
         config: dict[str, Any] = {
             "configurable": {"thread_id": str(task_id)},
-            "max_concurrency": 3,
+            "max_concurrency": self.__config.review_max_concurrency,
             "run_name": f"Review: {title_label}",
             "tags": [f"thesis:{title_label}"],
             "metadata": {

@@ -7,6 +7,7 @@ from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 
 from agents.common.providers.factory import ModelFactory
+from agents.common.providers.rate_limiting import RateLimitFeedbackHandler
 from schemas.provider.provider import (
     GoogleProviderConfig,
     OllamaProviderConfig,
@@ -120,18 +121,42 @@ class TestCreateChatModel:
 
 
 class TestRateLimiters:
-    def test_same_credential_shares_limiter(self) -> None:
+    def test_same_credential_and_model_share_limiter(self) -> None:
         first = ModelFactory.create_chat_model(
             config=_google_config("key-a"),
             size="large",
         )
         second = ModelFactory.create_chat_model(
             config=_google_config("key-a"),
-            size="small",
+            size="large",
         )
 
         assert first.rate_limiter is not None
         assert first.rate_limiter is second.rate_limiter
+
+    def test_different_models_get_separate_limiters(self) -> None:
+        # Provider quotas are per model, so large/small must not share.
+        large = ModelFactory.create_chat_model(
+            config=_google_config("key-a"),
+            size="large",
+        )
+        small = ModelFactory.create_chat_model(
+            config=_google_config("key-a"),
+            size="small",
+        )
+
+        assert large.rate_limiter is not small.rate_limiter
+
+    def test_limiter_feedback_callback_attached(self) -> None:
+        model = ModelFactory.create_chat_model(
+            config=_google_config("key-a"),
+            size="large",
+        )
+
+        callbacks = model.callbacks
+        assert isinstance(callbacks, list)
+        handler = callbacks[0]
+        assert isinstance(handler, RateLimitFeedbackHandler)
 
     def test_different_credentials_get_separate_limiters(self) -> None:
         first = ModelFactory.create_chat_model(

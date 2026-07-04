@@ -98,6 +98,9 @@ class OpenAIChatProvider(BaseChatProvider):
             # Responses API is required for image content in tool results
             # (read_image); Chat Completions tool messages are text-only.
             use_responses_api=True,
+            # Surfaces x-ratelimit-* headers in response_metadata so the
+            # AdaptiveRateLimiter can learn this key's true per-model limit.
+            include_response_headers=True,
         )
 
     @staticmethod

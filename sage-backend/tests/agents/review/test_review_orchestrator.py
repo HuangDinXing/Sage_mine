@@ -61,7 +61,10 @@ def _make_orchestrator(
         reviewer=reviewer or MagicMock(),
         store=InMemoryStore(),
         checkpoint_manager=checkpoint_manager,
-        config=SimpleNamespace(rule_analysis_timeout=timeout),  # type: ignore[arg-type]
+        config=SimpleNamespace(  # type: ignore[arg-type]
+            rule_analysis_timeout=timeout,
+            review_max_concurrency=8,
+        ),
     )
 
 

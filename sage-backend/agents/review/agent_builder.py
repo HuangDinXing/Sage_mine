@@ -27,7 +27,10 @@ from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.common.error_boundary import RunnableErrorBoundary
-from agents.common.model_retry import create_model_retry_middleware
+from agents.common.model_retry import (
+    create_model_retry_middleware,
+    create_rate_limit_retry_middleware,
+)
 from agents.common.providers.factory import ModelFactory
 from agents.common.tool_dedup import DedupToolCallsMiddleware
 from agents.review.i18n import resolve_language_label
@@ -167,7 +170,11 @@ def _build_subagents(
                 model=sub_agent_model,
                 tools=tools,
                 system_prompt=subagent_prompt,
-                middleware=[summarization, create_model_retry_middleware()],
+                middleware=[
+                    summarization,
+                    create_rate_limit_retry_middleware(),
+                    create_model_retry_middleware(),
+                ],
                 context_schema=AgentContext,
                 store=store,
             ).with_config({"recursion_limit": _SUBAGENT_RECURSION_LIMIT}),
@@ -226,8 +233,11 @@ def _lead_middleware(
         DedupToolCallsMiddleware(
             tool_names=[t.name for t in reviewer_tools],
         ),
-        # Innermost: only the failed model call is retried, not the outer
-        # middleware.
+        # Innermost pair: only the failed model call is retried, not the
+        # outer middleware. Rate-limit retry wraps the transient retry so a
+        # 429 waits out the quota window while each attempt keeps its own
+        # fresh 5xx budget.
+        create_rate_limit_retry_middleware(),
         create_model_retry_middleware(),
     ]
     return middleware

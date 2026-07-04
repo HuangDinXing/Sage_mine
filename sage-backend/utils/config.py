@@ -37,9 +37,21 @@ class Config(BaseSettings):
         validation_alias="TRUSTED_HOSTS",
     )
 
+    # Hang backstop for one rule analysis, not a loop guard: runaway agent
+    # loops are bounded by recursion_limit (agent_builder), and 429 waits
+    # from the rate-limit retry middleware legitimately consume this budget,
+    # so it is sized generously.
     rule_analysis_timeout: int = Field(
-        default=900,
+        default=1800,
         validation_alias="RULE_ANALYSIS_TIMEOUT",
+    )
+
+    # Upper bound on concurrent rule checks per review run. The adaptive
+    # rate limiter is the primary throttle; this only caps fan-out so one
+    # review cannot monopolize the worker.
+    review_max_concurrency: int = Field(
+        default=8,
+        validation_alias="REVIEW_MAX_CONCURRENCY",
     )
 
     # Chat model system defaults, consumed by ModelFactory.configure().

@@ -4,11 +4,14 @@ import hashlib
 import threading
 from typing import TYPE_CHECKING, ClassVar, Literal, assert_never
 
-from langchain_core.rate_limiters import InMemoryRateLimiter
 from pydantic import BaseModel
 
 from agents.common.providers.google import GoogleChatProvider
 from agents.common.providers.openai import OpenAIChatProvider
+from agents.common.providers.rate_limiting import (
+    AdaptiveRateLimiter,
+    RateLimitFeedbackHandler,
+)
 from agents.common.providers.settings import ChatModelSettings, ReasoningLevel
 from schemas.provider.provider import (
     GoogleProviderConfig,
@@ -52,9 +55,10 @@ class FactoryDefaults(BaseModel):
 class ModelFactory:
     _defaults: ClassVar[FactoryDefaults] = FactoryDefaults()
 
-    # Rate limits are enforced per API key by the providers, so limiters are
-    # keyed by credential instead of being shared process-wide across users.
-    _rate_limiters: ClassVar[dict[str, InMemoryRateLimiter]] = {}
+    # Providers enforce limits per API key *and* per model (gpt-5 and
+    # gpt-5-mini draw from separate quota pools), so limiters are keyed by
+    # (credential, model) instead of being shared process-wide across users.
+    _rate_limiters: ClassVar[dict[str, AdaptiveRateLimiter]] = {}
     _rate_limiters_lock: ClassVar[threading.Lock] = threading.Lock()
 
     @classmethod
@@ -109,7 +113,11 @@ class ModelFactory:
         )
 
     @classmethod
-    def _get_rate_limiter(cls, config: ProviderConfig) -> InMemoryRateLimiter | None:
+    def _get_rate_limiter(
+        cls,
+        config: ProviderConfig,
+        model_name: str,
+    ) -> AdaptiveRateLimiter | None:
         if isinstance(config, GoogleProviderConfig):
             rps = cls._defaults.google_rate_limit_rps
             credential = config.api_key
@@ -121,16 +129,12 @@ class ModelFactory:
             return None
 
         digest = hashlib.sha256(credential.encode()).hexdigest()[:16]
-        key = f"{config.provider.value}:{digest}"
+        key = f"{config.provider.value}:{digest}:{model_name}"
 
         with cls._rate_limiters_lock:
             limiter = cls._rate_limiters.get(key)
             if limiter is None:
-                limiter = InMemoryRateLimiter(
-                    requests_per_second=rps,
-                    check_every_n_seconds=0.05,
-                    max_bucket_size=max(1.0, rps),
-                )
+                limiter = AdaptiveRateLimiter(requests_per_second=rps)
                 cls._rate_limiters[key] = limiter
         return limiter
 
@@ -170,9 +174,12 @@ class ModelFactory:
 
         model = provider_instance.create()
 
-        rate_limiter = cls._get_rate_limiter(config)
+        rate_limiter = cls._get_rate_limiter(config, model_name)
         if rate_limiter:
             model.rate_limiter = rate_limiter
+            # Feed response headers / 429s back into the shared limiter so
+            # every model on this (credential, model) pool adapts together.
+            model.callbacks = [RateLimitFeedbackHandler(rate_limiter)]
 
         return model
 
