@@ -10,7 +10,7 @@ from mistune.plugins.math import math as _default_math
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
 
-from ._line_tracking import line_tracking
+from ._parsing import parse_blocks
 
 THESIS_FORMULA_SEARCH_DESC = """\
 Returns every formula in the thesis with its line range. The list is complete. Formulas are shown whitespace-collapsed on one line; long ones are clipped in the middle (marked ` … `). Use `read_lines` for the exact source.\
@@ -125,19 +125,7 @@ def _formulas_from_inline_block(
 
 
 def _extract_formulas(content: str) -> list[Formula]:
-    if not content:
-        return []
-
-    markdown = mistune.create_markdown(
-        renderer=None,
-        plugins=[_thesis_math_plugin, line_tracking],
-    )
-    tokens, _ = markdown.parse(content)
-
-    if isinstance(tokens, str):
-        return []
-
-    lines = content.splitlines()
+    tokens, lines = parse_blocks(content, _thesis_math_plugin)
     total_lines = len(lines)
     tracked = [t for t in tokens if "_line" in t]
     formulas: list[Formula] = []

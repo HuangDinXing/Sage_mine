@@ -1,12 +1,11 @@
 from dataclasses import dataclass
 
-import mistune
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
 
-from ._line_tracking import line_tracking
+from ._parsing import parse_blocks
 
 THESIS_TOC_DESC = """\
 Returns every heading in the thesis with the line range of its section. The list is complete.\
@@ -45,16 +44,7 @@ def _attach_end_lines(items: list[Heading], total_lines: int) -> list[Heading]:
 
 
 def _extract_headings(content: str) -> list[Heading]:
-    if not content:
-        return []
-
-    markdown = mistune.create_markdown(renderer=None, plugins=[line_tracking])
-    tokens, _ = markdown.parse(content)
-
-    if isinstance(tokens, str):
-        return []
-
-    lines = content.splitlines()
+    tokens, lines = parse_blocks(content)
     items: list[Heading] = []
 
     for token in tokens:

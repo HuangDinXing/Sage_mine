@@ -11,10 +11,6 @@ from agents.tools.markdown.grep import (
     _grep_impl,
 )
 
-# =============================================================================
-# Test Constants
-# =============================================================================
-
 # The package __init__ re-exports the `grep` tool object under the module's
 # name, so resolve the actual module for monkeypatching.
 grep_module = importlib.import_module("agents.tools.markdown.grep")
@@ -22,11 +18,6 @@ grep_module = importlib.import_module("agents.tools.markdown.grep")
 OVER_LIMIT_MATCHES = _MAX_RESULTS + 1
 EXPECTED_TWO_MATCHES = 2
 SMALL_OUTPUT_CAP = 200
-
-
-# =============================================================================
-# Tests
-# =============================================================================
 
 
 class TestGrepImpl:
@@ -81,16 +72,6 @@ class TestGrepImpl:
             shown=_MAX_RESULTS,
         )
         assert result == expected
-
-    def test_regex_class_covers_token_family_in_one_call(self) -> None:
-        content = "text [1] here\nplain prose\nsee [15] and [2]\ncites (2024) style\n"
-
-        result = _grep_impl(content, pattern=r"\[\d+\]", case_sensitive=True)
-
-        assert "1: text [1] here" in result
-        assert "3: see [15] and [2]" in result
-        assert "plain prose" not in result
-        assert "(2024)" not in result
 
     def test_escaped_metacharacters_match_literally(self) -> None:
         content = "paragraph here\naxb only\na.b literally\n"

@@ -1,13 +1,12 @@
 from dataclasses import dataclass
 from typing import Any
 
-import mistune
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
 
-from ._line_tracking import line_tracking
+from ._parsing import parse_blocks
 
 THESIS_TABLE_SEARCH_DESC = """\
 Returns every table in the thesis with its line range and header row. The list is complete. Long header rows are clipped (marked `…`); use `read_lines` for the full table.\
@@ -40,19 +39,7 @@ def _body_row_count(table: dict[str, Any]) -> int:
 
 
 def _extract_tables(content: str) -> list[Table]:
-    if not content:
-        return []
-
-    markdown = mistune.create_markdown(
-        renderer=None,
-        plugins=["table", line_tracking],
-    )
-    tokens, _ = markdown.parse(content)
-
-    if isinstance(tokens, str):
-        return []
-
-    lines = content.splitlines()
+    tokens, lines = parse_blocks(content, "table")
     items: list[Table] = []
 
     for token in tokens:

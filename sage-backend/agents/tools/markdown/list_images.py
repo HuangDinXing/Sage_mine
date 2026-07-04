@@ -2,13 +2,12 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-import mistune
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
 
-from ._line_tracking import line_tracking
+from ._parsing import parse_blocks
 
 THESIS_IMAGE_SEARCH_DESC = """\
 Returns every image in the thesis with its line number. The list is complete.\
@@ -40,16 +39,7 @@ def _count_images(node: Any) -> int:
 
 
 def _extract_images(content: str) -> list[Image]:
-    if not content:
-        return []
-
-    markdown = mistune.create_markdown(renderer=None, plugins=[line_tracking])
-    tokens, _ = markdown.parse(content)
-
-    if isinstance(tokens, str):
-        return []
-
-    lines = content.splitlines()
+    tokens, lines = parse_blocks(content)
     total_lines = len(lines)
     tracked = [t for t in tokens if "_line" in t]
     images: list[Image] = []
