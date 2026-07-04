@@ -1,4 +1,3 @@
-import asyncio
 from typing import TYPE_CHECKING, Any
 
 import structlog
@@ -6,10 +5,8 @@ from langchain_core.messages import HumanMessage
 from langgraph.store.base import BaseStore
 
 from agents.common.context import AgentContext
-from agents.review.error_handling import create_error_response, create_timeout_response
 from schemas import Rule
 from schemas.review_task import ReviewIssue
-from utils import Config
 
 if TYPE_CHECKING:
     from agents.review.agent_builder import RuleAnalysisResponse
@@ -18,12 +15,14 @@ logger = structlog.get_logger()
 
 
 class Reviewer:
-    def __init__(
-        self,
-        config: Config,
-        store: BaseStore,
-    ) -> None:
-        self._config = config
+    """Runs one rule analysis per call.
+
+    Timeouts and failures are not handled here: the orchestrator's
+    `check_rule` node owns both and converts them into localized error
+    issues.
+    """
+
+    def __init__(self, store: BaseStore) -> None:
         self._store = store
 
     def __build_analysis_message(
@@ -61,72 +60,48 @@ class Reviewer:
 
         user_id = context.user_config.user_id
         thesis_id = context.thesis_id
-        language = context.user_config.language
 
-        try:
-            logger.info(
-                "rule_analysis_started",
-                rule=rule.name,
-                user_id=str(user_id),
-                thesis_id=str(thesis_id),
-            )
+        logger.info(
+            "rule_analysis_started",
+            rule=rule.name,
+            user_id=str(user_id),
+            thesis_id=str(thesis_id),
+        )
 
-            agent = self.__create_agent(context=context)
+        agent = self.__create_agent(context=context)
 
-            result = await asyncio.wait_for(
-                agent.ainvoke(
-                    input={
-                        "messages": [
-                            self.__build_analysis_message(rule),
-                        ],
-                    },
-                    context=context,
-                    config={
-                        "max_concurrency": 10,
-                        "run_name": f"Rule: {rule.name}",
-                        "tags": [f"rule:{rule.name}"],
-                        "metadata": {
-                            "rule_name": rule.name,
-                            "rule_description": rule.description[:200],
-                            "thesis_id": str(thesis_id),
-                            "user_id": str(user_id),
-                            "language": language.value,
-                        },
-                    },
-                ),
-                timeout=self._config.rule_analysis_timeout,
-            )
+        result = await agent.ainvoke(
+            input={
+                "messages": [
+                    self.__build_analysis_message(rule),
+                ],
+            },
+            context=context,
+            config={
+                "max_concurrency": 10,
+                "run_name": f"Rule: {rule.name}",
+                "tags": [f"rule:{rule.name}"],
+                "metadata": {
+                    "rule_name": rule.name,
+                    "rule_description": rule.description[:200],
+                    "thesis_id": str(thesis_id),
+                    "user_id": str(user_id),
+                    "language": context.user_config.language.value,
+                },
+            },
+        )
 
-            response: RuleAnalysisResponse = result["structured_response"]
+        response: RuleAnalysisResponse = result["structured_response"]
 
-            logger.info(
-                "rule_analysis_completed",
-                rule=rule.name,
-                user_id=str(user_id),
-                thesis_id=str(thesis_id),
-                issues_found=len(response.issues),
-            )
+        logger.info(
+            "rule_analysis_completed",
+            rule=rule.name,
+            user_id=str(user_id),
+            thesis_id=str(thesis_id),
+            issues_found=len(response.issues),
+        )
 
-            issues = [
-                ReviewIssue(rule_type=rule.name, **issue.model_dump())
-                for issue in response.issues
-            ]
-
-        except TimeoutError:
-            return create_timeout_response(
-                rule,
-                language,
-                self._config.rule_analysis_timeout,
-                user_id,
-                thesis_id,
-            )
-        except Exception as e:
-            return create_error_response(
-                rule,
-                e,
-                language,
-                user_id,
-                thesis_id,
-            )
-        else:
-            return issues
+        return [
+            ReviewIssue(rule_type=rule.name, **issue.model_dump())
+            for issue in response.issues
+        ]

@@ -1,9 +1,10 @@
-import operator
-from collections.abc import Awaitable, Callable
+import asyncio
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Annotated, Any, TypedDict
 from uuid import UUID
 
 import structlog
+from langgraph.channels.delta import DeltaChannel
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
@@ -13,6 +14,7 @@ from langgraph.types import Send
 from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.context import AgentContext
 from agents.common.thesis_store import thesis_scope
+from agents.review.error_handling import create_error_response, create_timeout_response
 from agents.review.exceptions import RuleConversionError
 from agents.review.reviewer import Reviewer
 from agents.review.rule_parser import parse_rules
@@ -20,15 +22,27 @@ from schemas import Rule
 from schemas.review_task import ReviewIssue
 from schemas.thesis.thesis import ThesisResponse
 from schemas.user.user_config import UserConfigResponse
+from utils import Config
 
 OnPartialFn = Callable[[list[ReviewIssue]], Awaitable[None]]
 
 logger = structlog.get_logger()
 
 
+def _extend_result(
+    current: list[ReviewIssue],
+    updates: Sequence[list[ReviewIssue]],
+) -> list[ReviewIssue]:
+    """DeltaChannel reducer: deterministic and batching-invariant."""
+    merged = list(current)
+    for update in updates:
+        merged.extend(update)
+    return merged
+
+
 class ReviewState(TypedDict):
     rules: list[Rule]
-    result: Annotated[list[ReviewIssue], operator.add]
+    result: Annotated[list[ReviewIssue], DeltaChannel(_extend_result)]
 
 
 class CheckRulePayload(TypedDict):
@@ -42,10 +56,12 @@ class ReviewOrchestrator:
         reviewer: Reviewer,
         store: BaseStore,
         checkpoint_manager: CheckpointManager,
+        config: Config,
     ) -> None:
         self.__reviewer = reviewer
         self.__store = store
         self.__checkpoint_manager = checkpoint_manager
+        self.__config = config
         self.__workflow = self.__create_workflow()
 
     def __create_workflow(
@@ -129,10 +145,35 @@ class ReviewOrchestrator:
         self,
         state: CheckRulePayload,
     ) -> dict[str, list[ReviewIssue]]:
-        result = await self.__reviewer.ainvoke(
-            rule=state["rule"],
-            context=state["context"],
-        )
+        """Run one rule analysis, degrading timeouts and failures to error issues.
+
+        The degradation lives in the node (not a langgraph `error_handler`)
+        because as of langgraph 1.2.7 an error handler on a `Send` target runs
+        but does not suppress the original exception at loop exit, failing the
+        whole review. Cancellation propagates — a paused or stopped run must
+        not fabricate error issues.
+        """
+        rule = state["rule"]
+        context = state["context"]
+        language = context.user_config.language
+        user_id = context.user_config.user_id
+        thesis_id = context.thesis_id
+
+        try:
+            async with asyncio.timeout(self.__config.rule_analysis_timeout):
+                result = await self.__reviewer.ainvoke(rule=rule, context=context)
+        except TimeoutError:
+            issues = create_timeout_response(
+                rule,
+                language,
+                self.__config.rule_analysis_timeout,
+                user_id,
+                thesis_id,
+            )
+            return {"result": issues}
+        except Exception as e:
+            issues = create_error_response(rule, e, language, user_id, thesis_id)
+            return {"result": issues}
 
         return {"result": result}
 

@@ -168,7 +168,6 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # ==========================================================================
     reviewer: providers.Factory[Reviewer] = providers.Factory(
         "agents.review.reviewer.Reviewer",
-        config=config,
         store=thesis_store,
     )
     review_orchestrator: providers.Factory[ReviewOrchestrator] = providers.Factory(
@@ -176,6 +175,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         reviewer=reviewer,
         store=thesis_store,
         checkpoint_manager=checkpoint_manager,
+        config=config,
     )
     # Baseline reviewers kept for offline experiments; no longer wired into the
     # review run (ReviewTaskRunner only launches the agent orchestrator).
