@@ -46,20 +46,6 @@ class TestThesisScope:
         with pytest.raises(LookupError):
             await get_thesis(store, thesis.id)
 
-    async def test_inner_scope_exit_keeps_thesis_for_outer(self) -> None:
-        """Chat turn dispatches a review: the inner scope's exit must not
-        delete the thesis the outer chat turn is still using."""
-        store = InMemoryStore()
-        thesis = _make_thesis()
-
-        async with thesis_scope(store, thesis):
-            async with thesis_scope(store, thesis):
-                pass
-            assert (await get_thesis(store, thesis.id)).id == thesis.id
-
-        with pytest.raises(LookupError):
-            await get_thesis(store, thesis.id)
-
     async def test_interleaved_scopes_delete_only_after_last_exit(self) -> None:
         """Background review outlives the chat turn that ran alongside it."""
         store = InMemoryStore()

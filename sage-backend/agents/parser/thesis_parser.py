@@ -1,4 +1,4 @@
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 import structlog
 from langchain_core.prompts import ChatPromptTemplate
@@ -8,6 +8,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Send
 from langsmith import traceable
+from pydantic import BaseModel
 
 from agents.parser.exceptions import ThesisParsingError
 from agents.parser.prompts import (
@@ -31,6 +32,39 @@ from schemas.provider.provider import ProviderConfig
 from schemas.thesis.thesis import Thesis
 
 logger = structlog.get_logger()
+
+async def _extract_structured[ExtractionT: BaseModel](  # noqa: PLR0913
+    content: str,
+    provider_config: ProviderConfig,
+    *,
+    size: Literal["large", "small"],
+    schema: type[ExtractionT],
+    system_prompt: str,
+    human_template: str,
+    tag: str,
+) -> ExtractionT:
+    model = ModelFactory.create_chat_model(config=provider_config, size=size)
+    structured_llm = model.with_structured_output(schema)
+
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", system_prompt),
+            ("human", human_template),
+        ],
+    )
+    chain = (prompt | structured_llm).with_retry(
+        stop_after_attempt=3,
+        wait_exponential_jitter=True,
+    )
+
+    result = await chain.ainvoke(
+        {"content": content},
+        config=RunnableConfig(
+            tags=["thesis_parser", tag],
+            metadata={"content_length": len(content)},
+        ),
+    )
+    return cast("ExtractionT", result)
 
 
 class ThesisParser:
@@ -158,35 +192,17 @@ class ThesisParser:
         state: ParseNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
-        provider_config = state["provider_config"]
 
         try:
-            model = ModelFactory.create_chat_model(
-                config=provider_config,
+            extraction = await _extract_structured(
+                content,
+                state["provider_config"],
                 size="small",
+                schema=MetadataExtraction,
+                system_prompt=METADATA_SYSTEM_PROMPT,
+                human_template="以下是論文的前言區域內容：\n\n{content}",
+                tag="metadata",
             )
-            structured_llm = model.with_structured_output(MetadataExtraction)
-
-            prompt = ChatPromptTemplate.from_messages(
-                [
-                    ("system", METADATA_SYSTEM_PROMPT),
-                    ("human", "以下是論文的前言區域內容：\n\n{content}"),
-                ],
-            )
-
-            chain = (prompt | structured_llm).with_retry(
-                stop_after_attempt=3,
-                wait_exponential_jitter=True,
-            )
-
-            result = await chain.ainvoke(
-                {"content": content},
-                config=RunnableConfig(
-                    tags=["thesis_parser", "metadata"],
-                    metadata={"content_length": len(content)},
-                ),
-            )
-            extraction = cast("MetadataExtraction", result)
         except Exception:
             logger.exception(
                 "metadata_extraction_failed",
@@ -219,35 +235,17 @@ class ThesisParser:
         state: ParseNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
-        provider_config = state["provider_config"]
 
         try:
-            model = ModelFactory.create_chat_model(
-                config=provider_config,
+            extraction = await _extract_structured(
+                content,
+                state["provider_config"],
                 size="small",
+                schema=ReferencesExtraction,
+                system_prompt=REFERENCES_SYSTEM_PROMPT,
+                human_template="以下是論文的參考文獻章節內容：\n\n{content}",
+                tag="references",
             )
-            structured_llm = model.with_structured_output(ReferencesExtraction)
-
-            prompt = ChatPromptTemplate.from_messages(
-                [
-                    ("system", REFERENCES_SYSTEM_PROMPT),
-                    ("human", "以下是論文的參考文獻章節內容：\n\n{content}"),
-                ],
-            )
-
-            chain = (prompt | structured_llm).with_retry(
-                stop_after_attempt=3,
-                wait_exponential_jitter=True,
-            )
-
-            result = await chain.ainvoke(
-                {"content": content},
-                config=RunnableConfig(
-                    tags=["thesis_parser", "references"],
-                    metadata={"content_length": len(content)},
-                ),
-            )
-            extraction = cast("ReferencesExtraction", result)
         except Exception:
             logger.exception(
                 "references_extraction_failed",
@@ -267,35 +265,17 @@ class ThesisParser:
         state: ParseNodeState,
     ) -> dict[str, Any]:
         content = state["content"]
-        provider_config = state["provider_config"]
 
         try:
-            model = ModelFactory.create_chat_model(
-                config=provider_config,
+            extraction = await _extract_structured(
+                content,
+                state["provider_config"],
                 size="large",
+                schema=ThesisExtraction,
+                system_prompt=FULL_EXTRACTION_SYSTEM_PROMPT,
+                human_template="內容如下：\n\n{content}",
+                tag="full",
             )
-            structured_llm = model.with_structured_output(ThesisExtraction)
-
-            prompt = ChatPromptTemplate.from_messages(
-                [
-                    ("system", FULL_EXTRACTION_SYSTEM_PROMPT),
-                    ("human", "內容如下：\n\n{content}"),
-                ],
-            )
-
-            chain = (prompt | structured_llm).with_retry(
-                stop_after_attempt=3,
-                wait_exponential_jitter=True,
-            )
-
-            result = await chain.ainvoke(
-                {"content": content},
-                config=RunnableConfig(
-                    tags=["thesis_parser", "full"],
-                    metadata={"content_length": len(content)},
-                ),
-            )
-            extraction = cast("ThesisExtraction", result)
         except Exception:
             logger.exception(
                 "full_extraction_failed",
@@ -397,7 +377,6 @@ class ThesisParser:
 
 
 def _strip_heading(content: str) -> str:
-    """Remove the leading markdown heading line from section content."""
     lines = content.split("\n", 1)
     if lines[0].strip().startswith("#"):
         return lines[1].strip() if len(lines) > 1 else ""

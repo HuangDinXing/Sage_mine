@@ -164,11 +164,9 @@ def _content_preview(section: Section) -> str:
     text = section.content
 
     if section.heading:
-        # Skip the heading line
         _, _, rest = text.partition("\n")
         text = rest
 
-    # Collapse whitespace and trim
     preview = " ".join(text.split())
 
     if len(preview) > CONTENT_PREVIEW_LENGTH:

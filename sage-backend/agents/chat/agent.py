@@ -12,6 +12,7 @@ from agents.common.context import AgentContext
 from agents.common.thesis_store import thesis_scope
 from agents.middleware.notification import NotificationMiddleware
 from agents.providers.factory import ModelFactory
+from agents.review.i18n import resolve_language_label
 from agents.review.tool import review_tool
 from agents.tools.markdown import (
     grep,
@@ -22,7 +23,6 @@ from agents.tools.markdown import (
     read_lines,
 )
 from exceptions.exceptions import APIKeyNotFoundError, InvalidAPIKeyError
-from schemas import Language
 
 logger = structlog.get_logger()
 
@@ -36,11 +36,6 @@ if TYPE_CHECKING:
     from db.database import Database
     from schemas.thesis.thesis import ThesisResponse
     from utils import Config
-
-_LANGUAGE_LABEL_MAP = {
-    Language.EN: "English (en)",
-    Language.ZH_TW: "Traditional Chinese (繁體中文)",
-}
 
 
 def _chunk_text(chunk: AIMessageChunk) -> str:
@@ -98,12 +93,8 @@ class Agent:
                     user_id=user_id,
                 )
 
-            language_label = _LANGUAGE_LABEL_MAP.get(
-                user_config.language,
-                _LANGUAGE_LABEL_MAP[Language.ZH_TW],
-            )
+            language_label = resolve_language_label(user_config.language)
 
-            # Get provider config from user settings
             provider_config = user_config.provider_config
             if provider_config is None:
                 msg = "LLM provider not configured. Please set up your provider in settings."
