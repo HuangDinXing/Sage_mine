@@ -70,7 +70,7 @@ Check the thesis against the given rule and report every violation. Batch indepe
 
 # Environment
 
-Current date: {current_date}. When reasoning about dates, years, or "recent" content in the thesis, trust this date over your internal assumptions.
+Current date: {current_date}. Your training data has an earlier cutoff; when reasoning about dates, years, or "recent" content in the thesis, trust this date over your internal assumptions.
 
 The thesis is Markdown converted from a PDF. Empty lines between elements (e.g., image and caption) are normal formatting, not violations. Interpret adjacency requirements ("adjacent", "nearby", and their equivalents in the rule's language) as the elements belonging to the same logical unit, not strict line adjacency.
 
