@@ -43,6 +43,8 @@ from agents.review.prompts import (
     TASK_SYSTEM_PROMPT,
     TASK_TOOL_DESCRIPTION,
     TEXT_AGENT_DESC,
+    TODO_SYSTEM_PROMPT,
+    TODO_TOOL_DESCRIPTION,
 )
 from agents.tools.image.assess_image_quality import assess_image_quality
 from agents.tools.image.check_image import check_image
@@ -210,7 +212,15 @@ def _lead_middleware(
     subagents: list[CompiledSubAgent],
     reviewer_tools: list[BaseTool],
 ) -> list[AgentMiddleware[Any, Any]]:
-    middleware: list[AgentMiddleware[Any, Any]] = [TodoListMiddleware()]
+    # Custom prompts: the upstream defaults force the final answer into the
+    # turn AFTER the last write_todos, which burns two full-context model
+    # calls on todo bookkeeping at the end of a run.
+    middleware: list[AgentMiddleware[Any, Any]] = [
+        TodoListMiddleware(
+            system_prompt=TODO_SYSTEM_PROMPT,
+            tool_description=TODO_TOOL_DESCRIPTION,
+        )
+    ]
     if subagents:
         middleware.append(
             SubAgentMiddleware(

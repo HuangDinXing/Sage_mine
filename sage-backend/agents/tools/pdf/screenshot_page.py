@@ -16,6 +16,8 @@ from ._pdf import get_thesis_pdf_path
 SCREENSHOT_PAGE_DESC = """\
 Renders one PDF page as an image you can inspect directly. Use it for visual and spatial judgments: alignment, centering, element placement, whitespace, and content cut off at page boundaries. Do NOT use it to determine font names, font sizes, or line spacing — `read_page_layout` has the exact values.
 
+Shortlist the pages first (`search_pdf_text`, `get_page_geometry`); never sweep the document page by page. Screenshots are expensive: each one stays in the conversation and is re-sent on every later turn.
+
 Set annotate=true to overlay numbered red boxes on the text blocks; the numbers match the b-indices returned by `read_page_layout`, so cite them when reporting visual findings.\
 """
 
