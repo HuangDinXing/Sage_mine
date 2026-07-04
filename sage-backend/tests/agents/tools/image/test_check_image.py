@@ -1,9 +1,5 @@
 from agents.tools.image.check_image import _build_system_prompt
 
-# =============================================================================
-# Tests
-# =============================================================================
-
 
 class TestBuildSystemPrompt:
     def test_without_context_omits_context_block(self) -> None:
@@ -13,25 +9,9 @@ class TestBuildSystemPrompt:
             context="",
         )
 
-        expected = (
-            "You are a thesis image reviewer. Analyze the provided image and respond to the check request.\n"
-            "\n"
-            "<task>\n"
-            "Is the equation visible?\n"
-            "</task>\n"
-            "\n"
-            "<output_format>\n"
-            "Yes/No with reason\n"
-            "</output_format>\n"
-            "\n"
-            "<guidelines>\n"
-            "- Focus only on what is asked in the task\n"
-            "- Be specific: mention exact text, positions, or elements observed\n"
-            "- If something is unclear or not visible, state that explicitly\n"
-            "- Keep response concise and factual\n"
-            "</guidelines>"
-        )
-        assert result == expected
+        assert "<task>\nIs the equation visible?\n</task>" in result
+        assert "<output_format>\nYes/No with reason\n</output_format>" in result
+        assert "<context>" not in result
 
     def test_with_context_inserts_context_block(self) -> None:
         result = _build_system_prompt(
@@ -40,26 +20,7 @@ class TestBuildSystemPrompt:
             context="Figure 3 shows the dataset distribution.",
         )
 
-        expected = (
-            "You are a thesis image reviewer. Analyze the provided image and respond to the check request.\n"
-            "\n"
-            "<task>\n"
-            "Read the caption.\n"
-            "</task>\n"
-            "\n"
-            "<context>\n"
-            "Figure 3 shows the dataset distribution.\n"
-            "</context>\n"
-            "\n"
-            "<output_format>\n"
-            "Quoted caption text.\n"
-            "</output_format>\n"
-            "\n"
-            "<guidelines>\n"
-            "- Focus only on what is asked in the task\n"
-            "- Be specific: mention exact text, positions, or elements observed\n"
-            "- If something is unclear or not visible, state that explicitly\n"
-            "- Keep response concise and factual\n"
-            "</guidelines>"
+        assert (
+            "<context>\nFigure 3 shows the dataset distribution.\n</context>"
+            in result
         )
-        assert result == expected

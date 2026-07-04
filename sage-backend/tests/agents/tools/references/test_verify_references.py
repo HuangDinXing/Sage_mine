@@ -19,10 +19,6 @@ from agents.tools.references.verify_references import (
     verify_references,
 )
 
-# =============================================================================
-# Test Constants
-# =============================================================================
-
 VERIFIED_REF: dict[str, Any] = {"status": "verified", "title": "A Fine Paper"}
 UNVERIFIED_REF: dict[str, Any] = {"status": "unverified", "title": "Ghost Paper"}
 ERROR_REF: dict[str, Any] = {
@@ -40,11 +36,6 @@ FULL_ENTRY = ReferenceEntry(
     arxiv_id="1706.03762",
     url="https://arxiv.org/abs/1706.03762",
 )
-
-
-# =============================================================================
-# Tests
-# =============================================================================
 
 
 class TestBuildBibtex:
