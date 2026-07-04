@@ -27,6 +27,7 @@ from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.common.error_boundary import RunnableErrorBoundary
+from agents.middleware.summarization import NotifyingSummarizationMiddleware
 from agents.middleware.tool_dedup import DedupToolCallsMiddleware
 from agents.providers.factory import ModelFactory
 from agents.providers.model_retry import (
@@ -230,19 +231,24 @@ def _lead_middleware(
                 task_description=TASK_TOOL_DESCRIPTION,
             ),
         )
+    # Lead-only: dedup assumes a conversation that persists across the
+    # run; subagents start fresh per dispatch and must not dedup.
+    dedup = DedupToolCallsMiddleware(
+        tool_names=[t.name for t in reviewer_tools],
+    )
     middleware += [
-        SummarizationMiddleware(
+        NotifyingSummarizationMiddleware(
             model=sub_agent_model,
             trigger=("tokens", 150000),
             keep=("messages", 6),
             trim_tokens_to_summarize=None,
+            # Dedup's pointer messages assume the original result is still
+            # in the conversation; a summary replaces those messages, so
+            # the seen-set resets and re-fetches run for real again.
+            on_summarize=dedup.clear,
         ),
         PatchToolCallsMiddleware(),
-        # Lead-only: dedup assumes a conversation that persists across the
-        # run; subagents start fresh per dispatch and must not dedup.
-        DedupToolCallsMiddleware(
-            tool_names=[t.name for t in reviewer_tools],
-        ),
+        dedup,
         # Innermost pair: only the failed model call is retried, not the
         # outer middleware. Rate-limit retry wraps the transient retry so a
         # 429 waits out the quota window while each attempt keeps its own

@@ -8,7 +8,14 @@ context. Return a short pointer message instead of re-executing.
 Only attach this to an agent whose conversation persists across the calls
 being deduplicated (e.g. the lead reviewer). Subagents spawned per dispatch
 start fresh and have never seen the earlier result, so a pointer message
-would dangle.
+would dangle. Summarization breaks the same assumption mid-run — once older
+tool results are replaced by a summary, the pointer has nothing to point at —
+so the owner must call `clear()` whenever a summary replaces messages.
+
+Error results are not deduplicated: the project's tools swallow exceptions
+and return "Error: ..." strings, so without inspecting the result a transient
+failure (service still starting, file briefly locked) would be cached as the
+permanent answer for those arguments.
 """
 
 from __future__ import annotations
@@ -31,6 +38,18 @@ _DUPLICATE_TEMPLATE = (
     "different data, change the arguments."
 )
 
+# All project tools render failures as strings with this prefix.
+_ERROR_PREFIX = "Error:"
+
+
+def _is_error_result(result: ToolMessage | Command[Any]) -> bool:
+    if not isinstance(result, ToolMessage):
+        return False
+    if result.status == "error":
+        return True
+    content = result.content
+    return isinstance(content, str) and content.startswith(_ERROR_PREFIX)
+
 
 class DedupToolCallsMiddleware(AgentMiddleware):
     """Deduplicate identical calls to the given read-only tools within one run.
@@ -43,6 +62,15 @@ class DedupToolCallsMiddleware(AgentMiddleware):
         super().__init__()
         self._tool_names = frozenset(tool_names)
         self._seen: set[str] = set()
+
+    def clear(self) -> None:
+        """Forget all seen calls.
+
+        Call this when earlier tool results leave the conversation (e.g.
+        summarization replaced them): the pointer message would otherwise
+        reference a result the agent can no longer see.
+        """
+        self._seen.clear()
 
     def _duplicate_key(self, request: ToolCallRequest) -> str | None:
         name = request.tool_call.get("name", "")
@@ -78,10 +106,13 @@ class DedupToolCallsMiddleware(AgentMiddleware):
         # are short-circuited too (the check-and-add is not interleaved).
         self._seen.add(key)
         try:
-            return handler(request)
+            result = handler(request)
         except Exception:
             self._seen.discard(key)
             raise
+        if _is_error_result(result):
+            self._seen.discard(key)
+        return result
 
     async def awrap_tool_call(
         self,
@@ -96,7 +127,10 @@ class DedupToolCallsMiddleware(AgentMiddleware):
 
         self._seen.add(key)
         try:
-            return await handler(request)
+            result = await handler(request)
         except Exception:
             self._seen.discard(key)
             raise
+        if _is_error_result(result):
+            self._seen.discard(key)
+        return result
