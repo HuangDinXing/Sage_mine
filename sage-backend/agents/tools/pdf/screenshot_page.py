@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
+from schemas.provider.provider import LLMProvider
 
 from ._layout import parse_text_blocks
 from ._pdf import get_thesis_pdf_path
@@ -22,9 +23,22 @@ Set annotate=true to overlay numbered red boxes on the text blocks; the numbers 
 """
 
 _DPI = 200
-# Vision APIs downscale images past ~1568px on the long edge; rendering
-# beyond that ships pixels the model never receives.
-_MAX_EDGE_PX = 1568
+# Long-edge render ceilings per provider — past these the vision API throws
+# the extra pixels away (or bills them), so rendering higher ships detail the
+# model never receives:
+# - Google: Gemini splits images into 768px tiles and an A4-ratio page always
+#   maps to a 2x3 grid (tile count depends only on aspect ratio), so 3*768 is
+#   the delivered ceiling. Rendering up to it costs the same 6 tiles as a
+#   smaller image that would be upscaled inside them — free detail.
+# - OpenAI: tile models (gpt-4o/4.1) downscale the short side to 768; patch
+#   models cap near 1.57MP (mini tiers) which is about this size for A4, and
+#   bigger renders bill extra patches on the large gpt-5 tiers.
+# - Ollama: local models (560px tiles / dynamic resolution) gain little past
+#   this, and larger renders only grow VRAM use.
+_MAX_EDGE_PX_BY_PROVIDER: dict[LLMProvider | None, int] = {
+    LLMProvider.GOOGLE: 2304,
+}
+_MAX_EDGE_PX_DEFAULT = 1568
 _BOX_COLOR = (1.0, 0.0, 0.0)
 _BOX_WIDTH = 0.7
 _LABEL_FONT_SIZE = 8.0
@@ -56,6 +70,7 @@ def _screenshot_page_impl(
     page_number: int,
     *,
     annotate: bool,
+    max_edge_px: int,
 ) -> str:
     """Render the page to a base64 PNG data URL, or return an error string."""
     with pymupdf.open(pdf_path) as doc:
@@ -88,7 +103,7 @@ def _screenshot_page_impl(
                 )
 
         max_edge_pt = max(page.rect.width, page.rect.height)
-        zoom = min(_DPI / 72, _MAX_EDGE_PX / max_edge_pt)
+        zoom = min(_DPI / 72, max_edge_px / max_edge_pt)
         png_bytes = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).tobytes("png")
         base64_data = base64.b64encode(png_bytes).decode("utf-8")
         return f"data:image/png;base64,{base64_data}"
@@ -106,11 +121,16 @@ async def screenshot_page(
         thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
         pdf_path = get_thesis_pdf_path(thesis)
 
+        provider_config = runtime.context.user_config.provider_config
+        provider = provider_config.provider if provider_config else None
+        max_edge_px = _MAX_EDGE_PX_BY_PROVIDER.get(provider, _MAX_EDGE_PX_DEFAULT)
+
         result = await asyncio.to_thread(
             _screenshot_page_impl,
             pdf_path,
             page,
             annotate=annotate,
+            max_edge_px=max_edge_px,
         )
     except Exception as e:
         return _LOAD_FAILED_TMPL.format(error=e)
