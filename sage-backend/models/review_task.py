@@ -32,6 +32,8 @@ class ReviewTask(Base):
     )  # pending, processing, completed, failed
     result: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Token usage + estimated cost, shaped as schemas.review_task.ReviewUsage.
+    usage: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utcnow,

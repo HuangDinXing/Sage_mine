@@ -8,8 +8,10 @@ from .review_task import (
     ReviewTaskStatus,
     ReviewTaskUpdateData,
 )
+from .usage import ModelUsage, ReviewUsage, merge_review_usage
 
 __all__ = [
+    "ModelUsage",
     "ReviewIssue",
     "ReviewIssueLLM",
     "ReviewTask",
@@ -17,4 +19,6 @@ __all__ = [
     "ReviewTaskResult",
     "ReviewTaskStatus",
     "ReviewTaskUpdateData",
+    "ReviewUsage",
+    "merge_review_usage",
 ]

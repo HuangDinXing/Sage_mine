@@ -1,7 +1,11 @@
 import httpx
 from google.genai.errors import ClientError, ServerError
 
-from agents.common.model_retry import is_transient_provider_error
+from agents.common.model_retry import (
+    create_model_retry_middleware,
+    create_rate_limit_retry_middleware,
+    is_transient_provider_error,
+)
 from agents.common.providers.rate_limiting import is_rate_limit_error
 
 _DEADLINE_JSON = {"error": {"message": "Deadline expired", "status": "DEADLINE_EXCEEDED"}}
@@ -61,3 +65,11 @@ class TestRetryPolicySplit:
         wrapper.__cause__ = ClientError(_HTTP_RATE_LIMIT, _RATE_LIMIT_JSON)
 
         assert is_rate_limit_error(wrapper)
+
+    def test_middlewares_have_distinct_names(self) -> None:
+        # create_agent rejects middleware lists with duplicate names; both
+        # retry middlewares must therefore not share the class-derived name.
+        transient = create_model_retry_middleware()
+        rate_limit = create_rate_limit_retry_middleware()
+
+        assert transient.name != rate_limit.name

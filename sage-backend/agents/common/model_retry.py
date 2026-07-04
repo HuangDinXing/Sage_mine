@@ -16,6 +16,7 @@ intact. Two policies with different meanings:
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import httpx
@@ -85,6 +86,19 @@ def create_model_retry_middleware() -> ModelRetryMiddleware:
     )
 
 
+@lru_cache(maxsize=1)
+def _rate_limit_retry_middleware_class() -> type[ModelRetryMiddleware]:
+    from langchain.agents.middleware import ModelRetryMiddleware  # noqa: PLC0415
+
+    class RateLimitRetryMiddleware(ModelRetryMiddleware):
+        """Subclass purely for its distinct middleware `name`: create_agent
+        rejects duplicate names, and the agent already carries a
+        ModelRetryMiddleware instance for transient errors.
+        """
+
+    return RateLimitRetryMiddleware
+
+
 def create_rate_limit_retry_middleware() -> ModelRetryMiddleware:
     """Rate-limit retries: wait out the quota window instead of failing.
 
@@ -92,9 +106,7 @@ def create_rate_limit_retry_middleware() -> ModelRetryMiddleware:
     outlast per-minute quota windows while staying inside the rule
     timeout, which cancels the wait if the quota never frees up.
     """
-    from langchain.agents.middleware import ModelRetryMiddleware  # noqa: PLC0415
-
-    return ModelRetryMiddleware(
+    return _rate_limit_retry_middleware_class()(
         max_retries=12,
         retry_on=is_rate_limit_error,
         on_failure="error",

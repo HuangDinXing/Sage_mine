@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from schemas.review_task.review_issue import ReviewIssue
+from schemas.review_task.usage import ReviewUsage
 
 
 class ReviewTaskStatus(str, Enum):
@@ -44,6 +45,7 @@ class ReviewTask(BaseModel):
     status: ReviewTaskStatus = Field(default=ReviewTaskStatus.PENDING)
     result: list[ReviewIssue] | None = None
     error_message: str | None = None
+    usage: ReviewUsage | None = None
 
     @field_validator("result", mode="before")
     @classmethod

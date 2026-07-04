@@ -263,7 +263,11 @@ const ResultsSection = () => {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="space-y-6 lg:col-span-2">
-        <StatisticsCards stats={stats} onCardClick={handleCardClick} />
+        <StatisticsCards
+          stats={stats}
+          usage={analysisResult?.usage ?? null}
+          onCardClick={handleCardClick}
+        />
         <InteractiveBarChart
           data={chartData}
           selectedTypes={filterState.selectedRuleTypes}

@@ -1,4 +1,4 @@
-import { AlertCircle, BarChart3, Calculator, TrendingUp } from "lucide-react"
+import { AlertCircle, BarChart3, Calculator, Coins, TrendingUp } from "lucide-react"
 import { useTranslations } from "next-intl"
 import {
   Bar,
@@ -13,7 +13,7 @@ import {
 
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import type { ChartDataItem, ReviewStats } from "@/types/review"
+import type { ChartDataItem, ReviewStats, ReviewUsage } from "@/types/review"
 
 const CHART_COLORS = [
   "hsl(var(--chart-1))",
@@ -61,12 +61,51 @@ const CustomTooltip = ({ active, payload }: CustomTooltipProps) => {
   return null
 }
 
+// Sub-cent costs need more precision to not render as $0.00.
+const COST_DECIMALS = 2
+const COST_DECIMALS_PRECISE = 4
+
+const formatCost = (cost: number): string =>
+  `$${cost.toFixed(cost >= 1 ? COST_DECIMALS : COST_DECIMALS_PRECISE)}`
+
+const CostCard = ({ usage }: { usage: ReviewUsage }) => {
+  const t = useTranslations("review")
+  return (
+    <Card className="transition-transform hover:scale-105 sm:col-span-2">
+      <CardHeader className="pb-3">
+        <CardDescription className="flex items-center gap-2">
+          <Coins className="h-4 w-4" />
+          {t("reviewCost")}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="text-3xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+          {usage.total_cost_usd != null ? formatCost(usage.total_cost_usd) : "—"}
+          {usage.total_cost_usd != null ? (
+            <span className="ml-1.5 text-sm font-medium text-muted-foreground">USD</span>
+          ) : null}
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t("costTokens", {
+            input: usage.input_tokens.toLocaleString(),
+            output: usage.output_tokens.toLocaleString(),
+          })}
+        </p>
+        {usage.total_cost_usd == null ? (
+          <p className="mt-1 text-xs text-muted-foreground">{t("costUnknown")}</p>
+        ) : null}
+      </CardContent>
+    </Card>
+  )
+}
+
 export interface StatisticsCardsProps {
   stats: ReviewStats
+  usage?: ReviewUsage | null
   onCardClick: (action: string) => void
 }
 
-export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) => {
+export const StatisticsCards = ({ stats, usage, onCardClick }: StatisticsCardsProps) => {
   const t = useTranslations("review")
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -134,6 +173,8 @@ export const StatisticsCards = ({ stats, onCardClick }: StatisticsCardsProps) =>
           <div className="text-3xl font-bold">{stats.averagePerType}</div>
         </CardContent>
       </Card>
+
+      {usage != null ? <CostCard usage={usage} /> : null}
     </div>
   )
 }

@@ -539,7 +539,10 @@
     "avgPerType": "Avg. per Type",
     "topTenDistribution": "Top 10 Issue Type Distribution",
     "chartClickHint": "Click on bars to filter by issue type",
-    "chartTooltipCount": "Count: <strong>{value}</strong>"
+    "chartTooltipCount": "Count: <strong>{value}</strong>",
+    "reviewCost": "Review Cost",
+    "costTokens": "{input} input · {output} output tokens",
+    "costUnknown": "Pricing unknown for this model"
   },
   "errors": {
     "somethingWentWrong": "Something went wrong!",

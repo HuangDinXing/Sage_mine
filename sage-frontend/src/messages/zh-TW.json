@@ -539,7 +539,10 @@
     "avgPerType": "平均每類型",
     "topTenDistribution": "前十大問題類型分布",
     "chartClickHint": "點擊長條即可依問題類型篩選",
-    "chartTooltipCount": "數量：<strong>{value}</strong>"
+    "chartTooltipCount": "數量：<strong>{value}</strong>",
+    "reviewCost": "審查花費",
+    "costTokens": "輸入 {input} · 輸出 {output} tokens",
+    "costUnknown": "此模型無定價資料"
   },
   "errors": {
     "somethingWentWrong": "發生錯誤！",

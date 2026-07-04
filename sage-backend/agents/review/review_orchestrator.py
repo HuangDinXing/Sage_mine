@@ -4,6 +4,7 @@ from typing import Annotated, Any, TypedDict
 from uuid import UUID
 
 import structlog
+from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langgraph.channels.delta import DeltaChannel
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -210,13 +211,19 @@ class ReviewOrchestrator:
         user_config: UserConfigResponse,
         task_id: UUID,
         on_partial: OnPartialFn,
+        usage_callback: UsageMetadataCallbackHandler | None = None,
     ) -> list[ReviewIssue]:
         """Run the review graph, emitting per-rule results as they complete.
 
         `on_partial` is awaited after every `check_rule` node finishes with
-        that rule's freshly produced issues. Use it to persist incrementally
-        so stop/pause/recover have an up-to-date partial available immediately,
-        without mining LangGraph internals.
+        that rule's freshly produced issues (an empty list when the rule
+        found nothing). Use it to persist incrementally so stop/pause/recover
+        have an up-to-date partial available immediately, without mining
+        LangGraph internals.
+
+        `usage_callback` is threaded to every model call in the run (rules,
+        subagents, summarization) and accumulates `usage_metadata` per model.
+        The caller owns it, so totals survive cancellation of this coroutine.
 
         Returns the full aggregated `result` list from the final graph state
         (which includes results from earlier supersteps when resuming).
@@ -253,6 +260,7 @@ class ReviewOrchestrator:
 
         config: dict[str, Any] = {
             "configurable": {"thread_id": str(task_id)},
+            "callbacks": [usage_callback] if usage_callback else [],
             "max_concurrency": self.__config.review_max_concurrency,
             "run_name": f"Review: {title_label}",
             "tags": [f"thesis:{title_label}"],
@@ -279,8 +287,10 @@ class ReviewOrchestrator:
                 if not isinstance(node_update, dict):
                     continue
                 rule_issues = node_update.get("result")
-                if not isinstance(rule_issues, list) or not rule_issues:
+                if not isinstance(rule_issues, list):
                     continue
+                # Empty lists are emitted too: a clean rule still needs its
+                # token usage flushed to the task row.
                 await on_partial(rule_issues)
 
             final_state = await self.__workflow.aget_state(thread_config)  # type: ignore[arg-type]
