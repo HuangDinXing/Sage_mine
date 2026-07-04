@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, Literal
 import structlog
 from langchain_core.callbacks import UsageMetadataCallbackHandler
 
-from agents.common.providers.pricing import summarize_usage
+from agents.providers.pricing import summarize_usage
 from core.uow import UnitOfWork
 from schemas import ReviewerMode, ThesisResponse
 from schemas.review_task import (

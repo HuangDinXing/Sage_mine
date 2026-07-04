@@ -5,7 +5,7 @@ from typing import Annotated
 from dependency_injector.wiring import Provide, inject
 from fastapi import Depends
 
-from agents.agent import Agent
+from agents.chat.agent import Agent
 from agents.common.checkpoint_manager import CheckpointManager
 from core.containers import ApplicationContainer
 from dependencies.uow import UoW

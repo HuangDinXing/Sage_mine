@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 from langchain_core.language_models.chat_models import BaseChatModel
 
-from agents.common.providers.settings import ChatModelSettings
+from agents.providers.settings import ChatModelSettings
 
 
 class BaseChatProvider(ABC):

@@ -1,7 +1,7 @@
 from langchain_openai import ChatOpenAI
 
-from agents.common.providers.openai import OpenAIChatProvider
-from agents.common.providers.settings import ChatModelSettings
+from agents.providers.openai import OpenAIChatProvider
+from agents.providers.settings import ChatModelSettings
 
 _SYSTEM_MAX_OUTPUT_TOKENS = 65536
 _GPT_41_MAX_OUTPUT_TOKENS = 32768

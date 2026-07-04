@@ -7,9 +7,9 @@ import structlog
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
-from agents.common.providers.factory import ModelFactory
 from agents.parser.prompts import CLASSIFICATION_SYSTEM_PROMPT
 from agents.parser.schemas import SectionClassification, SectionTag
+from agents.providers.factory import ModelFactory
 from schemas.provider.provider import ProviderConfig
 
 logger = structlog.get_logger()

@@ -1,4 +1,4 @@
-from agents.common.providers.capabilities import is_denylisted, resolve_capabilities
+from agents.providers.capabilities import is_denylisted, resolve_capabilities
 from schemas.provider.provider import LLMProvider
 
 _GPT_4O_MAX_OUTPUT_TOKENS = 16384

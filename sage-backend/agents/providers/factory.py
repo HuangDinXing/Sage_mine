@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING, ClassVar, Literal, assert_never
 
 from pydantic import BaseModel
 
-from agents.common.providers.google import GoogleChatProvider
-from agents.common.providers.openai import OpenAIChatProvider
-from agents.common.providers.rate_limiting import (
+from agents.providers.google import GoogleChatProvider
+from agents.providers.openai import OpenAIChatProvider
+from agents.providers.rate_limiting import (
     AdaptiveRateLimiter,
     RateLimitFeedbackHandler,
 )
-from agents.common.providers.settings import ChatModelSettings, ReasoningLevel
+from agents.providers.settings import ChatModelSettings, ReasoningLevel
 from schemas.provider.provider import (
     GoogleProviderConfig,
     LLMProvider,
@@ -25,13 +25,13 @@ from schemas.provider.provider import (
 if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
 
-    from agents.common.providers.base import BaseChatProvider
-    from agents.common.providers.ollama import OllamaChatProvider
+    from agents.providers.base import BaseChatProvider
+    from agents.providers.ollama import OllamaChatProvider
     from utils.config import Config
 
 
 def _get_ollama_chat_provider() -> type[OllamaChatProvider]:
-    from agents.common.providers.ollama import OllamaChatProvider  # noqa: PLC0415
+    from agents.providers.ollama import OllamaChatProvider  # noqa: PLC0415
 
     return OllamaChatProvider
 

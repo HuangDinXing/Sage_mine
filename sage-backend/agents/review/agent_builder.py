@@ -27,12 +27,12 @@ from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
 from agents.common.error_boundary import RunnableErrorBoundary
-from agents.common.model_retry import (
+from agents.middleware.tool_dedup import DedupToolCallsMiddleware
+from agents.providers.factory import ModelFactory
+from agents.providers.model_retry import (
     create_model_retry_middleware,
     create_rate_limit_retry_middleware,
 )
-from agents.common.providers.factory import ModelFactory
-from agents.common.tool_dedup import DedupToolCallsMiddleware
 from agents.review.i18n import resolve_language_label
 from agents.review.prompts import (
     IMAGE_AGENT_DESC,

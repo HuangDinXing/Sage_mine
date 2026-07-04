@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from agents.agent import Agent
+from agents.chat.agent import Agent
 from agents.common.checkpoint_manager import CheckpointManager
 from agents.common.notification import STREAM_END, Notification, StreamEvent
 from core.containers import ApplicationContainer

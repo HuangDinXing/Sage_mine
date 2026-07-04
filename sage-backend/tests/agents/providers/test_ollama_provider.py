@@ -3,11 +3,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 from langchain_ollama import ChatOllama
 
-from agents.common.providers.ollama import (
+from agents.providers.ollama import (
     OllamaChatProvider,
     _fetch_model_capabilities,
 )
-from agents.common.providers.settings import ChatModelSettings
+from agents.providers.settings import ChatModelSettings
 
 _ENDPOINT = "http://localhost:11434"
 _NUM_CTX = 32768

@@ -4,9 +4,9 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
-from agents.common.providers.base import BaseChatProvider
-from agents.common.providers.capabilities import is_denylisted, resolve_capabilities
-from agents.common.providers.settings import ChatModelSettings
+from agents.providers.base import BaseChatProvider
+from agents.providers.capabilities import is_denylisted, resolve_capabilities
+from agents.providers.settings import ChatModelSettings
 from exceptions.exceptions import AppError, InvalidAPIKeyError
 from schemas.provider.provider import LLMProvider, ModelInfo, ModelType
 

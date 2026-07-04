@@ -1,12 +1,12 @@
 import httpx
 from google.genai.errors import ClientError, ServerError
 
-from agents.common.model_retry import (
+from agents.providers.model_retry import (
     create_model_retry_middleware,
     create_rate_limit_retry_middleware,
     is_transient_provider_error,
 )
-from agents.common.providers.rate_limiting import is_rate_limit_error
+from agents.providers.rate_limiting import is_rate_limit_error
 
 _DEADLINE_JSON = {"error": {"message": "Deadline expired", "status": "DEADLINE_EXCEEDED"}}
 _RATE_LIMIT_JSON = {"error": {"message": "Quota exceeded", "status": "RESOURCE_EXHAUSTED"}}

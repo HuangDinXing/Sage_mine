@@ -9,7 +9,6 @@ from langgraph.runtime import Runtime
 from langgraph.types import Send
 from langsmith import traceable
 
-from agents.common.providers.factory import ModelFactory
 from agents.parser.exceptions import ThesisParsingError
 from agents.parser.prompts import (
     FULL_EXTRACTION_SYSTEM_PROMPT,
@@ -27,6 +26,7 @@ from agents.parser.section_classifier import (
     split_sections,
 )
 from agents.parser.state import ParseNodeState, ParserContext, SectionParseState
+from agents.providers.factory import ModelFactory
 from schemas.provider.provider import ProviderConfig
 from schemas.thesis.thesis import Thesis
 

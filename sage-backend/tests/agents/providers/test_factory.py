@@ -6,8 +6,8 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_ollama import ChatOllama
 from langchain_openai import ChatOpenAI
 
-from agents.common.providers.factory import ModelFactory
-from agents.common.providers.rate_limiting import RateLimitFeedbackHandler
+from agents.providers.factory import ModelFactory
+from agents.providers.rate_limiting import RateLimitFeedbackHandler
 from schemas.provider.provider import (
     GoogleProviderConfig,
     OllamaProviderConfig,

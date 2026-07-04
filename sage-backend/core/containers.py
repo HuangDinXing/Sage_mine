@@ -8,14 +8,14 @@ from dependency_injector import containers, providers
 if TYPE_CHECKING:
     from langchain_classic.storage import InMemoryStore
 
-    from agents.agent import Agent
+    from agents.chat.agent import Agent
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.common.notification import Notification
     from agents.parser.thesis_parser import ThesisParser
-    from agents.review.liang_adapted_baseline_reviewer import (
+    from agents.review.baselines.liang_adapted_baseline_reviewer import (
         LiangAdaptedBaselineReviewer,
     )
-    from agents.review.pure_llm_reviewer import PureLLMReviewer
+    from agents.review.baselines.pure_llm_reviewer import PureLLMReviewer
     from agents.review.review_orchestrator import ReviewOrchestrator
     from agents.review.review_task_runner import ReviewTaskRunner
     from agents.review.reviewer import Reviewer
@@ -147,7 +147,7 @@ class ApplicationContainer(containers.DeclarativeContainer):
         "langgraph.store.memory.InMemoryStore",
     )
     agent: providers.Singleton[Agent] = providers.Singleton(
-        "agents.agent.Agent",
+        "agents.chat.agent.Agent",
         model_name=medium_model_name,
         checkpoint_manager=checkpoint_manager,
         notification=notification,
@@ -180,12 +180,12 @@ class ApplicationContainer(containers.DeclarativeContainer):
     # Baseline reviewers kept for offline experiments; no longer wired into the
     # review run (ReviewTaskRunner only launches the agent orchestrator).
     pure_llm_reviewer: providers.Factory[PureLLMReviewer] = providers.Factory(
-        "agents.review.pure_llm_reviewer.PureLLMReviewer",
+        "agents.review.baselines.pure_llm_reviewer.PureLLMReviewer",
         config=config,
     )
     liang_adapted_baseline_reviewer: providers.Factory[LiangAdaptedBaselineReviewer] = (
         providers.Factory(
-            "agents.review.liang_adapted_baseline_reviewer.LiangAdaptedBaselineReviewer",
+            "agents.review.baselines.liang_adapted_baseline_reviewer.LiangAdaptedBaselineReviewer",
             config=config,
         )
     )

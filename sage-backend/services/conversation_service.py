@@ -4,7 +4,7 @@ import structlog
 from fastapi import HTTPException
 from langchain_core.messages import AnyMessage, SystemMessage
 
-from agents.agent import Agent
+from agents.chat.agent import Agent
 from agents.common.agent_utils import is_tool_call_message
 from agents.common.checkpoint_manager import CheckpointManager
 from core.uow import UnitOfWork

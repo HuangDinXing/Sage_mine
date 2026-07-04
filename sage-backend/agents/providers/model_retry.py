@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from agents.common.providers.rate_limiting import is_rate_limit_error
+from agents.providers.rate_limiting import is_rate_limit_error
 
 if TYPE_CHECKING:
     from langchain.agents.middleware import ModelRetryMiddleware

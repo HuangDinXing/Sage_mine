@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import structlog
 
-from agents.common.providers.factory import ModelFactory
+from agents.providers.factory import ModelFactory
 from core.containers import ApplicationContainer
 from core.uow import UnitOfWork
 from exceptions.exceptions import DatabaseMigrationError

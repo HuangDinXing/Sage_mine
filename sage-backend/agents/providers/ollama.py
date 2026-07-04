@@ -6,8 +6,8 @@ from dependency_injector.wiring import Provide, inject
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_ollama import ChatOllama
 
-from agents.common.providers.base import BaseChatProvider
-from agents.common.providers.settings import ChatModelSettings
+from agents.providers.base import BaseChatProvider
+from agents.providers.settings import ChatModelSettings
 from core.containers import ApplicationContainer
 from exceptions.exceptions import AppError
 from schemas.provider.provider import ModelCapabilities, ModelInfo, ModelType

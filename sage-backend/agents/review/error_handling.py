@@ -3,7 +3,7 @@ from uuid import UUID
 import structlog
 from langgraph.errors import GraphRecursionError
 
-from agents.common.model_retry import (
+from agents.providers.model_retry import (
     is_transient_provider_error,
     provider_status_code,
 )

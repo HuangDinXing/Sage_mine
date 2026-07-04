@@ -4,8 +4,8 @@ from langchain_core.output_parsers import StrOutputParser
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.providers.capabilities import resolve_capabilities
-from agents.common.providers.factory import ModelFactory
+from agents.providers.capabilities import resolve_capabilities
+from agents.providers.factory import ModelFactory
 
 from ._loader import get_image_base64
 

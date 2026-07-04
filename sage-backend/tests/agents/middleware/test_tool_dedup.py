@@ -4,7 +4,7 @@ import pytest
 from langchain.agents.middleware.types import ToolCallRequest
 from langchain_core.messages import ToolMessage
 
-from agents.common.tool_dedup import DedupToolCallsMiddleware
+from agents.middleware.tool_dedup import DedupToolCallsMiddleware
 
 _REAL_RESULT = "real result"
 

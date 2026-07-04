@@ -3,7 +3,7 @@ from uuid import uuid4
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, LLMResult
 
-from agents.common.providers.rate_limiting import (
+from agents.providers.rate_limiting import (
     AdaptiveRateLimiter,
     RateLimitFeedbackHandler,
     is_rate_limit_error,

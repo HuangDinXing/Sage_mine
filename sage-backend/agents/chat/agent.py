@@ -7,11 +7,11 @@ from langchain.agents import create_agent
 from langchain.agents.middleware.summarization import SummarizationMiddleware
 from langchain_core.messages import AIMessageChunk, HumanMessage
 
+from agents.chat.prompts import CHAT_AGENT_SYSTEM_PROMPT
 from agents.common.context import AgentContext
-from agents.common.notification_middleware import NotificationMiddleware
-from agents.common.providers.factory import ModelFactory
 from agents.common.thesis_store import thesis_scope
-from agents.prompts import CHAT_AGENT_SYSTEM_PROMPT
+from agents.middleware.notification import NotificationMiddleware
+from agents.providers.factory import ModelFactory
 from agents.review.tool import review_tool
 from agents.tools.markdown import (
     grep,
