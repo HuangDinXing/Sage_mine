@@ -336,8 +336,11 @@ class ReviewOrchestrator:
             )
             return []
 
+        # "review_completed" (with usage totals) is the runner's terminal
+        # event; this one marks the graph run itself, which the chat
+        # review_tool also drives without a runner.
         logger.info(
-            "review_completed",
+            "review_graph_completed",
             thesis_id=str(thesis.id),
             user_id=str(user_config.user_id),
             issues_found=len(result),
