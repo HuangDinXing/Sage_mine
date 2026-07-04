@@ -8,15 +8,24 @@ from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext  # noqa: TC001
 from agents.common.thesis_store import get_thesis
-from schemas.review_task import ReviewIssue  # noqa: TC001
+from core.uow import UnitOfWork
+from schemas.review_task import ReviewIssue, ReviewTaskStatus
 from schemas.thesis.thesis import ThesisResponse  # noqa: TC001
 from schemas.user.user_config import UserConfigResponse  # noqa: TC001
 
 if TYPE_CHECKING:
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.review.review_orchestrator import ReviewOrchestrator
+    from db.database import Database
 
 from .report import generate_report
+
+_REVIEW_IN_PROGRESS_MSG = (
+    "A full review of this thesis is already running in the background; its "
+    "results will appear in the review panel when it finishes. Do not start "
+    "another review — tell the user one is in progress and to wait for it "
+    "(or stop it first if they want a fresh run)."
+)
 
 REVIEW_TOOL_DESC = """\
 Review the thesis against predefined formatting and content rules.
@@ -52,7 +61,17 @@ async def review(
     user_config: UserConfigResponse,
     review_orchestrator: ReviewOrchestrator = Provide["review_orchestrator"],
     checkpoint_manager: CheckpointManager = Provide["checkpoint_manager"],
+    database: Database = Provide["database"],
 ) -> str:
+    # A background review dispatched over HTTP runs minutes-long and does not
+    # know about this tool; without the guard the same thesis gets reviewed
+    # twice concurrently at double cost. (The reverse direction stays open:
+    # this inline run writes no task row, so an HTTP dispatch cannot see it.)
+    async with database.get_session() as session:
+        task = await UnitOfWork(session).review_tasks.get_by_thesis_id(thesis.id)
+    if task is not None and task.status == ReviewTaskStatus.PROCESSING:
+        return _REVIEW_IN_PROGRESS_MSG
+
     task_id = uuid4()
     try:
 
