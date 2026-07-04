@@ -14,6 +14,7 @@ from core.uow import UnitOfWork
 from schemas import ReviewerMode, ThesisResponse
 from schemas.review_task import (
     ReviewIssue,
+    ReviewProgress,
     ReviewTaskCreateData,
     ReviewTaskResult,
     ReviewTaskStatus,
@@ -62,6 +63,9 @@ class _DispatchPlan:
 @dataclass
 class _RunBuffers:
     agent_issues_so_far: list[ReviewIssue] = field(default_factory=list)
+    # None until the orchestrator reports how many rules will run.
+    rules_total: int | None = None
+    rules_completed: int = 0
 
 
 class ReviewTaskRunner:
@@ -130,6 +134,7 @@ class ReviewTaskRunner:
             }
             if plan.reset_usage:
                 update_values["usage"] = None
+                update_values["progress"] = None
             await uow.review_tasks.update(ReviewTaskUpdateData(**update_values))
 
         if plan.clear_checkpoint:
@@ -309,9 +314,12 @@ class ReviewTaskRunner:
         )
         source = _resolve_source(user_config)
 
-        # Usage baseline: a resumed run adds to what previous runs consumed
-        # (dispatch cleared the row's usage on fresh starts).
-        usage_baseline = await self._read_usage(thesis_id)
+        # Usage/progress baselines: a resumed run adds to what previous runs
+        # consumed (dispatch cleared both columns on fresh starts).
+        usage_baseline, progress_baseline = await self._read_baselines(thesis_id)
+        if progress_baseline is not None:
+            buffers.rules_total = progress_baseline.rules_total
+            buffers.rules_completed = progress_baseline.rules_completed
         usage_handler = UsageMetadataCallbackHandler()
         provider_config = user_config.provider_config
         provider = provider_config.provider if provider_config else None
@@ -322,13 +330,36 @@ class ReviewTaskRunner:
                 summarize_usage(provider, usage_handler.usage_metadata),
             )
 
+        def current_progress() -> ReviewProgress | EllipsisType:
+            """`...` (leave the column untouched) until the total is known.
+
+            Clamped: a resume can re-run a rule whose completion was already
+            counted before the pause landed in the checkpoint.
+            """
+            if buffers.rules_total is None:
+                return ...
+            return ReviewProgress(
+                rules_total=buffers.rules_total,
+                rules_completed=min(buffers.rules_completed, buffers.rules_total),
+            )
+
+        async def on_rules_total(total: int) -> None:
+            buffers.rules_total = total
+            await self._write_status(
+                thesis_id,
+                ReviewTaskStatus.PROCESSING,
+                progress=current_progress(),
+            )
+
         async def on_partial(new_issues: list[ReviewIssue]) -> None:
             buffers.agent_issues_so_far.extend(new_issues)
+            buffers.rules_completed += 1
             await self._write_status(
                 thesis_id,
                 ReviewTaskStatus.PROCESSING,
                 result=_tag_source(buffers.agent_issues_so_far, source),
                 usage=current_usage(),
+                progress=current_progress(),
             )
 
         agent_task = asyncio.create_task(
@@ -337,6 +368,7 @@ class ReviewTaskRunner:
                 user_config=user_config,
                 task_id=task_id,
                 on_partial=on_partial,
+                on_rules_total=on_rules_total,
                 usage_callback=usage_handler,
             ),
             name=f"review-agent:{task_id}",
@@ -347,11 +379,17 @@ class ReviewTaskRunner:
             tagged = _tag_source(agent_issues, source)
             usage = current_usage()
 
+            # A pause between a rule finishing and its stream event being
+            # consumed loses that increment; completion is the ground truth.
+            if buffers.rules_total is not None:
+                buffers.rules_completed = buffers.rules_total
+
             await self._write_status(
                 thesis_id,
                 ReviewTaskStatus.COMPLETED,
                 result=tagged,
                 usage=usage,
+                progress=current_progress(),
             )
             await self._checkpoint_manager.delete_checkpoint(task_id)
 
@@ -372,6 +410,7 @@ class ReviewTaskRunner:
                 agent_issues_so_far=buffers.agent_issues_so_far,
                 source=source,
                 usage=current_usage(),
+                progress=current_progress(),
             )
 
     async def _load_thesis_and_user_config(
@@ -390,12 +429,19 @@ class ReviewTaskRunner:
 
         return thesis, user_config
 
-    async def _read_usage(self, thesis_id: UUID) -> ReviewUsage | None:
+    async def _read_baselines(
+        self,
+        thesis_id: UUID,
+    ) -> tuple[ReviewUsage | None, ReviewProgress | None]:
         async with self._uow() as uow:
             task = await uow.review_tasks.get_by_thesis_id(thesis_id)
-        if task is None or not task.usage:
-            return None
-        return ReviewUsage.model_validate(task.usage)
+        if task is None:
+            return None, None
+        usage = ReviewUsage.model_validate(task.usage) if task.usage else None
+        progress = (
+            ReviewProgress.model_validate(task.progress) if task.progress else None
+        )
+        return usage, progress
 
     async def _handle_cancel(  # noqa: PLR0913
         self,
@@ -405,6 +451,7 @@ class ReviewTaskRunner:
         agent_issues_so_far: list[ReviewIssue],
         source: str,
         usage: ReviewUsage,
+        progress: ReviewProgress | EllipsisType,
     ) -> None:
         if not agent_task.done():
             agent_task.cancel()
@@ -429,7 +476,13 @@ class ReviewTaskRunner:
             partial if intent == "stop" or partial else ...
         )
 
-        await self._write_status(thesis_id, terminal, result=result, usage=usage)
+        await self._write_status(
+            thesis_id,
+            terminal,
+            result=result,
+            usage=usage,
+            progress=progress,
+        )
         if intent == "stop":
             await self._checkpoint_manager.delete_checkpoint(task_id)
 
@@ -441,7 +494,7 @@ class ReviewTaskRunner:
             partial_issues=len(partial),
         )
 
-    async def _write_status(
+    async def _write_status(  # noqa: PLR0913
         self,
         thesis_id: UUID,
         status: ReviewTaskStatus,
@@ -449,6 +502,7 @@ class ReviewTaskRunner:
         result: list[ReviewIssue] | None | EllipsisType = ...,
         error_message: str | None | EllipsisType = ...,
         usage: ReviewUsage | None | EllipsisType = ...,
+        progress: ReviewProgress | None | EllipsisType = ...,
     ) -> None:
         """Update the row's status; `...` leaves a column untouched, None clears it."""
         values: dict[str, Any] = {"thesis_id": thesis_id, "status": status}
@@ -458,6 +512,8 @@ class ReviewTaskRunner:
             values["error_message"] = error_message
         if not isinstance(usage, EllipsisType):
             values["usage"] = usage
+        if not isinstance(progress, EllipsisType):
+            values["progress"] = progress
 
         async with self._uow() as uow:
             await uow.review_tasks.update(ReviewTaskUpdateData(**values))

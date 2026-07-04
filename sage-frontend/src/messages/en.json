@@ -503,6 +503,17 @@
       "unknown": "Unknown"
     },
     "foundCount": "{count, plural, one {# found} other {# found}}",
+    "progressTitle": "Rule Progress",
+    "progressRules": "{completed} of {total} rules checked",
+    "progressPreparing": "Preparing rules…",
+    "progressUnavailable": "No progress data",
+    "emptyPendingDescription": "Analysis will start shortly.",
+    "emptyProcessingTitle": "Analyzing…",
+    "emptyProcessingDescription": "Issues will appear here as they are found.",
+    "emptyPausedDescription": "Click \"Continue Analysis\" to resume.",
+    "emptyStoppedDescription": "Click \"Re-analyze\" to run the analysis again.",
+    "emptyFailedDescription": "Something went wrong. Click \"Re-analyze\" to try again.",
+    "chartEmpty": "No data yet",
     "unknownError": "An unknown error occurred.",
     "noAnalysisTitle": "No Analysis Yet",
     "noAnalysisDescription": "Click \"Start Analysis\" to begin a comprehensive mistake detection analysis of your thesis.",
@@ -542,7 +553,8 @@
     "chartTooltipCount": "Count: <strong>{value}</strong>",
     "reviewCost": "Review Cost",
     "costTokens": "{input} input · {output} output tokens",
-    "costUnknown": "Pricing unknown for this model"
+    "costUnknown": "Pricing unknown for this model",
+    "costNone": "No usage recorded yet"
   },
   "errors": {
     "somethingWentWrong": "Something went wrong!",

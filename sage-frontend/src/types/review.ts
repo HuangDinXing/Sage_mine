@@ -34,12 +34,20 @@ export interface ReviewUsage {
   by_model: Record<string, ModelUsage>
 }
 
+// Rules run concurrently, so completion order is meaningless; progress is a
+// plain counter. Null until the backend has planned the rule list.
+export interface ReviewProgress {
+  rules_total: number
+  rules_completed: number
+}
+
 export interface ReviewTaskResult {
   thesis_id: string
   status: ReviewTaskStatus
   result: ThesisMistake[] | null
   error_message: string | null
   usage: ReviewUsage | null
+  progress: ReviewProgress | null
   created_at: string
   updated_at: string
 }

@@ -26,6 +26,7 @@ from schemas.user.user_config import UserConfigResponse
 from utils import Config
 
 OnPartialFn = Callable[[list[ReviewIssue]], Awaitable[None]]
+OnRulesTotalFn = Callable[[int], Awaitable[None]]
 
 logger = structlog.get_logger()
 
@@ -205,12 +206,40 @@ class ReviewOrchestrator:
                 out.append(ReviewIssue(**item))
         return out
 
-    async def ainvoke(
+    async def __handle_stream_event(
+        self,
+        event: object,
+        on_partial: OnPartialFn,
+        on_rules_total: OnRulesTotalFn | None,
+    ) -> None:
+        if not isinstance(event, dict):
+            return
+
+        if on_rules_total is not None:
+            transform_update = event.get("transform_rules")
+            if isinstance(transform_update, dict) and isinstance(
+                transform_update.get("rules"),
+                list,
+            ):
+                await on_rules_total(len(transform_update["rules"]))
+
+        node_update = event.get("check_rule")
+        if not isinstance(node_update, dict):
+            return
+        rule_issues = node_update.get("result")
+        if not isinstance(rule_issues, list):
+            return
+        # Empty lists are emitted too: a clean rule still needs its
+        # token usage flushed to the task row.
+        await on_partial(rule_issues)
+
+    async def ainvoke(  # noqa: PLR0913
         self,
         thesis: ThesisResponse,
         user_config: UserConfigResponse,
         task_id: UUID,
         on_partial: OnPartialFn,
+        on_rules_total: OnRulesTotalFn | None = None,
         usage_callback: UsageMetadataCallbackHandler | None = None,
     ) -> list[ReviewIssue]:
         """Run the review graph, emitting per-rule results as they complete.
@@ -220,6 +249,10 @@ class ReviewOrchestrator:
         found nothing). Use it to persist incrementally so stop/pause/recover
         have an up-to-date partial available immediately, without mining
         LangGraph internals.
+
+        `on_rules_total` is awaited once the number of rules to check is
+        known: from the `transform_rules` update on a fresh run, or from the
+        checkpointed state when resuming past that node.
 
         `usage_callback` is threaded to every model call in the run (rules,
         subagents, summarization) and accumulates `usage_metadata` per model.
@@ -257,6 +290,15 @@ class ReviewOrchestrator:
                 thesis_id=str(thesis.id),
                 task_id=str(task_id),
             )
+            if on_rules_total is not None:
+                # `transform_rules` won't re-run past its checkpoint, so its
+                # update never streams again; recover the total from state.
+                # An empty list means the pause hit before `transform_rules`
+                # committed — the node re-runs and streams the total below.
+                snapshot = await self.__workflow.aget_state(thread_config)  # type: ignore[arg-type]
+                checkpointed_rules = snapshot.values.get("rules") or []
+                if checkpointed_rules:
+                    await on_rules_total(len(checkpointed_rules))
 
         config: dict[str, Any] = {
             "configurable": {"thread_id": str(task_id)},
@@ -281,17 +323,7 @@ class ReviewOrchestrator:
                 stream_mode="updates",
                 durability="sync",
             ):
-                if not isinstance(event, dict):
-                    continue
-                node_update = event.get("check_rule")
-                if not isinstance(node_update, dict):
-                    continue
-                rule_issues = node_update.get("result")
-                if not isinstance(rule_issues, list):
-                    continue
-                # Empty lists are emitted too: a clean rule still needs its
-                # token usage flushed to the task row.
-                await on_partial(rule_issues)
+                await self.__handle_stream_event(event, on_partial, on_rules_total)
 
             final_state = await self.__workflow.aget_state(thread_config)  # type: ignore[arg-type]
 

@@ -1,5 +1,6 @@
 """Review task models."""
 
+from .progress import ReviewProgress
 from .review_issue import ReviewIssue, ReviewIssueLLM
 from .review_task import (
     ReviewTask,
@@ -14,6 +15,7 @@ __all__ = [
     "ModelUsage",
     "ReviewIssue",
     "ReviewIssueLLM",
+    "ReviewProgress",
     "ReviewTask",
     "ReviewTaskCreateData",
     "ReviewTaskResult",

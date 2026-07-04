@@ -2,7 +2,15 @@
 
 import { useCallback, useMemo } from "react"
 
-import { AlertCircle, CheckCircle2, FileSearch, Loader2 } from "lucide-react"
+import {
+  AlertCircle,
+  CheckCircle2,
+  CircleOff,
+  FileSearch,
+  Hourglass,
+  Loader2,
+  PauseCircle,
+} from "lucide-react"
 import { useTranslations } from "next-intl"
 
 import { BorderBeam } from "@/components/magicui/border-beam"
@@ -61,6 +69,21 @@ const PILL_CONFIG: Record<
   },
 }
 
+// Rule progress + found-issue count shown inline while processing.
+const ProcessingPillDetail = () => {
+  const t = useTranslations("review")
+  const { analysisResult } = useReviewData()
+  const progress = analysisResult?.progress
+  const count = analysisResult?.result?.length ?? 0
+
+  return (
+    <>
+      {progress != null ? ` · ${progress.rules_completed}/${progress.rules_total}` : null}
+      {count > 0 ? ` · ${t("foundCount", { count })}` : null}
+    </>
+  )
+}
+
 const StatusPill = () => {
   const t = useTranslations("review")
   const { analysisResult } = useReviewData()
@@ -70,11 +93,6 @@ const StatusPill = () => {
 
   // eslint-disable-next-line security/detect-object-injection -- status is a typed ReviewTaskStatus narrowed above
   const config = PILL_CONFIG[status]
-  let detail = ""
-  if (status === "processing") {
-    const count = analysisResult?.result?.length ?? 0
-    if (count > 0) detail = ` · ${t("foundCount", { count })}`
-  }
 
   return (
     <span
@@ -82,7 +100,7 @@ const StatusPill = () => {
     >
       <span className={`h-1.5 w-1.5 rounded-full ${config.dotClassName}`} />
       {t(config.labelKey)}
-      {detail}
+      {status === "processing" ? <ProcessingPillDetail /> : null}
     </span>
   )
 }
@@ -168,6 +186,59 @@ export const LoadingState = ({ thesis }: { thesis: Thesis | null | undefined }) 
     </div>
   </div>
 )
+
+// ─── Empty results panel (right column when no issues yet) ───────────────────
+
+const EMPTY_PANEL_CONFIG: Record<
+  ReviewTaskStatus,
+  { icon: React.ReactNode; titleKey: string; descriptionKey: string }
+> = {
+  pending: {
+    icon: <Hourglass className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />,
+    titleKey: "status.queued",
+    descriptionKey: "emptyPendingDescription",
+  },
+  processing: {
+    icon: <Loader2 className="mx-auto mb-3 h-12 w-12 animate-spin text-blue-500" />,
+    titleKey: "emptyProcessingTitle",
+    descriptionKey: "emptyProcessingDescription",
+  },
+  completed: {
+    icon: <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />,
+    titleKey: "noIssuesTitle",
+    descriptionKey: "noIssuesDescription",
+  },
+  paused: {
+    icon: <PauseCircle className="mx-auto mb-3 h-12 w-12 text-amber-500" />,
+    titleKey: "status.paused",
+    descriptionKey: "emptyPausedDescription",
+  },
+  stopped: {
+    icon: <CircleOff className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />,
+    titleKey: "status.stopped",
+    descriptionKey: "emptyStoppedDescription",
+  },
+  failed: {
+    icon: <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-500" />,
+    titleKey: "status.failed",
+    descriptionKey: "emptyFailedDescription",
+  },
+}
+
+const EmptyResultsPanel = ({ status }: { status: ReviewTaskStatus }) => {
+  const t = useTranslations("review")
+  // eslint-disable-next-line security/detect-object-injection -- status is a typed ReviewTaskStatus
+  const config = EMPTY_PANEL_CONFIG[status]
+  return (
+    <div className="flex min-h-[300px] items-center justify-center rounded-lg border border-dashed">
+      <div className="max-w-md p-6 text-center">
+        {config.icon}
+        <h3 className="mb-2 text-xl font-semibold">{t(config.titleKey)}</h3>
+        <p className="text-muted-foreground">{t(config.descriptionKey)}</p>
+      </div>
+    </div>
+  )
+}
 
 // ─── Results section ──────────────────────────────────────────────────────────
 
@@ -260,11 +331,15 @@ const ResultsSection = () => {
     [setFilterState]
   )
 
+  const status = analysisResult?.status ?? null
+
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <div className="space-y-6 lg:col-span-2">
         <StatisticsCards
+          progress={analysisResult?.progress ?? null}
           stats={stats}
+          status={status}
           usage={analysisResult?.usage ?? null}
           onCardClick={handleCardClick}
         />
@@ -275,29 +350,35 @@ const ResultsSection = () => {
         />
       </div>
       <div className="space-y-6 lg:col-span-3">
-        <FilterControls
-          allRuleTypes={allRuleTypes}
-          filteredCount={filteredMistakes.length}
-          searchQuery={filterState.searchQuery}
-          selectedTypes={filterState.selectedRuleTypes}
-          sortBy={filterState.sortBy}
-          totalCount={mistakes.length}
-          onClearFilters={handleClearFilters}
-          onCollapseAll={handleCollapseAll}
-          onExpandAll={handleExpandAll}
-          onExport={handleExport}
-          onSearch={(query) => setFilterState((prev) => ({ ...prev, searchQuery: query }))}
-          onSort={(sort) => setFilterState((prev) => ({ ...prev, sortBy: sort }))}
-          onSelectTypes={(types) =>
-            setFilterState((prev) => ({ ...prev, selectedRuleTypes: types }))
-          }
-        />
-        <MistakesByRuleType
-          expandedValues={expandedAccordions}
-          mistakes={filteredMistakes}
-          sortBy={filterState.sortBy}
-          onExpandedChange={setExpandedAccordions}
-        />
+        {mistakes.length > 0 ? (
+          <>
+            <FilterControls
+              allRuleTypes={allRuleTypes}
+              filteredCount={filteredMistakes.length}
+              searchQuery={filterState.searchQuery}
+              selectedTypes={filterState.selectedRuleTypes}
+              sortBy={filterState.sortBy}
+              totalCount={mistakes.length}
+              onClearFilters={handleClearFilters}
+              onCollapseAll={handleCollapseAll}
+              onExpandAll={handleExpandAll}
+              onExport={handleExport}
+              onSearch={(query) => setFilterState((prev) => ({ ...prev, searchQuery: query }))}
+              onSort={(sort) => setFilterState((prev) => ({ ...prev, sortBy: sort }))}
+              onSelectTypes={(types) =>
+                setFilterState((prev) => ({ ...prev, selectedRuleTypes: types }))
+              }
+            />
+            <MistakesByRuleType
+              expandedValues={expandedAccordions}
+              mistakes={filteredMistakes}
+              sortBy={filterState.sortBy}
+              onExpandedChange={setExpandedAccordions}
+            />
+          </>
+        ) : (
+          <EmptyResultsPanel status={status ?? "pending"} />
+        )}
       </div>
     </div>
   )
@@ -308,9 +389,7 @@ const ResultsSection = () => {
 export const ReviewContent = () => {
   const t = useTranslations("review")
   const { analysisResult } = useReviewData()
-  const status = analysisResult?.status ?? null
-  const isProcessing = status === "processing"
-  const hasResults = (analysisResult?.result?.length ?? 0) > 0
+  const isProcessing = analysisResult?.status === "processing"
 
   if (analysisResult == null) {
     return (
@@ -326,20 +405,12 @@ export const ReviewContent = () => {
     )
   }
 
-  let body: React.ReactNode = null
-  if (hasResults) {
-    body = <ResultsSection />
-  } else if (status === "completed") {
-    body = (
-      <div className="flex min-h-[300px] items-center justify-center">
-        <div className="text-center">
-          <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-green-500" />
-          <h3 className="mb-2 text-xl font-semibold">{t("noIssuesTitle")}</h3>
-          <p className="text-muted-foreground">{t("noIssuesDescription")}</p>
-        </div>
-      </div>
-    )
-  }
-
-  return <ReviewPageLayout isProcessing={isProcessing}>{body}</ReviewPageLayout>
+  // Fixed layout: once an analysis exists, statistics/progress/cost stay
+  // visible in every status so users can track rule progress and spend even
+  // before (or without) any issue being found.
+  return (
+    <ReviewPageLayout isProcessing={isProcessing}>
+      <ResultsSection />
+    </ReviewPageLayout>
+  )
 }

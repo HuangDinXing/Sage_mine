@@ -503,6 +503,17 @@
       "unknown": "未知"
     },
     "foundCount": "{count, plural, other {已找到 # 個}}",
+    "progressTitle": "檢查進度",
+    "progressRules": "已檢查 {completed} / {total} 條規則",
+    "progressPreparing": "正在準備規則…",
+    "progressUnavailable": "無進度資料",
+    "emptyPendingDescription": "分析即將開始。",
+    "emptyProcessingTitle": "分析進行中…",
+    "emptyProcessingDescription": "發現的問題會即時顯示在這裡。",
+    "emptyPausedDescription": "點擊「繼續分析」以繼續。",
+    "emptyStoppedDescription": "點擊「重新分析」重新執行。",
+    "emptyFailedDescription": "發生錯誤，點擊「重新分析」重試。",
+    "chartEmpty": "尚無資料",
     "unknownError": "發生未知錯誤。",
     "noAnalysisTitle": "尚未進行分析",
     "noAnalysisDescription": "點擊「開始分析」即可對您的論文進行完整的錯誤偵測分析。",
@@ -542,7 +553,8 @@
     "chartTooltipCount": "數量：<strong>{value}</strong>",
     "reviewCost": "審查花費",
     "costTokens": "輸入 {input} · 輸出 {output} tokens",
-    "costUnknown": "此模型無定價資料"
+    "costUnknown": "此模型無定價資料",
+    "costNone": "尚無用量紀錄"
   },
   "errors": {
     "somethingWentWrong": "發生錯誤！",
