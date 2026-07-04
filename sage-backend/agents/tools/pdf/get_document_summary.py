@@ -8,7 +8,7 @@ from langchain.tools import ToolRuntime, tool
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
 
-from ._pdf import get_thesis_pdf_path
+from ._pdf import compress_page_ranges, get_thesis_pdf_path
 
 GET_DOCUMENT_SUMMARY_DESC = """\
 Returns document-level PDF facts: page count, page sizes with counts, PDF metadata (title, author, creator, producer, dates), and an exhaustive list of every font used with the pages it appears on.
@@ -20,24 +20,6 @@ _METADATA_KEYS = ("title", "author", "creator", "producer", "creationDate", "mod
 _MAX_PAGE_SEGMENTS = 15
 
 _LOAD_FAILED_TMPL = "Error: failed to read document summary: {error}"
-
-
-def _compress_pages(pages: list[int]) -> str:
-    """Render sorted page numbers as compact ranges, e.g. 'p1-5, p7, p9-12'."""
-    segments: list[str] = []
-    start = prev = pages[0]
-    for page in pages[1:]:
-        if page == prev + 1:
-            prev = page
-            continue
-        segments.append(f"p{start}" if start == prev else f"p{start}-{prev}")
-        start = prev = page
-    segments.append(f"p{start}" if start == prev else f"p{start}-{prev}")
-
-    if len(segments) > _MAX_PAGE_SEGMENTS:
-        hidden = len(segments) - _MAX_PAGE_SEGMENTS
-        segments = [*segments[:_MAX_PAGE_SEGMENTS], f"+{hidden} more segment(s)"]
-    return ", ".join(segments)
 
 
 def _get_document_summary_impl(pdf_path: str | Path) -> str:
@@ -67,7 +49,7 @@ def _get_document_summary_impl(pdf_path: str | Path) -> str:
         if font_pages:
             lines.append("Fonts (basefont: pages):")
             lines.extend(
-                f"- {basefont}: {_compress_pages(pages)}"
+                f"- {basefont}: {compress_page_ranges(pages, _MAX_PAGE_SEGMENTS)}"
                 for basefont, pages in sorted(font_pages.items())
             )
         else:

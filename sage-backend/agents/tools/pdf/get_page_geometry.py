@@ -1,6 +1,7 @@
 import asyncio
 from collections import Counter
 from pathlib import Path
+from statistics import median
 
 import pymupdf
 from langchain.tools import ToolRuntime, tool
@@ -10,7 +11,7 @@ from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
 
 from ._layout import POINTS_PER_CM, BlockLayout, parse_text_blocks
-from ._pdf import get_thesis_pdf_path
+from ._pdf import compress_page_ranges, get_thesis_pdf_path
 
 GET_PAGE_GEOMETRY_DESC = """\
 Returns per-page geometry for a page range: page size, text-area margins, and column count, plus the median margins and the pages deviating from them. Ranges wider than 20 pages return a compact report: pages matching the dominant size and column count with all margins near the median are grouped into one line; every other page is listed individually, tagged with what deviates. Request 20 pages or fewer for full per-page values.
@@ -88,29 +89,6 @@ def _estimate_columns(
     return 1
 
 
-def _median(values: list[float]) -> float:
-    ordered = sorted(values)
-    n = len(ordered)
-    mid = n // 2
-    if n % 2:
-        return ordered[mid]
-    return (ordered[mid - 1] + ordered[mid]) / 2
-
-
-def _compress_page_ranges(pages: list[int]) -> str:
-    """Render sorted page numbers as compact ranges, e.g. 'p1-5, p7, p9-12'."""
-    segments: list[str] = []
-    start = prev = pages[0]
-    for page in pages[1:]:
-        if page == prev + 1:
-            prev = page
-            continue
-        segments.append(f"p{start}" if start == prev else f"p{start}-{prev}")
-        start = prev = page
-    segments.append(f"p{start}" if start == prev else f"p{start}-{prev}")
-    return ", ".join(segments)
-
-
 def _render_deviation_summary(
     margins: dict[int, tuple[float, float, float, float]],
     medians: tuple[float, ...],
@@ -147,7 +125,6 @@ def _render_compact_lines(
     page_lines: dict[int, str],
     medians: tuple[float, ...],
 ) -> list[str]:
-    """Group conforming pages into ranges; tag each deviating page's cause."""
     modal_size = Counter(sizes.values()).most_common(1)[0][0]
     modal_cols = Counter(columns.values()).most_common(1)[0][0]
     conforming = [
@@ -166,7 +143,7 @@ def _render_compact_lines(
     if conforming:
         lines.append(
             _CONFORMING_LINE_TMPL.format(
-                pages=_compress_page_ranges(conforming),
+                pages=compress_page_ranges(conforming),
                 size=modal_size,
                 cols=modal_cols,
                 threshold=_DEVIATION_THRESHOLD_PT,
@@ -263,7 +240,7 @@ def _get_page_geometry_impl(
             return "\n".join(lines)
 
         medians = tuple(
-            _median([m[side] for m in margins.values()]) for side in range(4)
+            median([m[side] for m in margins.values()]) for side in range(4)
         )
         median_line = _MEDIAN_LINE_TMPL.format(
             top=medians[0],

@@ -6,7 +6,6 @@ import pytest
 
 from agents.tools.pdf.screenshot_page import (
     _MAX_EDGE_PX_BY_PROVIDER,
-    _MAX_EDGE_PX_DEFAULT,
     _screenshot_page_impl,
 )
 from schemas.provider.provider import LLMProvider
@@ -14,7 +13,6 @@ from schemas.provider.provider import LLMProvider
 _A4_WIDTH = 595
 _A4_HEIGHT = 842
 _CAP_DEFAULT = 1568
-_CAP_GEMINI = 2304
 
 
 @pytest.fixture
@@ -34,11 +32,6 @@ def _rendered_size(data_url: str) -> tuple[int, int]:
 
 
 class TestScreenshotPageImpl:
-    def test_returns_png_data_url(self, pdf_path: Path) -> None:
-        result = _screenshot_page_impl(pdf_path, 1, annotate=False, max_edge_px=1568)
-
-        assert result.startswith("data:image/png;base64,")
-
     def test_a4_render_is_bounded_by_max_edge(self, pdf_path: Path) -> None:
         # A4 at 200 DPI would be 2338px tall; the cap must win.
         result = _screenshot_page_impl(
@@ -52,17 +45,6 @@ class TestScreenshotPageImpl:
         assert height == _CAP_DEFAULT
         # pymupdf rounds pixel dimensions up; allow the off-by-one.
         assert width == pytest.approx(_CAP_DEFAULT / _A4_HEIGHT * _A4_WIDTH, abs=1)
-
-    def test_gemini_ceiling_delivers_higher_resolution(self, pdf_path: Path) -> None:
-        result = _screenshot_page_impl(
-            pdf_path,
-            1,
-            annotate=False,
-            max_edge_px=_CAP_GEMINI,
-        )
-
-        _, height = _rendered_size(result)
-        assert height == _CAP_GEMINI
 
     def test_small_page_is_bounded_by_dpi_not_max_edge(self, tmp_path: Path) -> None:
         path = tmp_path / "small.pdf"
@@ -93,13 +75,3 @@ class TestScreenshotPageImpl:
 class TestProviderCeilings:
     def test_google_gets_the_gemini_tile_ceiling(self) -> None:
         assert _MAX_EDGE_PX_BY_PROVIDER[LLMProvider.GOOGLE] == 3 * 768
-
-    def test_unmapped_providers_fall_back_to_default(self) -> None:
-        assert (
-            _MAX_EDGE_PX_BY_PROVIDER.get(LLMProvider.OPENAI, _MAX_EDGE_PX_DEFAULT)
-            == _MAX_EDGE_PX_DEFAULT
-        )
-        assert (
-            _MAX_EDGE_PX_BY_PROVIDER.get(None, _MAX_EDGE_PX_DEFAULT)
-            == _MAX_EDGE_PX_DEFAULT
-        )

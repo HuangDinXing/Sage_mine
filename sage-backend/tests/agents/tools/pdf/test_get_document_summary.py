@@ -3,10 +3,8 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from agents.tools.pdf.get_document_summary import (
-    _compress_pages,
-    _get_document_summary_impl,
-)
+from agents.tools.pdf._pdf import compress_page_ranges
+from agents.tools.pdf.get_document_summary import _get_document_summary_impl
 
 
 @pytest.fixture
@@ -22,18 +20,17 @@ def pdf_path(tmp_path: Path) -> Path:
     return path
 
 
-class TestCompressPages:
+class TestCompressPageRanges:
     def test_consecutive_pages_become_a_range(self) -> None:
-        assert _compress_pages([1, 2, 3, 4, 5]) == "p1-5"
+        assert compress_page_ranges([1, 2, 3, 4, 5]) == "p1-5"
 
     def test_gaps_split_segments(self) -> None:
-        assert _compress_pages([1, 2, 3, 5, 9, 10]) == "p1-3, p5, p9-10"
+        assert compress_page_ranges([1, 2, 3, 5, 9, 10]) == "p1-3, p5, p9-10"
 
-    def test_long_segment_lists_are_truncated(self) -> None:
-        # Odd pages only: every page is its own segment.
-        result = _compress_pages(list(range(1, 40, 2)))
+    def test_segments_beyond_max_are_truncated(self) -> None:
+        result = compress_page_ranges([1, 3, 5, 7], max_segments=3)
 
-        assert "more segment(s)" in result
+        assert result == "p1, p3, p5, +1 more segment(s)"
 
 
 class TestGetDocumentSummaryImpl:

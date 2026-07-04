@@ -17,7 +17,7 @@ from langchain.tools import ToolRuntime, tool
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
 
-from ._pdf import get_thesis_pdf_path
+from ._pdf import TEXT_BLOCK_TYPE, get_thesis_pdf_path
 
 DETECT_CROSS_PAGE_TABLES_DESC = """\
 Returns every table in the thesis PDF that spans a page boundary, as the complete, final enumeration.
@@ -40,8 +40,6 @@ _HEADER_FOOTER_BAND_RATIO: float = 0.06
 # absorb the gap between a table's bounding box and the deepest/topmost text line.
 _FLUSH_TOLERANCE_RATIO: float = 0.03
 
-# block_type value for text blocks in page.get_text("blocks").
-_TEXT_BLOCK_TYPE: int = 0
 # Folios (page numbers) are short; longer numeric-looking text is treated as body.
 _MAX_FOLIO_CHARS: int = 12
 
@@ -132,7 +130,7 @@ def _page_body_bounds_ratio(page: pymupdf.Page) -> tuple[float, float] | None:
     for block in page.get_text("blocks"):
         # "blocks" yields (x0, y0, x1, y1, text, block_no, block_type).
         _x0, y0, _x1, y1, text, _no, block_type = block
-        if block_type != _TEXT_BLOCK_TYPE:
+        if block_type != TEXT_BLOCK_TYPE:
             continue
         if not text or not text.strip() or _is_folio_text(text):
             continue

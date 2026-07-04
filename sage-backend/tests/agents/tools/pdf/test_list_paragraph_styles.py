@@ -11,10 +11,6 @@ from agents.tools.pdf.list_paragraph_styles import (
     _list_paragraph_styles_impl,
 )
 
-# =============================================================================
-# Fixtures
-# =============================================================================
-
 _TEXT_BLOCK_TYPE = 0
 _IMAGE_BLOCK_TYPE = 1
 
@@ -51,11 +47,6 @@ def _make_pdf(tmp_path: Path) -> Path:
     pdf = tmp_path / "test.pdf"
     pdf.write_text("fake pdf")
     return pdf
-
-
-# =============================================================================
-# Tests
-# =============================================================================
 
 
 class TestBuildParagraph:

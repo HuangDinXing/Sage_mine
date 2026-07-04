@@ -13,7 +13,7 @@ from typing import Any
 
 import pymupdf
 
-_TEXT_BLOCK_TYPE = 0
+from ._pdf import TEXT_BLOCK_TYPE
 
 POINTS_PER_CM = 28.3465
 
@@ -41,7 +41,7 @@ def parse_text_blocks(
     text_dict = page.get_text("dict")
 
     for raw in text_dict.get("blocks", []):
-        if raw.get("type") != _TEXT_BLOCK_TYPE:
+        if raw.get("type") != TEXT_BLOCK_TYPE:
             continue
 
         fonts: set[str] = set()

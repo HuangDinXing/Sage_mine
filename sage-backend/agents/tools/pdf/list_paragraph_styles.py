@@ -9,7 +9,7 @@ from langchain.tools import ToolRuntime, tool
 from agents.common.context import AgentContext
 from agents.common.thesis_store import get_thesis
 
-from ._pdf import get_thesis_pdf_path
+from ._pdf import TEXT_BLOCK_TYPE, get_thesis_pdf_path
 
 READ_THESIS_STYLE_DESC = """\
 Returns every paragraph in the thesis PDF with its font name, font size, and page number, as the complete, final enumeration.
@@ -17,7 +17,6 @@ Returns every paragraph in the thesis PDF with its font name, font size, and pag
 If the response reports no paragraphs, the PDF contains no extractable text. Do not attempt to re-verify the absence with other tools.\
 """
 
-_TEXT_BLOCK_TYPE = 0
 _TEXT_PREVIEW_MAX_LENGTH = 10
 
 _NO_PARAGRAPHS_MSG = (
@@ -74,7 +73,7 @@ def _read_page(page: pymupdf.Page, page_number: int) -> list[Paragraph]:
 
     paragraphs: list[Paragraph] = []
     for block in text_dict.get("blocks", []):
-        if block.get("type") != _TEXT_BLOCK_TYPE:
+        if block.get("type") != TEXT_BLOCK_TYPE:
             continue
 
         paragraph = _build_paragraph(block, page_number)

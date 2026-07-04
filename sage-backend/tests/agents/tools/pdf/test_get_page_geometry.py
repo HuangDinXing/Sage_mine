@@ -3,11 +3,7 @@ from pathlib import Path
 import pymupdf
 import pytest
 
-from agents.tools.pdf.get_page_geometry import (
-    _compress_page_ranges,
-    _get_page_geometry_impl,
-    _median,
-)
+from agents.tools.pdf.get_page_geometry import _get_page_geometry_impl
 
 _WIDTH = 595
 _HEIGHT = 842
@@ -15,8 +11,6 @@ _BODY_X = 72
 _SHIFTED_X = 300
 _DEVIATING_PAGE_SMALL = 3
 _DEVIATING_PAGE_WIDE = 10
-_ODD_MEDIAN = 2.0
-_EVEN_MEDIAN = 2.5
 
 
 def _add_page(doc: pymupdf.Document, *, text_x: float = _BODY_X) -> None:
@@ -68,15 +62,6 @@ def wide_pdf(tmp_path: Path) -> Path:
     return path
 
 
-class TestPureHelpers:
-    def test_compress_page_ranges(self) -> None:
-        assert _compress_page_ranges([1, 2, 3, 5, 9, 10]) == "p1-3, p5, p9-10"
-
-    def test_median_odd_and_even(self) -> None:
-        assert _median([3.0, 1.0, 2.0]) == _ODD_MEDIAN
-        assert _median([1.0, 2.0, 3.0, 4.0]) == _EVEN_MEDIAN
-
-
 class TestDetailReport:
     def test_lists_every_page_with_margins_and_median(
         self,
@@ -122,6 +107,7 @@ class TestCompactReport:
         assert "p1-9, p11-25" in result
         assert "all margins within" in result
         assert "(24 page(s))" in result
+        assert "p5: 595x842pt" not in result
 
     def test_deviating_page_is_listed_individually_with_reasons(
         self,
@@ -131,11 +117,3 @@ class TestCompactReport:
 
         assert "p10: 595x842pt" in result
         assert "Median margins:" in result
-
-    def test_compact_report_omits_per_page_lines_for_conforming_pages(
-        self,
-        wide_pdf: Path,
-    ) -> None:
-        result = _get_page_geometry_impl(wide_pdf, 1, None)
-
-        assert "p5: 595x842pt" not in result
