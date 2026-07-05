@@ -10,6 +10,10 @@ anthropic>=0.78.0
 # anthropic above. Override to satisfy langchain-openai 1.3.x (openai>=2.26).
 openai>=2.26.0,<3.0.0
 
+# marker-pdf==1.10.2 declares google-genai<2.0.0; same use_llm=False rationale.
+# Override to allow google-genai 2.x (langchain-google-genai 4.2.x allows <3.0.0).
+google-genai>=2.10.0,<3.0.0
+
 # OpenCV conflict resolution: transitive deps may pull in opencv-python or
 # opencv-python-headless, which overwrite cv2 from opencv-contrib-python.
 # Stub packages satisfy the requirement without installing the real package.
