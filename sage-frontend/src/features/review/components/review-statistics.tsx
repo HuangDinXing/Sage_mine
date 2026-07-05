@@ -22,6 +22,8 @@ import type {
   ReviewUsage,
 } from "@/types/review"
 
+import type { BarRectangleItem } from "recharts"
+
 const CHART_COLORS = [
   "hsl(var(--chart-1))",
   "hsl(var(--chart-2))",
@@ -262,9 +264,17 @@ export const StatisticsCards = ({
   )
 }
 
-interface BarClickData {
-  name: string
-  value: number
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null
+
+// recharts 3 hands click handlers a BarRectangleItem whose datum lives on
+// `payload` (typed any) and whose `name` is optional, so guard both.
+const getBarName = (barData: BarRectangleItem): string | undefined => {
+  const datum: unknown = barData.payload
+  if (isRecord(datum) && typeof datum.name === "string") {
+    return datum.name
+  }
+  return typeof barData.name === "string" ? barData.name : undefined
 }
 
 export interface InteractiveBarChartProps {
@@ -281,8 +291,11 @@ export const InteractiveBarChart = ({
   const t = useTranslations("review")
   const topData = data.slice(0, TOP_BARS_COUNT)
 
-  const handleBarClick = (barData: BarClickData) => {
-    onBarClick(barData.name)
+  const handleBarClick = (barData: BarRectangleItem) => {
+    const name = getBarName(barData)
+    if (name !== undefined) {
+      onBarClick(name)
+    }
   }
 
   return (

@@ -1,10 +1,5 @@
 export type ReviewTaskStatus =
-  | "pending"
-  | "processing"
-  | "completed"
-  | "failed"
-  | "paused"
-  | "stopped"
+  "pending" | "processing" | "completed" | "failed" | "paused" | "stopped"
 
 // "pure_llm" / "liang_adapted_baseline" are legacy sources kept so historical
 // results still render; new runs produce "agent" (stable) or "agent_exp" (exp).
