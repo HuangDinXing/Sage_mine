@@ -234,6 +234,60 @@ class TestEtAlRule:
         assert "Checked 2 references: 1 with issues, 1 clean." in report
         assert "six or fewer" in report
 
+    def test_suppressed_entries_are_reported_as_checked(self) -> None:
+        entries = [
+            ReferenceEntry(title="Big", et_al=True),
+            ReferenceEntry(title="Bigger", et_al=True),
+            ReferenceEntry(title="Small", et_al=True),
+        ]
+        results = [
+            _et_al_result(12, index=1),
+            _et_al_result(8, index=2),
+            _et_al_result(5, index=3),
+        ]
+        check = {"status": "completed", "results": results, "total_refs": 3}
+
+        report = _render_report(check, entries)
+
+        assert "2 entries flagged et_al have more than six authors" in report
+        assert "do not re-judge them from memory" in report
+
+    def test_unjudged_et_al_entries_are_reported_as_unknown(self) -> None:
+        entries = [ReferenceEntry(title="Ghost Paper", et_al=True)]
+        results = [{"index": 1, "title": "Ghost Paper", "status": "unverified"}]
+        check = {"status": "completed", "results": results, "total_refs": 1}
+
+        report = _render_report(check, entries)
+
+        assert "1 entries flagged et_al could not be judged" in report
+        assert "do not guess" in report
+
+    def test_valid_note_appears_even_when_all_entries_are_clean(self) -> None:
+        entries = [ReferenceEntry(title="Big", et_al=True)]
+        result = _et_al_result(12, index=1)
+        result["status"] = "verified"
+        result["errors"] = [
+            {"error_type": "author", "error_details": "1 cited vs 12 correct"},
+        ]
+        check = {"status": "completed", "results": [result], "total_refs": 1}
+
+        report = _render_report(check, entries)
+
+        assert report.startswith(_ALL_CLEAN_MSG.format(total=1))
+        assert "more than six authors" in report
+
+    def test_no_notes_without_et_al_flags(self) -> None:
+        entries = [ReferenceEntry(title="Wrong Authors Paper")]
+        check = {
+            "status": "completed",
+            "results": [dict(ERROR_REF, index=1)],
+            "total_refs": 1,
+        }
+
+        report = _render_report(check, entries)
+
+        assert "flagged et_al" not in report
+
 
 class TestRenderReport:
     def test_all_clean_message(self) -> None:

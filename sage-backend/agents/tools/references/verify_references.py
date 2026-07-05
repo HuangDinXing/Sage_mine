@@ -63,6 +63,18 @@ _ET_AL_ISSUE_TMPL = (
     "source has only {count} authors — IEEE style names every author when "
     "there are six or fewer, so all {count} must be listed."
 )
+# Every et_al-flagged entry must get an explicit outcome: silence reads as
+# "still unchecked" to the agent, which then fills the gap from memory.
+_ET_AL_VALID_NOTE_TMPL = (
+    "Note: {count} entries flagged et_al have more than six authors; their "
+    "'et al.' abbreviation is correct IEEE usage. Already checked — do not "
+    "re-judge them from memory."
+)
+_ET_AL_UNJUDGED_NOTE_TMPL = (
+    "Note: {count} entries flagged et_al could not be judged because the "
+    "source was not found in the databases; their author counts are unknown — "
+    "do not guess them."
+)
 _TRUNCATED_TMPL = "... (+{count} more problematic references not shown)"
 _PROBLEMS_FOOTER = (
     "Note: an unverified entry is a signal, not proof of fabrication — books, "
@@ -250,6 +262,29 @@ def _render_reference(
     return "\n".join(lines)
 
 
+def _et_al_notes(
+    results: list[dict[str, Any]],
+    entries: list[ReferenceEntry] | None,
+) -> list[str]:
+    """Spell out the fate of et_al-flagged entries that got no verdict."""
+    valid = unjudged = 0
+    for ref in results:
+        entry = _entry_for(ref, entries)
+        if entry is None or not entry.et_al:
+            continue
+        count = _actual_author_count(ref)
+        if count is None:
+            unjudged += 1
+        elif count > _IEEE_ET_AL_MAX:
+            valid += 1
+    notes = []
+    if valid:
+        notes.append(_ET_AL_VALID_NOTE_TMPL.format(count=valid))
+    if unjudged:
+        notes.append(_ET_AL_UNJUDGED_NOTE_TMPL.format(count=unjudged))
+    return notes
+
+
 def _render_report(
     check: dict[str, Any],
     entries: list[ReferenceEntry] | None = None,
@@ -276,6 +311,7 @@ def _render_report(
     lines = [_TIMEOUT_NOTE] if timed_out else []
     if not problems:
         lines.append(_ALL_CLEAN_MSG.format(total=total))
+        lines += _et_al_notes(results, entries)
         return "\n".join(lines)
 
     lines.append(
@@ -290,6 +326,7 @@ def _render_report(
         lines.append(
             _TRUNCATED_TMPL.format(count=len(problems) - _MAX_LISTED_PROBLEMS),
         )
+    lines += _et_al_notes(results, entries)
     # The fabrication caveat only concerns entries the databases lack; a
     # report of pure metadata mismatches should not carry it.
     if any(str(ref.get("status") or "") in _NOT_FOUND_STATUSES for ref in results):
