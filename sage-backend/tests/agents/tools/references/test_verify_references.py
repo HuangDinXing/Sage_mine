@@ -5,15 +5,19 @@ from agents.tools.references.verify_references import (
     _ERR_NO_REFERENCES,
     _ERR_NOTHING_PARSED,
     _ERR_TOO_MANY_REFERENCES,
+    _FULL_COVERAGE_NOTE,
     _MAX_ISSUE_CHARS,
     _MAX_LISTED_PROBLEMS,
     _MAX_REFERENCES,
     _NOT_FOUND_DETAIL,
+    _PROBLEMS_FOOTER,
     _TIMEOUT_NOTE,
     _UNTITLED_LABEL,
     ReferenceEntry,
     _build_bibtex,
+    _fetch_web_verdict,
     _format_issue,
+    _merged_results,
     _render_reference,
     _render_report,
     verify_references,
@@ -293,7 +297,10 @@ class TestRenderReport:
     def test_all_clean_message(self) -> None:
         check = {"status": "completed", "results": [VERIFIED_REF], "total_refs": 1}
 
-        assert _render_report(check) == _ALL_CLEAN_MSG.format(total=1)
+        result = _render_report(check)
+
+        assert result.startswith(_ALL_CLEAN_MSG.format(total=1))
+        assert "Verified clean (1):" in result
 
     def test_counts_problems_and_clean_references(self) -> None:
         check = {
@@ -307,6 +314,77 @@ class TestRenderReport:
         assert "Checked 3 references: 2 with issues, 1 clean." in result
         assert "Ghost Paper" in result
         assert "Wrong Authors Paper" in result
+        assert "Verified clean (1):" in result
+        assert '"A Fine Paper"' in result
+
+    def test_clean_entries_carry_their_confirming_source(self) -> None:
+        ref = {
+            "status": "verified",
+            "title": "A Fine Paper",
+            "matched_database": "Semantic Scholar",
+        }
+        check = {"results": [ref, dict(ERROR_REF)], "total_refs": 2}
+
+        result = _render_report(check)
+
+        assert '1. "A Fine Paper" — found in Semantic Scholar' in result
+
+    def test_refchecker_web_fallback_source_is_spelled_out(self) -> None:
+        ref = {
+            "status": "verified",
+            "title": "Gemini 3 Flash",
+            "matched_database": "Web Page",
+        }
+        check = {"results": [ref], "total_refs": 1}
+
+        result = _render_report(check)
+
+        assert "web page fetched, content matches the entry" in result
+
+    def test_web_resource_clean_detail_is_used_verbatim(self) -> None:
+        detail = "web page fetched (HTTP 200); the page mentions the cited title"
+        ref = {
+            "index": 1,
+            "title": "Next.js documentation",
+            "status": "verified",
+            "matched_database": "Web page",
+            "clean_detail": detail,
+        }
+        check = {"results": [ref], "total_refs": 1}
+
+        assert detail in _render_report(check)
+
+    def test_footer_appears_when_unverified_is_nested_in_errors(self) -> None:
+        # MAMORX shape: overall status "error" because a URL issue was added,
+        # with the not-found signal only inside error_type.
+        ref = {
+            "status": "error",
+            "title": "Ghost Paper",
+            "errors": [
+                {
+                    "error_type": "unverified",
+                    "error_details": "Paper not found by any checker",
+                },
+            ],
+        }
+        check = {"results": [ref], "total_refs": 1}
+
+        assert _PROBLEMS_FOOTER in _render_report(check)
+
+    def test_footer_absent_for_pure_metadata_mismatches(self) -> None:
+        check = {"results": [dict(ERROR_REF)], "total_refs": 1}
+
+        assert _PROBLEMS_FOOTER not in _render_report(check)
+
+    def test_full_coverage_note_closes_the_report(self) -> None:
+        check = {"results": [VERIFIED_REF], "total_refs": 1}
+
+        assert _render_report(check).endswith(_FULL_COVERAGE_NOTE)
+
+    def test_full_coverage_note_suppressed_on_timeout(self) -> None:
+        check = {"results": [VERIFIED_REF]}
+
+        assert _FULL_COVERAGE_NOTE not in _render_report(check, timed_out=True)
 
     def test_empty_results_reported_as_parse_failure(self) -> None:
         assert _render_report({"status": "completed"}) == _ERR_NOTHING_PARSED
@@ -331,6 +409,115 @@ class TestRenderReport:
         result = _render_report(check)
 
         assert "+5 more problematic references" in result
+
+
+class _FakeStreamResponse:
+    def __init__(self, status_code: int, body: bytes = b"") -> None:
+        self.status_code = status_code
+        self._body = body
+
+    async def aiter_bytes(self) -> Any:
+        yield self._body
+
+
+class _FakeStreamClient:
+    """Stands in for httpx.AsyncClient.stream()'s async context manager."""
+
+    def __init__(
+        self,
+        response: _FakeStreamResponse | None = None,
+        exc: Exception | None = None,
+    ) -> None:
+        self._response = response
+        self._exc = exc
+
+    def stream(self, _method: str, _url: str, **_kwargs: Any) -> "_FakeStreamClient":
+        return self
+
+    async def __aenter__(self) -> _FakeStreamResponse:
+        if self._exc is not None:
+            raise self._exc
+        assert self._response is not None
+        return self._response
+
+    async def __aexit__(self, *exc_info: object) -> bool:
+        return False
+
+
+_WEB_ENTRY = ReferenceEntry(
+    title="Next.js documentation",
+    web_resource=True,
+    url="https://nextjs.org/docs",
+)
+
+
+class TestWebResourceVerdict:
+    async def test_live_page_mentioning_title_is_clean(self) -> None:
+        client = _FakeStreamClient(
+            _FakeStreamResponse(200, b"<title>Docs | Next.js documentation</title>"),
+        )
+        position = 7
+
+        result = await _fetch_web_verdict(client, position, _WEB_ENTRY)  # type: ignore[arg-type]
+
+        assert result["status"] == "verified"
+        assert result["index"] == position
+        assert "the page mentions the cited title" in result["clean_detail"]
+
+    async def test_live_page_without_title_match_is_still_clean(self) -> None:
+        client = _FakeStreamClient(_FakeStreamResponse(200, b"<html>loading</html>"))
+
+        result = await _fetch_web_verdict(client, 1, _WEB_ENTRY)  # type: ignore[arg-type]
+
+        assert result["status"] == "verified"
+        assert "the link is live" in result["clean_detail"]
+
+    async def test_http_error_reports_a_dead_link(self) -> None:
+        client = _FakeStreamClient(_FakeStreamResponse(404))
+
+        result = await _fetch_web_verdict(client, 1, _WEB_ENTRY)  # type: ignore[arg-type]
+
+        assert result["status"] == "error"
+        details = result["errors"][0]["error_details"]
+        assert "HTTP 404" in details
+        assert "dead or moved" in details
+
+    async def test_connection_failure_is_not_ruled_a_dead_link(self) -> None:
+        client = _FakeStreamClient(exc=ConnectionError("boom"))
+
+        result = await _fetch_web_verdict(client, 1, _WEB_ENTRY)  # type: ignore[arg-type]
+
+        assert result["status"] == "unverified"
+        assert "not proof of a dead link" in result["errors"][0]["error_details"]
+
+    async def test_missing_url_gets_an_explicit_verdict(self) -> None:
+        entry = ReferenceEntry(title="Ghost site", web_resource=True)
+
+        result = await _fetch_web_verdict(_FakeStreamClient(), 1, entry)  # type: ignore[arg-type]
+
+        assert result["status"] == "unverified"
+        assert "prints no URL" in result["errors"][0]["error_details"]
+
+
+class TestMergedResults:
+    def test_academic_indices_are_remapped_around_web_entries(self) -> None:
+        # Bibliography order: [1] academic, [2] web, [3] academic — refchecker
+        # only ever saw the two academic entries as its 1 and 2.
+        check_results = [
+            {"index": 1, "title": "A"},
+            {"index": 2, "title": "C"},
+        ]
+        web_results = [{"index": 2, "title": "B", "status": "verified"}]
+
+        merged = _merged_results(check_results, [1, 3], web_results)
+
+        assert [ref["index"] for ref in merged] == [1, 2, 3]
+        assert [ref["title"] for ref in merged] == ["A", "B", "C"]
+
+    def test_results_without_index_fall_back_to_submission_order(self) -> None:
+        merged = _merged_results([{"title": "A"}, {"title": "C"}], [1, 3], [])
+
+        assert [ref["index"] for ref in merged] == [1, 3]
 
 
 class TestVerifyReferencesGuards:

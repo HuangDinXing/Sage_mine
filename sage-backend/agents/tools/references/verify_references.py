@@ -11,12 +11,24 @@ unreliable (bracket-numbered bibliographies get misdetected as biblatex and
 fatally rejected). Its BibTeX parser is fully deterministic, so the tool
 takes structured entries — the reviewing agent has already read the
 bibliography — and renders them as BibTeX for submission.
+
+Entries flagged `web_resource` never reach refchecker: scholarly title search
+on website names produces collision matches ("FastAPI" resolves to an
+unrelated paper), and once a database "finds" such a match refchecker's own
+web-page fallback never runs. The tool fetches their URL directly instead.
+
+Report contract: every submitted entry gets an explicit verdict — problems in
+detail, clean entries one line each with the confirming source. Silence about
+an entry reads as "unchecked" to the reviewing agent, which then fills the
+gap from parametric memory (observed: fabricated author lists and invented
+dead links for entries the check had actually cleared).
 """
 
 from __future__ import annotations
 
 import asyncio
 import re
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
 
 from dependency_injector.wiring import Provide, inject
@@ -31,7 +43,7 @@ if TYPE_CHECKING:
     from utils.config import Config
 
 VERIFY_REFERENCES_DESC = """\
-Verifies bibliography entries against scholarly databases (CrossRef, OpenAlex, Semantic Scholar, DBLP, ACL Anthology) and reports entries that could not be found or whose metadata (authors, year, venue, DOI) conflicts with database records. Pass EVERY entry of the bibliography in ONE call, copying each field exactly as printed in the thesis — do not translate, paraphrase, or fix typos; the point is to check what the thesis actually cites. Set `et_al` on any entry whose author list is shortened with "et al." so the IEEE all-authors rule can be checked. Verification can take minutes for a long bibliography; issue the call once.\
+Verifies every bibliography entry and returns a per-entry verdict: entries with problems are detailed first, then every clean entry is listed with the source that confirmed it. Academic entries are checked against scholarly databases (CrossRef, OpenAlex, Semantic Scholar, DBLP, ACL Anthology). Entries flagged `web_resource` (websites, online docs, software pages) skip the databases; their URL is fetched directly to confirm the link is alive. Pass EVERY entry of the bibliography in ONE call, copying each field exactly as printed in the thesis — do not translate, paraphrase, or fix typos; the point is to check what the thesis actually cites. Set `et_al` on any entry whose author list is shortened with "et al." so the IEEE all-authors rule can be checked. Verification can take minutes for a long bibliography; issue the call once and trust the returned verdicts over your own recollection.\
 """
 
 _MAX_REFERENCES = 200
@@ -41,12 +53,25 @@ _POLL_INTERVAL_SECONDS = 5.0
 _MAX_POLLS = 180
 _MAX_ISSUE_CHARS = 300
 _MAX_LISTED_PROBLEMS = 60
+_MAX_CLEAN_TITLE_CHARS = 80
+
+_WEB_FETCH_TIMEOUT_SECONDS = 20.0
+_WEB_FETCH_MAX_BYTES = 256 * 1024
+# Tokens shorter than this ("js", "of", "AI") match any page by accident.
+_MIN_TITLE_TOKEN_CHARS = 3
+# Some documentation hosts reject library User-Agents outright; a browser UA
+# keeps the liveness verdict about the URL, not about our client string.
+_WEB_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+)
 
 _IN_PROGRESS_STATUS = "in_progress"
 _COMPLETED_STATUS = "completed"
 # Statuses refchecker uses when the paper itself was not found in any database.
 # "error" is deliberately excluded: it marks a *found* paper with metadata
-# problems, not a missing one.
+# problems, not a missing one. A not-found paper can still surface under
+# status "error" (extra URL issue appended), so issue types are checked too.
 _NOT_FOUND_STATUSES = frozenset({"unverified", "not_found"})
 _FOUND_STATUSES = frozenset({"verified", "suggestion"})
 # IEEE style: six or fewer authors must all be named; only more than six may be
@@ -58,6 +83,12 @@ _ALL_CLEAN_MSG = "All {total} references were verified against the databases."
 _SKIPPED_UNTITLED_TMPL = "Note: skipped {count} entries with an empty title."
 _UNTITLED_LABEL = "(unparsed reference)"
 _NOT_FOUND_DETAIL = "not found in any of the checked databases"
+_CLEAN_HEADER_TMPL = "Verified clean ({count}):"
+_CLEAN_FALLBACK_SOURCE = "verified"
+_CLEAN_DB_SOURCE_TMPL = "found in {database}"
+# refchecker's own web fallback (it fires when every database comes up empty
+# for an entry that has a URL) — distinct from this tool's web_resource check.
+_CLEAN_WEB_PAGE_SOURCE = "web page fetched, content matches the entry"
 _ET_AL_ISSUE_TMPL = (
     "author: the entry abbreviates its author list with 'et al.', but the "
     "source has only {count} authors — IEEE style names every author when "
@@ -80,8 +111,12 @@ _PROBLEMS_FOOTER = (
     "Note: an unverified entry is a signal, not proof of fabrication — books, "
     "standards, and non-English sources (e.g. Chinese-language theses) are "
     "often absent from these databases. Weigh the reported details before "
-    "raising an issue; a failed URL fetch reported here is the evidence for "
-    "a dead link — do not override it from memory."
+    "raising an issue, and trust the per-entry URL verdicts as reported — do "
+    "not override them from memory."
+)
+_FULL_COVERAGE_NOTE = (
+    "Note: every submitted entry appears above with its verdict; nothing was "
+    "left unchecked. Do not re-judge any entry from memory."
 )
 _TIMEOUT_NOTE = (
     "Note: verification timed out; the report below covers only the "
@@ -89,6 +124,25 @@ _TIMEOUT_NOTE = (
     "remainder in your report."
 )
 _NO_RESULTS_YET_MSG = "No references were processed before the timeout."
+
+_WEB_SOURCE = "Web page"
+_WEB_LIVE_MATCH_DETAIL_TMPL = (
+    "web page fetched (HTTP {status}); the page mentions the cited title"
+)
+_WEB_LIVE_DETAIL_TMPL = (
+    "web page fetched (HTTP {status}); the link is live, though the cited "
+    "title was not found in the page text (possibly script-rendered)"
+)
+_WEB_DEAD_TMPL = "HTTP {status} when fetching {url} — the link appears dead or moved"
+_WEB_FETCH_FAILED_TMPL = (
+    "could not fetch {url} ({reason}) — the site may block automated access; "
+    "unreachable here is not proof of a dead link"
+)
+_WEB_NO_URL_DETAIL = (
+    "cited as a web resource but the entry prints no URL; nothing could be "
+    "fetched"
+)
+
 _ERR_NO_REFERENCES = "Error: references must contain at least one titled entry."
 _ERR_TOO_MANY_REFERENCES = (
     "Error: {count} references exceeds the limit of {limit} per call."
@@ -117,6 +171,16 @@ class ReferenceEntry(BaseModel):
             "等/等人). List only the names actually printed in `authors`; the "
             "tool applies the IEEE rule that six or fewer authors must all be "
             "named."
+        ),
+    )
+    web_resource: bool = Field(
+        default=False,
+        description=(
+            "True if the entry cites a website, online documentation, or "
+            "software page — typically an access date plus URL with no "
+            "journal, conference, or DOI. These skip the scholarly databases; "
+            "the tool fetches `url` directly and reports whether the link is "
+            "alive."
         ),
     )
     year: int | None = Field(default=None, description="Publication year")
@@ -193,7 +257,7 @@ def _entry_for(
     ref: dict[str, Any],
     entries: list[ReferenceEntry] | None,
 ) -> ReferenceEntry | None:
-    """Map a result back to its submitted entry via refchecker's 1-based index."""
+    """Map a result back to its submitted entry via its 1-based index."""
     if not entries:
         return None
     idx = ref.get("index")
@@ -262,6 +326,24 @@ def _render_reference(
     return "\n".join(lines)
 
 
+def _render_clean_line(ref: dict[str, Any], index: int) -> str:
+    title = str(ref.get("title") or ref.get("verified_title") or "")
+    if len(title) > _MAX_CLEAN_TITLE_CHARS:
+        title = title[:_MAX_CLEAN_TITLE_CHARS] + "..."
+    label = f'"{title}"' if title else _UNTITLED_LABEL
+
+    source = str(ref.get("clean_detail") or "")
+    if not source:
+        database = str(ref.get("matched_database") or "").strip()
+        if database.lower().replace(" ", "") == "webpage":
+            source = _CLEAN_WEB_PAGE_SOURCE
+        elif database:
+            source = _CLEAN_DB_SOURCE_TMPL.format(database=database)
+        else:
+            source = _CLEAN_FALLBACK_SOURCE
+    return f"{index}. {label} — {source}"
+
+
 def _et_al_notes(
     results: list[dict[str, Any]],
     entries: list[ReferenceEntry] | None,
@@ -285,6 +367,14 @@ def _et_al_notes(
     return notes
 
 
+def _signals_not_found(ref: dict[str, Any]) -> bool:
+    if str(ref.get("status") or "") in _NOT_FOUND_STATUSES:
+        return True
+    return any(
+        _issue_type(issue) == "unverified" for issue in ref.get("errors") or []
+    )
+
+
 def _render_report(
     check: dict[str, Any],
     entries: list[ReferenceEntry] | None = None,
@@ -297,11 +387,16 @@ def _render_report(
             return f"{_TIMEOUT_NOTE}\n{_NO_RESULTS_YET_MSG}"
         return _ERR_NOTHING_PARSED
 
-    problems = [
-        rendered
-        for index, ref in enumerate(results, start=1)
-        if (rendered := _render_reference(ref, index, entries)) is not None
-    ]
+    problems: list[str] = []
+    clean: list[str] = []
+    for fallback_index, ref in enumerate(results, start=1):
+        idx = ref.get("index")
+        index = idx if isinstance(idx, int) and idx > 0 else fallback_index
+        rendered = _render_reference(ref, index, entries)
+        if rendered is None:
+            clean.append(_render_clean_line(ref, index))
+        else:
+            problems.append(rendered)
 
     # On timeout, total_refs counts submitted entries, not processed ones;
     # reporting it would claim coverage the check never reached.
@@ -311,34 +406,157 @@ def _render_report(
     lines = [_TIMEOUT_NOTE] if timed_out else []
     if not problems:
         lines.append(_ALL_CLEAN_MSG.format(total=total))
-        lines += _et_al_notes(results, entries)
-        return "\n".join(lines)
-
-    lines.append(
-        _HEADER_TMPL.format(
-            total=total,
-            problems=len(problems),
-            clean=len(results) - len(problems),
-        ),
-    )
-    lines += problems[:_MAX_LISTED_PROBLEMS]
-    if len(problems) > _MAX_LISTED_PROBLEMS:
+    else:
         lines.append(
-            _TRUNCATED_TMPL.format(count=len(problems) - _MAX_LISTED_PROBLEMS),
+            _HEADER_TMPL.format(
+                total=total,
+                problems=len(problems),
+                clean=len(clean),
+            ),
         )
+        lines += problems[:_MAX_LISTED_PROBLEMS]
+        if len(problems) > _MAX_LISTED_PROBLEMS:
+            lines.append(
+                _TRUNCATED_TMPL.format(count=len(problems) - _MAX_LISTED_PROBLEMS),
+            )
+    if clean:
+        lines.append(_CLEAN_HEADER_TMPL.format(count=len(clean)))
+        lines += clean
     lines += _et_al_notes(results, entries)
     # The fabrication caveat only concerns entries the databases lack; a
     # report of pure metadata mismatches should not carry it.
-    if any(str(ref.get("status") or "") in _NOT_FOUND_STATUSES for ref in results):
+    if problems and any(_signals_not_found(ref) for ref in results):
         lines.append(_PROBLEMS_FOOTER)
+    if not timed_out:
+        lines.append(_FULL_COVERAGE_NOTE)
     return "\n".join(lines)
 
 
-async def _run_check(
+def _mentions_title(page_text: str, title: str) -> bool:
+    tokens = [
+        t
+        for t in re.findall(r"[a-z0-9]+", title.lower())
+        if len(t) >= _MIN_TITLE_TOKEN_CHARS
+    ]
+    if not tokens:
+        return False
+    text = page_text.lower()
+    hits = sum(token in text for token in tokens)
+    return hits >= max(1, len(tokens) // 2)
+
+
+async def _fetch_page(client: httpx.AsyncClient, url: str) -> tuple[int, str]:
+    async with client.stream(
+        "GET",
+        url,
+        timeout=_WEB_FETCH_TIMEOUT_SECONDS,
+        follow_redirects=True,
+        headers={"User-Agent": _WEB_USER_AGENT},
+    ) as response:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
+            return response.status_code, ""
+        size = 0
+        chunks: list[bytes] = []
+        # The URL may point at an arbitrarily large file; the title check only
+        # needs the top of the page.
+        async for chunk in response.aiter_bytes():
+            chunks.append(chunk)
+            size += len(chunk)
+            if size >= _WEB_FETCH_MAX_BYTES:
+                break
+        return response.status_code, b"".join(chunks).decode("utf-8", "replace")
+
+
+async def _fetch_web_verdict(
+    client: httpx.AsyncClient,
+    position: int,
+    entry: ReferenceEntry,
+) -> dict[str, Any]:
+    """Check one web-resource entry by fetching its URL.
+
+    Returns a refchecker-shaped result so the report renders all entries
+    through one pipeline. A negative content match is never reported — pages
+    behind scripts or consent walls would turn it into false mismatch noise;
+    only liveness is asserted.
+    """
+    result: dict[str, Any] = {"index": position, "title": entry.title}
+    url = (entry.url or "").strip()
+    if not url:
+        result["status"] = "unverified"
+        result["errors"] = [
+            {"error_type": "url", "error_details": _WEB_NO_URL_DETAIL},
+        ]
+        return result
+    try:
+        status_code, page_text = await _fetch_page(client, url)
+    except Exception as e:
+        result["status"] = "unverified"
+        result["errors"] = [
+            {
+                "error_type": "url",
+                "error_details": _WEB_FETCH_FAILED_TMPL.format(
+                    url=url,
+                    reason=type(e).__name__,
+                ),
+            },
+        ]
+        return result
+    if status_code >= HTTPStatus.BAD_REQUEST:
+        result["status"] = "error"
+        result["errors"] = [
+            {
+                "error_type": "url",
+                "error_details": _WEB_DEAD_TMPL.format(status=status_code, url=url),
+            },
+        ]
+        return result
+    detail_tmpl = (
+        _WEB_LIVE_MATCH_DETAIL_TMPL
+        if _mentions_title(page_text, entry.title)
+        else _WEB_LIVE_DETAIL_TMPL
+    )
+    result["status"] = "verified"
+    result["matched_database"] = _WEB_SOURCE
+    result["clean_detail"] = detail_tmpl.format(status=status_code)
+    return result
+
+
+def _merged_results(
+    check_results: list[dict[str, Any]],
+    academic_positions: list[int],
+    web_results: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Remap refchecker's subset indices to bibliography positions and fold in
+    the web verdicts, restoring the submitted order."""
+    merged = []
+    for fallback, ref in enumerate(check_results, start=1):
+        idx = ref.get("index")
+        subset = (
+            idx
+            if isinstance(idx, int) and 1 <= idx <= len(academic_positions)
+            else (fallback if fallback <= len(academic_positions) else None)
+        )
+        if subset is not None:
+            merged.append({**ref, "index": academic_positions[subset - 1]})
+        else:
+            merged.append(ref)
+    merged += web_results
+    merged.sort(
+        key=lambda ref: ref["index"] if isinstance(ref.get("index"), int) else 0,
+    )
+    return merged
+
+
+async def _submit_and_poll(
     client: httpx.AsyncClient,
     base_url: str,
     entries: list[ReferenceEntry],
-) -> str:
+) -> dict[str, Any]:
+    """Submit entries and poll until the check leaves in_progress.
+
+    A payload still marked in_progress after the poll budget means timeout;
+    the caller reads that from the returned status.
+    """
     response = await client.post(
         f"{base_url}/api/check",
         data={
@@ -358,12 +576,7 @@ async def _run_check(
         check = response.json()
         if check.get("status") != _IN_PROGRESS_STATUS:
             break
-    else:
-        return _render_report(check, entries, timed_out=True)
-
-    if check.get("status") != _COMPLETED_STATUS:
-        return _ERR_CHECK_FAILED.format(status=check.get("status"))
-    return _render_report(check, entries)
+    return check
 
 
 @inject
@@ -372,11 +585,54 @@ async def _verify_references_impl(
     http_client: httpx.AsyncClient = Provide[ApplicationContainer.http_client],
     config: Config = Provide[ApplicationContainer.config],
 ) -> str:
-    return await _run_check(
-        http_client,
-        config.refchecker_url.rstrip("/"),
-        references,
+    academic = [
+        (position, entry)
+        for position, entry in enumerate(references, start=1)
+        if not entry.web_resource
+    ]
+    web = [
+        (position, entry)
+        for position, entry in enumerate(references, start=1)
+        if entry.web_resource
+    ]
+
+    web_task = asyncio.gather(
+        *(_fetch_web_verdict(http_client, position, entry) for position, entry in web),
     )
+    if academic:
+        # return_exceptions so a refchecker failure still lets the URL fetches
+        # finish instead of leaving them dangling past the tool call.
+        check_result, web_result = await asyncio.gather(
+            _submit_and_poll(
+                http_client,
+                config.refchecker_url.rstrip("/"),
+                [entry for _, entry in academic],
+            ),
+            web_task,
+            return_exceptions=True,
+        )
+        if isinstance(check_result, BaseException):
+            raise check_result
+        if isinstance(web_result, BaseException):
+            raise web_result
+        check, web_results = check_result, list(web_result)
+    else:
+        check, web_results = {"status": _COMPLETED_STATUS}, list(await web_task)
+
+    status = check.get("status")
+    timed_out = status == _IN_PROGRESS_STATUS
+    if academic and not timed_out and status != _COMPLETED_STATUS:
+        return _ERR_CHECK_FAILED.format(status=status)
+
+    report_check = {
+        "results": _merged_results(
+            list(check.get("results") or []),
+            [position for position, _ in academic],
+            web_results,
+        ),
+        "total_refs": len(references),
+    }
+    return _render_report(report_check, references, timed_out=timed_out)
 
 
 @tool(description=VERIFY_REFERENCES_DESC, args_schema=VerifyReferencesArgs)
