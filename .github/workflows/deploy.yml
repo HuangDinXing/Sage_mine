@@ -68,6 +68,7 @@ jobs:
           LANGSMITH_ENDPOINT=${{ vars.LANGSMITH_ENDPOINT }}
           LANGSMITH_API_KEY=${{ secrets.LANGSMITH_API_KEY }}
           LANGSMITH_PROJECT=${{ vars.LANGSMITH_PROJECT }}
+          SEMANTIC_SCHOLAR_API_KEY=${{ secrets.SEMANTIC_SCHOLAR_API_KEY }}
           EOF
 
       - name: Deploy and rebuild services

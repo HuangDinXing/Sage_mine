@@ -80,6 +80,8 @@ services:
       - MODEL_CACHE_DIR=/app/.cache/datalab/models
       # mineru models if MINERU_MODEL_SOURCE=modelscope is ever used (HF source uses HF_HOME)
       - MODELSCOPE_CACHE=/app/.cache/modelscope
+      # Bibliography verification sidecar (verify_references tool)
+      - REFCHECKER_URL=http://refchecker:8000
       # Logging configuration
       - LOG_JSON=1
       - LOG_LEVEL=INFO
@@ -89,6 +91,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      refchecker:
+        condition: service_started
     restart: unless-stopped
     networks:
       - sage-network
@@ -108,6 +112,30 @@ services:
       nofile:
         soft: 65536
         hard: 65536
+
+  refchecker:
+    # Bibliography verification service (verify_references tool talks to its
+    # REST API over the internal network). The API is the web UI's internal
+    # API with no stability guarantee — pinned by digest to v3.0.146; before
+    # upgrading, re-verify the /api/check and /api/history schemas against
+    # its /docs page. Unlike dev, no host port: nothing outside the compose
+    # network needs to reach it.
+    image: ghcr.io/markrussinovich/refchecker:latest@sha256:0cd221fa8af8212a9906f7f6e99996a8f6cac28a8b80b82558aef6ee0a1d7190
+    environment:
+      # Free key (semanticscholar.org/product/api): dedicated quota instead of
+      # the shared anonymous pool. Empty/unset falls back to anonymous access.
+      - SEMANTIC_SCHOLAR_API_KEY=${SEMANTIC_SCHOLAR_API_KEY:-}
+    volumes:
+      - refchecker-data:/app/data
+    restart: unless-stopped
+    networks:
+      - sage-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
 
   postgres:
     image: postgres:16
@@ -141,6 +169,8 @@ volumes:
   backend-files:
     driver: local
   backend-model-cache:
+    driver: local
+  refchecker-data:
     driver: local
 
 networks:
