@@ -71,6 +71,7 @@ class UserConfigService:
                 custom_rules=custom_rules_str,
                 provider_config=provider_data,
                 conversion_mode=request.conversion_mode,
+                reviewer_mode=request.reviewer_mode,
             )
 
             existing_config = await self._uow.user_configs.update(repo_data)

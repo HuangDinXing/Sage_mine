@@ -2,24 +2,18 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-import mistune
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
+from agents.common.thesis_store import get_thesis_content
 
-from ._line_tracking import line_tracking
+from ._parsing import parse_blocks
 
 THESIS_IMAGE_SEARCH_DESC = """\
-Returns every image in the thesis as the complete, final enumeration.
-
-If the response reports no images, the thesis contains no images. Do not use `grep` to re-verify the absence.\
+Returns every image in the thesis with its line number. The list is complete.\
 """
 
-_NO_IMAGES_MSG = (
-    "No images found in thesis. "
-    "This is the complete enumeration; do not grep to re-verify."
-)
+_NO_IMAGES_MSG = "The thesis contains no images; do not grep to re-verify."
 
 _IMAGE_LINE_TEMPLATE = "{line}: {raw}"
 
@@ -45,16 +39,7 @@ def _count_images(node: Any) -> int:
 
 
 def _extract_images(content: str) -> list[Image]:
-    if not content:
-        return []
-
-    markdown = mistune.create_markdown(renderer=None, plugins=[line_tracking])
-    tokens, _ = markdown.parse(content)
-
-    if isinstance(tokens, str):
-        return []
-
-    lines = content.splitlines()
+    tokens, lines = parse_blocks(content)
     total_lines = len(lines)
     tracked = [t for t in tokens if "_line" in t]
     images: list[Image] = []
@@ -91,7 +76,4 @@ def _list_images_impl(content: str) -> str:
 async def list_images(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-
-    return _list_images_impl(thesis.content or "")
+    return _list_images_impl(await get_thesis_content(runtime))

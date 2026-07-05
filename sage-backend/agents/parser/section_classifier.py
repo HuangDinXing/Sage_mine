@@ -7,9 +7,9 @@ import structlog
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_text_splitters import MarkdownHeaderTextSplitter
 
-from agents.common.providers.factory import ModelFactory
 from agents.parser.prompts import CLASSIFICATION_SYSTEM_PROMPT
 from agents.parser.schemas import SectionClassification, SectionTag
+from agents.providers.factory import ModelFactory
 from schemas.provider.provider import ProviderConfig
 
 logger = structlog.get_logger()
@@ -164,11 +164,9 @@ def _content_preview(section: Section) -> str:
     text = section.content
 
     if section.heading:
-        # Skip the heading line
         _, _, rest = text.partition("\n")
         text = rest
 
-    # Collapse whitespace and trim
     preview = " ".join(text.split())
 
     if len(preview) > CONTENT_PREVIEW_LENGTH:

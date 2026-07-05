@@ -6,10 +6,6 @@ from agents.tools.markdown.list_formulas import (
     _list_formulas_impl,
 )
 
-# =============================================================================
-# Tests
-# =============================================================================
-
 
 class TestExtractFormulas:
     def test_empty_content_returns_empty(self) -> None:

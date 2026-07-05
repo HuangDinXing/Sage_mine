@@ -1,26 +1,22 @@
 from dataclasses import dataclass
 from typing import Any
 
-import mistune
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
+from agents.common.thesis_store import get_thesis_content
 
-from ._line_tracking import line_tracking
+from ._parsing import parse_blocks
 
 THESIS_TABLE_SEARCH_DESC = """\
-Returns every table and its line range in the thesis, as the complete, final enumeration.
-
-If the response reports no tables, the thesis contains no tables. Do not use `grep` to re-verify the absence.\
+Returns every table in the thesis with its line range and header row. The list is complete. Long header rows are clipped (marked `…`); use `read_lines` for the full table.\
 """
 
-_NO_TABLES_MSG = (
-    "No tables found in thesis. "
-    "This is the complete enumeration; do not grep to re-verify."
-)
+_NO_TABLES_MSG = "The thesis contains no tables; do not grep to re-verify."
 
 _TABLE_LINE_TEMPLATE = "{span}: {header}"
+
+_MAX_HEADER_CHARS = 150
 
 
 @dataclass
@@ -43,19 +39,7 @@ def _body_row_count(table: dict[str, Any]) -> int:
 
 
 def _extract_tables(content: str) -> list[Table]:
-    if not content:
-        return []
-
-    markdown = mistune.create_markdown(
-        renderer=None,
-        plugins=["table", line_tracking],
-    )
-    tokens, _ = markdown.parse(content)
-
-    if isinstance(tokens, str):
-        return []
-
-    lines = content.splitlines()
+    tokens, lines = parse_blocks(content, "table")
     items: list[Table] = []
 
     for token in tokens:
@@ -84,7 +68,11 @@ def _list_tables_impl(content: str) -> str:
     return "\n".join(
         _TABLE_LINE_TEMPLATE.format(
             span=f"{item.line_number}-{item.end_line}",
-            header=item.header_text,
+            header=(
+                item.header_text
+                if len(item.header_text) <= _MAX_HEADER_CHARS
+                else item.header_text[:_MAX_HEADER_CHARS] + "…"
+            ),
         )
         for item in items
     )
@@ -94,7 +82,4 @@ def _list_tables_impl(content: str) -> str:
 async def list_tables(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-
-    return _list_tables_impl(thesis.content or "")
+    return _list_tables_impl(await get_thesis_content(runtime))

@@ -36,7 +36,6 @@ class NotificationMiddleware(AgentMiddleware[AgentState, AgentContext]):
         request: ToolCallRequest,
         handler: Callable[[ToolCallRequest], Awaitable[ToolMessage | Command[Any]]],
     ) -> ToolMessage | Command[Any]:
-        # Execute the tool first
         result: ToolMessage | Command[Any] = await handler(request)
 
         if not isinstance(result, ToolMessage):

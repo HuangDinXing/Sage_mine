@@ -15,9 +15,8 @@ import pymupdf
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
 
-from ._pdf import get_thesis_pdf_path
+from ._pdf import TEXT_BLOCK_TYPE, resolve_thesis_pdf_path
 
 DETECT_CROSS_PAGE_TABLES_DESC = """\
 Returns every table in the thesis PDF that spans a page boundary, as the complete, final enumeration.
@@ -40,8 +39,6 @@ _HEADER_FOOTER_BAND_RATIO: float = 0.06
 # absorb the gap between a table's bounding box and the deepest/topmost text line.
 _FLUSH_TOLERANCE_RATIO: float = 0.03
 
-# block_type value for text blocks in page.get_text("blocks").
-_TEXT_BLOCK_TYPE: int = 0
 # Folios (page numbers) are short; longer numeric-looking text is treated as body.
 _MAX_FOLIO_CHARS: int = 12
 
@@ -53,8 +50,6 @@ _CROSS_PAGE_LINE_TMPL = "p{start_page}-{end_page}: {description}"
 _CROSS_PAGE_DESC_TMPL = "跨頁表格 (第 {start_page}-{end_page} 頁, {col_count} 欄)"
 _FOOTER_TMPL = "({matched} cross-page tables out of {total} total)"
 _LOAD_FAILED_TMPL = "Error: failed to detect cross-page tables: {error}"
-_PDF_NOT_FOUND_TMPL = "PDF 檔案不存在: {pdf_path}"
-_PDF_OPEN_FAILED_TMPL = "無法開啟 PDF 檔案 {pdf_path}: {error}"
 
 
 @dataclass
@@ -132,7 +127,7 @@ def _page_body_bounds_ratio(page: pymupdf.Page) -> tuple[float, float] | None:
     for block in page.get_text("blocks"):
         # "blocks" yields (x0, y0, x1, y1, text, block_no, block_type).
         _x0, y0, _x1, y1, text, _no, block_type = block
-        if block_type != _TEXT_BLOCK_TYPE:
+        if block_type != TEXT_BLOCK_TYPE:
             continue
         if not text or not text.strip() or _is_folio_text(text):
             continue
@@ -280,22 +275,9 @@ def _find_cross_page_tables(
 
 
 def _detect_cross_page_tables_impl(pdf_path: str | Path) -> str:
-    pdf_path = Path(pdf_path)
-    if not pdf_path.exists():
-        msg = _PDF_NOT_FOUND_TMPL.format(pdf_path=pdf_path)
-        raise FileNotFoundError(msg)
-
-    try:
-        doc = pymupdf.open(pdf_path)
-    except Exception as e:
-        msg = _PDF_OPEN_FAILED_TMPL.format(pdf_path=pdf_path, error=e)
-        raise ValueError(msg) from e
-
-    try:
+    with pymupdf.open(pdf_path) as doc:
         all_tables = _extract_all_tables(doc)
         cross_page_tables = _find_cross_page_tables(all_tables, doc)
-    finally:
-        doc.close()
 
     total_tables = len(all_tables)
     if not cross_page_tables:
@@ -318,9 +300,7 @@ async def detect_cross_page_tables(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
     try:
-        assert runtime.store is not None
-        thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-        pdf_path = get_thesis_pdf_path(thesis)
+        pdf_path = await resolve_thesis_pdf_path(runtime)
 
         return await asyncio.to_thread(_detect_cross_page_tables_impl, pdf_path)
     except Exception as e:

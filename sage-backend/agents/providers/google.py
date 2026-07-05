@@ -4,57 +4,37 @@ from google.genai import errors as genai_errors
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_google_genai import ChatGoogleGenerativeAI
 
-from agents.common.providers.base import BaseChatProvider
+from agents.providers.base import BaseChatProvider
+from agents.providers.capabilities import is_denylisted, resolve_capabilities
+from agents.providers.settings import ChatModelSettings
 from exceptions.exceptions import AppError, InvalidAPIKeyError
-from schemas.provider.provider import ModelInfo, ModelType
+from schemas.provider.provider import LLMProvider, ModelInfo, ModelType
 
 logger = structlog.get_logger()
 
 
 class GoogleChatProvider(BaseChatProvider):
-    def __init__(self, model: str, **kwargs: object) -> None:
-        super().__init__(model, **kwargs)
-        self._api_key = kwargs.get("api_key")
-        self._temperature = kwargs.get("temperature", 0.0)
-        timeout = kwargs.get("timeout", 60)
-        self._timeout = int(timeout) if isinstance(timeout, (int, str)) else 60
-        max_retries = kwargs.get("max_retries", 2)
-        self._max_retries = (
-            int(max_retries) if isinstance(max_retries, (int, str)) else 2
-        )
-        thinking_level = kwargs.get("thinking_level")
-        self._thinking_level = (
-            thinking_level
-            if thinking_level in {"minimal", "low", "medium", "high"}
-            else None
-        )
+    def __init__(self, model: str, api_key: str, settings: ChatModelSettings) -> None:
+        super().__init__(model, settings)
+        self._api_key = api_key
 
     def create(self) -> BaseChatModel:
-        api_key = self._api_key if isinstance(self._api_key, str) else None
-        temperature = (
-            float(self._temperature)
-            if isinstance(self._temperature, (int, float, str))
-            else 0.0
-        )
+        settings = self._settings
         kwargs: dict[str, object] = {
             "model": self._model,
-            "api_key": api_key,
-            "temperature": temperature,
-            "timeout": self._timeout,
-            "max_retries": self._max_retries,
+            "api_key": self._api_key,
+            "temperature": settings.temperature,
+            "timeout": settings.timeout,
+            "max_retries": settings.max_retries,
         }
-        if self._thinking_level is not None:
-            kwargs["thinking_level"] = self._thinking_level
+        if settings.reasoning_level is not None:
+            kwargs["thinking_level"] = settings.reasoning_level
+        if settings.max_output_tokens is not None:
+            kwargs["max_output_tokens"] = settings.max_output_tokens
         return ChatGoogleGenerativeAI(**kwargs)
 
     @staticmethod
-    async def list_models(**kwargs: object) -> list[ModelInfo]:
-        api_key = kwargs.get("api_key")
-
-        if not isinstance(api_key, str):
-            msg = "api_key is required and must be a string"
-            raise TypeError(msg)
-
+    async def list_models(api_key: str) -> list[ModelInfo]:
         client = genai.Client(api_key=api_key)
         try:
             models = client.models.list()
@@ -62,12 +42,18 @@ class GoogleChatProvider(BaseChatProvider):
             chat_models = [
                 model
                 for model in models
-                if model.supported_actions
+                if model.name
+                and model.supported_actions
                 and "generateContent" in model.supported_actions
+                and not is_denylisted(LLMProvider.GOOGLE, model.name)
             ]
 
             return [
-                ModelInfo(name=model.name, type=ModelType.CHAT)
+                ModelInfo(
+                    name=model.name,
+                    type=ModelType.CHAT,
+                    capabilities=resolve_capabilities(LLMProvider.GOOGLE, model.name),
+                )
                 for model in chat_models
                 if model.name
             ]

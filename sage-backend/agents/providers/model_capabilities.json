@@ -1,0 +1,174 @@
+{
+  "_comment": "Vendored model capability registry (sources: models.dev, LiteLLM model_prices_and_context_window.json). Rules are matched top-down, first match wins; denylist is checked before rules. Model names are lowercased and stripped of the 'models/' prefix before matching. Ollama is intentionally absent: its capabilities are resolved live via /api/show.",
+  "openai": {
+    "denylist": [
+      "whisper*",
+      "tts*",
+      "dall-e*",
+      "*embedding*",
+      "*moderation*",
+      "*audio*",
+      "*realtime*",
+      "*transcribe*",
+      "*search*",
+      "davinci*",
+      "babbage*",
+      "computer-use*",
+      "codex*",
+      "sora*",
+      "gpt-image*",
+      "*instruct*"
+    ],
+    "models": [
+      {
+        "match": ["chatgpt-4o-latest"],
+        "supports_vision": true,
+        "supports_tools": false,
+        "supports_reasoning": false,
+        "context_window": 128000,
+        "max_output_tokens": 16384
+      },
+      {
+        "match": ["gpt-4o*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": false,
+        "context_window": 128000,
+        "max_output_tokens": 16384
+      },
+      {
+        "match": ["gpt-4.1*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": false,
+        "context_window": 1047576,
+        "max_output_tokens": 32768
+      },
+      {
+        "match": ["gpt-5*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": true,
+        "context_window": 400000,
+        "max_output_tokens": 128000
+      },
+      {
+        "match": ["o1-mini*"],
+        "supports_vision": false,
+        "supports_tools": false,
+        "supports_reasoning": true,
+        "context_window": 128000,
+        "max_output_tokens": 65536
+      },
+      {
+        "match": ["o3-mini*"],
+        "supports_vision": false,
+        "supports_tools": true,
+        "supports_reasoning": true,
+        "context_window": 200000,
+        "max_output_tokens": 100000
+      },
+      {
+        "match": ["o1*", "o3*", "o4*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": true,
+        "context_window": 200000,
+        "max_output_tokens": 100000
+      },
+      {
+        "match": ["gpt-4-turbo*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": false,
+        "context_window": 128000,
+        "max_output_tokens": 4096
+      },
+      {
+        "match": ["gpt-4*"],
+        "supports_vision": false,
+        "supports_tools": true,
+        "supports_reasoning": false,
+        "context_window": 8192,
+        "max_output_tokens": 8192
+      },
+      {
+        "match": ["gpt-3.5*"],
+        "supports_vision": false,
+        "supports_tools": true,
+        "supports_reasoning": false,
+        "context_window": 16385,
+        "max_output_tokens": 4096
+      }
+    ]
+  },
+  "google": {
+    "denylist": [
+      "*embedding*",
+      "*imagen*",
+      "*veo*",
+      "*tts*",
+      "*image*",
+      "*live*",
+      "*audio*",
+      "*dialog*",
+      "aqa*",
+      "learnlm*",
+      "gemini-1.0*",
+      "gemini-pro*"
+    ],
+    "models": [
+      {
+        "match": ["gemma*"],
+        "supports_vision": null,
+        "supports_tools": false,
+        "supports_reasoning": false
+      },
+      {
+        "match": ["gemini-3*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": true,
+        "context_window": 1048576,
+        "max_output_tokens": 65536
+      },
+      {
+        "match": ["gemini-2.5*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": true,
+        "context_window": 1048576,
+        "max_output_tokens": 65536
+      },
+      {
+        "match": ["gemini-2.0*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": false,
+        "context_window": 1048576,
+        "max_output_tokens": 8192
+      },
+      {
+        "match": ["gemini-1.5-pro*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": false,
+        "context_window": 2097152,
+        "max_output_tokens": 8192
+      },
+      {
+        "match": ["gemini-1.5*"],
+        "supports_vision": true,
+        "supports_tools": true,
+        "supports_reasoning": false,
+        "context_window": 1048576,
+        "max_output_tokens": 8192
+      },
+      {
+        "match": ["gemini-*"],
+        "supports_vision": true,
+        "supports_tools": true
+      }
+    ]
+  }
+}

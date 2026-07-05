@@ -137,7 +137,11 @@
       "conversionModeMarkerDescription": "Earlier PDF backend; quality sits between Docling and MinerU.",
       "conversionModeMineruPipelineDescription": "Default. Low tier: MinerU classic CV pipeline. Text-layer based, runs on CPU, higher quality than Marker.",
       "conversionModeMineruVlmDescription": "Mid tier: MinerU2.5 vision-language model (standard effort). Requires a GPU (8GB+) or a remote inference server.",
-      "conversionModeMineruVlmHighDescription": "High tier: MinerU2.5 at maximum effort with in-depth chart analysis; slower. Requires a GPU (8GB+) or a remote inference server."
+      "conversionModeMineruVlmHighDescription": "High tier: MinerU2.5 at maximum effort with in-depth chart analysis; slower. Requires a GPU (8GB+) or a remote inference server.",
+      "reviewerModeLegend": "Reviewer Version",
+      "reviewerModeDescription": "Select the reviewer version used for thesis reviews",
+      "reviewerModeStableDescription": "Default. The current stable reviewer.",
+      "reviewerModeExpDescription": "Experimental version under evaluation; behavior may change at any time."
     },
     "provider": {
       "providerLabel": "Provider",
@@ -154,13 +158,15 @@
       "fetching": "Fetching...",
       "fetchModelsErrorApiKey": "Failed to fetch models. Please check your API key and try again.",
       "fetchModelsErrorEndpoint": "Failed to fetch models. Please check your endpoint and try again.",
+      "noSupportedModels": "No compatible models found. Thesis review requires models that support image input and tool calling; none of the fetched models qualify.",
+      "reasoningBadge": "Reasoning",
       "modelsLegend": "Models",
-      "modelsDescription": "Choose which of the fetched models to use for each kind of task",
+      "modelsDescription": "Choose which of the fetched models to use for each kind of task. Only models that support image input and tool calling are listed.",
       "largeModelLabel": "Large Model",
-      "largeModelDescription": "Agent conversations, rule review, and full-text extraction",
+      "largeModelDescription": "The lead reviewer agent that drives the review and makes final judgments. Pick your most capable model.",
       "largeModelPlaceholder": "Select a large model",
       "smallModelLabel": "Small Model",
-      "smallModelDescription": "Section classification, metadata/references extraction, and image analysis",
+      "smallModelDescription": "Reviewer sub-agents that handle the high-volume subtasks of a review. Pick a fast, cost-efficient model.",
       "smallModelPlaceholder": "Select a small model"
     },
     "affiliation": {
@@ -497,6 +503,17 @@
       "unknown": "Unknown"
     },
     "foundCount": "{count, plural, one {# found} other {# found}}",
+    "progressTitle": "Rule Progress",
+    "progressRules": "{completed} of {total} rules checked",
+    "progressPreparing": "Preparing rules…",
+    "progressUnavailable": "No progress data",
+    "emptyPendingDescription": "Analysis will start shortly.",
+    "emptyProcessingTitle": "Analyzing…",
+    "emptyProcessingDescription": "Issues will appear here as they are found.",
+    "emptyPausedDescription": "Click \"Continue Analysis\" to resume.",
+    "emptyStoppedDescription": "Click \"Re-analyze\" to run the analysis again.",
+    "emptyFailedDescription": "Something went wrong. Click \"Re-analyze\" to try again.",
+    "chartEmpty": "No data yet",
     "unknownError": "An unknown error occurred.",
     "noAnalysisTitle": "No Analysis Yet",
     "noAnalysisDescription": "Click \"Start Analysis\" to begin a comprehensive mistake detection analysis of your thesis.",
@@ -519,6 +536,7 @@
     "sortByLocation": "Sort by Location",
     "clearFilters": "Clear Filters",
     "sourceAgent": "Agent",
+    "sourceAgentExp": "Agent Exp",
     "sourceLlm": "LLM",
     "sourceLiangAdapted": "Liang-adapted",
     "explanationLabel": "Explanation:",
@@ -532,7 +550,11 @@
     "avgPerType": "Avg. per Type",
     "topTenDistribution": "Top 10 Issue Type Distribution",
     "chartClickHint": "Click on bars to filter by issue type",
-    "chartTooltipCount": "Count: <strong>{value}</strong>"
+    "chartTooltipCount": "Count: <strong>{value}</strong>",
+    "reviewCost": "Review Cost",
+    "costTokens": "{input} input · {output} output tokens",
+    "costUnknown": "Pricing unknown for this model",
+    "costNone": "No usage recorded yet"
   },
   "errors": {
     "somethingWentWrong": "Something went wrong!",

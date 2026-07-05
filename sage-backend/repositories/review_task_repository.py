@@ -57,7 +57,13 @@ class ReviewTaskRepository:
         self,
         data: ReviewTaskUpdateData,
     ) -> DBReviewTask | None:
-        update_values = data.model_dump(exclude={"thesis_id"})
+        # Fields not explicitly set on `data` keep their column values; an
+        # explicit None clears one. (`exclude_unset` is not usable here: it
+        # recurses into nested models and drops their defaulted fields.)
+        fields_to_update = data.model_fields_set - {"thesis_id"}
+        if not fields_to_update:
+            return await self.get_by_thesis_id(data.thesis_id)
+        update_values = data.model_dump(include=fields_to_update)
 
         stmt = (
             sqlalchemy_update(DBReviewTask)

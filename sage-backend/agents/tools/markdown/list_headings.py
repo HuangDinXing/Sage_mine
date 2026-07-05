@@ -1,23 +1,17 @@
 from dataclasses import dataclass
 
-import mistune
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
+from agents.common.thesis_store import get_thesis_content
 
-from ._line_tracking import line_tracking
+from ._parsing import parse_blocks
 
 THESIS_TOC_DESC = """\
-Returns every heading and its line range in the thesis, as the complete, final enumeration.
-
-If the response reports no headings, the thesis contains no sections. Do not use `grep` to re-verify the absence.\
+Returns every heading in the thesis with the line range of its section. The list is complete.\
 """
 
-_NO_HEADINGS_MSG = (
-    "No headings found in thesis. "
-    "This is the complete enumeration; do not grep to re-verify."
-)
+_NO_HEADINGS_MSG = "The thesis contains no headings; do not grep to re-verify."
 
 _HEADING_LINE_TEMPLATE = "{span}: {marker} {text}"
 
@@ -50,16 +44,7 @@ def _attach_end_lines(items: list[Heading], total_lines: int) -> list[Heading]:
 
 
 def _extract_headings(content: str) -> list[Heading]:
-    if not content:
-        return []
-
-    markdown = mistune.create_markdown(renderer=None, plugins=[line_tracking])
-    tokens, _ = markdown.parse(content)
-
-    if isinstance(tokens, str):
-        return []
-
-    lines = content.splitlines()
+    tokens, lines = parse_blocks(content)
     items: list[Heading] = []
 
     for token in tokens:
@@ -110,7 +95,4 @@ def _list_headings_impl(content: str) -> str:
 async def list_headings(
     runtime: ToolRuntime[AgentContext],
 ) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-
-    return _list_headings_impl(thesis.content or "")
+    return _list_headings_impl(await get_thesis_content(runtime))

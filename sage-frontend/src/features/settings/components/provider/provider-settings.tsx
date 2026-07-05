@@ -53,6 +53,7 @@ const ProviderSettingsForm = ({
         listModelsError={listModelsError}
         maskedApiKey={form.maskedApiKey}
         models={form.models}
+        noSupportedModels={form.noSupportedModels}
         provider={form.provider}
         setApiKey={form.setApiKey}
         setChatModelLarge={form.setChatModelLarge}

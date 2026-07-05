@@ -7,6 +7,7 @@ import { buildConfigUpdate } from "@/features/settings/lib/user-config"
 import type {
   ConversionMode,
   Language,
+  ReviewerMode,
   UserConfigResponse,
   UserConfigUpdate,
 } from "@/features/settings/types/user-config"
@@ -17,11 +18,13 @@ import { SettingsPageShell } from "../shared/settings-page-shell"
 
 import { AppLanguageField } from "./app-language-field"
 import { ConversionModeField } from "./conversion-mode-field"
+import { ReviewerModeField } from "./reviewer-mode-field"
 import { UiLanguageField } from "./ui-language-field"
 
 interface GeneralValues {
   language: Language
   conversionMode: ConversionMode
+  reviewerMode: ReviewerMode
 }
 
 const GeneralSettingsForm = ({
@@ -36,9 +39,17 @@ const GeneralSettingsForm = ({
   const hasProviderConfig = userConfig.provider_config != null
 
   const { values, setValues, handleSave } = useSettingsForm<GeneralValues>({
-    initial: { language: userConfig.language, conversionMode: userConfig.conversion_mode },
-    buildUpdate: ({ language, conversionMode }) =>
-      buildConfigUpdate(userConfig, { language, conversion_mode: conversionMode }),
+    initial: {
+      language: userConfig.language,
+      conversionMode: userConfig.conversion_mode,
+      reviewerMode: userConfig.reviewer_mode,
+    },
+    buildUpdate: ({ language, conversionMode, reviewerMode }) =>
+      buildConfigUpdate(userConfig, {
+        language,
+        conversion_mode: conversionMode,
+        reviewer_mode: reviewerMode,
+      }),
     save: updateUserConfig,
   })
 
@@ -56,6 +67,11 @@ const GeneralSettingsForm = ({
       <ConversionModeField
         conversionMode={values.conversionMode}
         setConversionMode={(conversionMode) => setValues((v) => ({ ...v, conversionMode }))}
+      />
+      <FieldSeparator />
+      <ReviewerModeField
+        reviewerMode={values.reviewerMode}
+        setReviewerMode={(reviewerMode) => setValues((v) => ({ ...v, reviewerMode }))}
       />
 
       <Field orientation="horizontal">

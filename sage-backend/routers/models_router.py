@@ -3,7 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from agents.common.providers.factory import ModelFactory
+from agents.providers.factory import ModelFactory
 from dependencies.auth import CurrentUser
 from dependencies.services import UserConfigServiceDep
 from exceptions.exceptions import AppError

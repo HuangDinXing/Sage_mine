@@ -25,9 +25,23 @@ class ModelType(str, Enum):
     CHAT = "chat"
 
 
+class ModelCapabilities(BaseModel):
+    """Best-effort capability metadata for a chat model.
+
+    None means unknown (no registry entry / provider metadata unavailable).
+    """
+
+    supports_vision: bool | None = None
+    supports_tools: bool | None = None
+    supports_reasoning: bool | None = None
+    context_window: int | None = None
+    max_output_tokens: int | None = None
+
+
 class ModelInfo(BaseModel):
     name: str
     type: ModelType
+    capabilities: ModelCapabilities | None = None
 
 
 MASKED_CREDENTIAL = ""

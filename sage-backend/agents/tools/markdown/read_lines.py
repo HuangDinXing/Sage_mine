@@ -2,7 +2,7 @@ from langchain.tools import ToolRuntime, tool
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.thesis_store import get_thesis
+from agents.common.thesis_store import get_thesis_content
 
 MAX_LINES = 50
 MAX_CHARS = 8000
@@ -14,23 +14,19 @@ _ERR_RANGE_OUT_OF_BOUNDS = (
 )
 
 _ERR_TOO_MANY_LINES = (
-    "Error: requested {requested} lines exceeds limit of {limit}. "
-    "Narrow the range, or use `grep` / `list_headings` to locate the "
-    "relevant segment first."
+    "Error: requested {requested} lines exceeds the limit of {limit}. "
+    "Split into consecutive reads of at most {limit} lines, or use "
+    "`grep` / `list_headings` to narrow the target first."
 )
 
 _ERR_TOO_MANY_CHARS = (
-    "Error: selected range produced {chars} characters, exceeding limit "
+    "Error: selected range produced {chars} characters, exceeding the limit "
     "of {limit}. Narrow the range, or use `grep` to find a more specific "
     "anchor."
 )
 
 READ_LINES_DESC = f"""\
-Reads an inclusive line range [start_line, end_line] from the thesis.
-
-For surrounding context around a single line, pass `start_line=N-k, end_line=N+k`.
-
-Limits: range must be at most {MAX_LINES} lines and the returned content at most {MAX_CHARS} characters. If you exceed either, narrow the range or locate a more specific anchor with `grep` / `list_headings` first.\
+Reads an inclusive line range [start_line, end_line] from the thesis. Limits: at most {MAX_LINES} lines and {MAX_CHARS} returned characters per call.\
 """
 
 
@@ -83,7 +79,4 @@ async def read_lines(
     end_line: int,
     runtime: ToolRuntime[AgentContext],
 ) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
-
-    return _read_lines_impl(thesis.content or "", start_line, end_line)
+    return _read_lines_impl(await get_thesis_content(runtime), start_line, end_line)

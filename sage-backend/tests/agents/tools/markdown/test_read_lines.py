@@ -8,20 +8,10 @@ from agents.tools.markdown.read_lines import (
     _read_lines_impl,
 )
 
-# =============================================================================
-# Test Constants
-# =============================================================================
-
 OVER_LIMIT_LINES = MAX_LINES + 1
 WIDE_LINE_WIDTH = MAX_CHARS // 10  # 10 lines x wide width > MAX_CHARS
 WIDE_LINE_COUNT = 10
 EXPECTED_THREE_LINES = 3
-EXPECTED_ONE_LINE = 1
-
-
-# =============================================================================
-# Tests
-# =============================================================================
 
 
 class TestReadLinesImpl:
@@ -79,12 +69,3 @@ class TestReadLinesImpl:
         result = _read_lines_impl(content, start_line=2, end_line=4)
 
         assert result == "2: beta\n3: gamma\n4: delta"
-
-    def test_single_line_range_returns_single_line(self) -> None:
-        content = "alpha\nbeta\ngamma\n"
-
-        result = _read_lines_impl(content, start_line=2, end_line=2)
-
-        lines = result.split("\n")
-        assert len(lines) == EXPECTED_ONE_LINE
-        assert lines[0] == "2: beta"

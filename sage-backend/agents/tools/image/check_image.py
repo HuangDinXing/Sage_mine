@@ -4,7 +4,8 @@ from langchain_core.output_parsers import StrOutputParser
 from pydantic import BaseModel, Field
 
 from agents.common.context import AgentContext
-from agents.common.providers.factory import ModelFactory
+from agents.providers.capabilities import resolve_capabilities
+from agents.providers.factory import ModelFactory
 
 from ._loader import get_image_base64
 
@@ -15,6 +16,10 @@ Analyzes an image with a vision model to answer a specific question about its vi
 _PROVIDER_UNCONFIGURED_MSG = "Error: LLM provider not configured."
 _IMAGE_LOAD_FAILED_TMPL = "Error: failed to load image '{image_url}': {error}"
 _VISION_FAILED_TMPL = "Error: vision model failed: {error}"
+_NO_VISION_SUPPORT_TMPL = (
+    "Error: the configured model '{model}' does not support image input; "
+    "image analysis is unavailable. Continue the review using text only."
+)
 
 _SYSTEM_PROMPT_TEMPLATE = """\
 You are a thesis image reviewer. Analyze the provided image and respond to the check request.
@@ -68,6 +73,16 @@ async def check_image(
     provider_config = runtime.context.user_config.provider_config
     if provider_config is None:
         return _PROVIDER_UNCONFIGURED_MSG
+
+    # Fail fast (with an agent-readable message) when the model is known to
+    # lack vision, so one image check doesn't burn a failing API round-trip;
+    # unknown capability falls through to the try/except below.
+    capabilities = resolve_capabilities(
+        provider_config.provider,
+        provider_config.chat_model_small,
+    )
+    if capabilities is not None and capabilities.supports_vision is False:
+        return _NO_VISION_SUPPORT_TMPL.format(model=provider_config.chat_model_small)
 
     try:
         img = await get_image_base64(path_or_url=image_url)

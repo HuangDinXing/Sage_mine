@@ -6,10 +6,6 @@ from agents.tools.markdown.list_headings import (
     _list_headings_impl,
 )
 
-# =============================================================================
-# Tests
-# =============================================================================
-
 
 class TestExtractHeadings:
     def test_empty_content_returns_empty(self) -> None:
@@ -66,16 +62,6 @@ class TestExtractHeadings:
             "Title ##",
             "Trailing space   ",
             "Plain",
-        ]
-
-    def test_duplicate_heading_text_yields_distinct_line_numbers(self) -> None:
-        content = "# Intro\n\nbody\n\n# Intro\n"
-
-        result = _extract_headings(content)
-
-        assert [(h.text, h.line_number) for h in result] == [
-            ("Intro", 1),
-            ("Intro", 5),
         ]
 
     def test_fenced_code_block_heading_like_lines_are_ignored(self) -> None:

@@ -74,15 +74,7 @@ class Notification:
         return True
 
     async def send_message(self, client_id: UUID, message: str) -> bool:
-        """Send a text message event to a client.
-
-        Args:
-            client_id (UUID): Stream identifier.
-            message (str): Text message to send.
-
-        Returns:
-            bool: True if message was queued successfully.
-        """
+        """Send a complete standalone message (not part of a token stream)."""
         return await self.notify_client(
             client_id=client_id,
             notification_type="message",
@@ -114,15 +106,6 @@ class Notification:
         )
 
     async def send_error(self, client_id: UUID, error_message: str) -> bool:
-        """Send an error event to a client.
-
-        Args:
-            client_id (UUID): Stream identifier.
-            error_message (str): Error message to send.
-
-        Returns:
-            bool: True if error event was queued successfully.
-        """
         return await self.notify_client(
             client_id=client_id,
             notification_type="error",

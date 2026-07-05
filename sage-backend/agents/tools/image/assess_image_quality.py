@@ -9,14 +9,16 @@ from pydantic import BaseModel, Field
 from ._loader import get_image_as_numpy
 
 ASSESS_IMAGE_QUALITY_DESC = """\
-Assesses an image's sharpness.
+Assesses an image's sharpness with an objective metric.
 """
 
 _IMAGE_LOAD_FAILED_TMPL = "Error: failed to load image '{image_url}': {error}"
-_ASSESS_FAILED_TMPL = "Error: failed to assess image quality: {error}"
+_ASSESS_FAILED_TMPL = (
+    "Error: failed to assess image quality for '{image_url}': {error}"
+)
 
-_DESC_CLEAR_TMPL = "圖片清晰 (CPBD: {score:.2f})"
-_DESC_BLURRY_TMPL = "圖片模糊 (CPBD: {score:.2f})"
+_DESC_CLEAR_TMPL = "Image is sharp (CPBD {score:.2f}; sharp is >= {threshold:.2f})"
+_DESC_BLURRY_TMPL = "Image is blurry (CPBD {score:.2f}; sharp is >= {threshold:.2f})"
 
 _COLOR_IMAGE_NDIM = 3
 _CPBD_CLEAR_THRESHOLD = 0.6
@@ -40,7 +42,7 @@ def _describe(cpbd_score: float) -> str:
     template = (
         _DESC_CLEAR_TMPL if cpbd_score >= _CPBD_CLEAR_THRESHOLD else _DESC_BLURRY_TMPL
     )
-    return template.format(score=cpbd_score)
+    return template.format(score=cpbd_score, threshold=_CPBD_CLEAR_THRESHOLD)
 
 
 def _assess_image_quality_impl(img: NDArray[Any]) -> str:
@@ -59,4 +61,4 @@ async def assess_image_quality(image_url: str) -> str:
     try:
         return _assess_image_quality_impl(img)
     except Exception as e:
-        return _ASSESS_FAILED_TMPL.format(error=e)
+        return _ASSESS_FAILED_TMPL.format(image_url=image_url, error=e)

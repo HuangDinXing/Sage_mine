@@ -1,4 +1,5 @@
 import datetime
+import re
 from enum import Enum
 from typing import Any
 from uuid import UUID
@@ -19,6 +20,13 @@ class Language(str, Enum):
     ZH_TW = "zh-TW"
 
 
+class ReviewerMode(str, Enum):
+    # exp is an experimental reviewer variant whose internals change over
+    # time; see agents/review/reviewer.py for the current behavior.
+    STABLE = "stable"
+    EXP = "exp"
+
+
 class ConversionMode(str, Enum):
     DOCLING = "docling"
     MARKER = "marker"
@@ -29,12 +37,25 @@ class ConversionMode(str, Enum):
     MINERU_VLM_HIGH = "mineru-vlm-high"
 
 
+# Tags reserved by the <rule> serialization format (agents/review/rule_parser);
+# fields containing them would corrupt the serialize/parse round-trip.
+_RESERVED_RULE_TAGS = re.compile(r"</?(?:rule|name|description)>", re.IGNORECASE)
+
+
 class Rule(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     name: str
     description: str
     additional: str | None = None
+
+    @field_validator("name", "description", "additional")
+    @classmethod
+    def forbid_reserved_tags(cls, v: str | None) -> str | None:
+        if v is not None and (match := _RESERVED_RULE_TAGS.search(v)):
+            msg = f"Rule fields must not contain the reserved tag '{match.group(0)}'"
+            raise ValueError(msg)
+        return v
 
 
 class UserConfigUpdateRequest(BaseModel):
@@ -64,6 +85,14 @@ class UserConfigUpdateRequest(BaseModel):
         ),
     )
 
+    reviewer_mode: ReviewerMode = Field(
+        ReviewerMode.STABLE,
+        description=(
+            "Reviewer version: stable or exp (experimental, behavior may "
+            "change)."
+        ),
+    )
+
 
 class UserConfigCreateData(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -80,6 +109,7 @@ class UserConfigUpdateData(BaseModel):
     custom_rules: str | None = None
     provider_config: dict[str, Any]
     conversion_mode: ConversionMode = ConversionMode.MINERU_PIPELINE
+    reviewer_mode: ReviewerMode = ReviewerMode.STABLE
 
 
 class UserConfigResponse(BaseModel):
@@ -102,6 +132,10 @@ class UserConfigResponse(BaseModel):
             "File conversion backend (docling, marker, mineru-pipeline, "
             "mineru-vlm, mineru-vlm-high)"
         ),
+    )
+    reviewer_mode: ReviewerMode = Field(
+        ReviewerMode.STABLE,
+        description="Reviewer version (stable, exp)",
     )
     created_at: datetime.datetime
     updated_at: datetime.datetime

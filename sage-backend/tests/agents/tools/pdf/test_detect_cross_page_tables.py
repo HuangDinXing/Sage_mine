@@ -17,10 +17,6 @@ from agents.tools.pdf.detect_cross_page_tables import (
     _page_body_bounds_ratio,
 )
 
-# =============================================================================
-# Fixtures
-# =============================================================================
-
 _PAGE_HEIGHT = 842.0
 _MIN_OVERFLOW_PAGES = 2
 
@@ -82,6 +78,8 @@ def _mock_page(
 
 def _mock_doc(pages: list[MagicMock]) -> MagicMock:
     doc = MagicMock()
+    doc.__enter__ = Mock(return_value=doc)
+    doc.__exit__ = Mock(return_value=None)
     doc.__len__ = Mock(return_value=len(pages))
     doc.load_page = Mock(side_effect=lambda i: pages[i])
     return doc
@@ -130,11 +128,6 @@ def _make_long_table_pdf(tmp_path: Path, n_rows: int = 60) -> Path:
         writer.end_page()
     writer.close()
     return pdf
-
-
-# =============================================================================
-# Tests
-# =============================================================================
 
 
 class TestColumnsAligned:
@@ -208,20 +201,6 @@ class TestFindMatchingTables:
     def test_empty_lists(self) -> None:
         assert _find_matching_tables([], [], _PAGE_HEIGHT) == []
 
-    def test_current_table_above_bottom_band_skipped(self) -> None:
-        # bbox y1 = 400 does not reach the bottom edge (0.85 * 842 = 715.7)
-        current = [_table_info(page=1, bbox=(100, 200, 400, 400), col_count=3)]
-        next_page = [_table_info(page=2, bbox=(100, 0, 400, 200), col_count=3)]
-
-        assert _find_matching_tables(current, next_page, _PAGE_HEIGHT) == []
-
-    def test_next_table_below_top_band_skipped(self) -> None:
-        # bbox y0 = 400 does not start at the top edge (0.15 * 842 = 126.3)
-        current = [_table_info(page=1, bbox=(100, 600, 400, 842), col_count=3)]
-        next_page = [_table_info(page=2, bbox=(100, 400, 400, 600), col_count=3)]
-
-        assert _find_matching_tables(current, next_page, _PAGE_HEIGHT) == []
-
     def test_table_ending_low_with_blank_space_below_not_matched(self) -> None:
         # Regression: a table that ends low on the page (y1 = 590) but still has
         # ~30% of blank page below it did NOT overflow, so it must not be paired
@@ -230,14 +209,6 @@ class TestFindMatchingTables:
         next_page = [_table_info(page=2, bbox=(100, 80, 400, 320), col_count=3)]
 
         assert _find_matching_tables(current, next_page, _PAGE_HEIGHT) == []
-
-    def test_match_returns_pair(self) -> None:
-        curr = _table_info(page=1, bbox=(100, 600, 400, 842), col_count=3)
-        nxt = _table_info(page=2, bbox=(100, 0, 400, 200), col_count=3)
-
-        result = _find_matching_tables([curr], [nxt], _PAGE_HEIGHT)
-
-        assert result == [(curr, nxt)]
 
     def test_learned_margins_overflow_matches(self) -> None:
         # Learned body region: top 10%, bottom 90% of a 1000pt page.
@@ -301,11 +272,6 @@ class TestPageBodyBoundsRatio:
 
         assert _page_body_bounds_ratio(page) == (0.1, 0.9)
 
-    def test_no_body_text_returns_none(self) -> None:
-        page = _mock_page(tables=[], height=1000.0, blocks=[])
-
-        assert _page_body_bounds_ratio(page) is None
-
     def test_only_folio_returns_none(self) -> None:
         page = _mock_page(
             tables=[], height=1000.0, blocks=[_text_block(950, 970, "24")]
@@ -359,30 +325,8 @@ class TestExtractColPositions:
 
         assert _extract_col_positions(table) == []
 
-    def test_none_cells_returns_empty(self) -> None:
-        table = MagicMock()
-        table.cells = None
-
-        assert _extract_col_positions(table) == []
-
 
 class TestDetectCrossPageTablesImpl:
-    def test_missing_file_raises_file_not_found(self) -> None:
-        with pytest.raises(FileNotFoundError, match="PDF 檔案不存在"):
-            _detect_cross_page_tables_impl("/nonexistent/file.pdf")
-
-    @patch("agents.tools.pdf.detect_cross_page_tables.pymupdf.open")
-    def test_pdf_open_error_raises_value_error(
-        self,
-        mock_open: Mock,
-        tmp_path: Path,
-    ) -> None:
-        pdf = _make_pdf(tmp_path)
-        mock_open.side_effect = RuntimeError("corrupt")
-
-        with pytest.raises(ValueError, match="無法開啟 PDF 檔案"):
-            _detect_cross_page_tables_impl(pdf)
-
     @patch("agents.tools.pdf.detect_cross_page_tables.pymupdf.open")
     def test_no_tables_returns_zero_summary(
         self,

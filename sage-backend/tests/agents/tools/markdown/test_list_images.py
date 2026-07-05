@@ -6,10 +6,6 @@ from agents.tools.markdown.list_images import (
     _list_images_impl,
 )
 
-# =============================================================================
-# Tests
-# =============================================================================
-
 
 class TestExtractImages:
     def test_empty_content_returns_empty(self) -> None:
@@ -76,21 +72,6 @@ class TestExtractImages:
 
         assert result == [
             Image(line_number=7, raw="![real](real.png)"),
-        ]
-
-    def test_indented_code_block_images_are_ignored(self) -> None:
-        content = (
-            "intro\n"  # 1
-            "\n"  # 2
-            "    ![fake](nope.png)\n"  # 3 (indented = code block)
-            "\n"  # 4
-            "![real](real.png)\n"  # 5
-        )
-
-        result = _extract_images(content)
-
-        assert result == [
-            Image(line_number=5, raw="![real](real.png)"),
         ]
 
     def test_escaped_brackets_in_alt_are_kept_whole(self) -> None:

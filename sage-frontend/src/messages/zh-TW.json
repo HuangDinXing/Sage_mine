@@ -137,7 +137,11 @@
       "conversionModeMarkerDescription": "早期的 PDF 後端，品質介於 Docling 與 MinerU 之間。",
       "conversionModeMineruPipelineDescription": "預設。低配路線：MinerU 傳統 CV 管線，走文字層、CPU 可跑，品質優於 Marker。",
       "conversionModeMineruVlmDescription": "中配路線：MinerU2.5 視覺語言模型（標準強度），需 GPU（8GB 以上）或遠端推理伺服器。",
-      "conversionModeMineruVlmHighDescription": "高配路線：MinerU2.5 最高強度，加入圖表深度分析、速度較慢，需 GPU（8GB 以上）或遠端推理伺服器。"
+      "conversionModeMineruVlmHighDescription": "高配路線：MinerU2.5 最高強度，加入圖表深度分析、速度較慢，需 GPU（8GB 以上）或遠端推理伺服器。",
+      "reviewerModeLegend": "審查器版本",
+      "reviewerModeDescription": "選擇論文審查使用的審查器版本",
+      "reviewerModeStableDescription": "預設。目前的穩定版審查器。",
+      "reviewerModeExpDescription": "實驗版本，仍在驗證中，行為可能隨時調整。"
     },
     "provider": {
       "providerLabel": "LLM 服務商",
@@ -154,13 +158,15 @@
       "fetching": "載入中…",
       "fetchModelsErrorApiKey": "無法載入模型，請檢查您的 API Key 後再試一次。",
       "fetchModelsErrorEndpoint": "無法載入模型，請檢查您的伺服器位址後再試一次。",
+      "noSupportedModels": "找不到相容的模型。論文審查需要支援影像輸入與工具呼叫 (tool calling) 的模型，載入的模型皆不符合。",
+      "reasoningBadge": "推理",
       "modelsLegend": "模型",
-      "modelsDescription": "從載入的模型中選擇各類任務要使用的模型",
+      "modelsDescription": "從載入的模型中選擇各類任務要使用的模型，僅列出支援影像輸入與工具呼叫的模型",
       "largeModelLabel": "主要模型 (大型)",
-      "largeModelDescription": "Agent 對話、規則審查與全文擷取",
+      "largeModelDescription": "審查主 Agent，負責主導審查與最終判斷，建議選用能力最強的模型",
       "largeModelPlaceholder": "選擇主要模型",
       "smallModelLabel": "輔助模型 (輕量)",
-      "smallModelDescription": "章節分類、論文資料／參考文獻擷取與影像分析",
+      "smallModelDescription": "審查子 Agent，分擔審查中的高頻子任務，建議選用快速且省成本的模型",
       "smallModelPlaceholder": "選擇輔助模型"
     },
     "affiliation": {
@@ -497,6 +503,17 @@
       "unknown": "未知"
     },
     "foundCount": "{count, plural, other {已找到 # 個}}",
+    "progressTitle": "檢查進度",
+    "progressRules": "已檢查 {completed} / {total} 條規則",
+    "progressPreparing": "正在準備規則…",
+    "progressUnavailable": "無進度資料",
+    "emptyPendingDescription": "分析即將開始。",
+    "emptyProcessingTitle": "分析進行中…",
+    "emptyProcessingDescription": "發現的問題會即時顯示在這裡。",
+    "emptyPausedDescription": "點擊「繼續分析」以繼續。",
+    "emptyStoppedDescription": "點擊「重新分析」重新執行。",
+    "emptyFailedDescription": "發生錯誤，點擊「重新分析」重試。",
+    "chartEmpty": "尚無資料",
     "unknownError": "發生未知錯誤。",
     "noAnalysisTitle": "尚未進行分析",
     "noAnalysisDescription": "點擊「開始分析」即可對您的論文進行完整的錯誤偵測分析。",
@@ -519,6 +536,7 @@
     "sortByLocation": "依位置排序",
     "clearFilters": "清除篩選",
     "sourceAgent": "Agent",
+    "sourceAgentExp": "Agent Exp",
     "sourceLlm": "LLM",
     "sourceLiangAdapted": "Liang-adapted",
     "explanationLabel": "說明：",
@@ -532,7 +550,11 @@
     "avgPerType": "平均每類型",
     "topTenDistribution": "前十大問題類型分布",
     "chartClickHint": "點擊長條即可依問題類型篩選",
-    "chartTooltipCount": "數量：<strong>{value}</strong>"
+    "chartTooltipCount": "數量：<strong>{value}</strong>",
+    "reviewCost": "審查花費",
+    "costTokens": "輸入 {input} · 輸出 {output} tokens",
+    "costUnknown": "此模型無定價資料",
+    "costNone": "尚無用量紀錄"
   },
   "errors": {
     "somethingWentWrong": "發生錯誤！",

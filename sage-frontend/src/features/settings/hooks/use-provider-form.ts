@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { useUnsavedChangesGuard } from "@/components/layout/unsaved-changes-guard"
+import { filterSupportedModels } from "@/features/settings/lib/model-capabilities"
 import {
   buildListModelsRequest,
   buildProviderConfig,
@@ -47,12 +48,15 @@ export function useProviderForm({
   const [chatModelLarge, setChatModelLarge] = useState(initialState.chatModelLarge)
   const [chatModelSmall, setChatModelSmall] = useState(initialState.chatModelSmall)
   const [models, setModels] = useState<ModelInfo[]>([])
+  // Provider returned models but none passed the capability filter.
+  const [noSupportedModels, setNoSupportedModels] = useState(false)
 
   // Reset dependent fields when the provider changes.
   const handleProviderChange = (newProvider: LLMProvider) => {
     if (newProvider !== provider) {
       setProvider(newProvider)
       setModels([])
+      setNoSupportedModels(false)
       setChatModelLarge("")
       setChatModelSmall("")
       setApiKey("")
@@ -66,13 +70,17 @@ export function useProviderForm({
 
     try {
       const result = await listModels(buildListModelsRequest(provider, apiKey, endpoint))
+      const supported = filterSupportedModels(result)
 
-      setModels(result)
+      setModels(supported)
+      setNoSupportedModels(result.length > 0 && supported.length === 0)
 
-      if (result.length > 0) {
+      if (supported.length > 0) {
         const saved = existingConfig?.provider === provider ? existingConfig : undefined
-        setChatModelLarge(pickModel(chatModelLarge, saved?.chat_model_large, result))
-        setChatModelSmall(pickModel(chatModelSmall, saved?.chat_model_small, result))
+        // pickModel also re-homes a previously saved model that the
+        // capability filter no longer allows.
+        setChatModelLarge(pickModel(chatModelLarge, saved?.chat_model_large, supported))
+        setChatModelSmall(pickModel(chatModelSmall, saved?.chat_model_small, supported))
       }
     } catch {
       // Error is surfaced through the listModels mutation state.
@@ -114,8 +122,7 @@ export function useProviderForm({
     setShowApiKey((prev) => !prev)
   }
 
-  const hasModels = models.length > 0
-  const canSave = hasModels && chatModelLarge !== "" && chatModelSmall !== ""
+  const canSave = models.length > 0 && chatModelLarge !== "" && chatModelSmall !== ""
   const isDirty =
     apiKey !== "" ||
     provider !== initialState.provider ||
@@ -138,9 +145,10 @@ export function useProviderForm({
     chatModelSmall,
     setChatModelSmall,
     models,
+    noSupportedModels,
     maskedApiKey,
     hasExistingConfig: existingConfig != null,
-    hasModels,
+    hasModels: models.length > 0,
     canSave,
     handleFetchModels,
     handleSave,

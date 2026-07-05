@@ -1,6 +1,12 @@
+from schemas import Language
 from schemas.review_task import ReviewIssue
 
-ANALYSIS_REPORT_TEMPLATE = """
+_REPORT_TEMPLATES: dict[Language, dict[str, str]] = {
+    Language.ZH_TW: {
+        "no_issues": "審查完成，沒有發現任何問題。",
+        "title": "# 論文審查報告\n",
+        "issue_heading": "## 錯誤 {index}\n",
+        "issue_body": """
 ### **錯誤類型:**
 {rule_type}
 
@@ -14,20 +20,47 @@ ANALYSIS_REPORT_TEMPLATE = """
 {suggestion}
 
 ---
-"""
+""",
+    },
+    Language.EN: {
+        "no_issues": "Review completed; no issues were found.",
+        "title": "# Thesis Review Report\n",
+        "issue_heading": "## Issue {index}\n",
+        "issue_body": """
+### **Rule violated:**
+{rule_type}
+
+### **Location:**
+{location}
+
+### **Explanation:**
+{explanation}
+
+### **Suggestion:**
+{suggestion}
+
+---
+""",
+    },
+}
 
 
-def generate_report(issues: list[ReviewIssue]) -> str:
+def generate_report(
+    issues: list[ReviewIssue],
+    language: Language = Language.ZH_TW,
+) -> str:
+    template = _REPORT_TEMPLATES.get(language, _REPORT_TEMPLATES[Language.ZH_TW])
+
     if not issues:
-        return "審查完成，沒有發現任何問題。"
+        return template["no_issues"]
 
-    report_parts = ["# 論文審查報告\n"]
+    report_parts = [template["title"]]
 
     for i, issue in enumerate(issues, start=1):
-        report_parts.append(f"## 錯誤 {i}\n")
+        report_parts.append(template["issue_heading"].format(index=i))
 
         report_parts.append(
-            ANALYSIS_REPORT_TEMPLATE.format(
+            template["issue_body"].format(
                 rule_type=issue.rule_type,
                 location=issue.location,
                 explanation=issue.explanation,

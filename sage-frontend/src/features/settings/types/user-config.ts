@@ -33,6 +33,23 @@ export const CONVERSION_MODE_OPTIONS: ConversionMode[] = [
 export const isConversionMode = (v: unknown): v is ConversionMode =>
   typeof v === "string" && (Object.values(ConversionMode) as string[]).includes(v)
 
+export enum ReviewerMode {
+  // exp is an experimental reviewer variant whose internals change over time;
+  // the frontend only distinguishes stable vs experimental.
+  STABLE = "stable",
+  EXP = "exp",
+}
+
+export const REVIEWER_MODE_LABELS: Record<ReviewerMode, string> = {
+  [ReviewerMode.STABLE]: "Stable",
+  [ReviewerMode.EXP]: "Exp",
+}
+
+export const REVIEWER_MODE_OPTIONS: ReviewerMode[] = [ReviewerMode.STABLE, ReviewerMode.EXP]
+
+export const isReviewerMode = (v: unknown): v is ReviewerMode =>
+  typeof v === "string" && (Object.values(ReviewerMode) as string[]).includes(v)
+
 export const LANGUAGE_LABELS: Record<Language, string> = {
   [Language.EN]: "English",
   [Language.ZH_TW]: "繁體中文",
@@ -86,13 +103,24 @@ export type ProviderConfig = GoogleProviderConfig | OpenAIProviderConfig | Ollam
 export const providerRequiresApiKey = (provider: LLMProvider): boolean =>
   provider === LLMProvider.GOOGLE || provider === LLMProvider.OPENAI
 
-enum ModelType {
+export enum ModelType {
   CHAT = "chat",
+}
+
+// Mirrors backend schemas/provider/provider.py ModelCapabilities.
+// null/undefined means unknown (no registry entry for the model).
+export interface ModelCapabilities {
+  supports_vision?: boolean | null
+  supports_tools?: boolean | null
+  supports_reasoning?: boolean | null
+  context_window?: number | null
+  max_output_tokens?: number | null
 }
 
 export interface ModelInfo {
   name: string
   type: ModelType
+  capabilities?: ModelCapabilities | null
 }
 
 export interface ListModelsRequest {
@@ -114,6 +142,7 @@ export interface UserConfigResponse {
   custom_rules?: Rule[]
   provider_config?: ProviderConfig | null
   conversion_mode: ConversionMode
+  reviewer_mode: ReviewerMode
   created_at: string
   updated_at: string
 }
@@ -123,4 +152,5 @@ export interface UserConfigUpdate {
   custom_rules?: Rule[]
   provider_config: ProviderConfig
   conversion_mode: ConversionMode
+  reviewer_mode: ReviewerMode
 }

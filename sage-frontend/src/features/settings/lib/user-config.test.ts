@@ -6,7 +6,12 @@ import type {
   Rule,
   UserConfigResponse,
 } from "@/features/settings/types/user-config"
-import { ConversionMode, Language, LLMProvider } from "@/features/settings/types/user-config"
+import {
+  ConversionMode,
+  Language,
+  LLMProvider,
+  ReviewerMode,
+} from "@/features/settings/types/user-config"
 
 const providerConfig: ProviderConfig = {
   provider: LLMProvider.OPENAI,
@@ -25,6 +30,7 @@ const baseConfig: UserConfigResponse = {
   user_id: "user-1",
   language: Language.EN,
   conversion_mode: ConversionMode.DOCLING,
+  reviewer_mode: ReviewerMode.STABLE,
   custom_rules: customRules,
   provider_config: providerConfig,
   created_at: "2026-01-01T00:00:00Z",
@@ -43,6 +49,7 @@ describe("buildConfigUpdate", () => {
     expect(update).toEqual({
       language: Language.ZH_TW,
       conversion_mode: ConversionMode.DOCLING,
+      reviewer_mode: ReviewerMode.STABLE,
       custom_rules: customRules,
       provider_config: providerConfig,
     })
@@ -72,6 +79,7 @@ describe("buildConfigUpdate", () => {
     expect(update).toEqual({
       language: Language.EN,
       conversion_mode: ConversionMode.MARKER,
+      reviewer_mode: ReviewerMode.STABLE,
       custom_rules: newRules,
       provider_config: newProvider,
     })

@@ -1,22 +1,23 @@
+import importlib
+
+import pytest
+
 from agents.tools.markdown.grep import (
     _EMPTY_PATTERN_MSG,
+    _MAX_LINE_CHARS,
     _MAX_RESULTS,
     _NO_MATCH_TEMPLATE,
     _TRUNCATED_TEMPLATE,
     _grep_impl,
 )
 
-# =============================================================================
-# Test Constants
-# =============================================================================
+# The package __init__ re-exports the `grep` tool object under the module's
+# name, so resolve the actual module for monkeypatching.
+grep_module = importlib.import_module("agents.tools.markdown.grep")
 
 OVER_LIMIT_MATCHES = _MAX_RESULTS + 1
 EXPECTED_TWO_MATCHES = 2
-
-
-# =============================================================================
-# Tests
-# =============================================================================
+SMALL_OUTPUT_CAP = 200
 
 
 class TestGrepImpl:
@@ -72,13 +73,95 @@ class TestGrepImpl:
         )
         assert result == expected
 
-    def test_literal_substring_semantics_not_regex(self) -> None:
+    def test_escaped_metacharacters_match_literally(self) -> None:
         content = "paragraph here\naxb only\na.b literally\n"
 
-        substring = _grep_impl(content, pattern="graph", case_sensitive=True)
+        result = _grep_impl(content, pattern=r"a\.b", case_sensitive=True)
 
-        assert "1: paragraph here" in substring
+        assert result.split("\n") == ["3: a.b literally"]
 
-        literal_dot = _grep_impl(content, pattern="a.b", case_sensitive=True)
+    def test_invalid_regex_returns_guidance_instead_of_raising(self) -> None:
+        result = _grep_impl("anything", pattern="[15", case_sensitive=True)
 
-        assert literal_dot.split("\n") == ["3: a.b literally"]
+        assert result.startswith("Error: invalid regex")
+        assert "[15" in result
+        assert "Escape" in result
+
+    def test_context_lines_marks_matches_and_separates_blocks(self) -> None:
+        content = "l1\nmatch A\nl3\nl4\nl5\nl6\nmatch B\nl8"
+
+        result = _grep_impl(
+            content,
+            pattern="match",
+            case_sensitive=True,
+            context_lines=1,
+        )
+
+        assert result == (
+            "1- l1\n2: match A\n3- l3\n--\n6- l6\n7: match B\n8- l8"
+        )
+
+    def test_context_windows_merge_when_overlapping(self) -> None:
+        content = "l1\nmatch A\nl3\nmatch B\nl5"
+
+        result = _grep_impl(
+            content,
+            pattern="match",
+            case_sensitive=True,
+            context_lines=1,
+        )
+
+        assert result == "1- l1\n2: match A\n3- l3\n4: match B\n5- l5"
+
+    def test_output_char_cap_truncates_and_guides(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(grep_module, "_MAX_OUTPUT_CHARS", SMALL_OUTPUT_CAP)
+        content = "\n".join(f"hit number {i}" for i in range(30))
+
+        result = _grep_impl(content, pattern="hit", case_sensitive=True)
+
+        assert f"output truncated at {SMALL_OUTPUT_CAP} characters" in result
+        assert "30 matches" in result
+        # Body is cut at a line boundary within the cap; only the guidance
+        # message may extend past it.
+        body = result.rsplit("\n(", 1)[0]
+        assert len(body) <= SMALL_OUTPUT_CAP
+
+    def test_long_matched_line_is_clipped_around_the_match(self) -> None:
+        content = "x" * 300 + " TARGET " + "y" * 300
+
+        result = _grep_impl(content, pattern="TARGET", case_sensitive=True)
+
+        assert "TARGET" in result
+        assert result.startswith("1: …")
+        assert result.endswith("…")
+        assert len(result) <= len("1: ") + _MAX_LINE_CHARS + 2
+
+    def test_long_context_line_is_clipped_from_the_head(self) -> None:
+        content = "c" * 400 + "\nmatch here"
+
+        result = _grep_impl(
+            content,
+            pattern="match",
+            case_sensitive=True,
+            context_lines=1,
+        )
+
+        context_line = result.split("\n")[0]
+        assert context_line.startswith("1- c")
+        assert context_line.endswith("…")
+        assert len(context_line) <= len("1- ") + _MAX_LINE_CHARS + 2
+
+    def test_context_window_clamps_at_document_edges(self) -> None:
+        content = "match first\nl2\nl3\nmatch last"
+
+        result = _grep_impl(
+            content,
+            pattern="match",
+            case_sensitive=True,
+            context_lines=2,
+        )
+
+        assert result == "1: match first\n2- l2\n3- l3\n4: match last"

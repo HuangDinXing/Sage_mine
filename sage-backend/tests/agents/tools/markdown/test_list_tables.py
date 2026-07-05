@@ -6,10 +6,6 @@ from agents.tools.markdown.list_tables import (
     _list_tables_impl,
 )
 
-# =============================================================================
-# Tests
-# =============================================================================
-
 
 class TestExtractTables:
     def test_empty_content_returns_empty(self) -> None:

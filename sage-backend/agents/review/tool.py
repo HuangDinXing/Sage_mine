@@ -7,16 +7,25 @@ from dependency_injector.wiring import Provide, inject
 from langchain.tools import ToolRuntime, tool
 
 from agents.common.context import AgentContext  # noqa: TC001
-from agents.common.thesis_store import get_thesis
-from schemas.review_task import ReviewIssue  # noqa: TC001
+from agents.common.thesis_store import get_thesis_from_runtime
+from core.uow import UnitOfWork
+from schemas.review_task import ReviewIssue, ReviewTaskStatus
 from schemas.thesis.thesis import ThesisResponse  # noqa: TC001
 from schemas.user.user_config import UserConfigResponse  # noqa: TC001
 
 if TYPE_CHECKING:
     from agents.common.checkpoint_manager import CheckpointManager
     from agents.review.review_orchestrator import ReviewOrchestrator
+    from db.database import Database
 
 from .report import generate_report
+
+_REVIEW_IN_PROGRESS_MSG = (
+    "A full review of this thesis is already running in the background; its "
+    "results will appear in the review panel when it finishes. Do not start "
+    "another review — tell the user one is in progress and to wait for it "
+    "(or stop it first if they want a fresh run)."
+)
 
 REVIEW_TOOL_DESC = """\
 Review the thesis against predefined formatting and content rules.
@@ -26,13 +35,13 @@ Use this tool when:
 - User asks to "check my thesis", "find errors", or "review formatting"
 - Preparing the thesis for submission and need compliance verification
 
-Returns a Chinese report (繁體中文) with each violation containing:
+Returns a report localized to the user's configured language, with each violation containing:
 - `rule_type`: The rule that was violated (e.g., "Reference格式")
 - `location`: Full path where the issue was found (e.g., "第三章 > 第 3.2 節")
 - `explanation`: Why this violates the rule with evidence
 - `suggestion`: Concrete fix the author can apply
 
-Example output:
+Example output (zh-TW):
   # 論文審查報告
   ## 錯誤 1
   ### 錯誤類型: Reference格式
@@ -52,7 +61,17 @@ async def review(
     user_config: UserConfigResponse,
     review_orchestrator: ReviewOrchestrator = Provide["review_orchestrator"],
     checkpoint_manager: CheckpointManager = Provide["checkpoint_manager"],
+    database: Database = Provide["database"],
 ) -> str:
+    # A background review dispatched over HTTP runs minutes-long and does not
+    # know about this tool; without the guard the same thesis gets reviewed
+    # twice concurrently at double cost. (The reverse direction stays open:
+    # this inline run writes no task row, so an HTTP dispatch cannot see it.)
+    async with database.get_session() as session:
+        task = await UnitOfWork(session).review_tasks.get_by_thesis_id(thesis.id)
+    if task is not None and task.status == ReviewTaskStatus.PROCESSING:
+        return _REVIEW_IN_PROGRESS_MSG
+
     task_id = uuid4()
     try:
 
@@ -68,12 +87,11 @@ async def review(
     finally:
         await checkpoint_manager.delete_checkpoint(task_id)
 
-    return generate_report(issues)
+    return generate_report(issues, user_config.language)
 
 
 @tool(description=REVIEW_TOOL_DESC)
 async def review_tool(runtime: ToolRuntime[AgentContext]) -> str:
-    assert runtime.store is not None
-    thesis = await get_thesis(runtime.store, runtime.context.thesis_id)
+    thesis = await get_thesis_from_runtime(runtime)
 
     return await review(thesis, runtime.context.user_config)
