@@ -39,7 +39,7 @@ services:
       context: .
       dockerfile: .docker/sage-backend/Dockerfile.dev
     ports:
-      # Remapped; upstream default 8000. Keep 8001 for this Official_Dev machine.
+      # Remapped; upstream default 8000. Keep 8000 for this Official_Dev machine.
       - "8000:8000"
     volumes:
       - ./sage-backend:/app
