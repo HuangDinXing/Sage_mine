@@ -38,12 +38,26 @@ export interface ApiRequestOptions<Response, Body> extends RequestOptions<Body> 
 const isNetworkError = (error: unknown): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === "ECONNREFUSED"
 
-const joinUrl = (...paths: (string | undefined | null)[]): string =>
-  paths
-    .filter((path): path is string => typeof path === "string" && path.length > 0)
+const joinUrl = (...paths: (string | undefined | null)[]): string => {
+  const validPaths = paths.filter(
+    (path): path is string => typeof path === "string" && path.length > 0
+  )
+
+  if (validPaths.length === 0) {
+    return ""
+  }
+
+  // Preserve leading "/" so relative API bases like "/api" stay same-origin
+  // when served behind Nginx/ngrok (absolute URL joining would strip it).
+  const preserveLeadingSlash = validPaths[0].startsWith("/")
+
+  const joined = validPaths
     .map((path) => path.replace(/^\/+|\/+$/gu, ""))
     .filter((path) => path.length > 0)
     .join("/")
+
+  return preserveLeadingSlash ? `/${joined}` : joined
+}
 
 export const createApiEndpoint = (...paths: (string | undefined | null)[]): string => {
   const url = joinUrl(API_CONFIG.baseUrl, ...paths)

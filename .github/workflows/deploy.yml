@@ -1,29 +1,24 @@
 name: Deploy to Production
 
+# During the takeover, production deployment is manual only.
+# Re-enable automatic deployment from CI only after the new pipeline is verified.
 on:
-  workflow_run:
-    workflows: ["CI - Linting"]
-    types:
-      - completed
-    branches:
-      - main
   workflow_dispatch:
-    inputs:
-      branch:
-        description: "Branch to deploy from"
-        required: true
-        default: "main"
-        type: choice
-        options:
-          - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sage-production-deployment
+  cancel-in-progress: false
 
 jobs:
   deploy:
     name: Deploy Application
-    runs-on: self-hosted
+    runs-on: [self-hosted, linux, x64, sage-production]
     environment:
       name: sage
-    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    timeout-minutes: 120
     env:
       DEPLOY_PATH: /home/sage
 
@@ -31,24 +26,83 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.inputs.branch || github.event.workflow_run.head_branch }}
+          ref: main
+          persist-credentials: false
 
-      - name: Sync to deployment directory
+      - name: Validate runner and deployment configuration
+        env:
+          API_URL: ${{ vars.API_URL }}
+          POSTGRES_DB: ${{ vars.POSTGRES_DB }}
+          POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          API_KEY: ${{ secrets.API_KEY }}
+          SMALL_LLM_MODEL: ${{ vars.SMALL_LLM_MODEL }}
+          MEDIUM_LLM_MODEL: ${{ vars.MEDIUM_LLM_MODEL }}
+          LARGE_LLM_MODEL: ${{ vars.LARGE_LLM_MODEL }}
+          DB_HOST: ${{ vars.DB_HOST }}
+          DB_PORT: ${{ vars.DB_PORT }}
+          LANGSMITH_TRACING: ${{ vars.LANGSMITH_TRACING }}
+          LANGSMITH_ENDPOINT: ${{ vars.LANGSMITH_ENDPOINT }}
+          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
+          LANGSMITH_PROJECT: ${{ vars.LANGSMITH_PROJECT }}
         run: |
-          mkdir -p $DEPLOY_PATH
+          set -euo pipefail
+
+          required=(
+            API_URL
+            POSTGRES_DB
+            POSTGRES_USER
+            POSTGRES_PASSWORD
+            JWT_SECRET_KEY
+            API_KEY
+            SMALL_LLM_MODEL
+            MEDIUM_LLM_MODEL
+            LARGE_LLM_MODEL
+            DB_HOST
+            DB_PORT
+            LANGSMITH_TRACING
+            LANGSMITH_ENDPOINT
+            LANGSMITH_API_KEY
+            LANGSMITH_PROJECT
+          )
+
+          for name in "${required[@]}"; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing GitHub Environment value: ${name}"
+              exit 1
+            fi
+          done
+
+          command -v docker >/dev/null
+          command -v rsync >/dev/null
+          docker info >/dev/null
+          docker compose version
+
+          mkdir -p "$DEPLOY_PATH"
+          test -w "$DEPLOY_PATH"
+
+      - name: Sync source to deployment directory
+        run: |
+          set -euo pipefail
+
           rsync -av --delete \
             --exclude='.git' \
             --exclude='node_modules' \
             --exclude='__pycache__' \
             --exclude='.env' \
-            ./ $DEPLOY_PATH/
+            ./ "$DEPLOY_PATH/"
 
-      - name: Create environment file
+      - name: Create temporary environment file
         run: |
-          cat > $DEPLOY_PATH/.env << 'EOF'
+          set -euo pipefail
+          umask 077
+
+          cat > "$DEPLOY_PATH/.env" << 'EOF'
           COMPOSE_PROJECT_NAME=sage
           COMPOSE_DOCKER_CLI_BUILD=1
           DOCKER_BUILDKIT=1
+          COMPOSE_IGNORE_ORPHANS=true
           API_URL=${{ vars.API_URL }}
           NODE_ENV=production
           POSTGRES_DB=${{ vars.POSTGRES_DB }}
@@ -71,19 +125,52 @@ jobs:
           SEMANTIC_SCHOLAR_API_KEY=${{ secrets.SEMANTIC_SCHOLAR_API_KEY }}
           EOF
 
-      - name: Deploy and rebuild services
+      - name: Validate Docker Compose configuration
         run: |
-          cd $DEPLOY_PATH
-          docker compose -f compose.prod.yaml build --no-cache
-          docker compose -f compose.prod.yaml up -d
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          docker compose -f compose.prod.yaml config --quiet
 
-      - name: Remove environment file
+      - name: Build and deploy services
+        run: |
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+
+          # Do not use --remove-orphans during takeover; the legacy Chroma
+          # container and volume must remain untouched until separately retired.
+          docker compose -f compose.prod.yaml build
+          docker compose -f compose.prod.yaml up -d --wait --wait-timeout 300
+
+      - name: Verify local and public endpoints
+        run: |
+          set -euo pipefail
+
+          curl --fail --silent --show-error \
+            http://127.0.0.1:3000/ \
+            >/dev/null
+
+          curl --fail --silent --show-error \
+            http://127.0.0.1:8000/api/health
+          echo
+
+          curl --fail --silent --show-error \
+            https://sage.pdc.tw/ \
+            >/dev/null
+
+          curl --fail --silent --show-error \
+            https://sage-api.pdc.tw/api/health
+          echo
+
+          cd "$DEPLOY_PATH"
+          docker compose -f compose.prod.yaml ps
+
+      - name: Remove temporary environment file
         if: always()
         run: |
-          if [ -f $DEPLOY_PATH/.env ]; then
-            if command -v shred &> /dev/null; then
-              shred -u $DEPLOY_PATH/.env
+          if [ -f "$DEPLOY_PATH/.env" ]; then
+            if command -v shred >/dev/null 2>&1; then
+              shred -u "$DEPLOY_PATH/.env"
             else
-              rm -f $DEPLOY_PATH/.env
+              rm -f "$DEPLOY_PATH/.env"
             fi
           fi

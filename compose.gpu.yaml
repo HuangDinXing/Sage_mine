@@ -1,0 +1,20 @@
+# Optional overlay for hosts with NVIDIA Container Toolkit.
+# Example: docker compose -f compose.dev.yaml -f compose.gpu.yaml up --build
+# Set DOCLING_DEVICE=cuda (or auto) in .env when the GPU is visible inside the container.
+services:
+  sage-backend:
+    build:
+      args:
+        FINAL_BASE_IMAGE: nvidia/cuda:13.0.0-cudnn-runtime-ubuntu22.04
+        USE_CUDA: "1"
+        TORCH_INDEX_URL: https://download.pytorch.org/whl/cu130
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    environment:
+      - DOCLING_DEVICE=${DOCLING_DEVICE:-cuda}
+      - DOCLING_CUDA_USE_FLASH_ATTENTION2=${DOCLING_CUDA_USE_FLASH_ATTENTION2:-1}

@@ -19,8 +19,8 @@ const getInitialRules = (
   userConfig: UserConfigResponse,
   defaultRules: Rule[] | undefined
 ): Rule[] => {
-  const saved = userConfig.custom_rules
-  return saved !== undefined && saved.length > 0 ? saved : (defaultRules ?? [])
+  const saved = userConfig.custom_rules ?? []
+  return saved.length > 0 ? saved : (defaultRules ?? [])
 }
 
 const RulesSettingsForm = ({

@@ -1,10 +1,5 @@
 # SAGE - Academic AI Agent
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![Build Status](https://github.com/Kevin-MoonNight/sage/workflows/CI%20-%20Linting/badge.svg)](https://github.com/Kevin-MoonNight/sage/actions)
-[![Release](https://img.shields.io/github/v/release/Kevin-MoonNight/sage)](https://github.com/Kevin-MoonNight/sage/releases)
-[![Documentation](https://img.shields.io/badge/docs-wiki-blue.svg)](https://github.com/Kevin-MoonNight/sage/wiki)
-
 ## Overview
 
 SAGE 是一個專為學術論文審閱設計的 AI Agent，協助研究生、指導教授及學術機構自動化檢測論文中的常見錯誤，提升論文品質與審閱效率。
