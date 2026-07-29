@@ -139,7 +139,7 @@ export interface UserConfigResponse {
   id: string
   user_id: string
   language: Language
-  custom_rules?: Rule[]
+  custom_rules?: Rule[] | null
   provider_config?: ProviderConfig | null
   conversion_mode: ConversionMode
   reviewer_mode: ReviewerMode

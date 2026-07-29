@@ -50,7 +50,7 @@ COPY --from=builder /app/public ./public
 
 EXPOSE 3000
 ENV PORT=3000
-ENV HOST=0.0.0.0
+ENV HOSTNAME=0.0.0.0
 
 # Run the standalone server produced by next build
 CMD ["node", "server.js"]

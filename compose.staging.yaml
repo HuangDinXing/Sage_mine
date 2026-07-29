@@ -1,0 +1,186 @@
+# Official_Dev staging stack: CPU-friendly prod build + nginx gateway.
+# Based on upstream compose.prod.yaml, without hardcoded NVIDIA reservation.
+services:
+  sage-frontend:
+    build:
+      context: .
+      dockerfile: .docker/sage-frontend/Dockerfile.prod
+      args:
+        - NEXT_PUBLIC_API_URL=${API_URL}
+    ports:
+      - "23000:3000"
+    environment:
+      - API_URL=${API_URL}
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=${API_URL}
+      - HOSTNAME=0.0.0.0
+    depends_on:
+      sage-backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - sage-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+
+  sage-backend:
+    build:
+      context: .
+      dockerfile: .docker/sage-backend/Dockerfile.prod
+    ports:
+      - "28000:8000"
+    environment:
+      # Application settings
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY}
+      - API_KEY=${API_KEY}
+      # LLM Models
+      - SMALL_LLM_MODEL=${SMALL_LLM_MODEL}
+      - MEDIUM_LLM_MODEL=${MEDIUM_LLM_MODEL}
+      - LARGE_LLM_MODEL=${LARGE_LLM_MODEL}
+      # Database
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+      # Langsmith (optional)
+      - LANGSMITH_TRACING=${LANGSMITH_TRACING:-false}
+      - LANGSMITH_ENDPOINT=${LANGSMITH_ENDPOINT:-}
+      - LANGSMITH_API_KEY=${LANGSMITH_API_KEY:-}
+      - LANGSMITH_PROJECT=${LANGSMITH_PROJECT:-}
+      # Docling/MinerU: auto uses GPU when available; set DOCLING_DEVICE=cuda + compose.gpu.yaml on GPU hosts
+      - DOCLING_DEVICE=${DOCLING_DEVICE:-auto}
+      # CPU threads: OMP_NUM_THREADS is deliberately NOT set in staging/prod so
+      # torch/OpenMP use every available core for CPU-bound conversion stages
+      # (e.g. MinerU pipeline OCR). Add OMP_NUM_THREADS here to limit it.
+      # DOCLING_NUM_THREADS only affects docling's CPU stages (GPU is primary).
+      - DOCLING_NUM_THREADS=${DOCLING_NUM_THREADS:-4}
+      - DOCLING_CUDA_USE_FLASH_ATTENTION2=${DOCLING_CUDA_USE_FLASH_ATTENTION2:-0}
+      # Cache directories — all model caches live under /app/.cache, persisted via the
+      # backend-model-cache volume so containers don't re-download models on recreation.
+      # docling and mineru download via huggingface_hub and are covered by HF_HOME.
+      - HF_HOME=/app/.cache/huggingface
+      - TORCH_HOME=/app/.cache/torch
+      # marker/surya models (datalab S3 downloads; surya settings read this env var)
+      - MODEL_CACHE_DIR=/app/.cache/datalab/models
+      # mineru models if MINERU_MODEL_SOURCE=modelscope is ever used (HF source uses HF_HOME)
+      - MODELSCOPE_CACHE=/app/.cache/modelscope
+      # Bibliography verification sidecar (verify_references tool)
+      - REFCHECKER_URL=http://refchecker:8000
+      # Logging configuration
+      - LOG_JSON=1
+      - LOG_LEVEL=INFO
+    volumes:
+      - backend-files:/app/files
+      - backend-model-cache:/app/.cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      refchecker:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - sage-network
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import requests; r=requests.get('http://127.0.0.1:8000/api/health', timeout=5); r.raise_for_status()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  refchecker:
+    # Bibliography verification service (verify_references tool talks to its
+    # REST API over the internal network). The API is the web UI's internal
+    # API with no stability guarantee — pinned by digest to v3.0.146; before
+    # upgrading, re-verify the /api/check and /api/history schemas against
+    # its /docs page. Unlike dev, no host port: nothing outside the compose
+    # network needs to reach it.
+    image: ghcr.io/markrussinovich/refchecker:latest@sha256:0cd221fa8af8212a9906f7f6e99996a8f6cac28a8b80b82558aef6ee0a1d7190
+    environment:
+      # Free key (semanticscholar.org/product/api): dedicated quota instead of
+      # the shared anonymous pool. Empty/unset falls back to anonymous access.
+      - SEMANTIC_SCHOLAR_API_KEY=${SEMANTIC_SCHOLAR_API_KEY:-}
+    volumes:
+      - refchecker-data:/app/data
+    restart: unless-stopped
+    networks:
+      - sage-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+        compress: "true"
+
+  postgres:
+    image: postgres:16
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    networks:
+      - sage-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-user} -d ${POSTGRES_DB:-sage_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+        compress: "true"
+
+  official-gateway:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:29000:80"
+    volumes:
+      - ./deployment/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      sage-frontend:
+        condition: service_started
+      sage-backend:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - sage-network
+
+volumes:
+  postgres-data:
+    driver: local
+  backend-files:
+    driver: local
+  backend-model-cache:
+    driver: local
+  refchecker-data:
+    driver: local
+
+networks:
+  sage-network:
+    driver: bridge

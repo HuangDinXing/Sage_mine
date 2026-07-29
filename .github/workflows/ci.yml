@@ -13,7 +13,7 @@ on:
 jobs:
   backend-lint:
     name: Backend Linting
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
@@ -44,7 +44,7 @@ jobs:
 
   frontend-lint:
     name: Frontend Linting
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
